@@ -61,6 +61,8 @@ interface ServerReservation {
   bookingMode: string | null; status: string; referenceId: string | null; sourceContactNumber: string | null;
   checkIn: string; checkOut: string; checkInTime: string | null; checkOutTime: string | null;
   adults: number; children: number; infants: number; roomTotal: string; extrasTotal: string; discountAmount: string;
+  /** Rooms + extras - discount, before tax; `totalAmount` is that plus `taxTotal`. */
+  subtotal: string; taxTotal: string;
   totalAmount: string; roomBillTo: string; extrasBillTo: string; billToCompany: boolean; noPost: boolean;
   companyName: string | null; companyGst: string | null; specialRequests: string | null; internalNotes: string | null;
   advancePayments: Array<{ amount: number; method: string; reference: string | null }>; createdAt: string;
@@ -74,7 +76,7 @@ interface ServerReservation {
 const nightsOf = (checkIn: string, checkOut: string) =>
   Math.max(1, Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000));
 
-/** The booking as the screens read it. Tax is not stored on the server, so the totals carry none. */
+/** The booking as the screens read it, with the tax and total the server saved. */
 function fromServerReservation(row: ServerReservation): ReservationRow {
   const [firstName, ...rest] = row.guestName.split(/\s+/);
   const lines = row.rooms.map((room): ReservationRoomRow => ({
@@ -114,8 +116,8 @@ function fromServerReservation(row: ServerReservation): ReservationRow {
     checkInTime: row.checkInTime,
     checkOutTime: row.checkOutTime,
     totalAmount: row.totalAmount,
-    subtotal: row.totalAmount,
-    taxTotal: '0.00',
+    subtotal: row.subtotal,
+    taxTotal: row.taxTotal,
     primaryGuestId: row.guestId,
     nightlyRate: lines[0]?.nightlyRate,
     internalNotes: row.internalNotes,
@@ -148,8 +150,12 @@ const SERVER_DETAIL_FIELDS: Record<string, string> = {
 
 const reservationPath = (propertyId: string, id: string) => `/properties/${propertyId}/reservations/${id}`;
 
-/** Saves a change to a server property's booking in the reservations table; the store's copy follows. */
-async function saveOnServer(id: string, changes: Record<string, unknown>): Promise<void> {
+/**
+ * Saves a change to a server property's booking in the reservations table; the store's copy follows.
+ * The server refuses what it cannot do (a room taken meanwhile, a step the status does not allow), and that
+ * error reaches the screen before the store changes.
+ */
+export async function saveOnServer(id: string, changes: Record<string, unknown>): Promise<void> {
   const propertyId = requireActivePropertyId();
   if (!isServerProperty(propertyId) || Object.keys(changes).length === 0) return;
   await request<ServerReservation>(reservationPath(propertyId, id), changes, 'PATCH');
@@ -344,6 +350,16 @@ export const reservationApi = {
   addPayment: async (id: string, payment: { amount: string; method: string; reference?: string }, version?: number) => {
     editableReservation(id, version);
     if (!(Number(payment.amount) > 0)) throw new Error('Enter an amount above zero.');
+    const propertyId = requireActivePropertyId();
+    // A server property keeps the payment on the booking, so it is still there after a reload; the server also
+    // refuses a payment above the balance due.
+    if (isServerProperty(propertyId)) {
+      await request<ServerReservation>(`${reservationPath(propertyId, id)}/payments`, {
+        amount: Number(payment.amount),
+        method: payment.method,
+        ...(payment.reference ? { reference: payment.reference } : {}),
+      });
+    }
     store.addReservationPayment(id, payment);
     return saved(id, 'update', 'Recorded a reservation payment');
   },

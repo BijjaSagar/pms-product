@@ -8,11 +8,11 @@ import { ThemeSwatcher } from '../shared/theme/ThemeSwatcher';
 import { ActivityLogPage } from './features/activity-log/ActivityLogPage';
 import { AuditPage } from './features/audit/AuditPage';
 import { ConsoleDashboard } from './features/dashboard/ConsoleDashboard';
-import { ManagersPage } from './features/managers/ManagersPage';
 import { OtaChannelsAdmin } from './features/ota-channels/OtaChannelsAdminPage';
 import { OwnersPage } from './features/owners/OwnersPage';
 import { PeoplePage } from './features/owners/PeoplePage';
 import { PropertiesPage } from './features/properties/PropertiesPage';
+import { UsersPage } from './features/users/UsersPage';
 import { ConsoleHeader } from './layout/ConsoleHeader';
 import { ConsoleSidebar } from './layout/ConsoleSidebar';
 import { CONSOLE_NAMES, consoleTitle } from './layout/consoleNav';
@@ -72,8 +72,8 @@ export function ConsoleShell() {
         <div ref={scrollRef} data-app-scroll className="pms-app-scroll flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto">
           <main id="console-main" tabIndex={-1} key={view} className="pms-animate-fade-in mx-auto w-full max-w-[1600px] flex-1 bg-page px-4 py-4 lg:px-6 lg:py-6 2xl:max-w-[1760px]">
             {view === 'overview' ? <ConsoleDashboard go={go} /> : null}
-            {view === 'managers' && role === 'SUPER_ADMIN' ? <ManagersPage /> : null}
-            {view === 'owners' && role !== 'OWNER' ? <OwnersPage /> : null}
+            {view === 'users' && role === 'SUPER_ADMIN' ? <UsersPage /> : null}
+            {view === 'owners' && role === 'RM' ? <OwnersPage /> : null}
             {view === 'properties' ? (
               <PropertiesPage
                 onAddProperty={(ownerId) => {

@@ -4,7 +4,7 @@ import { shiftDate } from '../../../../shared/utils/date';
 export { BUSINESS_DATE, shiftDate };
 import type { DistributionChannel, Occupancy, RateHistoryEvent, RatePlan, SalesChannel, Season } from './types';
 
-export const INITIAL_RANGE_START = '2026-10-14';
+export const INITIAL_RANGE_START = shiftDate(BUSINESS_DATE, -3);
 export const ROOM_TYPES = ['Standard', 'Deluxe', 'Superior', 'Executive', 'Family', 'Suite'];
 
 export const INITIAL_RATES = [

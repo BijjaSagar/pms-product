@@ -15,6 +15,7 @@ import { newIdempotencyKey } from "../../../shared/services/nightAuditApi";
 import { guestFromApi } from "../../../shared/services/adapters";
 import type { Guest } from "../../../shared/types/index";
 import { TAX_RATE } from "../../../shared/mocks/catalog";
+import { round2 } from "../../../shared/mocks/model";
 import { todayIso } from "../../../shared/utils/date";
 import { AddGuestModal } from "./new-reservation/AddGuestModal";
 import { GuestActivityLog } from "./new-reservation/GuestActivityLog";
@@ -486,11 +487,12 @@ function ReservationForm({
   );
   const bookingSubtotal = roomCharges + addonSubtotal;
   const subTotal = Math.max(0, bookingSubtotal - discountAmount);
-  const taxAmount = Math.round(subTotal * TAX_RATE);
-  const totalBill = subTotal + taxAmount;
+  // To the paisa, like the server and the store, so the total shown here is the total that gets saved.
+  const taxAmount = round2(subTotal * TAX_RATE);
+  const totalBill = round2(subTotal + taxAmount);
   const totalPaid = paymentsList.reduce((acc, p) => acc + p.amount, 0);
   const outstanding = Math.max(0, totalBill - totalPaid);
-  const roomTax = Math.round(roomCharges * TAX_RATE);
+  const roomTax = round2(roomCharges * TAX_RATE);
 
   const totalsByRoute = useMemo(() => {
     const totals: Record<string, number> = {};
@@ -526,7 +528,7 @@ function ReservationForm({
       (sum, amount) => sum + amount,
       0,
     );
-    const tax = Math.round(netSubtotal * TAX_RATE);
+    const tax = round2(netSubtotal * TAX_RATE);
     const entries = Object.entries(totals);
     const split = entries.map(
       ([route, amount]) =>

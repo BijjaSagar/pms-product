@@ -43,11 +43,8 @@ function PlatformDashboard({ go }: { go: (view: ConsoleView) => void }) {
       <Card>
         <CardTitle title="Where to next" subtitle="You can look after any owner directly, without a manager." icon={Lucide.Compass} />
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => go('managers')} icon={<Lucide.UserCheck size={14} />}>
-            Relationship managers
-          </Button>
-          <Button variant="secondary" onClick={() => go('owners')} icon={<Lucide.Briefcase size={14} />}>
-            Owners
+          <Button variant="secondary" onClick={() => go('users')} icon={<Lucide.Users size={14} />}>
+            Users and roles
           </Button>
           <Button variant="secondary" onClick={() => go('properties')} icon={<Lucide.Building2 size={14} />}>
             Properties

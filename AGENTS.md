@@ -6,7 +6,7 @@ Guidance for AI coding agents working in this repository.
 
 Hotel PMX: a React 19 + TypeScript front end for a hotel property management system. Accounts, the chain of owners and properties, property setup, Settings (details, terms, policies, cancellation, amenities, room categories, meal plans, team), guests, reservations, room holds and the room list call `pms-backend` (`src/shared/services/http.ts`, `VITE_API_URL`, which must include the `/api/v1` prefix, e.g. `http://localhost:3000/api/v1`); **the other screens (finance, night audit, reports, rates, channel manager, housekeeping) still run on dummy data held in memory**.
 
-Four kinds of account share one sign-in, in a chain of responsibility: **SUPER_ADMIN** (Super Super Admin, the platform owner) → **RM** (Relationship Manager, looks after up to a configurable number of owners) → **OWNER** (a person who signs in for an owner company; a company has several people) → **STAFF** (works at one property with a department role: Property Admin, Front Office, Housekeeping, Laundry & Linen, POS & Kitchen, Accounts / Revenue). The first three work from the console (`src/console/`, with navigation per role) and "Open" a property to enter its hotel workspace (`src/customer/`); STAFF go straight to their property. `src/app/App.tsx` picks between them from `me.user.role`. Accounts are created top-down only: there is no sign-up and no activation key. What a person may do inside a property comes from `me.permissions`, sent by the server, never decided in the UI. There is no router: signed-out pages are chosen from the path (`src/shared/features/auth/authPage.ts`), so static hosting needs an SPA fallback to `index.html`.
+Four roles share one sign-in (everyone is a user; the role decides the screen), in a chain of responsibility: **SUPER_ADMIN** (Super Super Admin, the platform owner) → **RM** (Relationship Manager, looks after up to a configurable number of owners) → **OWNER** (a person who signs in for an owner company; a company has several people) → **STAFF** (works at one property with a department role: Property Admin, Front Office, Housekeeping, Laundry & Linen, POS & Kitchen, Accounts / Revenue). The first three work from the console (`src/console/`, with navigation per role) and "Open" a property to enter its hotel workspace (`src/customer/`); STAFF go straight to their property. `src/app/App.tsx` picks between them from `me.user.role`. Accounts are created top-down only: there is no sign-up and no activation key. What a person may do inside a property comes from `me.permissions`, sent by the server, never decided in the UI. There is no router: signed-out pages are chosen from the path (`src/shared/features/auth/authPage.ts`), so static hosting needs an SPA fallback to `index.html`.
 
 Screens call `<domain>Api` objects in `src/shared/services/`. Server-backed ones call `pms-backend`; the rest read and change the store in `src/shared/mocks/`, and those changes reset on reload. Only the session, theme and sidebar state are kept in the browser. There are no demo accounts: the first Super Super Admin comes from `npm run seed` in `pms-backend`.
 
@@ -44,7 +44,7 @@ src/
   console/                the console for the Super Super Admin, Relationship Managers and owners
     ConsoleShell.tsx
     layout/               console sidebar, header, per-role navigation (consoleNav.ts)
-    features/             dashboard, managers, owners, properties, audit, ota-channels, activity-log
+    features/             dashboard, users, owners, properties, audit, ota-channels, activity-log
   customer/               the hotel workspace (property staff)
     HotelWorkspace.tsx
     layout/               hotel sidebar, header and their menus
@@ -99,5 +99,7 @@ Rules for placing code:
 
 - Do not commit `.env` files or credentials. Temporary passwords are shown once by `CredentialsDialog` and never stored or logged.
 - Do not edit `dist/` by hand; it is generated.
-- Do not change the demo session, seed data or business date (`2026-10-17`) unless the task asks for it.
+- Do not change the demo session or seed data unless the task asks for it. The business date is today (`BUSINESS_DATE` in `shared/mocks/catalog.ts` is `todayIso()`); never hardcode a date as "today".
+- Tax is a flat 12% that the booking form, the store and the backend (`TAX_RATE_PERCENT` in `reservations/money.ts`) all apply; change them together. A server booking's saved total includes its tax.
+- A step on a server property's stay (check-in, check-out, extend, a payment) goes to `pms-backend` first through `saveOnServer` or its own endpoint, and only then changes the store.
 - Do not upgrade major versions of React, Vite or Tailwind as a side effect of another task.

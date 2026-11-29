@@ -14,6 +14,8 @@ const VERBS: Record<string, string> = {
 };
 
 const THINGS: Record<string, string> = {
+  user: 'a user',
+  // Entries written before relationship managers became a role of users.
   'relationship-manager': 'a relationship manager',
   owner: 'an owner',
   'owner-person': 'a person of an owner',

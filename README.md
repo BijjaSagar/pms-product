@@ -6,7 +6,7 @@ A React + TypeScript front end for a hotel property management system: reservati
 
 Accounts, owners, properties, Settings, guests, reservations and room holds call `pms-backend` (`npm run start:dev` there). Set `VITE_API_URL` in `.env.local` to its address **including the `/api/v1` prefix**, e.g. `http://localhost:3000/api/v1`. Forgot password is not available yet. The finance, night audit, report, rate and channel screens still run on dummy data in memory.
 
-- `src/shared/mocks/` holds all demo data; `store.ts` is the interactive store, seeded for the business date `2026-10-17`.
+- `src/shared/mocks/` holds all demo data; `store.ts` is the interactive store, laid out around today's date (`BUSINESS_DATE` in `catalog.ts`, the same clock the dashboard and arrivals use).
 - `src/shared/services/` holds the API the screens call. Each method reads or changes the store.
 - **All changes reset when you reload the page.** The signed-in session, colour theme and sidebar state are kept in the browser.
 - Report and audit-log CSV exports are generated in the browser.
@@ -17,8 +17,8 @@ There is no sign-up. Accounts are created from above, each level by the one over
 
 | Level | Created by | Works from |
 | --- | --- | --- |
-| Super Super Admin | `npm run seed` in `pms-backend` | Platform console: managers, owners, properties, audit trail |
-| Relationship Manager | Super Super Admin | Manager console: their owners (up to their limit, default 10) and those owners' properties |
+| Super Super Admin | `npm run seed` in `pms-backend` | Platform console: users, where each is given the Relationship Manager or Owner role (an Owner joins or starts an owner company); properties; audit trail |
+| Relationship Manager (a user with the role RM) | Super Super Admin, from Users | Manager console: their owners (up to their limit, default 10) and those owners' properties |
 | Owner (several people per company) | Super Super Admin or the manager | Owner console: one view across the company's properties, add properties, add colleagues |
 | Property Admin and department staff | Owner, manager, or a Property Admin | The property's hotel workspace; the menu follows the department role |
 
@@ -63,7 +63,7 @@ src/
   console/                the console for the Super Super Admin, Relationship Managers and owners
     ConsoleShell.tsx
     layout/               console sidebar, header, per-role navigation
-    features/             dashboard, managers, owners, properties, audit, ota-channels, activity-log
+    features/             dashboard, users, owners, properties, audit, ota-channels, activity-log
   customer/               the hotel workspace (property staff)
     HotelWorkspace.tsx
     layout/               hotel sidebar, header and their menus

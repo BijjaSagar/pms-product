@@ -4,7 +4,7 @@ import { shiftDate } from '../utils/date';
 export { BUSINESS_DATE, shiftDate };
 import type { Channel, ChannelBooking, ChannelLog, ChannelPerformance, InventoryDate, InventoryRow, RateMapping, SyncSettings } from '../types/channelManager';
 
-export const INITIAL_RANGE_START = '2026-10-14';
+export const INITIAL_RANGE_START = shiftDate(BUSINESS_DATE, -3);
 
 export const ROOM_TYPES = ['Standard', 'Deluxe', 'Superior', 'Suite', 'Family', 'Executive'];
 
