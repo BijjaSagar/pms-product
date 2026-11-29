@@ -1,10 +1,15 @@
 import type { GuestRow } from '../services/guestApi';
 import type { RoomTypeRow } from '../services/inventoryApi';
 import type { PropertyRow } from '../services/propertyApi';
+import { todayIso } from '../utils/date';
 
-/** The single fixed business date the entire static demo revolves around. */
-export const BUSINESS_DATE = '2026-10-17';
+/**
+ * Today, as the front office screens count it. The demo data is laid out relative to it, and a stay is "due today"
+ * by the same clock the dashboard and the arrivals list use, so no screen disagrees with another about the date.
+ */
+export const BUSINESS_DATE = todayIso();
 
+/** The flat GST the booking form and the demo store apply. Keep equal to TAX_RATE_PERCENT in the backend's reservations/money.ts. */
 export const TAX_RATE = 0.12;
 
 export const PROPERTY: PropertyRow = {

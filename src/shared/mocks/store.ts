@@ -726,6 +726,14 @@ function checkIn(id: string): void {
     const room = byRoomNumber(reservation.roomNumber);
     if (room && room.status !== 'OUT_OF_ORDER') room.status = 'OCCUPIED_CLEAN';
   }
+  ensureFolio(id);
+}
+
+/** Opens the reservation's folio (room charges, posted extras, discount and the payments so far) when it has none. */
+function ensureFolio(id: string): void {
+  const reservation = reservations.find((r) => r.id === id);
+  if (!reservation) return;
+  const roomLines = reservation.roomLines ?? [];
   let folio = folioForReservation(id);
   if (!folio) {
     const nights = reservation.nights ?? nightsBetween(reservation.checkInDate, reservation.checkOutDate);
@@ -1258,10 +1266,23 @@ export const store = {
     recordAudit('guest.create', 'guest', guest.id);
     return clone(guest);
   },
-  /** Adds the bookings the database holds that this session has not seen yet. */
+  /**
+   * Adds the bookings the database holds that this session has not seen yet. A stay the database holds as checked
+   * in has its rooms occupied and its folio open, as the check-in that saved it left them; one checked out has its
+   * folio closed. (Housekeeping is not touched: a stay from before this session leaves no new task.)
+   */
   hydrateReservations(rows: ReservationRow[]): void {
     const known = new Set(reservations.map((r) => r.id));
-    for (const row of rows) if (!known.has(row.id)) reservations.push(clone(row));
+    for (const row of rows) {
+      if (known.has(row.id)) continue;
+      reservations.push(clone(row));
+      if (row.status === 'CHECKED_IN') checkIn(row.id);
+      else if (row.status === 'CHECKED_OUT') {
+        ensureFolio(row.id);
+        const folio = folioForReservation(row.id);
+        if (folio) folio.status = 'CLOSED';
+      }
+    }
   },
   /** Adds the guests the database holds that this session has not seen yet. */
   hydrateGuests(rows: GuestRow[]): void {

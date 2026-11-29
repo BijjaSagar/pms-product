@@ -6,35 +6,17 @@ import type { Credentials } from '../../../shared/components/ui/CredentialsDialo
 import { Field, Switch } from '../../../shared/components/ui/controls';
 import { Badge, Card, CardTitle, TableContainer } from '../../../shared/components/ui/display';
 import { Modal } from '../../../shared/components/ui/overlays';
-import { Button, IconButton, SelectField, TextField } from '../../../shared/components/ui/primitives';
+import { Button, IconButton, TextField } from '../../../shared/components/ui/primitives';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
 import { displayError } from '../../../shared/services/errors';
-import { managerApi } from '../../../shared/services/managerApi';
 import { ownerApi } from '../../../shared/services/ownerApi';
 import type { OwnerRow } from '../../../shared/services/ownerApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { toast } from '../../../shared/utils/toast';
+import { ManagerSelect, NO_MANAGER } from './ManagerSelect';
 import { OwnerPeoplePanel } from './OwnerPeoplePanel';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const NO_MANAGER = '';
-
-/** Only the Super Super Admin chooses a manager; for a Relationship Manager an owner is always their own. */
-function ManagerSelect({ value, onChange, disabled }: { value: string; onChange: (id: string) => void; disabled?: boolean }) {
-  const managers = useApiResource(() => managerApi.list(), []);
-  return (
-    <Field label="Relationship manager" hint="Leave empty to look after this owner directly from the platform.">
-      <SelectField value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled || !managers.data}>
-        <option value={NO_MANAGER}>No manager</option>
-        {(managers.data ?? []).map((m) => (
-          <option key={m.id} value={m.id} disabled={!m.isActive}>
-            {m.name} ({m.ownerCount}/{m.maxOwners} owners){m.isActive ? '' : ' · off'}
-          </option>
-        ))}
-      </SelectField>
-    </Field>
-  );
-}
 
 function CreateOwnerDialog({ canPickManager, onClose, onCreated }: { canPickManager: boolean; onClose: () => void; onCreated: (credentials: Credentials) => void }) {
   const [name, setName] = useState('');

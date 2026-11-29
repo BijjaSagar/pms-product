@@ -2,7 +2,7 @@ import * as Lucide from 'lucide-react';
 import type { UserRoleKey } from '../../shared/services/authApi';
 
 /** The screens of the console. `new-property` is the setup wizard, reached from Properties. */
-export type ConsoleView = 'overview' | 'managers' | 'owners' | 'properties' | 'people' | 'audit' | 'otas' | 'activity' | 'new-property';
+export type ConsoleView = 'overview' | 'users' | 'owners' | 'properties' | 'people' | 'audit' | 'otas' | 'activity' | 'new-property';
 
 export interface ConsoleNavItem {
   id: Exclude<ConsoleView, 'new-property'>;
@@ -13,7 +13,7 @@ export interface ConsoleNavItem {
 
 const ITEMS: Record<ConsoleNavItem['id'], ConsoleNavItem> = {
   overview: { id: 'overview', label: 'Dashboard', hint: 'At a glance', icon: Lucide.LayoutDashboard },
-  managers: { id: 'managers', label: 'Relationship managers', hint: 'Who looks after which owners', icon: Lucide.UserCheck },
+  users: { id: 'users', label: 'Users', hint: 'Everyone who can sign in, and their role', icon: Lucide.Users },
   owners: { id: 'owners', label: 'Owners', hint: 'Companies and their people', icon: Lucide.Briefcase },
   properties: { id: 'properties', label: 'Properties', hint: 'Hotels, resorts and their teams', icon: Lucide.Building2 },
   people: { id: 'people', label: 'People', hint: 'Who can sign in for your company', icon: Lucide.Users },
@@ -22,9 +22,12 @@ const ITEMS: Record<ConsoleNavItem['id'], ConsoleNavItem> = {
   activity: { id: 'activity', label: 'Session changes', hint: 'Edits made in this browser', icon: Lucide.ListChecks },
 };
 
-/** What each level of the chain sees: the platform owner everything, a manager their owners, an owner their company. */
+/**
+ * What each level of the chain sees: the platform owner everything, a manager their owners, an owner their company.
+ * The Super Super Admin has no Owners screen: owners and managers are users, and get their role on Users.
+ */
 const VIEWS: Record<Exclude<UserRoleKey, 'STAFF'>, ConsoleNavItem['id'][]> = {
-  SUPER_ADMIN: ['overview', 'managers', 'owners', 'properties', 'audit', 'otas', 'activity'],
+  SUPER_ADMIN: ['overview', 'users', 'properties', 'audit', 'otas', 'activity'],
   RM: ['overview', 'owners', 'properties', 'audit'],
   OWNER: ['overview', 'properties', 'people', 'audit'],
 };

@@ -1,7 +1,7 @@
 import { store } from '../mocks/store';
 import { todayIso } from '../utils/date';
 import { requireActivePropertyId } from './propertyAccess';
-import { editableReservation, syncReservations, type ReservationRow } from './reservationApi';
+import { editableReservation, saveOnServer, syncReservations, type ReservationRow } from './reservationApi';
 
 export interface StayRow extends ReservationRow {
   guestId?: string | null;
@@ -26,17 +26,23 @@ export const frontDeskApi = {
     await syncToday();
     return store.inHouse();
   },
+  // A server property's stay is saved on the server first, so a check-in survives a reload and a refusal reaches the screen.
   checkIn: async (id: string, version?: number): Promise<ReservationRow> => {
     editableReservation(id, version, ['CONFIRMED']);
+    await saveOnServer(id, { status: 'CHECKED_IN' });
     store.checkIn(id);
     store.touchReservation(id);
     return editableReservation(id, undefined);
   },
   checkOut: async (id: string, version?: number): Promise<ReservationRow> => {
     editableReservation(id, version, ['CHECKED_IN']);
+    await saveOnServer(id, { status: 'CHECKED_OUT' });
     store.checkOut(id);
     store.touchReservation(id);
     return editableReservation(id, undefined);
   },
-  extend: async (id: string, newCheckOutDate: string) => store.extend(id, newCheckOutDate),
+  extend: async (id: string, newCheckOutDate: string) => {
+    await saveOnServer(id, { checkOut: newCheckOutDate });
+    return store.extend(id, newCheckOutDate);
+  },
 };
