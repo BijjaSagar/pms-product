@@ -2,14 +2,10 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import * as Lucide from 'lucide-react';
 import { BODY, EYEBROW, HEADING } from '../../../components/brand/brandStyles';
-import { CredentialsDialog } from '../../../components/ui/CredentialsDialog';
-import type { Credentials } from '../../../components/ui/CredentialsDialog';
 import { Button } from '../../../components/ui/primitives';
 import { displayError } from '../../../services/errors';
 import { ownerApi } from '../../../services/ownerApi';
 import { toast } from '../../../utils/toast';
-import { ActivationKeyStep } from './ActivationKeyStep';
-import { AdminStep } from './AdminStep';
 import { CategoriesStep } from './CategoriesStep';
 import { FloorsStep } from './FloorsStep';
 import { PropertyStep } from './PropertyStep';
@@ -17,10 +13,8 @@ import { PropertyFolio } from './PropertyFolio';
 import { SetupStepBar } from './SetupStepBar';
 import {
   SETUP_STEPS,
-  adminErrors,
   autoFillFloors,
   categoryIssues,
-  emptyAdmin,
   emptyProperty,
   floorsProblem,
   newCategory,
@@ -28,14 +22,12 @@ import {
   pruneFloors,
   roomsOnFloors,
 } from './draft';
-import type { AdminDraft, CategoryDraft, FloorRooms, PropertyDraft } from './draft';
+import type { CategoryDraft, FloorRooms, PropertyDraft } from './draft';
 
 const STEP_HINTS = [
   'Tell us the basics about the property.',
   'List the room types it offers. Room numbers come next.',
-  'Add rooms to each floor and choose a category for every room.',
-  'Enter the activation key for this property.',
-  'Who runs this property day to day? You can also add them later.',
+  'Add rooms to each floor and choose a category for every room. When you submit, Hotel PMX reviews the whole property.',
 ];
 
 interface SetupWizardProps {
@@ -43,34 +35,27 @@ interface SetupWizardProps {
   ownerId: string;
   /** The top-right "Exit setup" action. */
   exitAction?: ReactNode;
-  /** Called once the property, its categories, rooms and (if asked for) its first Property Admin are saved. */
+  /** Called once the property, its categories and its rooms are saved and sent for approval. */
   onDone: (propertyId: string) => void;
-  /** Copying the Property Admin's sign-in details also finishes the wizard. */
-  doneOnCopy?: boolean;
 }
 
-/** Adds one property to an owner company: details, room categories, floors and rooms, its activation key, then its first Property Admin. */
-export function SetupWizard({ ownerId, exitAction, onDone, doneOnCopy = false }: SetupWizardProps) {
+/**
+ * Adds one property to an owner company: details, room categories, then floors and rooms. Submitting sends it to the
+ * Super Super Admin for review; it is switched on later with the activation key issued when it is approved.
+ */
+export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
   const [step, setStep] = useState(0);
   const [reached, setReached] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
   const [property, setProperty] = useState<PropertyDraft>(emptyProperty);
   const [categories, setCategories] = useState<CategoryDraft[]>(() => [newCategory()]);
   const [floors, setFloors] = useState<FloorRooms>({});
-  const [admin, setAdmin] = useState<AdminDraft>(emptyAdmin);
-  const [activationKey, setActivationKey] = useState('');
-  const [keyError, setKeyError] = useState<string | null>(null);
-  const [keyVerified, setKeyVerified] = useState(false);
-  const [checkingKey, setCheckingKey] = useState(false);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  // Shown once after saving; the wizard then hands over to `onDone` when it is closed.
-  const [handover, setHandover] = useState<{ propertyId: string; credentials: Credentials } | null>(null);
 
   const errors = propertyErrors(property);
   const categoryCheck = categoryIssues(categories);
-  const adminCheck = adminErrors(admin);
   const placed = roomsOnFloors(floors, property.floors).filter((r) => r.categoryId).length;
 
   const goTo = (next: number) => {
@@ -111,50 +96,15 @@ export function SetupWizard({ ownerId, exitAction, onDone, doneOnCopy = false }:
     return false;
   };
 
-  const toActivation = () => {
-    if (!floorsComplete()) return;
-    setFailure(null);
-    goTo(3);
-  };
-
-  /** Asks the server whether the key is right before moving on; creating the property checks it again. */
-  const toAdmin = async () => {
-    const key = activationKey.trim();
-    if (!key) {
-      setKeyError('Enter the activation key.');
-      return;
-    }
-    setCheckingKey(true);
-    setKeyError(null);
-    try {
-      await ownerApi.checkActivationKey(ownerId, key);
-      setKeyVerified(true);
-      goTo(4);
-    } catch (cause) {
-      setKeyVerified(false);
-      setKeyError(displayError(cause));
-    } finally {
-      setCheckingKey(false);
-    }
-  };
-
-  const finish = async () => {
+  const submit = async () => {
     setTried(true);
     if (!floorsComplete()) return;
-    if (!keyVerified) {
-      goTo(3);
-      setKeyError('Enter the activation key.');
-      return;
-    }
-    if (Object.keys(adminCheck).length > 0) return;
-
-    setSaving(true);
     setFailure(null);
+    setSaving(true);
     try {
       // One request that saves everything or nothing, so a failed try leaves nothing to resume.
       const nameOf = new Map(categories.map((c) => [c.id, c.name.trim()]));
       const created = await ownerApi.addProperty(ownerId, {
-        activationKey: activationKey.trim(),
         property: {
           name: property.name.trim(),
           abbreviation: property.code,
@@ -169,19 +119,13 @@ export function SetupWizard({ ownerId, exitAction, onDone, doneOnCopy = false }:
         floors: Array.from({ length: property.floors }, (_, i) => i + 1)
           .map((floor) => ({ floor, rooms: (floors[floor] ?? []).map((r) => ({ category: nameOf.get(r.categoryId) ?? '' })) }))
           .filter((f) => f.rooms.length > 0),
-        ...(admin.name.trim() ? { propertyAdmin: { name: admin.name.trim(), email: admin.email.trim() } } : {}),
       });
-      toast('Property created', { detail: `${property.name.trim()} is ready to use.`, tone: 'success' });
-      if (created.propertyAdmin) {
-        const { name, email, temporaryPassword } = created.propertyAdmin;
-        setHandover({ propertyId: created.propertyId, credentials: { name, email, password: temporaryPassword } });
-      } else {
-        onDone(created.propertyId);
-      }
+      toast('Sent for approval', { detail: `${property.name.trim()} is with Hotel PMX for review. You will enter its activation key once it is approved.`, tone: 'success' });
+      onDone(created.propertyId);
     } catch (cause) {
       const detail = displayError(cause);
       setFailure(detail);
-      toast('Could not create the property', { detail, tone: 'danger' });
+      toast('Could not submit the property', { detail, tone: 'danger' });
     } finally {
       setSaving(false);
     }
@@ -203,7 +147,7 @@ export function SetupWizard({ ownerId, exitAction, onDone, doneOnCopy = false }:
         {exitAction}
       </header>
 
-      <SetupStepBar steps={SETUP_STEPS} step={step} reached={reached} onJump={(next) => !saving && !checkingKey && goTo(next)} />
+      <SetupStepBar steps={SETUP_STEPS} step={step} reached={reached} onJump={(next) => !saving && goTo(next)} />
 
       <div className="flex min-h-0 flex-1">
         <PropertyFolio
@@ -212,7 +156,7 @@ export function SetupWizard({ ownerId, exitAction, onDone, doneOnCopy = false }:
           categories={categories}
           placed={placed}
           completed={step}
-          status={step >= 4 ? 'ready' : 'draft'}
+          status={step >= 2 ? 'ready' : 'draft'}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -232,32 +176,6 @@ export function SetupWizard({ ownerId, exitAction, onDone, doneOnCopy = false }:
               {step === 2 && (
                 <FloorsStep floorCount={property.floors} floors={floors} categories={categories} totalRooms={property.rooms} onChange={setFloors} />
               )}
-              {step === 3 && (
-                <ActivationKeyStep
-                  value={activationKey}
-                  onChange={(value) => {
-                    setActivationKey(value);
-                    setKeyVerified(false);
-                    setKeyError(null);
-                  }}
-                  error={keyError}
-                  verified={keyVerified}
-                  disabled={checkingKey}
-                />
-              )}
-              {step === 4 && (
-                <AdminStep
-                  value={admin}
-                  onChange={(patch) => {
-                    setAdmin((current) => ({ ...current, ...patch }));
-                    setFailure(null);
-                  }}
-                  errors={tried ? adminCheck : {}}
-                  property={property}
-                  categoryCount={categories.length}
-                  disabled={saving}
-                />
-              )}
 
               {failure && (
                 <div role="alert" className="mt-3 flex items-start gap-2 rounded-2xl border border-danger-border bg-danger-bg px-4 py-2.5 text-[13px] font-medium text-danger-text">
@@ -269,7 +187,7 @@ export function SetupWizard({ ownerId, exitAction, onDone, doneOnCopy = false }:
           </div>
 
           <footer className="flex flex-none items-center justify-between gap-3 border-t border-border bg-white/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
-            <Button variant="ghost" disabled={step === 0 || saving || checkingKey} onClick={() => goTo(step - 1)} icon={<Lucide.ArrowLeft size={14} />}>
+            <Button variant="ghost" disabled={step === 0 || saving} onClick={() => goTo(step - 1)} icon={<Lucide.ArrowLeft size={14} />}>
               Back
             </Button>
             {step === 0 && (
@@ -283,32 +201,14 @@ export function SetupWizard({ ownerId, exitAction, onDone, doneOnCopy = false }:
               </Button>
             )}
             {step === 2 && (
-              <Button variant="primary" className="max-sm:flex-1" onClick={toActivation}>
-                Continue <Lucide.ArrowRight size={14} />
-              </Button>
-            )}
-            {step === 3 && (
-              <Button variant="primary" className="max-sm:flex-1" onClick={() => void toAdmin()} disabled={checkingKey}>
-                {checkingKey ? (
-                  <>
-                    <Lucide.Loader2 size={14} className="animate-spin" /> Checking…
-                  </>
-                ) : (
-                  <>
-                    Verify & continue <Lucide.ArrowRight size={14} />
-                  </>
-                )}
-              </Button>
-            )}
-            {step === 4 && (
-              <Button variant="primary" className="max-sm:flex-1" onClick={() => void finish()} disabled={saving}>
+              <Button variant="primary" className="max-sm:flex-1" onClick={() => void submit()} disabled={saving}>
                 {saving ? (
                   <>
-                    <Lucide.Loader2 size={14} className="animate-spin" /> Creating…
+                    <Lucide.Loader2 size={14} className="animate-spin" /> Submitting…
                   </>
                 ) : (
                   <>
-                    Create property <Lucide.Check size={14} />
+                    Submit for approval <Lucide.Send size={14} />
                   </>
                 )}
               </Button>
@@ -316,8 +216,6 @@ export function SetupWizard({ ownerId, exitAction, onDone, doneOnCopy = false }:
           </footer>
         </div>
       </div>
-
-      <CredentialsDialog credentials={handover?.credentials ?? null} closeAfterCopy={doneOnCopy} onClose={() => handover && onDone(handover.propertyId)} />
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { displayError } from '../../../shared/services/errors';
 import { ownerApi } from '../../../shared/services/ownerApi';
 import { platformApi, propertyDirectoryApi } from '../../../shared/services/platformApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
+import { propertyStatusLabel } from '../../../shared/utils/propertyStatus';
 import { toast } from '../../../shared/utils/toast';
 import type { ConsoleView } from '../../layout/consoleNav';
 
@@ -36,13 +37,17 @@ function PlatformDashboard({ go }: { go: (view: ConsoleView) => void }) {
     { label: 'Properties', value: String(data.properties), hint: 'Across every owner', icon: Lucide.Building2, tone: 'info' },
     { label: 'Rooms', value: String(data.rooms), hint: 'Across every property', icon: Lucide.BedDouble, tone: 'neutral' },
     { label: 'Staff', value: String(data.staff), hint: `${data.signedIn} signed in now`, icon: Lucide.Users, tone: 'success' },
+    { label: 'Awaiting approval', value: String(data.pendingApprovals), hint: data.awaitingActivation > 0 ? `${data.awaitingActivation} waiting for their key` : 'Submitted by owners', icon: Lucide.ClipboardCheck, tone: data.pendingApprovals > 0 ? 'warning' : 'neutral' },
   ];
   return (
     <div className="flex flex-col gap-4">
-      <SummaryStrip items={items} label="Platform at a glance" />
+      <SummaryStrip items={items} label="Platform at a glance" columns="md:grid-cols-3 xl:grid-cols-6" />
       <Card>
         <CardTitle title="Where to next" subtitle="You can look after any owner directly, without a manager." icon={Lucide.Compass} />
         <div className="mt-3 flex flex-wrap gap-2">
+          <Button variant={data.pendingApprovals > 0 ? 'primary' : 'secondary'} onClick={() => go('approvals')} icon={<Lucide.ClipboardCheck size={14} />}>
+            {data.pendingApprovals > 0 ? `Review ${plural(data.pendingApprovals, 'property', 'properties')}` : 'Approvals'}
+          </Button>
           <Button variant="secondary" onClick={() => go('users')} icon={<Lucide.Users size={14} />}>
             Users and roles
           </Button>
@@ -88,9 +93,11 @@ function ManagerDashboard({ go }: { go: (view: ConsoleView) => void }) {
 }
 
 /** An owner: one view of today across all of the company's properties. */
-function OwnerDashboard({ ownerId }: { ownerId: string }) {
+function OwnerDashboard({ ownerId, go }: { ownerId: string; go: (view: ConsoleView) => void }) {
   const { switchProperty } = useAuth();
   const overview = useApiResource(() => ownerApi.overview(ownerId), [ownerId]);
+  const directory = useApiResource(() => propertyDirectoryApi.list(), []);
+  const notActive = (directory.data ?? []).filter((p) => p.status !== 'ACTIVE');
   const [opening, setOpening] = useState<string | null>(null);
   const data = overview.data;
   if (overview.error && !data) return <Failure message={overview.error} />;
@@ -118,6 +125,20 @@ function OwnerDashboard({ ownerId }: { ownerId: string }) {
   return (
     <div className="flex flex-col gap-4">
       <SummaryStrip items={items} label="Your company today" />
+      {notActive.length > 0 ? (
+        <Card>
+          <CardTitle
+            title={`${plural(notActive.length, 'property', 'properties')} not active yet`}
+            subtitle={notActive.map((p) => `${p.name}: ${propertyStatusLabel(p.status).toLowerCase()}`).join(' · ')}
+            icon={Lucide.Hourglass}
+            action={
+              <Button variant="primary" onClick={() => go('properties')}>
+                See Properties
+              </Button>
+            }
+          />
+        </Card>
+      ) : null}
       <Card>
         <CardTitle title="By property" subtitle={`Today, ${data.businessDate}. Open a property to work inside it.`} icon={Lucide.Building2} />
         {data.properties.length === 0 ? (
@@ -171,7 +192,7 @@ function OwnerDashboard({ ownerId }: { ownerId: string }) {
 /** The dashboard for whoever is signed in to the console. */
 export function ConsoleDashboard({ go }: { go: (view: ConsoleView) => void }) {
   const { me } = useAuth();
-  if (me?.user.role === 'OWNER' && me.user.ownerId) return <OwnerDashboard ownerId={me.user.ownerId} />;
+  if (me?.user.role === 'OWNER' && me.user.ownerId) return <OwnerDashboard ownerId={me.user.ownerId} go={go} />;
   if (me?.user.role === 'RM') return <ManagerDashboard go={go} />;
   return <PlatformDashboard go={go} />;
 }

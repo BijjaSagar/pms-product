@@ -2,7 +2,7 @@ import * as Lucide from 'lucide-react';
 import type { UserRoleKey } from '../../shared/services/authApi';
 
 /** The screens of the console. `new-property` is the setup wizard, reached from Properties. */
-export type ConsoleView = 'overview' | 'users' | 'owners' | 'properties' | 'people' | 'audit' | 'otas' | 'activity' | 'new-property';
+export type ConsoleView = 'overview' | 'users' | 'owners' | 'properties' | 'approvals' | 'keys' | 'people' | 'audit' | 'otas' | 'activity' | 'new-property';
 
 export interface ConsoleNavItem {
   id: Exclude<ConsoleView, 'new-property'>;
@@ -16,6 +16,8 @@ const ITEMS: Record<ConsoleNavItem['id'], ConsoleNavItem> = {
   users: { id: 'users', label: 'Users', hint: 'Everyone who can sign in, and their role', icon: Lucide.Users },
   owners: { id: 'owners', label: 'Owners', hint: 'Companies and their people', icon: Lucide.Briefcase },
   properties: { id: 'properties', label: 'Properties', hint: 'Hotels, resorts and their teams', icon: Lucide.Building2 },
+  approvals: { id: 'approvals', label: 'Approvals', hint: 'Review submitted properties', icon: Lucide.ClipboardCheck },
+  keys: { id: 'keys', label: 'Activation keys', hint: 'Keys issued to owners', icon: Lucide.KeyRound },
   people: { id: 'people', label: 'People', hint: 'Who can sign in for your company', icon: Lucide.Users },
   audit: { id: 'audit', label: 'Audit trail', hint: 'Who created or changed what', icon: Lucide.History },
   otas: { id: 'otas', label: 'OTA channels', hint: 'The booking channels on offer', icon: Lucide.Share2 },
@@ -27,7 +29,7 @@ const ITEMS: Record<ConsoleNavItem['id'], ConsoleNavItem> = {
  * The Super Super Admin has no Owners screen: owners and managers are users, and get their role on Users.
  */
 const VIEWS: Record<Exclude<UserRoleKey, 'STAFF'>, ConsoleNavItem['id'][]> = {
-  SUPER_ADMIN: ['overview', 'users', 'properties', 'audit', 'otas', 'activity'],
+  SUPER_ADMIN: ['overview', 'users', 'approvals', 'keys', 'properties', 'audit', 'otas', 'activity'],
   RM: ['overview', 'owners', 'properties', 'audit'],
   OWNER: ['overview', 'properties', 'people', 'audit'],
 };
