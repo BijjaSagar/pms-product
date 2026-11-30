@@ -13,6 +13,7 @@ import type { SettingsTab } from '../customer/features/settings/settingsNav';
 import { AppCrashFallback, ErrorBoundary } from '../shared/components/feedback/ErrorBoundary';
 
 const LoginPage = lazy(() => import('../shared/features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import('../shared/features/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const ForgotPasswordPage = lazy(() => import('../shared/features/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
 const ConsoleShell = lazy(() => import('../console/ConsoleShell').then((m) => ({ default: m.ConsoleShell })));
 const PlatformPropertyShell = lazy(() => import('../console/features/property-settings/PlatformPropertyShell').then((m) => ({ default: m.PlatformPropertyShell })));
@@ -43,8 +44,10 @@ function AuthenticatedApp() {
         <Suspense fallback={<PageSkeleton />}>
           {authPage === 'forgot' ? (
             <ForgotPasswordPage onSignIn={() => setAuthPage('login')} />
+          ) : authPage === 'register' ? (
+            <RegisterPage onSignIn={() => setAuthPage('login')} />
           ) : (
-            <LoginPage onForgotPassword={() => setAuthPage('forgot')} />
+            <LoginPage onForgotPassword={() => setAuthPage('forgot')} onRegister={() => setAuthPage('register')} />
           )}
         </Suspense>
         {/* The shell mounts its own Toaster; the login page needs one for sign-in errors. */}

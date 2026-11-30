@@ -50,6 +50,8 @@ export interface PropertySummary {
 
 /** What a new property sends: the details, the room categories, the rooms on each floor, and optionally its first Property Admin. */
 export interface NewPropertyInput {
+  /** Checked by the server against its own key; the property is refused without the right one. */
+  activationKey: string;
   property: { name: string; abbreviation: string; city: string; state?: string; country: string; defaultCurrency: string; numberOfFloors: number; totalRooms: number };
   categories: Array<{ name: string }>;
   /** Floors that have rooms; each room names its category, in position order (the first on floor 1 is 101). */
@@ -97,6 +99,8 @@ export const ownerApi = {
   resetPassword: (ownerId: string, personId: string) => request<{ temporaryPassword: string }>(`${base(ownerId)}/people/${personId}/reset-password`, {}),
 
   properties: (ownerId: string) => request<PropertySummary[]>(`${base(ownerId)}/properties`),
+  /** Resolves when the server accepts the key; rejects with its reason otherwise. */
+  checkActivationKey: (ownerId: string, key: string) => request<void>(`${base(ownerId)}/activation-key`, { key }),
   addProperty: (ownerId: string, body: NewPropertyInput) => request<CreatedProperty>(`${base(ownerId)}/properties`, body),
   overview: (ownerId: string) => request<OwnerOverview>(`${base(ownerId)}/overview`),
 };

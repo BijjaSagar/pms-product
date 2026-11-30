@@ -12,7 +12,13 @@ interface AuthContextValue {
   /** Set when a signed-in session could not be restored or continued; shown once on the sign-in page. */
   sessionNotice: string | null;
   login: (email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
+  /** Creates an OWNER account and signs it in. */
+  register: (name: string, email: string, password: string) => Promise<void>;
+  /** Signs out; `message`, if given, is shown as a popup on the sign-in page that follows. */
+  logout: (message?: SignOutMessage) => Promise<void>;
+  /** A popup the sign-in page shows once after a sign-out that asked for one. */
+  signOutMessage: SignOutMessage | null;
+  dismissSignOutMessage: () => void;
   /** Opens a property, or (null) leaves the current one: console users return to their console, STAFF to Choose a property. */
   switchProperty: (propertyId: string | null) => Promise<void>;
   /** Reads the account again; resolves with it (null when signed out). */
@@ -25,6 +31,11 @@ interface AuthContextValue {
   /** Whether the hotel shell offers a view to this user. */
   canOpen: (view: ViewId) => boolean;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+}
+
+export interface SignOutMessage {
+  title: string;
+  detail: string;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -42,6 +53,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(hasSession);
   const [error, setError] = useState<string | null>(null);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
+  const [signOutMessage, setSignOutMessage] = useState<SignOutMessage | null>(null);
+  const dismissSignOutMessage = useCallback(() => setSignOutMessage(null), []);
 
   useEffect(() => {
     if (!hasSession()) return;
@@ -88,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // page's own error message when the sign-in fails. The page shows its own busy state instead.
   const login = useCallback(async (email: string, password: string) => {
     setError(null);
+    setSignOutMessage(null);
     setSessionNotice(null);
     try {
       await authApi.login(email, password);
@@ -98,10 +112,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [applyMe]);
 
-  const logout = useCallback(async () => {
+  const register = useCallback(async (name: string, email: string, password: string) => {
+    setError(null);
+    setSessionNotice(null);
+    await authApi.register(name, email, password);
+    applyMe(await authApi.me());
+  }, [applyMe]);
+
+  const logout = useCallback(async (message?: SignOutMessage) => {
     try {
       await authApi.logout();
     } finally {
+      setSignOutMessage(message ?? null);
       applyMe(null);
     }
   }, [applyMe]);
@@ -125,7 +147,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       error,
       sessionNotice,
       login,
+      register,
       logout,
+      signOutMessage,
+      dismissSignOutMessage,
       switchProperty,
       reload,
       can,
@@ -134,7 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canOpen: (view) => canOpenView(view, can),
       changePassword,
     };
-  }, [me, loading, error, sessionNotice, login, logout, switchProperty, reload, changePassword]);
+  }, [me, loading, error, sessionNotice, login, register, logout, signOutMessage, dismissSignOutMessage, switchProperty, reload, changePassword]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

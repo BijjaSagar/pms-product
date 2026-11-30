@@ -22,7 +22,16 @@ function Row({ label, value }: { label: string; value: string }) {
  * Shows the password just set for someone, once. There is no email service, so the person who created the account hands
  * it over themselves; the user must replace it at their first sign-in.
  */
-export function CredentialsDialog({ credentials, onClose }: { credentials: Credentials | null; onClose: () => void }) {
+export function CredentialsDialog({
+  credentials,
+  onClose,
+  closeAfterCopy = false,
+}: {
+  credentials: Credentials | null;
+  onClose: () => void;
+  /** Close (and so run `onClose`) once the details are copied, for flows that move on as soon as they are handed over. */
+  closeAfterCopy?: boolean;
+}) {
   if (!credentials) return null;
 
   const copy = async () => {
@@ -30,8 +39,11 @@ export function CredentialsDialog({ credentials, onClose }: { credentials: Crede
       await navigator.clipboard.writeText(`Email: ${credentials.email}\nTemporary password: ${credentials.password}`);
       toast('Copied', { detail: 'Share it only with the person it is for.', tone: 'success' });
     } catch {
+      // Stay open so the details can still be copied by hand.
       toast('Could not copy', { detail: 'Select the text and copy it by hand.', tone: 'warning' });
+      return;
     }
+    if (closeAfterCopy) onClose();
   };
 
   return (

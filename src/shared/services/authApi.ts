@@ -60,6 +60,12 @@ export const authApi = {
     saveToken(token);
     sessionStorage.removeItem(ACTIVE_PROPERTY_KEY);
   },
+  /** Self sign-up as an OWNER; the server signs the new person in straight away. */
+  register: async (name: string, email: string, password: string) => {
+    const { token } = await request<{ token: string }>('/auth/register', { name, email, password });
+    saveToken(token);
+    sessionStorage.removeItem(ACTIVE_PROPERTY_KEY);
+  },
   forgotPassword: async (_email: string): Promise<{ message: string; delivery: 'email' | 'none' }> => {
     throw new Error(NO_RESET);
   },

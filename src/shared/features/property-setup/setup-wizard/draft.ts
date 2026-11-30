@@ -4,7 +4,7 @@ import { statesOf } from '../../../utils/locations';
 export const MAX_ROOMS = 5000;
 export const MAX_CODE_LENGTH = 8;
 /** The property, its room categories, its floors and rooms, and (optionally) its first Property Admin. */
-export const SETUP_STEPS = ['Property details', 'Room categories', 'Floors & rooms', 'Property Admin'];
+export const SETUP_STEPS = ['Property details', 'Room categories', 'Floors & rooms', 'Activation key', 'Property Admin'];
 
 export interface PropertyDraft {
   name: string;

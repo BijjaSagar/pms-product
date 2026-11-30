@@ -8,6 +8,7 @@ import { Button } from '../../../components/ui/primitives';
 import { displayError } from '../../../services/errors';
 import { ownerApi } from '../../../services/ownerApi';
 import { toast } from '../../../utils/toast';
+import { ActivationKeyStep } from './ActivationKeyStep';
 import { AdminStep } from './AdminStep';
 import { CategoriesStep } from './CategoriesStep';
 import { FloorsStep } from './FloorsStep';
@@ -33,6 +34,7 @@ const STEP_HINTS = [
   'Tell us the basics about the property.',
   'List the room types it offers. Room numbers come next.',
   'Add rooms to each floor and choose a category for every room.',
+  'Enter the activation key for this property.',
   'Who runs this property day to day? You can also add them later.',
 ];
 
@@ -43,10 +45,12 @@ interface SetupWizardProps {
   exitAction?: ReactNode;
   /** Called once the property, its categories, rooms and (if asked for) its first Property Admin are saved. */
   onDone: (propertyId: string) => void;
+  /** Copying the Property Admin's sign-in details also finishes the wizard. */
+  doneOnCopy?: boolean;
 }
 
-/** Adds one property to an owner company: details, room categories, floors and rooms, then its first Property Admin. */
-export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
+/** Adds one property to an owner company: details, room categories, floors and rooms, its activation key, then its first Property Admin. */
+export function SetupWizard({ ownerId, exitAction, onDone, doneOnCopy = false }: SetupWizardProps) {
   const [step, setStep] = useState(0);
   const [reached, setReached] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
@@ -54,6 +58,10 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
   const [categories, setCategories] = useState<CategoryDraft[]>(() => [newCategory()]);
   const [floors, setFloors] = useState<FloorRooms>({});
   const [admin, setAdmin] = useState<AdminDraft>(emptyAdmin);
+  const [activationKey, setActivationKey] = useState('');
+  const [keyError, setKeyError] = useState<string | null>(null);
+  const [keyVerified, setKeyVerified] = useState(false);
+  const [checkingKey, setCheckingKey] = useState(false);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -103,15 +111,41 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
     return false;
   };
 
-  const toAdmin = () => {
+  const toActivation = () => {
     if (!floorsComplete()) return;
     setFailure(null);
     goTo(3);
   };
 
+  /** Asks the server whether the key is right before moving on; creating the property checks it again. */
+  const toAdmin = async () => {
+    const key = activationKey.trim();
+    if (!key) {
+      setKeyError('Enter the activation key.');
+      return;
+    }
+    setCheckingKey(true);
+    setKeyError(null);
+    try {
+      await ownerApi.checkActivationKey(ownerId, key);
+      setKeyVerified(true);
+      goTo(4);
+    } catch (cause) {
+      setKeyVerified(false);
+      setKeyError(displayError(cause));
+    } finally {
+      setCheckingKey(false);
+    }
+  };
+
   const finish = async () => {
     setTried(true);
     if (!floorsComplete()) return;
+    if (!keyVerified) {
+      goTo(3);
+      setKeyError('Enter the activation key.');
+      return;
+    }
     if (Object.keys(adminCheck).length > 0) return;
 
     setSaving(true);
@@ -120,6 +154,7 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
       // One request that saves everything or nothing, so a failed try leaves nothing to resume.
       const nameOf = new Map(categories.map((c) => [c.id, c.name.trim()]));
       const created = await ownerApi.addProperty(ownerId, {
+        activationKey: activationKey.trim(),
         property: {
           name: property.name.trim(),
           abbreviation: property.code,
@@ -168,7 +203,7 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
         {exitAction}
       </header>
 
-      <SetupStepBar steps={SETUP_STEPS} step={step} reached={reached} onJump={(next) => !saving && goTo(next)} />
+      <SetupStepBar steps={SETUP_STEPS} step={step} reached={reached} onJump={(next) => !saving && !checkingKey && goTo(next)} />
 
       <div className="flex min-h-0 flex-1">
         <PropertyFolio
@@ -177,7 +212,7 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
           categories={categories}
           placed={placed}
           completed={step}
-          status={step >= 3 ? 'ready' : 'draft'}
+          status={step >= 4 ? 'ready' : 'draft'}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -198,6 +233,19 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
                 <FloorsStep floorCount={property.floors} floors={floors} categories={categories} totalRooms={property.rooms} onChange={setFloors} />
               )}
               {step === 3 && (
+                <ActivationKeyStep
+                  value={activationKey}
+                  onChange={(value) => {
+                    setActivationKey(value);
+                    setKeyVerified(false);
+                    setKeyError(null);
+                  }}
+                  error={keyError}
+                  verified={keyVerified}
+                  disabled={checkingKey}
+                />
+              )}
+              {step === 4 && (
                 <AdminStep
                   value={admin}
                   onChange={(patch) => {
@@ -221,7 +269,7 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
           </div>
 
           <footer className="flex flex-none items-center justify-between gap-3 border-t border-border bg-white/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
-            <Button variant="ghost" disabled={step === 0 || saving} onClick={() => goTo(step - 1)} icon={<Lucide.ArrowLeft size={14} />}>
+            <Button variant="ghost" disabled={step === 0 || saving || checkingKey} onClick={() => goTo(step - 1)} icon={<Lucide.ArrowLeft size={14} />}>
               Back
             </Button>
             {step === 0 && (
@@ -235,11 +283,24 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
               </Button>
             )}
             {step === 2 && (
-              <Button variant="primary" className="max-sm:flex-1" onClick={toAdmin}>
+              <Button variant="primary" className="max-sm:flex-1" onClick={toActivation}>
                 Continue <Lucide.ArrowRight size={14} />
               </Button>
             )}
             {step === 3 && (
+              <Button variant="primary" className="max-sm:flex-1" onClick={() => void toAdmin()} disabled={checkingKey}>
+                {checkingKey ? (
+                  <>
+                    <Lucide.Loader2 size={14} className="animate-spin" /> Checking…
+                  </>
+                ) : (
+                  <>
+                    Verify & continue <Lucide.ArrowRight size={14} />
+                  </>
+                )}
+              </Button>
+            )}
+            {step === 4 && (
               <Button variant="primary" className="max-sm:flex-1" onClick={() => void finish()} disabled={saving}>
                 {saving ? (
                   <>
@@ -256,7 +317,7 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
         </div>
       </div>
 
-      <CredentialsDialog credentials={handover?.credentials ?? null} onClose={() => handover && onDone(handover.propertyId)} />
+      <CredentialsDialog credentials={handover?.credentials ?? null} closeAfterCopy={doneOnCopy} onClose={() => handover && onDone(handover.propertyId)} />
     </div>
   );
 }
