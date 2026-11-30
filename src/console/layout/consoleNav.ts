@@ -18,7 +18,7 @@ const ITEMS: Record<ConsoleNavItem['id'], ConsoleNavItem> = {
   properties: { id: 'properties', label: 'Properties', hint: 'Hotels, resorts and their teams', icon: Lucide.Building2 },
   people: { id: 'people', label: 'People', hint: 'Who can sign in for your company', icon: Lucide.Users },
   audit: { id: 'audit', label: 'Audit trail', hint: 'Who created or changed what', icon: Lucide.History },
-  otas: { id: 'otas', label: 'OTA channels', hint: 'Channels every property gets', icon: Lucide.Share2 },
+  otas: { id: 'otas', label: 'OTA channels', hint: 'The booking channels on offer', icon: Lucide.Share2 },
   activity: { id: 'activity', label: 'Session changes', hint: 'Edits made in this browser', icon: Lucide.ListChecks },
 };
 

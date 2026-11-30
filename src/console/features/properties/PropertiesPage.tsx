@@ -88,7 +88,7 @@ export function PropertiesPage({ onAddProperty }: { onAddProperty: (ownerId: str
     <Card>
       <CardTitle
         title="Properties"
-        subtitle="Open a property to work inside it, or manage who works there."
+        subtitle={me?.user.role === 'SUPER_ADMIN' ? 'Open a property to set it up, or manage who works there.' : 'Open a property to work inside it, or manage who works there.'}
         icon={Lucide.Building2}
         action={
           <Button variant="primary" onClick={() => (ownOwnerId ? onAddProperty(ownOwnerId) : setChoosing(true))} icon={<Lucide.Plus size={14} />}>

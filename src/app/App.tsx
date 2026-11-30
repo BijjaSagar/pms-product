@@ -7,15 +7,20 @@ import { PropertyPickerPage } from '../customer/features/property-picker/Propert
 import { useAuthPage } from '../shared/features/auth/authPage';
 import { useServerTheme } from '../shared/theme/useServerTheme';
 import { HotelWorkspace } from '../customer/HotelWorkspace';
+import { InventoryProvider } from '../customer/features/inventory/InventoryProvider';
+import { settingsNavGroups } from '../customer/features/settings/settingsNav';
+import type { SettingsTab } from '../customer/features/settings/settingsNav';
 import { AppCrashFallback, ErrorBoundary } from '../shared/components/feedback/ErrorBoundary';
 
 const LoginPage = lazy(() => import('../shared/features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
 const ForgotPasswordPage = lazy(() => import('../shared/features/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
 const ConsoleShell = lazy(() => import('../console/ConsoleShell').then((m) => ({ default: m.ConsoleShell })));
+const PlatformPropertyShell = lazy(() => import('../console/features/property-settings/PlatformPropertyShell').then((m) => ({ default: m.PlatformPropertyShell })));
+const PropertySettings = lazy(() => import('../customer/features/settings/SettingsPage').then((m) => ({ default: m.Settings })));
 const ChangePasswordPage = lazy(() => import('../shared/features/auth/ChangePasswordPage').then((m) => ({ default: m.ChangePasswordPage })));
 
 function AuthenticatedApp() {
-  const { me, loading } = useAuth();
+  const { me, loading, can } = useAuth();
   const { page: authPage, go: setAuthPage, reset: resetAuthPage } = useAuthPage();
   // Once signed in, the address (/forgot-password) means nothing.
   const signedIn = me !== null;
@@ -72,6 +77,27 @@ function AuthenticatedApp() {
   }
   // Staff work at the property the server names (the picker shows only if they somehow have none).
   if (!me.activePropertyId) return <PropertyPickerPage />;
+
+  // The Super Super Admin runs the platform, not the hotel: inside a property they get every Property Settings
+  // screen plus the platform settings, and none of the hotel's day-to-day screens. Only the app composes the two sides.
+  if (me.user.role === 'SUPER_ADMIN') {
+    return (
+      <InventoryProvider propertyId={me.activePropertyId}>
+        <Suspense fallback={<PageSkeleton />}>
+          <PlatformPropertyShell
+            propertyId={me.activePropertyId}
+            settingsGroups={settingsNavGroups(can('staff.read'))}
+            renderSettings={(section, select) => (
+              <Suspense fallback={<PageSkeleton />}>
+                {/* The shell's sidebar lists the sections, and only ever passes ids that came from that list. */}
+                <PropertySettings embedded activeTab={section as SettingsTab} onTabChange={select} />
+              </Suspense>
+            )}
+          />
+        </Suspense>
+      </InventoryProvider>
+    );
+  }
 
   return <HotelWorkspace propertyId={me.activePropertyId} />;
 }

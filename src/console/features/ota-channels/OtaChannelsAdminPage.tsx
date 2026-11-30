@@ -3,7 +3,7 @@ import * as Lucide from 'lucide-react';
 import { Badge, Card, CardTitle, TableContainer } from '../../../shared/components/ui/display';
 import { Field, Switch } from '../../../shared/components/ui/controls';
 import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
-import { ConfirmDialog, Modal } from '../../../shared/components/ui/overlays';
+import { Modal } from '../../../shared/components/ui/overlays';
 import { Button, IconButton, TextField } from '../../../shared/components/ui/primitives';
 import { toast } from '../../../shared/utils/toast';
 import { displayError } from '../../../shared/services/errors';
@@ -32,9 +32,9 @@ function OtaDialog({ ota, nextOrder, onClose, onSaved }: { ota: OtaChannel | nul
     setError(null);
     try {
       const body = { name: name.trim(), region: region.trim(), isActive, sortOrder: order };
-      if (ota) await otaChannelApi.update(ota.id, body);
+      if (ota) await otaChannelApi.update(ota.code, body);
       else await otaChannelApi.create(body);
-      toast(ota ? 'OTA updated' : 'OTA added', { detail: `${body.name} ${isActive ? 'is offered to' : 'is hidden from'} every property.`, tone: 'success' });
+      toast(ota ? 'OTA updated' : 'OTA added', { detail: `${body.name} ${isActive ? 'can now be enabled for properties.' : 'is hidden from every property.'}`, tone: 'success' });
       onSaved();
     } catch (cause) {
       setError(displayError(cause));
@@ -47,7 +47,7 @@ function OtaDialog({ ota, nextOrder, onClose, onSaved }: { ota: OtaChannel | nul
       open
       onClose={onClose}
       title={ota ? `Edit ${ota.name}` : 'Add an OTA'}
-      subtitle="Every property gets all the active OTAs."
+      subtitle="A property can use only the OTAs you enable for it."
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>
@@ -76,10 +76,10 @@ function OtaDialog({ ota, nextOrder, onClose, onSaved }: { ota: OtaChannel | nul
         </Field>
         <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 sm:col-span-2">
           <span>
-            <span className="block text-body font-semibold text-ink">Offered to every property</span>
-            <span className="block text-label text-ink-secondary">Off hides it from every property.</span>
+            <span className="block text-body font-semibold text-ink">Switched on</span>
+            <span className="block text-label text-ink-secondary">Off hides it from every property and stops it being enabled for any.</span>
           </span>
-          <Switch label="Offered to every property" checked={isActive} onChange={setIsActive} />
+          <Switch label="Switched on" checked={isActive} onChange={setIsActive} />
         </div>
         {error ? (
           <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text sm:col-span-2">
@@ -91,9 +91,9 @@ function OtaDialog({ ota, nextOrder, onClose, onSaved }: { ota: OtaChannel | nul
   );
 }
 
-type Dialog = { kind: 'none' } | { kind: 'edit'; ota: OtaChannel | null } | { kind: 'delete'; ota: OtaChannel };
+type Dialog = { kind: 'none' } | { kind: 'edit'; ota: OtaChannel | null };
 
-/** SUPER_ADMIN only: the OTAs every property gets. */
+/** SUPER_ADMIN only: the master list of OTAs. Each property gets the ones enabled for it in its platform settings. */
 export function OtaChannelsAdmin() {
   const otas = useApiResource(() => otaChannelApi.listAll(), []);
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' });
@@ -107,26 +107,13 @@ export function OtaChannelsAdmin() {
   };
 
   const toggle = async (ota: OtaChannel, isActive: boolean) => {
-    setBusy(ota.id);
+    setBusy(ota.code);
     try {
-      await otaChannelApi.update(ota.id, { isActive });
-      toast(isActive ? 'OTA switched on' : 'OTA switched off', { detail: `${ota.name} is ${isActive ? 'offered to' : 'hidden from'} every property.`, tone: 'success' });
+      await otaChannelApi.update(ota.code, { isActive });
+      toast(isActive ? 'OTA switched on' : 'OTA switched off', { detail: `${ota.name} is ${isActive ? 'available to enable for properties' : 'hidden from every property'}.`, tone: 'success' });
       otas.refresh();
     } catch (cause) {
       toast('Could not change the OTA', { detail: displayError(cause), tone: 'danger' });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const remove = async (ota: OtaChannel) => {
-    setBusy(ota.id);
-    try {
-      await otaChannelApi.remove(ota.id);
-      toast('OTA deleted', { detail: `${ota.name} was removed from the list.`, tone: 'success' });
-      otas.refresh();
-    } catch (cause) {
-      toast('Could not delete the OTA', { detail: displayError(cause), tone: 'danger' });
     } finally {
       setBusy(null);
     }
@@ -136,7 +123,7 @@ export function OtaChannelsAdmin() {
     <Card>
       <CardTitle
         title="OTA channels"
-        subtitle="The booking channels every property gets. Switch one off to hide it everywhere."
+        subtitle="The booking channels the platform offers. Switch one off to hide it everywhere."
         icon={Lucide.Share2}
         action={
           <Button variant="primary" onClick={() => setDialog({ kind: 'edit', ota: null })} icon={<Lucide.Plus size={14} />}>
@@ -155,7 +142,7 @@ export function OtaChannelsAdmin() {
         <div className="flex flex-col items-center gap-2 py-12 text-center">
           <Lucide.Share2 size={28} className="text-ink-muted" aria-hidden="true" />
           <p className="text-body font-semibold text-ink">No OTAs yet</p>
-          <p className="text-label text-ink-secondary">Properties have no channels until at least one active OTA exists.</p>
+          <p className="text-label text-ink-secondary">Properties have no channels until at least one active OTA exists and is enabled for them.</p>
         </div>
       ) : list ? (
         <div className={`mt-3 ${otas.loading ? 'opacity-60' : ''}`} aria-busy={otas.loading}>
@@ -166,13 +153,13 @@ export function OtaChannelsAdmin() {
                   <th>OTA</th>
                   <th>REGION</th>
                   <th>POSITION</th>
-                  <th>OFFERED</th>
+                  <th>SWITCHED ON</th>
                   <th className="text-right">ACTION</th>
                 </tr>
               </thead>
               <tbody>
                 {list.map((ota) => (
-                  <tr key={ota.id}>
+                  <tr key={ota.code}>
                     <td>
                       <span className="flex items-center gap-2 text-label font-semibold text-ink">
                         {ota.name}
@@ -186,15 +173,12 @@ export function OtaChannelsAdmin() {
                     <td className="text-label text-ink-secondary">{ota.region ?? '—'}</td>
                     <td className="tnum text-label text-ink-secondary">{ota.sortOrder}</td>
                     <td>
-                      <Switch label={`${ota.name} offered to every property`} checked={ota.isActive} disabled={busy === ota.id} onChange={(next) => void toggle(ota, next)} />
+                      <Switch label={`${ota.name} switched on`} checked={ota.isActive} disabled={busy === ota.code} onChange={(next) => void toggle(ota, next)} />
                     </td>
                     <td className="text-right">
                       <span className="inline-flex items-center justify-end gap-1.5">
                         <IconButton title={`Edit ${ota.name}`} aria-label={`Edit ${ota.name}`} onClick={() => setDialog({ kind: 'edit', ota })}>
                           <Lucide.Pencil size={14} />
-                        </IconButton>
-                        <IconButton title={`Delete ${ota.name}`} aria-label={`Delete ${ota.name}`} disabled={busy === ota.id} onClick={() => setDialog({ kind: 'delete', ota })}>
-                          <Lucide.Trash2 size={14} />
                         </IconButton>
                       </span>
                     </td>
@@ -207,17 +191,6 @@ export function OtaChannelsAdmin() {
       ) : null}
 
       {dialog.kind === 'edit' ? <OtaDialog ota={dialog.ota} nextOrder={(list?.reduce((m, o) => Math.max(m, o.sortOrder), 0) ?? 0) + 1} onClose={close} onSaved={saved} /> : null}
-      {dialog.kind === 'delete' ? (
-        <ConfirmDialog
-          open
-          danger
-          onClose={close}
-          title={`Delete ${dialog.ota.name}?`}
-          body="It is removed for every property for good. Switch it off instead if you only want to hide it."
-          confirmLabel="Delete OTA"
-          onConfirm={() => remove(dialog.ota)}
-        />
-      ) : null}
     </Card>
   );
 }

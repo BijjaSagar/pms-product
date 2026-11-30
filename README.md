@@ -4,7 +4,7 @@ A React + TypeScript front end for a hotel property management system: reservati
 
 ## Backend
 
-Accounts, owners, properties, Settings, guests, reservations and room holds call `pms-backend` (`npm run start:dev` there). Set `VITE_API_URL` in `.env.local` to its address **including the `/api/v1` prefix**, e.g. `http://localhost:3000/api/v1`. Forgot password is not available yet. The finance, night audit, report, rate and channel screens still run on dummy data in memory.
+Accounts, owners, properties, Settings, the OTA channel list (and which channels each property may use), guests, reservations and room holds call `pms-backend` (`npm run start:dev` there). Set `VITE_API_URL` in `.env.local` to its address **including the `/api/v1` prefix**, e.g. `http://localhost:3000/api/v1`. Forgot password is not available yet. The finance, night audit, report, rate and channel screens still run on dummy data in memory.
 
 - `src/shared/mocks/` holds all demo data; `store.ts` is the interactive store, laid out around today's date (`BUSINESS_DATE` in `catalog.ts`, the same clock the dashboard and arrivals use).
 - `src/shared/services/` holds the API the screens call. Each method reads or changes the store.
