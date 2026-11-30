@@ -12,6 +12,12 @@ export interface PlatformOverview {
   staff: number;
   /** Sign-ins that have not been signed out. */
   signedIn: number;
+  /** Properties submitted and waiting for the Super Super Admin. */
+  pendingApprovals: number;
+  /** Approved properties whose owner has not entered the key yet. */
+  awaitingActivation: number;
+  keysIssued: number;
+  keysUsed: number;
 }
 
 /** Super Super Admin only (the server refuses everyone else). */

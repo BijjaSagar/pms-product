@@ -17,7 +17,7 @@ export interface PropertyMembership {
   roleId: string;
   isActive: boolean;
   role: { id: string; key: string; name: string; description: string | null };
-  property: { id: string; name: string; slug: string; timezone: string; currencyCode: string };
+  property: { id: string; name: string; slug: string; timezone: string; currencyCode: string; status: 'PENDING_REVIEW' | 'REJECTED' | 'PENDING_ACTIVATION' | 'ACTIVE' };
 }
 export interface AuthMe {
   user: {
@@ -48,7 +48,8 @@ const ACTIVE_PROPERTY_KEY = 'pms.activePropertyId';
 function pickActiveProperty(role: UserRoleKey, serverActiveId: string | null, memberships: PropertyMembership[]): string | null {
   if (role === 'STAFF') return serverActiveId;
   const saved = sessionStorage.getItem(ACTIVE_PROPERTY_KEY);
-  return saved && memberships.some((m) => m.propertyId === saved) ? saved : null;
+  // Only the platform owner opens a property that is not active yet (to set it up); everyone else waits for its key.
+  return saved && memberships.some((m) => m.propertyId === saved && (role === 'SUPER_ADMIN' || m.property.status === 'ACTIVE')) ? saved : null;
 }
 
 const NO_RESET = 'Password reset is not available yet. Ask your administrator for help.';

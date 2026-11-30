@@ -3,8 +3,8 @@ import { statesOf } from '../../../utils/locations';
 
 export const MAX_ROOMS = 5000;
 export const MAX_CODE_LENGTH = 8;
-/** The property, its room categories, its floors and rooms, and (optionally) its first Property Admin. */
-export const SETUP_STEPS = ['Property details', 'Room categories', 'Floors & rooms', 'Activation key', 'Property Admin'];
+/** The property, its room categories, then its floors and rooms. Submitting sends it for approval. */
+export const SETUP_STEPS = ['Property details', 'Room categories', 'Floors & rooms'];
 
 export interface PropertyDraft {
   name: string;
@@ -31,27 +31,6 @@ export interface RoomDraft {
 
 /** Floor number to the rooms drawn on it, in position order. */
 export type FloorRooms = Record<number, RoomDraft[]>;
-
-/** The first Property Admin to create an account for. Both fields blank means none is created now. */
-export interface AdminDraft {
-  name: string;
-  email: string;
-}
-
-export const emptyAdmin = (): AdminDraft => ({ name: '', email: '' });
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** Blank is fine (no admin yet); half-filled or invalid is not. */
-export function adminErrors(admin: AdminDraft): { name?: string; email?: string } {
-  const name = admin.name.trim();
-  const email = admin.email.trim();
-  if (!name && !email) return {};
-  return {
-    ...(name.length < 2 ? { name: "Enter the person's full name." } : {}),
-    ...(!EMAIL.test(email) ? { email: 'Enter a valid email address.' } : {}),
-  };
-}
 
 export const newId = (): string => globalThis.crypto.randomUUID();
 

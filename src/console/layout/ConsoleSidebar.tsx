@@ -15,6 +15,7 @@ export function ConsoleSidebar({
   open,
   onClose,
   onOpenThemes,
+  badges = {},
 }: {
   role: Exclude<UserRoleKey, 'STAFF'>;
   active: ConsoleView;
@@ -22,6 +23,8 @@ export function ConsoleSidebar({
   open: boolean;
   onClose: () => void;
   onOpenThemes: () => void;
+  /** A count shown beside a menu item, such as the properties waiting for review. Zero shows nothing. */
+  badges?: Partial<Record<ConsoleView, number>>;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -77,10 +80,15 @@ export function ConsoleSidebar({
                     }`}
                   >
                     <Icon size={17} className={`flex-none ${selected ? 'text-primary' : 'text-ink-muted'}`} aria-hidden="true" />
-                    <span className="min-w-0">
+                    <span className="min-w-0 flex-1">
                       <span className="block truncate text-body font-semibold">{label}</span>
                       <span className="block truncate text-micro text-ink-muted">{hint}</span>
                     </span>
+                    {(badges[id] ?? 0) > 0 ? (
+                      <span className="tnum flex h-5 min-w-5 flex-none items-center justify-center rounded-full bg-primary px-1.5 text-micro font-bold text-primary-foreground" aria-label={`${badges[id]} waiting`}>
+                        {badges[id]}
+                      </span>
+                    ) : null}
                   </button>
                 </li>
               );
