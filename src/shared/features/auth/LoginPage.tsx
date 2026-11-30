@@ -6,14 +6,16 @@ import { toast } from '../../utils/toast';
 import { AuthLayout } from './AuthLayout';
 import { PasswordField } from './PasswordField';
 import { SIGN_IN_BUTTON, SIGN_IN_FIELD } from './authStyles';
+import { Modal } from '../../components/ui/overlays';
+import { Button } from '../../components/ui/primitives';
 import { EYEBROW, HEADING, LABEL } from '../../components/brand/brandStyles';
 
 /**
  * The one sign-in for everyone: hotel staff and platform administrators use the same page, and the
  * account decides where they land (the property, or the platform console). New people go to Create account.
  */
-export function LoginPage({ onForgotPassword }: { onForgotPassword: () => void }) {
-  const { login, sessionNotice } = useAuth();
+export function LoginPage({ onForgotPassword, onRegister }: { onForgotPassword: () => void; onRegister: () => void }) {
+  const { login, sessionNotice, signOutMessage, dismissSignOutMessage } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +107,30 @@ export function LoginPage({ onForgotPassword }: { onForgotPassword: () => void }
         </button>
       </form>
 
-      <p className="mt-5 text-center text-[14px] text-ink-secondary">Accounts are created by your administrator.</p>
+      <Modal
+        open={signOutMessage !== null}
+        onClose={dismissSignOutMessage}
+        title={signOutMessage?.title ?? ''}
+        footer={
+          <Button variant="primary" onClick={dismissSignOutMessage}>
+            OK, sign in
+          </Button>
+        }
+      >
+        <div className="flex items-start gap-3 py-2">
+          <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-success-bg text-success-text" aria-hidden="true">
+            <Lucide.CheckCircle2 size={18} />
+          </span>
+          <p className="text-body text-ink-secondary">{signOutMessage?.detail}</p>
+        </div>
+      </Modal>
+
+      <p className="mt-5 text-center text-[14px] text-ink-secondary">
+        New to Hotel PMX?{' '}
+        <button type="button" onClick={onRegister} className="cursor-pointer font-semibold text-primary hover:underline">
+          Create an account
+        </button>
+      </p>
     </AuthLayout>
   );
 }

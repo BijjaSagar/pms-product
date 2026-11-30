@@ -24,11 +24,13 @@ import type { ConsoleView } from './layout/consoleNav';
  * property hands over to the hotel workspace, and "Back to console" in its account menu returns.
  */
 export function ConsoleShell() {
-  const { me } = useAuth();
+  const { me, logout } = useAuth();
   const role = me?.user.role === 'RM' || me?.user.role === 'OWNER' ? me.user.role : 'SUPER_ADMIN';
-  const [view, setView] = useState<ConsoleView>('overview');
+  // An owner with no property yet (one who has just signed up) starts in Add a property rather than an empty dashboard.
+  const startInSetup = role === 'OWNER' && !!me?.user.ownerId && me.user.propertyMemberships.length === 0;
+  const [view, setView] = useState<ConsoleView>(startInSetup ? 'new-property' : 'overview');
   // The owner company a property is being added to, while the wizard is open.
-  const [newPropertyOwner, setNewPropertyOwner] = useState<string | null>(null);
+  const [newPropertyOwner, setNewPropertyOwner] = useState<string | null>(startInSetup ? (me?.user.ownerId ?? null) : null);
   const [navOpen, setNavOpen] = useState(false);
   const [swatcherOpen, setSwatcherOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -49,12 +51,25 @@ export function ConsoleShell() {
         <SetupWizard
           ownerId={newPropertyOwner}
           exitAction={
-            <Button variant="ghost" onClick={() => go('properties')}>
-              Exit setup
-            </Button>
+            // An owner with nothing to go back to in the console leaves by signing out.
+            startInSetup ? (
+              <Button variant="ghost" onClick={() => void logout()}>
+                Sign out
+              </Button>
+            ) : (
+              <Button variant="ghost" onClick={() => go('properties')}>
+                Exit setup
+              </Button>
+            )
           }
-          // The property is saved; stay in the console and show it in the list.
-          onDone={() => go('properties')}
+          doneOnCopy={startInSetup}
+          // An owner's first property: sign out so the next sign-in starts afresh with the property in their account.
+          // Otherwise stay in the console and show it in the list.
+          onDone={() =>
+            startInSetup
+              ? void logout({ title: 'Your property has been added', detail: 'Please sign in again to start using it.' })
+              : go('properties')
+          }
         />
         <Toaster />
       </>
