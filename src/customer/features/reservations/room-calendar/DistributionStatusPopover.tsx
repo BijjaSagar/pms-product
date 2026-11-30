@@ -58,7 +58,7 @@ export function DistributionStatusPopover({
   const displayDate = date.split('-').reverse().join('-');
   const otas = useApiResource(async () => {
     try {
-      return await otaChannelApi.list();
+      return await otaChannelApi.available();
     } catch (cause) {
       throw new Error(displayError(cause), { cause });
     }
@@ -157,7 +157,7 @@ export function DistributionStatusPopover({
           <ul className="max-h-36 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" aria-label="OTA channels" tabIndex={0}>
             {otas.data?.map((ota) => (
               <StatusRow
-                key={ota.id}
+                key={ota.code}
                 name={ota.name.toUpperCase()}
                 count={free}
                 visible={online}
@@ -167,7 +167,7 @@ export function DistributionStatusPopover({
           </ul>
           {otas.loading && <p className="px-3 py-2 text-label text-ink-muted" role="status">Loading OTA channels…</p>}
           {otas.error && <p className="px-3 py-2 text-label text-danger-text" role="alert">{otas.error}</p>}
-          {otas.data?.length === 0 && <p className="px-3 py-2 text-label text-ink-muted">No active OTA channels.</p>}
+          {otas.data?.length === 0 && <p className="px-3 py-2 text-label text-ink-muted">No OTA channels are enabled for this property.</p>}
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-border px-1.5 py-2">

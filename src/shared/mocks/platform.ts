@@ -1,6 +1,5 @@
 import type { ActivityEntry } from '../services/activityApi';
 import type { UserRoleKey } from '../services/authApi';
-import type { OtaChannel } from '../services/otaChannelApi';
 import type { PropertyDetails } from '../services/propertyApi';
 
 /**
@@ -24,9 +23,6 @@ export interface Account {
   updatedAt: string;
 }
 
-/** Timestamps are relative to the real clock, so "2 hours ago" labels have something to show. */
-const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
-
 export const blankProperty = (fields: Pick<PropertyDetails, 'id' | 'name' | 'code' | 'city'> & Partial<PropertyDetails>): PropertyDetails => ({
   propertyGroup: null, googleAnalyticsTag: null, metaPixel: null,
   addressLine1: null, addressLine2: null, postalCode: null, country: 'India', state: null,
@@ -44,20 +40,6 @@ export const properties: PropertyDetails[] = [];
 export const propertyCreatedAt = new Map<string, string>();
 
 export const accounts: Account[] = [];
-
-const ota = (id: string, name: string, region: string | null, sortOrder: number, isActive = true): OtaChannel => ({
-  id, name, region, isActive, sortOrder, createdAt: hoursAgo(24 * 300), updatedAt: hoursAgo(24 * 30),
-});
-
-export const otaChannels: OtaChannel[] = [
-  ota('ota-1', 'Booking.com', 'Global', 1),
-  ota('ota-2', 'Expedia', 'Global', 2),
-  ota('ota-3', 'MakeMyTrip', 'India', 3),
-  ota('ota-4', 'Goibibo', 'India', 4),
-  ota('ota-5', 'Agoda', 'Asia Pacific', 5),
-  ota('ota-6', 'Airbnb', 'Global', 6),
-  ota('ota-7', 'Cleartrip', 'India', 7, false),
-];
 
 /** The changes made in this session, newest first; the activity log reads it. */
 export const activityLog: ActivityEntry[] = [];

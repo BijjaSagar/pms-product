@@ -5,6 +5,19 @@ import * as Lucide from 'lucide-react';
 import { lockAppScroll } from '../../lib/scrollLock';
 import { Backdrop, Button, TextField } from './primitives';
 
+/** What had focus the last time it was outside every dialog: where focus goes back to when a dialog closes. */
+let lastFocusedOutsideDialog: HTMLElement | null = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'focusin',
+    (event) => {
+      const target = event.target as HTMLElement | null;
+      if (target && !target.closest('[role="dialog"]')) lastFocusedOutsideDialog = target;
+    },
+    true,
+  );
+}
+
 /** Open overlays, newest last: Escape closes only the one on top. */
 const escStack: symbol[] = [];
 
@@ -51,10 +64,17 @@ function useDialogFocus<T extends HTMLElement>(open: boolean) {
   const ref = useRef<T>(null);
   useEffect(() => {
     if (!open) return;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    ref.current?.focus({ preventScroll: true });
+    // The opener is the last thing focused outside any dialog. An input inside that asked for focus (autoFocus) has
+    // already taken it by now, so `document.activeElement` can no longer tell us where to return to.
+    const opener = lastFocusedOutsideDialog;
+    const panel = ref.current;
+    // The panel takes focus only when nothing inside it did, so autoFocus on a field keeps working.
+    if (!panel?.contains(document.activeElement)) panel?.focus({ preventScroll: true });
     return () => {
-      previouslyFocused?.focus?.({ preventScroll: true });
+      // Only a dialog that has really left the page hands focus back. In development React runs this cleanup
+      // once straight after opening while the panel is still there, and moving focus then would undo autoFocus.
+      if (panel?.isConnected) return;
+      opener?.focus?.({ preventScroll: true });
     };
   }, [open]);
   return ref;
