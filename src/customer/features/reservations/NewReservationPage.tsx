@@ -130,13 +130,19 @@ function ReservationForm({
   const [sourceContactNumber, setSourceContactNumber] = useState(editRow?.sourceContactNumber ?? "");
   const [checkInDate, setCheckInDate] = useState(initialCheckIn);
   const [checkOutDate, setCheckOutDate] = useState(initialCheckOut);
-  const [bookingType, setBookingType] = useState(editRow && editRow.status === "DRAFT" ? "Tentative" : "Confirmed"); // Status
+  const [bookingType, setBookingType] = useState(
+    editRow
+      ? editRow.status === "DRAFT"
+        ? (editRow.bookingType === "Waitlist" ? "Waitlist" : "Tentative")
+        : (editRow.bookingType === "Guaranteed" ? "Guaranteed" : "Confirmed")
+      : "Confirmed",
+  ); // Status
   const [bookingCategory, setBookingCategory] = useState(editRow?.bookingCategory ?? "FIT"); // Booking Type
   const [checkInTime, setCheckInTime] = useState(editRow?.checkInTime ?? "13:00");
   const [checkOutTime, setCheckOutTime] = useState(editRow?.checkOutTime ?? "11:00");
-  const [samePlanAllRooms, setSamePlanAllRooms] = useState(true);
-  const [ratePlan, setRatePlan] = useState("Best Available Rates");
-  const [mealPlan, setMealPlan] = useState("EP");
+  const [samePlanAllRooms, setSamePlanAllRooms] = useState(editRow?.samePlan ?? true);
+  const [ratePlan, setRatePlan] = useState(editRow?.ratePlan || editRow?.roomLines?.[0]?.ratePlanName || "Best Available Rates");
+  const [mealPlan, setMealPlan] = useState(editRow?.mealPlan || editRow?.roomLines?.[0]?.mealPlanName || "EP");
 
   // One key per booking attempt: a retry or double-click returns the booking already made.
   const idempotencyKey = useRef(newIdempotencyKey("reservation"));
@@ -163,6 +169,7 @@ function ReservationForm({
               checkInDate,
               checkOutDate,
               roomType.id,
+              editRow?.id,
             ),
           ] as const,
       ),
@@ -201,7 +208,7 @@ function ReservationForm({
         ]),
       ),
     };
-  }, [checkInDate, checkOutDate]);
+  }, [checkInDate, checkOutDate, editRow?.id]);
   const inventoryResource = useApiResource(loadInventory, [
     checkInDate,
     checkOutDate,
@@ -293,7 +300,8 @@ function ReservationForm({
         ...requirement,
         roomTypeId: match.typeId,
         category: type?.name ?? requirement.category,
-        rate: type?.baseRate ?? requirement.rate,
+        // The booked rate stays unless the room is of another category
+        rate: match.typeId === requirement.roomTypeId ? requirement.rate : (type?.baseRate ?? requirement.rate),
         roomId: match.roomId,
       };
     });
@@ -309,7 +317,20 @@ function ReservationForm({
       companyName: editRow?.billingPreferences?.companyName ?? "",
       companyGst: editRow?.billingPreferences?.companyGst ?? "",
     });
-  const [posAddons, setPosAddons] = useState<OutletAddonLine[]>([]);
+  const [posAddons, setPosAddons] = useState<OutletAddonLine[]>(() =>
+    (editRow?.pendingCharges ?? []).map((charge) => ({
+      id: charge.id,
+      catalogItemId:
+        OUTLET_CATALOG.find((item) => item.outletId === charge.outletId && item.name === charge.description)?.id ?? charge.id,
+      outletId: charge.outletId,
+      outletName: charge.outletName,
+      name: charge.description,
+      quantity: Number(charge.quantity),
+      unitPrice: Number(charge.unitAmount),
+      roomRequirementId: charge.roomLineId ?? editRow?.roomLines?.[0]?.id ?? "",
+      billingRoute: (charge.billingRoute as OutletAddonLine["billingRoute"]) ?? "Default",
+    })),
+  );
 
   // Guest: either picked from the guest directory, or typed in as a new guest
   const [guestQuery, setGuestQuery] = useState("");
@@ -426,11 +447,25 @@ function ReservationForm({
 
   // Payments & Financials
   const [paymentNotes, setPaymentNotes] = useState(
-    "",
+    editRow?.paymentNotes ?? "",
+  );
+  // Payments already on an edited booking are shown; only ones added on this screen are recorded on save.
+  const existingPayments = useMemo(
+    () =>
+      (editRow?.pendingPayments ?? []).map((payment, index) => ({
+        id: `paid-${index}`,
+        method: payment.method,
+        amount: Number(payment.amount),
+        time: payment.recordedAt
+          ? new Date(payment.recordedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          : "",
+        ref: payment.reference ?? "—",
+      })),
+    [editRow],
   );
   const [paymentsList, setPaymentsList] = useState<
     { id: string; method: string; amount: number; time: string; ref: string }[]
-  >([]);
+  >(existingPayments);
   const [discountAmount, setDiscountAmount] = useState(Number(editRow?.discountAmount ?? 0));
 
   // Front Desk Tasks & Checklist
@@ -744,49 +779,6 @@ function ReservationForm({
       });
       return;
     }
-    if (editRow) {
-      setSavingReservation(true);
-      try {
-        const datesChanged =
-          checkInDate !== editRow.checkInDate.slice(0, 10) ||
-          checkOutDate !== editRow.checkOutDate.slice(0, 10);
-        await reservationApi.update(editRow.id, {
-          ...(datesChanged ? { checkInDate, checkOutDate } : {}),
-          source: bookingSource,
-          sourceType,
-          sourceContactNumber: sourceContactNumber.trim() || null,
-          externalReferenceId: externalReferenceId.trim() || null,
-          bookingCategory,
-          checkInTime,
-          checkOutTime,
-          specialRequests: specialRequests.trim() || null,
-          billingPreferences: {
-            roomBillTo: billingPreferences.roomBillTo,
-            extrasBillTo: billingPreferences.extrasBillTo,
-            billToCompany: billingPreferences.billToCompany,
-            noPost: billingPreferences.noPost,
-            companyName: billingPreferences.companyName || undefined,
-            companyGst: billingPreferences.companyGst || undefined,
-          },
-        });
-        // A room changed on this screen goes through the room action, which re-checks it
-        for (const room of requirements) {
-          const original = editRow.roomLines?.find((line) => line.id === room.id);
-          if (room.roomNo && original && room.roomNo !== (original.roomNumber ?? "")) {
-            await reservationApi.assignRoom(editRow.id, room.roomNo, room.id);
-          }
-        }
-        toast.success("Reservation Updated", {
-          detail: `${guestName} · Booking ID ${editRow.bookingCode}`,
-        });
-        go({ view: "reservations" });
-      } catch (error) {
-        toast.error("Reservation Not Updated", { detail: displayError(error) });
-      } finally {
-        setSavingReservation(false);
-      }
-      return;
-    }
     if (inventoryResource.loading) {
       toast.info("Inventory Loading", {
         detail: "Please wait until room availability has loaded.",
@@ -895,6 +887,56 @@ function ReservationForm({
           reference: payment.ref,
         }),
       );
+      if (editRow) {
+        const datesChanged =
+          checkInDate !== editRow.checkInDate.slice(0, 10) ||
+          checkOutDate !== editRow.checkOutDate.slice(0, 10);
+        const firm = bookingType === "Confirmed" || bookingType === "Guaranteed";
+        await reservationApi.update(editRow.id, {
+          ...(datesChanged ? { checkInDate, checkOutDate } : {}),
+          ...(editRow.status === "DRAFT" && firm ? { status: "CONFIRMED" } : {}),
+          primaryGuestId: guestId,
+          guestName: guestName.trim(),
+          source: bookingSource,
+          sourceType,
+          sourceContactNumber: sourceContactNumber.trim() || null,
+          externalReferenceId: externalReferenceId.trim() || null,
+          bookingCategory,
+          bookingType,
+          samePlan: samePlanAllRooms,
+          ratePlan,
+          mealPlan,
+          paymentNotes: paymentNotes.trim() || null,
+          checkInTime,
+          checkOutTime,
+          specialRequests: specialRequests.trim() || null,
+          roomLines: persistedRooms,
+          pendingCharges: persistedAddons,
+          discountAmount: String(discountAmount),
+          billingPreferences: {
+            roomBillTo: billingPreferences.roomBillTo,
+            extrasBillTo: billingPreferences.extrasBillTo,
+            billToCompany: billingPreferences.billToCompany,
+            noPost: billingPreferences.noPost,
+            companyName: billingPreferences.companyName || undefined,
+            companyGst: billingPreferences.companyGst || undefined,
+          },
+        });
+        // Payments taken on this screen are recorded after the edit, against the new total
+        for (const payment of pendingPayments.slice(existingPayments.length)) {
+          await reservationApi.addPayment(editRow.id, {
+            amount: payment.amount,
+            method: payment.method,
+            reference: payment.reference ?? undefined,
+          });
+        }
+        rememberSavedBooking({ id: editRow.id, checkIn: checkInDate });
+        toast.success("Reservation Updated", {
+          detail: `${guestName} · Booking ID ${editRow.bookingCode}`,
+        });
+        go({ view: "reservations" });
+        return;
+      }
       const saved = await reservationApi.create({
         externalReferenceId: externalReferenceId.trim() || null,
         status:
@@ -1447,8 +1489,9 @@ function ReservationForm({
                     >
                       <option value="Confirmed">Confirmed</option>
                       <option value="Guaranteed">Guaranteed</option>
-                      <option value="Tentative">Tentative</option>
-                      <option value="Waitlist">Waitlist</option>
+                      {/* A firm booking cannot go back to tentative */}
+                      <option value="Tentative" disabled={isEdit && editRow?.status !== "DRAFT"}>Tentative</option>
+                      <option value="Waitlist" disabled={isEdit && editRow?.status !== "DRAFT"}>Waitlist</option>
                     </select>
                   </div>
                 </div>
@@ -1763,7 +1806,6 @@ function ReservationForm({
                   </div>
                 </div>
 
-                {!isEdit && (
                 <>
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <label className="flex items-center gap-2 cursor-pointer">
@@ -1909,7 +1951,6 @@ function ReservationForm({
                   </div>
                 </div>
                 </>
-                )}
               </section>
 
               <RoomRequirementsSection
@@ -1919,7 +1960,7 @@ function ReservationForm({
                 allRoomsByType={allRoomsByType}
                 samePlanAllRooms={samePlanAllRooms}
                 mealPlanChoices={mealPlanChoices}
-                locked={isEdit}
+                locked={false}
                 overridePrice={overridePrice}
                 roomCharges={roomCharges}
                 roomTax={roomTax}

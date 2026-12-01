@@ -37,6 +37,7 @@ export interface ReservationRow {
   sourceType?: string | null; sourceContactNumber?: string | null; bookingCategory?: string | null;
   checkInTime?: string | null; checkOutTime?: string | null;
   version?: number; createdAt?: string; cancellationPenaltyAmount?: string | null;
+  bookingType?: string | null; samePlan?: boolean; ratePlan?: string | null; mealPlan?: string | null; paymentNotes?: string | null;
 }
 /** The settings a booking depends on. */
 export interface ReservationOptions {
@@ -53,19 +54,25 @@ export interface ReservationDateFilters { checkInFrom?: string; checkInTo?: stri
 const DETAIL_FIELDS = [
   'externalReferenceId', 'source', 'sourceType', 'sourceContactNumber', 'bookingCategory', 'checkInTime',
   'checkOutTime', 'specialRequests', 'internalNotes', 'billingPreferences',
+  'bookingType', 'samePlan', 'ratePlan', 'mealPlan', 'paymentNotes',
 ] as const;
 
 /** A booking as the reservations table returns it. */
 interface ServerReservation {
   id: string; bookingCode: string; guestId: string; guestName: string; reservationType: string; bookingSource: string;
-  bookingMode: string | null; status: string; referenceId: string | null; sourceContactNumber: string | null;
+  bookingMode: string | null; bookingType: string; status: string;
+  samePlan: boolean; ratePlan: string | null; mealPlan: string | null; paymentNotes: string | null; referenceId: string | null; sourceContactNumber: string | null;
   checkIn: string; checkOut: string; checkInTime: string | null; checkOutTime: string | null;
   adults: number; children: number; infants: number; roomTotal: string; extrasTotal: string; discountAmount: string;
   /** Rooms + extras - discount, before tax; `totalAmount` is that plus `taxTotal`. */
   subtotal: string; taxTotal: string;
   totalAmount: string; roomBillTo: string; extrasBillTo: string; billToCompany: boolean; noPost: boolean;
   companyName: string | null; companyGst: string | null; specialRequests: string | null; internalNotes: string | null;
-  advancePayments: Array<{ amount: number; method: string; reference: string | null }>; createdAt: string;
+  advancePayments: Array<{ amount: number; method: string; reference: string | null; recordedAt?: string }>; createdAt: string;
+  extras?: Array<{
+    outletId: string | null; outletName: string | null; description: string; quantity: number; unitAmount: number;
+    billingRoute: string | null; roomIndex: number | null; totalAmount: string;
+  }>;
   rooms: Array<{
     id: string; roomCategoryId: string | null; roomCategory: string | null; roomNumber: string | null; adults: number;
     children: number; infants: number; nightlyRate: string; ratePlan: string | null; mealPlan: string | null;
@@ -113,6 +120,11 @@ function fromServerReservation(row: ServerReservation): ReservationRow {
     sourceType: row.bookingMode,
     sourceContactNumber: row.sourceContactNumber,
     bookingCategory: row.reservationType,
+    bookingType: row.bookingType,
+    samePlan: row.samePlan,
+    ratePlan: row.ratePlan,
+    mealPlan: row.mealPlan,
+    paymentNotes: row.paymentNotes,
     checkInTime: row.checkInTime,
     checkOutTime: row.checkOutTime,
     totalAmount: row.totalAmount,
@@ -129,8 +141,24 @@ function fromServerReservation(row: ServerReservation): ReservationRow {
     roomTypeId: lines[0]?.roomTypeId,
     roomTypeName: Array.from(new Set(lines.map((line) => line.roomTypeName ?? 'Room'))).join(' + '),
     roomLines: lines,
-    pendingCharges: [],
-    pendingPayments: row.advancePayments.map((payment) => ({ amount: Number(payment.amount).toFixed(2), method: payment.method, reference: payment.reference })),
+    pendingCharges: (row.extras ?? []).map((extra, index) => {
+      const line = lines[(extra.roomIndex ?? 1) - 1] ?? lines[0];
+      return {
+        id: `charge-${row.id}-${index + 1}`,
+        outletId: extra.outletId ?? '',
+        outletName: extra.outletName ?? '',
+        description: extra.description,
+        quantity: String(extra.quantity),
+        unitAmount: String(extra.unitAmount),
+        taxAmount: '0.00',
+        totalAmount: extra.totalAmount,
+        billingRoute: extra.billingRoute ?? row.extrasBillTo,
+        roomLineId: line?.id ?? null,
+        roomNumber: line?.roomNumber ?? null,
+        postToFolio: !row.noPost && extra.billingRoute !== 'Direct Settlement',
+      };
+    }),
+    pendingPayments: row.advancePayments.map((payment) => ({ amount: Number(payment.amount).toFixed(2), method: payment.method, reference: payment.reference, recordedAt: payment.recordedAt })),
     billingPreferences: {
       roomBillTo: row.roomBillTo, extrasBillTo: row.extrasBillTo, billToCompany: row.billToCompany, noPost: row.noPost,
       companyName: row.companyName, companyGst: row.companyGst,
@@ -147,6 +175,51 @@ const SERVER_DETAIL_FIELDS: Record<string, string> = {
   checkInTime: 'checkInTime', checkOutTime: 'checkOutTime', specialRequests: 'specialRequests',
   internalNotes: 'internalNotes', billingPreferences: 'billing',
 };
+
+/** Edits that change the rooms or the price, which the store re-prices; `primaryGuestId` names a different guest. */
+const AMEND_FIELDS = ['roomLines', 'pendingCharges', 'discountAmount', 'primaryGuestId', 'guestName'] as const;
+
+/** An edit from the booking form, named as the reservations table names it. */
+function toServerUpdate(id: string, patch: Record<string, unknown>): Record<string, unknown> {
+  const changes: Record<string, unknown> = Object.fromEntries(
+    Object.entries(SERVER_DETAIL_FIELDS).filter(([key]) => patch[key] !== undefined).map(([key, name]) => [name, patch[key]]),
+  );
+  for (const key of ['bookingType', 'samePlan', 'ratePlan', 'mealPlan', 'paymentNotes', 'status'] as const) {
+    if (patch[key] !== undefined) changes[key] = patch[key];
+  }
+  if (typeof patch.primaryGuestId === 'string') changes.guestId = patch.primaryGuestId;
+  if (patch.discountAmount !== undefined) changes.discountAmount = Number(patch.discountAmount ?? 0);
+  if (Array.isArray(patch.roomLines)) {
+    // Lines copied from the table are `rl-<booking id>-<line id>`; any other id is a room added on this edit.
+    const prefix = `rl-${id}-`;
+    changes.rooms = (patch.roomLines as ReservationRoomRow[]).map((line) => ({
+      id: line.id.startsWith(prefix) ? line.id.slice(prefix.length) : null,
+      roomCategoryId: line.roomTypeId || null,
+      roomNumber: line.roomNumber || null,
+      adults: line.adults,
+      children: line.children ?? 0,
+      infants: line.infants ?? 0,
+      nightlyRate: Number(line.nightlyRate),
+      ratePlan: line.ratePlanName ?? null,
+      mealPlan: line.mealPlanName ?? null,
+      billingRoute: line.billingRoute ?? null,
+      occupants: (line.occupants ?? []).map(({ name, role }) => ({ name, role })),
+    }));
+  }
+  if (Array.isArray(patch.pendingCharges)) {
+    const lines = (Array.isArray(patch.roomLines) ? patch.roomLines : []) as ReservationRoomRow[];
+    changes.extras = (patch.pendingCharges as ReservationChargeRow[]).map((charge) => ({
+      outletId: charge.outletId || null,
+      outletName: charge.outletName || null,
+      description: charge.description,
+      quantity: Number(charge.quantity),
+      unitAmount: Number(charge.unitAmount),
+      billingRoute: charge.billingRoute || null,
+      roomIndex: Math.max(1, lines.findIndex((line) => line.id === charge.roomLineId) + 1),
+    }));
+  }
+  return changes;
+}
 
 const reservationPath = (propertyId: string, id: string) => `/properties/${propertyId}/reservations/${id}`;
 
@@ -308,13 +381,25 @@ export const reservationApi = {
    */
   update: async (id: string, patch: Record<string, unknown>) => {
     editableReservation(id, typeof patch.version === 'number' ? patch.version : undefined);
-    // A server property's booking is saved in the reservations table first, so a room taken in the meantime is refused here.
-    await saveOnServer(id, Object.fromEntries(Object.entries(SERVER_DETAIL_FIELDS).filter(([key]) => patch[key] !== undefined).map(([key, name]) => [name, patch[key]])));
+    const propertyId = requireActivePropertyId();
+    // A server property's booking is saved in the reservations table first, so a room taken in the meantime is
+    // refused here; the store then takes the server's copy, with the tax and total the server worked out.
+    if (isServerProperty(propertyId)) {
+      const changes = toServerUpdate(id, patch);
+      if (Object.keys(changes).length > 0) {
+        const row = await request<ServerReservation>(reservationPath(propertyId, id), changes, 'PATCH');
+        store.refreshReservation(fromServerReservation(row));
+      }
+      return saved(id, 'update', 'Updated a reservation');
+    }
     if (typeof patch.checkInDate === 'string' && typeof patch.checkOutDate === 'string') {
       store.changeStay(id, patch.checkInDate, patch.checkOutDate);
     }
     const details = Object.fromEntries(DETAIL_FIELDS.filter((key) => patch[key] !== undefined).map((key) => [key, patch[key]]));
     store.updateReservationDetails(id, details);
+    const amended = Object.fromEntries(AMEND_FIELDS.filter((key) => patch[key] !== undefined).map((key) => [key, patch[key]]));
+    if (Object.keys(amended).length > 0) store.amendReservation(id, amended as Partial<ReservationRow>);
+    if (patch.status === 'CONFIRMED') store.setReservationStatus(id, 'CONFIRMED');
     return saved(id, 'update', 'Updated a reservation');
   },
   /** Moves one room line to another physical room, named by its room number. */

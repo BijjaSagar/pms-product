@@ -1318,6 +1318,33 @@ export const store = {
   updateReservationDetails(id: string, details: Record<string, unknown>) {
     Object.assign(findReservation(id), details);
   },
+  /** An edit of the rooms, plans or discount: the booking takes the new values and is re-priced for its stay. */
+  amendReservation(id: string, details: Partial<ReservationRow>) {
+    const reservation = findReservation(id);
+    assertRoomsFree({ ...reservation, ...details }, reservation.checkInDate, reservation.checkOutDate);
+    Object.assign(reservation, clone(details));
+    reservation.pendingCharges = reservation.pendingCharges?.map((charge) => ({
+      ...charge,
+      totalAmount: money(round2(num(charge.quantity) * num(charge.unitAmount))),
+    }));
+    const lines = reservation.roomLines ?? [];
+    reservation.adults = lines.reduce((sum, line) => sum + num(line.adults), 0);
+    reservation.children = lines.reduce((sum, line) => sum + num(line.children), 0);
+    reservation.infants = lines.reduce((sum, line) => sum + num(line.infants), 0);
+    reservation.roomNumber = lines.find((line) => line.roomNumber)?.roomNumber ?? null;
+    reservation.roomTypeId = lines[0]?.roomTypeId;
+    reservation.nightlyRate = lines[0]?.nightlyRate;
+    extend(id, reservation.checkOutDate);
+  },
+  /** Takes the server's copy of a booking after it was saved there; add-ons kept only here stay. */
+  refreshReservation(row: ReservationRow) {
+    const reservation = findReservation(row.id);
+    const { pendingCharges, version } = reservation;
+    Object.assign(reservation, clone(row), {
+      version,
+      pendingCharges: row.pendingCharges?.length ? clone(row.pendingCharges) : pendingCharges,
+    });
+  },
   moveRoom(id: string, roomNumber: string, roomLineId: string) {
     const reservation = findReservation(id);
     const room = byRoomNumber(roomNumber);

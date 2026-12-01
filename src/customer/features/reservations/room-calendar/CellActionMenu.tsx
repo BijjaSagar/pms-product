@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as Lucide from 'lucide-react';
 
-export type CellAction = 'Book' | 'Hold' | 'Block' | 'Release' | 'Unblock';
+export type CellAction = 'Book' | 'Hold' | 'Block' | 'Release' | 'Unblock' | 'Edit' | 'Cancel';
 
 const ITEMS: Array<{ action: CellAction; icon: typeof Lucide.Clock }> = [
   { action: 'Book', icon: Lucide.CalendarPlus },
@@ -10,6 +10,8 @@ const ITEMS: Array<{ action: CellAction; icon: typeof Lucide.Clock }> = [
   { action: 'Block', icon: Lucide.Ban },
   { action: 'Release', icon: Lucide.LockOpen },
   { action: 'Unblock', icon: Lucide.CircleCheck },
+  { action: 'Edit', icon: Lucide.Pencil },
+  { action: 'Cancel', icon: Lucide.CircleX },
 ];
 
 const GAP = 4;
@@ -21,7 +23,9 @@ export function CellActionMenu({
   actions,
   onSelect,
   onClose,
+  label = 'Cell actions',
 }: {
+  label?: string;
   anchor: DOMRect;
   actions: CellAction[];
   onSelect: (action: CellAction) => void;
@@ -66,7 +70,7 @@ export function CellActionMenu({
     <div
       ref={ref}
       role="menu"
-      aria-label="Cell actions"
+      aria-label={label}
       className="fixed z-[100] flex w-36 flex-col rounded-xl border border-border bg-surface p-1 shadow-xl"
       style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
     >
