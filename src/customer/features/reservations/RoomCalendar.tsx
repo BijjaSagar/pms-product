@@ -21,6 +21,7 @@ import { matchesStatusFilter } from './reservationStatusFilters';
 import { stayOverlapsRange } from './reservationDateRange';
 import { CellActionMenu, type CellAction } from './room-calendar/CellActionMenu';
 import { CellNoteModal, type CellHoldKind } from './room-calendar/CellNoteModal';
+import { CancelReservationModal } from './room-calendar/CancelReservationModal';
 import { DistributionStatusPopover } from './room-calendar/DistributionStatusPopover';
 import { DayLogButton } from './day-log/DayLogButton';
 import { DayNoteModal } from './day-log/DayNoteModal';
@@ -203,7 +204,7 @@ function ReservationBar({
   endsAfter: boolean;
   isDragging: boolean;
   onPointerDown: (e: React.PointerEvent, dragType: DragType) => void;
-  onOpen: () => void;
+  onOpen: (anchor: DOMRect) => void;
 }) {
   const tone = RESERVATION_BAR_TONES[res.status];
   const inactive = res.status === 'Cancelled' || res.status === 'No-show';
@@ -218,10 +219,10 @@ function ReservationBar({
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onOpen();
+          onOpen(e.currentTarget.getBoundingClientRect());
         }
       }}
-      aria-label={`${res.guestName}, ${res.status}, ${res.checkInDate} to ${res.checkOutDate}. Select for details.`}
+      aria-label={`${res.guestName}, ${res.status}, ${res.checkInDate} to ${res.checkOutDate}. Select to edit or cancel.`}
       title={`${res.guestName} (${res.id}) · ${res.checkInDate} to ${res.checkOutDate} (${res.nights}n) · ₹${res.totalAmount.toLocaleString('en-IN')}`}
       style={{
         left,
@@ -252,6 +253,14 @@ function ReservationBar({
       )}
     </div>
   );
+}
+
+/** What a booking clicked on the calendar offers: editing while it is live, cancelling until the guest arrives. */
+function bookingActionsFor(res: CalendarReservation): CellAction[] {
+  const actions: CellAction[] = [];
+  if (['Confirmed', 'Tentative', 'Pending', 'Checked-in'].includes(res.status)) actions.push('Edit');
+  if (['Confirmed', 'Tentative', 'Pending'].includes(res.status)) actions.push('Cancel');
+  return actions;
 }
 
 export function RoomCalendar({
@@ -546,14 +555,38 @@ export function RoomCalendar({
 
   const menuMark = cellAction && findHold(holds, cellAction.room, cellAction.date);
 
-  // Opening a booking edits it on the New Reservation screen
-  const openReservation = useCallback(
-    (res: CalendarReservation) => {
-      if (go) go({ view: 'new-reservation', focusId: res.recordId ?? res.id });
-      else toast.info('Edit reservation', { detail: 'Open Reservations to edit this booking.' });
-    },
-    [go]
-  );
+  // Clicking a booking offers Edit and Cancel, for the statuses that allow them
+  const [bookingAction, setBookingAction] = useState<{ res: CalendarReservation; anchor: DOMRect; step: 'menu' | 'cancel' } | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const openReservation = useCallback((res: CalendarReservation, anchor: DOMRect) => {
+    if (bookingActionsFor(res).length === 0) {
+      toast.info(`${res.status} booking`, { detail: `A ${res.status.toLowerCase()} booking can no longer be edited or cancelled.` });
+      return;
+    }
+    setBookingAction({ res, anchor, step: 'menu' });
+  }, []);
+
+  const editReservation = (res: CalendarReservation) => {
+    setBookingAction(null);
+    if (go) go({ view: 'new-reservation', focusId: res.recordId ?? res.id });
+    else toast.info('Edit reservation', { detail: 'Open Reservations to edit this booking.' });
+  };
+
+  // The calendar reloads after a cancellation, refused ones too, so it shows what the data layer holds.
+  const cancelReservation = async (res: CalendarReservation, reason: string) => {
+    setIsCancelling(true);
+    try {
+      await reservationApi.cancel(res.recordId ?? res.id, reason);
+      toast.success('Booking cancelled', { detail: `${res.guestName} · Room ${res.roomNumber} is free again.` });
+      setBookingAction(null);
+      onReservationUpdated?.();
+    } catch (error) {
+      toast.error('Booking not cancelled', { detail: error instanceof Error ? error.message : 'The change was refused.' });
+    } finally {
+      setIsCancelling(false);
+      setReservationsVersion((v) => v + 1);
+    }
+  };
 
   // ================= DRAG & DROP =================
 
@@ -654,16 +687,16 @@ export function RoomCalendar({
       );
     };
 
-    const onPointerUp = () => {
+    const onPointerUp = (e: PointerEvent) => {
       if (!isPointerDownRef.current || !dragState) return;
       isPointerDownRef.current = false;
 
       const res = reservations.find((r) => r.id === dragState.reservationId);
 
-      // A click without a real drag opens the reservation in edit mode
+      // A click without a real drag offers Edit and Cancel next to where it was clicked
       if (!dragState.isDragging && res) {
         setDragState(null);
-        openReservation(res);
+        openReservation(res, new DOMRect(e.clientX, e.clientY, 0, 0));
         return;
       }
 
@@ -1106,7 +1139,7 @@ export function RoomCalendar({
                             endsAfter={geometry.endsAfter}
                             isDragging={Boolean(dragState?.isDragging && dragState?.reservationId === res.id)}
                             onPointerDown={(e, dragType) => handlePointerDown(e, res, dragType)}
-                            onOpen={() => openReservation(res)}
+                            onOpen={(anchor) => openReservation(res, anchor)}
                           />
                         );
                       })}
@@ -1179,7 +1212,7 @@ export function RoomCalendar({
           onSelect={(action: CellAction) => {
             if (action === 'Book') startBooking(cellAction.room, cellAction.date);
             else if (action === 'Release' || action === 'Unblock') clearMark(cellAction.room, cellAction.date, action);
-            else setCellAction({ ...cellAction, step: action });
+            else if (action === 'Hold' || action === 'Block') setCellAction({ ...cellAction, step: action });
           }}
         />
       )}
@@ -1191,6 +1224,28 @@ export function RoomCalendar({
           date={cellAction.date}
           onConfirm={(note) => markCell(cellAction.room, cellAction.date, cellAction.step as CellHoldKind, note)}
           onClose={() => setCellAction(null)}
+        />
+      )}
+
+      {bookingAction?.step === 'menu' && (
+        <CellActionMenu
+          label={`Booking actions for ${bookingAction.res.guestName}`}
+          anchor={bookingAction.anchor}
+          actions={bookingActionsFor(bookingAction.res)}
+          onClose={() => setBookingAction(null)}
+          onSelect={(action: CellAction) => {
+            if (action === 'Edit') editReservation(bookingAction.res);
+            else if (action === 'Cancel') setBookingAction({ ...bookingAction, step: 'cancel' });
+          }}
+        />
+      )}
+      {bookingAction?.step === 'cancel' && (
+        <CancelReservationModal
+          key={bookingAction.res.id}
+          reservation={bookingAction.res}
+          saving={isCancelling}
+          onConfirm={(reason) => void cancelReservation(bookingAction.res, reason)}
+          onClose={() => setBookingAction(null)}
         />
       )}
 

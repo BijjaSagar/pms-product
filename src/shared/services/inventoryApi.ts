@@ -140,8 +140,9 @@ export const inventoryApi = {
   updateRoom: async (id: string, body: Record<string, unknown>) => store.updateRoom(id, body),
   createRoom: async (body: Record<string, unknown>) => store.createRoom(body),
   /** The rooms of one room offering (see `roomTypeId`) that are free for every night of a stay. */
-  availability: async (checkIn: string, checkOut: string, roomTypeId: string) => {
+  /** Free rooms of a category; `exceptReservationId` counts that booking's own rooms as free (for editing it). */
+  availability: async (checkIn: string, checkOut: string, roomTypeId: string, exceptReservationId?: string) => {
     requireActivePropertyId();
-    return store.availability(checkIn, checkOut, roomTypeId);
+    return store.availability(checkIn, checkOut, roomTypeId, exceptReservationId);
   },
 };
