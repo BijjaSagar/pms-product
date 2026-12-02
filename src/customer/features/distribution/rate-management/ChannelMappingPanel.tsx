@@ -1,16 +1,18 @@
 import { Button } from '../../../../shared/components/ui/primitives';
 import * as Lucide from 'lucide-react';
-import type { DistributionChannel, RatePlan } from './types';
+import type { DistributionChannel } from './types';
 
 interface Props {
   channels: DistributionChannel[];
   connectedChannelIds: string[];
-  plans: RatePlan[];
+  /** Active rate plans; every one is offered on each connected channel until mapping is on the server. */
+  activePlans: number;
   onToggle: (channelId: string) => void;
   onSync: (channel: DistributionChannel) => void;
 }
 
-export function ChannelMappingPanel({ channels, connectedChannelIds, plans, onToggle, onSync }: Props) {
+/** Sample channel connections, kept in the page until the Channel Manager is on the server. */
+export function ChannelMappingPanel({ channels, connectedChannelIds, activePlans, onToggle, onSync }: Props) {
   return (
     <section className="pms-card overflow-hidden" aria-labelledby="channel-mapping-title">
       <div className="flex flex-col gap-3 border-b px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 border-border">
@@ -20,7 +22,7 @@ export function ChannelMappingPanel({ channels, connectedChannelIds, plans, onTo
           </div>
           <div>
             <h2 id="channel-mapping-title" className="text-title font-bold text-ink tracking-tight">Channel Mapping</h2>
-            <p className="text-label text-ink-muted mt-0.5">Control distribution and review which rate plans are available on each channel</p>
+            <p className="text-label text-ink-muted mt-0.5">Sample data: channel connections are not stored yet. Rate plans and prices are.</p>
           </div>
         </div>
         <span className="inline-flex items-center gap-2 rounded-full bg-success-bg px-3 py-1.5 text-label font-semibold text-success-text">
@@ -31,7 +33,6 @@ export function ChannelMappingPanel({ channels, connectedChannelIds, plans, onTo
       <div className="divide-y border-divider">
         {channels.map((channel) => {
           const connected = connectedChannelIds.includes(channel.id);
-          const mappedCount = plans.filter((plan) => plan.channels.includes(channel.id)).length;
           return (
             <article key={channel.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-5 sm:px-5">
               <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -43,7 +44,7 @@ export function ChannelMappingPanel({ channels, connectedChannelIds, plans, onTo
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3 text-label sm:min-w-[230px]">
-                <div><p className="text-micro font-semibold uppercase tracking-wider text-ink-muted">Mapped plans</p><p className="mt-1 font-semibold text-ink">{connected ? `${mappedCount} rate plans` : 'Not synced'}</p></div>
+                <div><p className="text-micro font-semibold uppercase tracking-wider text-ink-muted">Mapped plans</p><p className="mt-1 font-semibold text-ink">{connected ? `${activePlans} rate plans` : 'Not synced'}</p></div>
                 <div><p className="text-micro font-semibold uppercase tracking-wider text-ink-muted">Last sync</p><p className="mt-1 font-semibold text-ink">{connected ? channel.lastSync : '—'}</p></div>
               </div>
               <div className="flex items-center justify-between gap-3 sm:min-w-[200px] sm:justify-end">

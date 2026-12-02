@@ -2,6 +2,12 @@ import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
 import * as Lucide from 'lucide-react';
 
+/** Who a property's people contact about the platform: the Relationship Manager of its owner. */
+export interface ManagerContact {
+  name: string;
+  email: string;
+}
+
 interface PropertyChoice {
   propertyId: string;
   property: { name: string };
@@ -51,6 +57,7 @@ export function ProfileMenu({
   leave,
   onSwitchProperty,
   onSignOut,
+  manager,
 }: {
   open: boolean;
   onToggle: () => void;
@@ -70,6 +77,11 @@ export function ProfileMenu({
   leave?: { label: string; onSelect: () => void };
   onSwitchProperty: (propertyId: string) => void;
   onSignOut: () => void;
+  /**
+   * The Relationship Manager to contact about the platform. `null` shows that none is assigned yet; leave it out
+   * where it does not apply (the platform's own staff).
+   */
+  manager?: ManagerContact | null;
 }) {
   const menuRef = useRef<HTMLDivElement>(null);
   const initials = initialsOf(fullName);
@@ -132,6 +144,27 @@ export function ProfileMenu({
               </div>
             </div>
           </div>
+
+          {manager !== undefined ? (
+            <div className="border-b border-divider p-1.5">
+              <p className="px-3 pb-1 pt-1.5 text-micro font-bold uppercase tracking-[0.14em] text-ink-muted">Your Relationship Manager</p>
+              {manager ? (
+                <a href={`mailto:${manager.email}`} role="menuitem" className={ITEM} title={`Email ${manager.name} about the platform`}>
+                  <Lucide.Headset size={16} className="flex-none text-primary" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{manager.name}</span>
+                    <span className="block truncate text-label text-ink-secondary">{manager.email}</span>
+                  </span>
+                  <Lucide.Mail size={14} className="flex-none text-ink-muted" aria-hidden="true" />
+                </a>
+              ) : (
+                <p className="flex items-start gap-3 px-3 py-2 text-label text-ink-secondary">
+                  <Lucide.Headset size={16} className="mt-px flex-none text-ink-muted" aria-hidden="true" />
+                  <span>Not assigned yet. Hotel PMX assigns one when a property is approved.</span>
+                </p>
+              )}
+            </div>
+          ) : null}
 
           <div className="p-1.5">
             {onSettings ? (

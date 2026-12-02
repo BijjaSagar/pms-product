@@ -9,7 +9,8 @@ import { Field } from '../../../../shared/components/ui/controls';
 import { ConfirmDialog, Modal } from '../../../../shared/components/ui/overlays';
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
 import { Card, TableActionBtn, TableContainer } from '../../../../shared/components/ui/display';
-import { ReadOnlyNotice, SettingsHeader } from '../components/SettingsKit';
+import { ReadOnlyNotice } from '../components/SettingsKit';
+import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
 
 /** Add or edit one category; the form is remounted for each category, so it always starts from its values. */
 function CategoryForm({

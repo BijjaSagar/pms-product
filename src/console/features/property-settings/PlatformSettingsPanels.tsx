@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import * as Lucide from 'lucide-react';
-import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
+import { CardSkeleton, PanelLoadState } from '../../../shared/components/feedback/Skeleton';
+import { SettingsHeader, UnsavedBar } from '../../../shared/components/layout/SettingsLayout';
 import { Switch } from '../../../shared/components/ui/controls';
 import { Badge, Card, CardTitle } from '../../../shared/components/ui/display';
 import { Button } from '../../../shared/components/ui/primitives';
@@ -10,11 +11,8 @@ import { platformSettingsApi } from '../../../shared/services/platformSettingsAp
 import type { PlatformSettingsSummary } from '../../../shared/services/platformSettingsApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { toast } from '../../../shared/utils/toast';
-import { WhatsAppPanel } from './WhatsAppPanel';
+import { VersionBadge, WhatsAppPanel } from './WhatsAppPanel';
 import type { SettingsArea } from './settingsAreas';
-
-const versionBadge = (version: number | null) =>
-  version === null ? <Badge tone="neutral" size="sm">Never saved</Badge> : <Badge tone="info" size="sm">Version {version}</Badge>;
 
 const sameCodes = (a: string[], b: string[]) => a.length === b.length && a.every((code) => b.includes(code));
 
@@ -35,6 +33,7 @@ function ChannelsPanel({ propertyId, summary, onSaved }: { propertyId: string; s
     try {
       await platformSettingsApi.saveChannels(propertyId, chosen);
       toast('Channels saved', { detail: `${chosen.length} enabled for ${summary.propertyName}.`, tone: 'success' });
+      // The switches keep the saved choice until the refreshed summary agrees with it.
       onSaved();
     } catch (cause) {
       toast('Could not save the channels', { detail: displayError(cause), tone: 'danger' });
@@ -43,65 +42,70 @@ function ChannelsPanel({ propertyId, summary, onSaved }: { propertyId: string; s
     }
   };
 
+  const channels = master.data;
+  const enabledCount = channels ? channels.filter((channel) => chosen.includes(channel.code)).length : chosen.length;
+
   return (
-    <Card>
-      <CardTitle
-        title="OTA channels"
-        subtitle="The channels this property's owner may connect. Add or switch off channels in the console's OTA channels list."
-        icon={Lucide.Share2}
-        badge={versionBadge(version)}
+    <div className="flex flex-col gap-5">
+      <SettingsHeader
+        title="OTA Channels"
+        description="The booking channels this property's owner may connect. Every change you save is kept as a new version."
+        action={<VersionBadge version={version} />}
       />
-      {master.error && !master.data ? (
-        <div role="alert" className="flex flex-col items-start gap-3 py-3 text-body text-danger-text">
-          <span>Could not load the OTA list: {master.error}</span>
-          <Button variant="secondary" onClick={master.refresh} icon={<Lucide.RefreshCw size={14} />}>
-            Try again
-          </Button>
-        </div>
-      ) : !master.data ? (
-        <CardSkeleton lines={4} label="Loading channels" />
-      ) : master.data.length === 0 ? (
-        <p className="py-3 text-body text-ink-secondary">The OTA list is empty. Add channels in the console first.</p>
-      ) : (
-        <ul className="divide-y divide-divider" aria-label="OTA channels">
-          {master.data.map((channel) => {
-            const on = chosen.includes(channel.code);
-            // A channel switched off in the list cannot be newly enabled; one already enabled may be switched off here.
-            const blocked = !channel.isActive && !enabledCodes.includes(channel.code);
-            return (
-              <li key={channel.code} className="flex items-center justify-between gap-3 py-3">
-                <span className="min-w-0">
-                  <span className="flex flex-wrap items-center gap-2 text-body font-semibold text-ink">
-                    {channel.name}
-                    {!channel.isActive ? <Badge tone="neutral" size="sm">Off in the OTA list</Badge> : null}
+
+      <Card>
+        <CardTitle
+          icon={Lucide.Share2}
+          title="Channels for this Property"
+          subtitle="Add a channel, or switch one off for every property, in the console's OTA channels list."
+          badge={channels ? <Badge tone="neutral" size="sm">{enabledCount} of {channels.length} enabled</Badge> : undefined}
+        />
+        {master.error && !channels ? (
+          <div role="alert" className="flex flex-col items-start gap-3 py-2 text-body text-danger-text">
+            <span>Could not load the OTA list: {master.error}</span>
+            <Button variant="secondary" onClick={master.refresh} icon={<Lucide.RefreshCw size={14} />}>
+              Try again
+            </Button>
+          </div>
+        ) : !channels ? (
+          <CardSkeleton lines={4} label="Loading channels" />
+        ) : channels.length === 0 ? (
+          <p className="py-2 text-body text-ink-secondary">The OTA list is empty. Add channels in the console first.</p>
+        ) : (
+          <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 2xl:grid-cols-3" aria-label="OTA channels">
+            {channels.map((channel) => {
+              const on = chosen.includes(channel.code);
+              // A channel switched off in the list cannot be newly enabled; one already enabled may be switched off here.
+              const blocked = !channel.isActive && !enabledCodes.includes(channel.code);
+              return (
+                <li
+                  key={channel.code}
+                  className={`flex min-h-[44px] min-w-0 items-center justify-between gap-3 rounded-xl border p-3 transition-colors ${on ? 'border-primary/40 bg-primary/5' : 'border-border bg-surface'} ${blocked ? 'opacity-70' : ''}`}
+                >
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body font-semibold leading-snug text-ink">
+                      <span className="min-w-0 break-words">{channel.name}</span>
+                      {!channel.isActive ? <Badge tone="neutral" size="sm">Off in the OTA list</Badge> : null}
+                    </span>
+                    <span className="mt-0.5 block text-label text-ink-secondary">
+                      {channel.region ?? 'No region'}
+                      {!channel.isActive && on ? ' · not offered to the owner while it is off' : ''}
+                    </span>
                   </span>
-                  <span className="block text-label text-ink-secondary">
-                    {channel.region ?? 'No region'}
-                    {!channel.isActive && on ? ' · the owner is not offered it while it is off' : ''}
-                  </span>
-                </span>
-                <Switch label={`${channel.name} enabled for this property`} checked={on} disabled={saving || blocked} onChange={(next) => set(channel.code, next)} />
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-3">
-        <p className="text-label text-ink-secondary">Every change you save is kept as a new version.</p>
-        <span className="flex gap-2">
-          <Button variant="secondary" disabled={!dirty || saving} onClick={() => setEdited(null)}>
-            Reset
-          </Button>
-          <Button variant="primary" disabled={!dirty || saving} onClick={() => void save()} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Check size={14} />}>
-            {saving ? 'Saving…' : 'Save channels'}
-          </Button>
-        </span>
-      </div>
-    </Card>
+                  <Switch label={`${channel.name} enabled for this property`} checked={on} disabled={saving || blocked} onChange={(next) => set(channel.code, next)} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+
+      <UnsavedBar dirty={dirty} saving={saving} onSave={() => void save()} onDiscard={() => setEdited(null)} saveLabel="Save Channels" />
+    </div>
   );
 }
 
-/** The panel for one area, with its loading and error states. */
+/** The screen for one platform area, with its loading and error states. */
 export function AreaPanel({
   area,
   propertyId,
@@ -117,17 +121,15 @@ export function AreaPanel({
 }) {
   if (error && !summary) {
     return (
-      <Card>
-        <div role="alert" className="flex flex-col items-start gap-3 text-body text-danger-text">
-          <span>Could not load the settings: {error}</span>
-          <Button variant="secondary" onClick={onRetry} icon={<Lucide.RefreshCw size={14} />}>
-            Try again
-          </Button>
-        </div>
-      </Card>
+      <div role="alert" className="pms-card flex flex-col items-center gap-3 p-8 text-center text-body text-danger-text">
+        <span>Could not load the settings: {error}</span>
+        <Button variant="secondary" onClick={onRetry} icon={<Lucide.RefreshCw size={14} />}>
+          Try again
+        </Button>
+      </div>
     );
   }
-  if (!summary) return <CardSkeleton lines={4} label="Loading settings" />;
+  if (!summary) return <PanelLoadState label="Loading settings" />;
   if (area === 'channels') return <ChannelsPanel propertyId={propertyId} summary={summary} onSaved={onRetry} />;
   return <WhatsAppPanel propertyId={propertyId} propertyName={summary.propertyName} connection={summary.whatsapp} onSaved={onRetry} />;
 }

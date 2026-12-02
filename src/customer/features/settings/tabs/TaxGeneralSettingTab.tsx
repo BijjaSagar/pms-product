@@ -8,7 +8,8 @@ import { Button, TextField } from '../../../../shared/components/ui/primitives';
 import { Field } from '../../../../shared/components/ui/controls';
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
 import { Card, CardTitle } from '../../../../shared/components/ui/display';
-import { ReadOnlyNotice, SettingsHeader, ToggleRow } from '../components/SettingsKit';
+import { ReadOnlyNotice, ToggleRow } from '../components/SettingsKit';
+import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
 
 const COMPUTATION_OPTIONS: { value: TaxComputation; label: string }[] = [
   {

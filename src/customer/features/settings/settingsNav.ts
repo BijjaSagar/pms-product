@@ -54,10 +54,10 @@ const BASE_NAV_GROUPS: NavGroup<SettingsTab>[] = [
 
 /** Shown only to people allowed to see staff (`staff.read`). */
 const PEOPLE_GROUP: NavGroup<SettingsTab> = {
-  title: 'People',
+  title: 'Users',
   items: [{ id: 'staff', label: 'Team & Roles', icon: Lucide.Users }],
 };
 
-/** The Settings sections a person is offered: the people section only when they may see staff. */
+/** The Settings sections a person is offered: the Users section only when they may see staff. */
 export const settingsNavGroups = (canSeeStaff: boolean): NavGroup<SettingsTab>[] =>
   canSeeStaff ? [...BASE_NAV_GROUPS, PEOPLE_GROUP] : BASE_NAV_GROUPS;

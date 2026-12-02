@@ -15,7 +15,7 @@ import { AuditPage } from './features/audit/AuditPage';
 import { ConsoleDashboard } from './features/dashboard/ConsoleDashboard';
 import { OtaChannelsAdmin } from './features/ota-channels/OtaChannelsAdminPage';
 import { OwnersPage } from './features/owners/OwnersPage';
-import { PeoplePage } from './features/owners/PeoplePage';
+import { CompanyUsersPage } from './features/owners/CompanyUsersPage';
 import { PropertiesPage } from './features/properties/PropertiesPage';
 import { UsersPage } from './features/users/UsersPage';
 import { ConsoleHeader } from './layout/ConsoleHeader';
@@ -121,7 +121,7 @@ export function ConsoleShell() {
             ) : null}
             {view === 'approvals' && role === 'SUPER_ADMIN' ? <ApprovalsPage /> : null}
             {view === 'keys' && role === 'SUPER_ADMIN' ? <ActivationKeysPage /> : null}
-            {view === 'people' && role === 'OWNER' ? <PeoplePage /> : null}
+            {view === 'company-users' && role === 'OWNER' ? <CompanyUsersPage /> : null}
             {view === 'audit' ? <AuditPage /> : null}
             {view === 'otas' && role === 'SUPER_ADMIN' ? <OtaChannelsAdmin /> : null}
             {view === 'activity' && role === 'SUPER_ADMIN' ? <ActivityLogPage /> : null}

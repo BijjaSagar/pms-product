@@ -81,14 +81,16 @@ function AuthenticatedApp() {
   // Staff work at the property the server names (the picker shows only if they somehow have none).
   if (!me.activePropertyId) return <PropertyPickerPage />;
 
-  // The Super Super Admin runs the platform, not the hotel: inside a property they get every Property Settings
-  // screen plus the platform settings, and none of the hotel's day-to-day screens. Only the app composes the two sides.
-  if (me.user.role === 'SUPER_ADMIN') {
+  // The Super Super Admin and Relationship Managers look after properties, they do not run them: inside a property
+  // they get every Property Settings screen and none of the hotel's day-to-day screens. The platform settings (OTA
+  // channels, WhatsApp) are the Super Super Admin's alone. Only the app composes the two sides.
+  if (me.user.role === 'SUPER_ADMIN' || me.user.role === 'RM') {
     return (
       <InventoryProvider propertyId={me.activePropertyId}>
         <Suspense fallback={<PageSkeleton />}>
           <PlatformPropertyShell
             propertyId={me.activePropertyId}
+            platformSettings={me.user.role === 'SUPER_ADMIN'}
             settingsGroups={settingsNavGroups(can('staff.read'))}
             renderSettings={(section, select) => (
               <Suspense fallback={<PageSkeleton />}>

@@ -14,7 +14,7 @@ import type { OwnerRow } from '../../../shared/services/ownerApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { toast } from '../../../shared/utils/toast';
 import { ManagerSelect, NO_MANAGER } from './ManagerSelect';
-import { OwnerPeoplePanel } from './OwnerPeoplePanel';
+import { OwnerUsersPanel } from './OwnerUsersPanel';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -143,7 +143,7 @@ function EditOwnerDialog({ owner, canPickManager, onClose, onSaved }: { owner: O
         <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
           <span>
             <span className="block text-body font-semibold text-ink">Switched on</span>
-            <span className="block text-label text-ink-secondary">Off stops its people and the staff of all its properties from signing in.</span>
+            <span className="block text-label text-ink-secondary">Off stops its users and the staff of all its properties from signing in.</span>
           </span>
           <Switch label="Owner switched on" checked={isActive} onChange={setIsActive} />
         </div>
@@ -157,7 +157,7 @@ function EditOwnerDialog({ owner, canPickManager, onClose, onSaved }: { owner: O
   );
 }
 
-type Dialog = { kind: 'none' } | { kind: 'create' } | { kind: 'edit'; owner: OwnerRow } | { kind: 'people'; owner: OwnerRow };
+type Dialog = { kind: 'none' } | { kind: 'create' } | { kind: 'edit'; owner: OwnerRow } | { kind: 'users'; owner: OwnerRow };
 
 /** The Super Super Admin's owners, or a Relationship Manager's own. */
 export function OwnersPage() {
@@ -202,7 +202,7 @@ export function OwnersPage() {
                   <th>OWNER</th>
                   {isSuperAdmin ? <th>MANAGER</th> : null}
                   <th>PROPERTIES</th>
-                  <th>PEOPLE</th>
+                  <th>USERS</th>
                   <th className="text-right">ACTION</th>
                 </tr>
               </thead>
@@ -224,7 +224,7 @@ export function OwnersPage() {
                     <td className="tnum text-label text-ink-secondary">{owner.peopleCount}</td>
                     <td className="text-right">
                       <span className="inline-flex items-center justify-end gap-1.5">
-                        <IconButton title={`People of ${owner.name}`} aria-label={`People of ${owner.name}`} onClick={() => setDialog({ kind: 'people', owner })}>
+                        <IconButton title={`Users of ${owner.name}`} aria-label={`Users of ${owner.name}`} onClick={() => setDialog({ kind: 'users', owner })}>
                           <Lucide.Users size={14} />
                         </IconButton>
                         <IconButton title={`Edit ${owner.name}`} aria-label={`Edit ${owner.name}`} onClick={() => setDialog({ kind: 'edit', owner })}>
@@ -262,7 +262,7 @@ export function OwnersPage() {
           }}
         />
       ) : null}
-      {dialog.kind === 'people' ? (
+      {dialog.kind === 'users' ? (
         <Modal
           open
           wide
@@ -270,7 +270,7 @@ export function OwnersPage() {
             close();
             owners.refresh();
           }}
-          title={`${dialog.owner.name} · people`}
+          title={`${dialog.owner.name} · users`}
           subtitle="Who can sign in for this owner company."
           footer={
             <Button
@@ -285,7 +285,7 @@ export function OwnersPage() {
           }
         >
           <div className="py-2">
-            <OwnerPeoplePanel ownerId={dialog.owner.id} />
+            <OwnerUsersPanel ownerId={dialog.owner.id} />
           </div>
         </Modal>
       ) : null}

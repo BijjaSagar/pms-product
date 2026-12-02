@@ -1,149 +1,242 @@
 import { useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { Modal } from '../../../../shared/components/ui/overlays';
-import { inputClass } from '../../../../shared/utils/styling';
-import { DEFAULT_PLAN_COLOR } from './data';
-import type { RatePlan } from './types';
+import { Field, Switch } from '../../../../shared/components/ui/controls';
 import { Button, Checkbox, SelectField, TextArea, TextField } from '../../../../shared/components/ui/primitives';
+import { displayError } from '../../../../shared/services/errors';
+import type { MealPlanDetails } from '../../../../shared/services/mealPlanApi';
+import { rateApi } from '../../../../shared/services/rateApi';
+import type { PlanCategoryInput, RatePlan, RatePlanKind } from '../../../../shared/services/rateApi';
+import { toast } from '../../../../shared/utils/toast';
+import { DEFAULT_PLAN_COLOR, PLAN_KIND_LABEL, parseAmount } from './data';
 
 interface Props {
-  open: boolean;
+  propertyId: string;
   plan: RatePlan | null;
-  roomTypes: string[];
-  channelIds: string[];
+  initialKind: RatePlanKind;
+  plans: RatePlan[];
+  categories: Array<{ id: string; name: string }>;
+  mealPlans: MealPlanDetails[];
   onClose: () => void;
-  onSave: (plan: RatePlan) => void;
+  onSaved: () => void;
 }
 
-const EMPTY_PLAN = {
-  color: DEFAULT_PLAN_COLOR,
-  name: '',
-  code: '',
-  status: 'Active' as RatePlan['status'],
-  description: '',
-  mealPlan: 'Room only',
-  cancellationPolicy: 'Free cancellation up to 24 hours',
-  adjustmentPct: 0,
+/** The four prices of a category as typed; blank optional prices are left unset. */
+interface PriceDraft {
+  base: string;
+  single: string;
+  extraAdult: string;
+  extraChild: string;
+}
+
+const KIND_HINT: Record<RatePlanKind, string> = {
+  BAR: 'The base price of each room category. A property has one active best available rate.',
+  PACKAGE: 'A room sold with meals or services, at its own prices.',
+  DERIVED: 'Follows another plan, moved by a percentage: for example non-refundable at -10%.',
 };
 
-export function RatePlanDialog({ open, plan, roomTypes, channelIds, onClose, onSave }: Props) {
-  const [draft, setDraft] = useState(() => plan ? {
-    color: plan.color,
-    name: plan.name,
-    code: plan.code,
-    status: plan.status,
-    description: plan.description,
-    mealPlan: plan.mealPlan,
-    cancellationPolicy: plan.cancellationPolicy,
-    adjustmentPct: plan.adjustmentPct,
-  } : EMPTY_PLAN);
-  const [selectedRoomTypes, setSelectedRoomTypes] = useState<string[]>(() => plan?.roomTypes ?? ['All room types']);
-  const [selectedChannels, setSelectedChannels] = useState<string[]>(() => plan?.channels ?? channelIds);
+const text = (amount: string | null) => (amount === null ? '' : String(Number(amount)));
+
+/** Creates a rate plan or changes one. The code and the type are fixed once a plan exists, as bookings name it by code. */
+export function RatePlanDialog({ propertyId, plan, initialKind, plans, categories, mealPlans, onClose, onSaved }: Props) {
+  const [kind, setKind] = useState<RatePlanKind>(plan?.kind ?? initialKind);
+  const [code, setCode] = useState(plan?.code ?? '');
+  const [name, setName] = useState(plan?.name ?? '');
+  const [color, setColor] = useState(plan?.color ?? DEFAULT_PLAN_COLOR);
+  const [description, setDescription] = useState(plan?.description ?? '');
+  const [mealPlanCode, setMealPlanCode] = useState(plan?.mealPlanCode ?? mealPlans[0]?.code ?? '');
+  const parents = plans.filter((candidate) => candidate.id !== plan?.id);
+  const [derivedFromId, setDerivedFromId] = useState(plan?.derivedFromId ?? parents.find((p) => p.kind === 'BAR')?.id ?? parents[0]?.id ?? '');
+  const [adjustment, setAdjustment] = useState(String(plan?.adjustmentPct ?? -10));
+  const [isActive, setIsActive] = useState(plan?.isActive ?? true);
+  const [prices, setPrices] = useState<Record<string, PriceDraft>>(() =>
+    Object.fromEntries(
+      (plan?.categories ?? []).map((c) => [
+        c.roomCategoryId,
+        { base: text(c.baseAmount), single: text(c.singleAmount), extraAdult: text(c.extraAdultAmount), extraChild: text(c.extraChildAmount) },
+      ]),
+    ),
+  );
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const toggleSelection = (items: string[], value: string, update: (next: string[]) => void) => {
-    update(items.includes(value) ? items.filter((item) => item !== value) : [...items, value]);
-  };
+  const derived = kind === 'DERIVED';
+  const parent = plans.find((candidate) => candidate.id === derivedFromId);
+  // A derived plan can only sell what the plan it follows sells.
+  const offered = derived ? categories.filter((c) => parent?.categories.some((pc) => pc.roomCategoryId === c.id)) : categories;
+  const chosen = offered.filter((c) => prices[c.id]);
 
-  const handleSave = () => {
-    if (!draft.name.trim() || !draft.code.trim()) {
-      setError('Add both a plan name and a short plan code.');
-      return;
-    }
-    if (selectedRoomTypes.length === 0 || selectedChannels.length === 0) {
-      setError('Select at least one room type and one channel.');
-      return;
-    }
-    onSave({
-      ...draft,
-      id: plan?.id ?? `plan-${Date.now()}`,
-      name: draft.name.trim(),
-      code: draft.code.trim().toUpperCase(),
-      roomTypes: selectedRoomTypes,
-      channels: selectedChannels,
+  const toggleCategory = (id: string, on: boolean) =>
+    setPrices((current) => {
+      const next = { ...current };
+      if (on) next[id] = { base: '', single: '', extraAdult: '', extraChild: '' };
+      else delete next[id];
+      return next;
     });
+  const setPrice = (id: string, field: keyof PriceDraft, value: string) => setPrices((current) => ({ ...current, [id]: { ...current[id]!, [field]: value } }));
+
+  const save = async () => {
+    if (name.trim().length < 2) return setError('Enter a plan name.');
+    if (!plan && !/^[A-Z0-9][A-Z0-9_-]{1,19}$/.test(code.trim())) return setError('The code is 2 to 20 letters, digits, - or _.');
+    if (!mealPlanCode) return setError('Choose a meal plan.');
+    if (chosen.length === 0) return setError('Choose at least one room category.');
+    const pct = Number(adjustment);
+    if (derived && (!derivedFromId || !Number.isFinite(pct) || pct < -90 || pct > 500)) return setError('Choose the plan to follow and an adjustment between -90% and 500%.');
+    const rows: PlanCategoryInput[] = [];
+    for (const category of chosen) {
+      const draft = prices[category.id]!;
+      if (derived) {
+        rows.push({ roomCategoryId: category.id });
+        continue;
+      }
+      const baseAmount = parseAmount(draft.base);
+      if (baseAmount === null) return setError(`Enter a base price for ${category.name}.`);
+      rows.push({
+        roomCategoryId: category.id,
+        baseAmount,
+        singleAmount: parseAmount(draft.single),
+        extraAdultAmount: parseAmount(draft.extraAdult),
+        extraChildAmount: parseAmount(draft.extraChild),
+      });
+    }
+    setError('');
+    setSaving(true);
+    const body = {
+      name: name.trim(),
+      color,
+      description: description.trim(),
+      mealPlanCode,
+      isActive,
+      categories: rows,
+      ...(derived ? { derivedFromId, adjustmentPct: pct } : {}),
+    };
+    try {
+      if (plan) await rateApi.updatePlan(propertyId, plan.id, body);
+      else await rateApi.createPlan(propertyId, { ...body, code: code.trim(), kind });
+      toast(plan ? 'Rate plan saved' : 'Rate plan created', { detail: body.name, tone: 'success' });
+      onSaved();
+    } catch (cause) {
+      setError(displayError(cause));
+      setSaving(false);
+    }
   };
 
   return (
     <Modal
-      open={open}
+      open
       onClose={onClose}
-      title={plan ? 'Edit rate plan' : 'Create rate plan'}
-      subtitle="Set eligibility, channel coverage and the pricing adjustment."
+      title={plan ? `Edit ${plan.name}` : 'Create rate plan'}
+      subtitle={KIND_HINT[kind]}
       wide
-      footer={(
+      footer={
         <>
-          <Button variant="secondary" type="button" onClick={onClose} >Cancel</Button>
-          <Button variant="primary" type="button" onClick={handleSave} >
-            <Lucide.Check size={14} /> {plan ? 'Save plan' : 'Create plan'}
+          <Button variant="secondary" type="button" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="primary" type="button" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Check size={14} />}>
+            {plan ? 'Save plan' : 'Create plan'}
           </Button>
         </>
-      )}
+      }
     >
-      <div className="grid gap-5 md:grid-cols-2">
-        <div className="space-y-3.5">
-          <label className="flex flex-col gap-1.5 text-label font-semibold text-ink-secondary">Plan name
-            <input autoFocus value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} className={inputClass('text-body')} placeholder="e.g. Weekend Escape" />
-          </label>
-          <label className="flex items-center gap-3 text-label font-semibold text-ink-secondary">Colour
-            <input type="color" value={draft.color} onChange={(event) => setDraft({ ...draft, color: event.target.value })} className="h-8 w-10 cursor-pointer rounded border border-border bg-surface p-0.5" />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1.5 text-label font-semibold text-ink-secondary">Plan code
-              <input value={draft.code} onChange={(event) => setDraft({ ...draft, code: event.target.value.toUpperCase() })} className={inputClass('text-label uppercase')} placeholder="WKND10" maxLength={12} />
-            </label>
-            <label className="flex flex-col gap-1.5 text-label font-semibold text-ink-secondary">Rate adjustment
-              <span className="relative"><TextField type="number" value={draft.adjustmentPct} onChange={(event) => setDraft({ ...draft, adjustmentPct: Number(event.target.value) })} className={`${inputClass('')}`} /><span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">%</span></span>
-            </label>
-          </div>
-          <label className="flex flex-col gap-1.5 text-label font-semibold text-ink-secondary">Description
-            <TextArea value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} className={`${inputClass(' resize-y')}`} placeholder="Describe this offer" />
-          </label>
-          <label className="flex flex-col gap-1.5 text-label font-semibold text-ink-secondary">Status
-            <SelectField value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value as RatePlan['status'] })} className={`${inputClass()}`}>
-              <option>Active</option><option>Inactive</option><option>Scheduled</option>
+      <div className="flex flex-col gap-5">
+        <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
+          <Field label="Plan name" required>
+            <TextField autoFocus value={name} maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="e.g. Best Available Rate" />
+          </Field>
+          <Field label="Code" required hint={plan ? 'Bookings use this code, so it stays as created.' : 'Bookings name the plan by this code.'}>
+            <TextField value={code} disabled={!!plan} maxLength={20} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="BAR" className="font-mono uppercase" />
+          </Field>
+          <Field label="Type" required>
+            <SelectField value={kind} disabled={!!plan} onChange={(event) => setKind(event.target.value as RatePlanKind)}>
+              {(['BAR', 'PACKAGE', 'DERIVED'] as const).map((value) => (
+                <option key={value} value={value}>{PLAN_KIND_LABEL[value]}</option>
+              ))}
             </SelectField>
-          </label>
+          </Field>
+          <Field label="Meal plan" required>
+            <SelectField value={mealPlanCode} onChange={(event) => setMealPlanCode(event.target.value)}>
+              {mealPlans.map((meal) => (
+                <option key={meal.code} value={meal.code}>{meal.displayName} ({meal.code})</option>
+              ))}
+            </SelectField>
+          </Field>
+          {derived ? (
+            <>
+              <Field label="Follows" required>
+                <SelectField
+                  value={derivedFromId}
+                  onChange={(event) => {
+                    setDerivedFromId(event.target.value);
+                    setPrices({});
+                  }}
+                >
+                  {parents.length === 0 ? <option value="">Create a plan to follow first</option> : null}
+                  {parents.map((candidate) => (
+                    <option key={candidate.id} value={candidate.id}>{candidate.name} ({candidate.code})</option>
+                  ))}
+                </SelectField>
+              </Field>
+              <Field label="Adjustment (%)" required hint="Negative for a discount, positive for a supplement.">
+                <TextField type="number" inputMode="decimal" min={-90} max={500} step={0.5} value={adjustment} onChange={(event) => setAdjustment(event.target.value)} />
+              </Field>
+            </>
+          ) : null}
+          <Field label="Description" className="sm:col-span-2">
+            <TextArea value={description} maxLength={500} rows={2} onChange={(event) => setDescription(event.target.value)} placeholder="What this plan includes" className="resize-y" />
+          </Field>
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+            <label className="flex items-center gap-3 text-label font-semibold text-ink-secondary">
+              Colour
+              <input type="color" value={color} onChange={(event) => setColor(event.target.value)} className="h-8 w-10 cursor-pointer rounded border border-border bg-surface p-0.5" />
+            </label>
+            <span className="flex items-center gap-2 text-label font-semibold text-ink-secondary">
+              Selling
+              <Switch label="Plan is selling" checked={isActive} onChange={setIsActive} />
+            </span>
+          </div>
         </div>
 
-        <div className="space-y-4">
-          <fieldset>
-            <legend className="mb-2 text-label font-semibold text-ink-secondary">Room types</legend>
-            <div className="grid grid-cols-2 gap-2 rounded-control border p-3 border-border">
-              {['All room types', ...roomTypes].map((roomType) => (
-                <label key={roomType} className="flex items-center gap-2 text-label text-ink">
-                  <Checkbox type="checkbox" checked={selectedRoomTypes.includes(roomType)} onChange={() => toggleSelection(selectedRoomTypes, roomType, (next) => setSelectedRoomTypes(roomType === 'All room types' && !selectedRoomTypes.includes(roomType) ? ['All room types'] : next.filter((item) => item !== 'All room types')))} />
-                  {roomType}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend className="mb-2 text-label font-semibold text-ink-secondary">Channels</legend>
-            <div className="grid grid-cols-2 gap-2 rounded-control border p-3 border-border">
-              {channelIds.map((channelId) => (
-                <label key={channelId} className="flex items-center gap-2 text-label capitalize text-ink">
-                  <Checkbox type="checkbox" checked={selectedChannels.includes(channelId)} onChange={() => toggleSelection(selectedChannels, channelId, setSelectedChannels)} />
-                  {{ booking: 'Booking.com', expedia: 'Expedia', airbnb: 'Airbnb', agoda: 'Agoda', makemytrip: 'MakeMyTrip', goibibo: 'Goibibo' }[channelId] ?? channelId}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1.5 text-label font-semibold text-ink-secondary">Meal plan
-              <SelectField value={draft.mealPlan} onChange={(event) => setDraft({ ...draft, mealPlan: event.target.value })} className={`${inputClass()}`}>
-                <option>Room only</option><option>Breakfast included</option><option>Half board</option><option>Full board</option>
-              </SelectField>
-            </label>
-            <label className="flex flex-col gap-1.5 text-label font-semibold text-ink-secondary">Cancellation
-              <SelectField value={draft.cancellationPolicy} onChange={(event) => setDraft({ ...draft, cancellationPolicy: event.target.value })} className={`${inputClass()}`}>
-                <option>Free cancellation up to 24 hours</option><option>Free cancellation up to 48 hours</option><option>Non-refundable</option><option>Free cancellation up to 72 hours</option>
-              </SelectField>
-            </label>
-          </div>
-        </div>
+        <fieldset className="flex min-w-0 flex-col gap-2">
+          <legend className="pms-label mb-2">
+            Room categories {derived ? '' : 'and base prices'}
+          </legend>
+          {offered.length === 0 ? (
+            <p className="text-label text-ink-muted">{derived ? 'The plan to follow sells no room category yet.' : 'This property has no room categories yet. Add them in Settings › Room Setup.'}</p>
+          ) : null}
+          {offered.map((category) => {
+            const draft = prices[category.id];
+            return (
+              <div key={category.id} className={`rounded-xl border p-3 ${draft ? 'border-primary/40 bg-primary/5' : 'border-border'}`}>
+                <Checkbox label={category.name} checked={!!draft} onChange={(event) => toggleCategory(category.id, event.target.checked)} />
+                {draft && !derived ? (
+                  <div className="mt-3 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+                    {([
+                      ['base', 'Base price', true],
+                      ['single', 'Single', false],
+                      ['extraAdult', 'Extra adult', false],
+                      ['extraChild', 'Extra child', false],
+                    ] as const).map(([field, label, required]) => (
+                      <Field key={field} label={label} required={required}>
+                        <TextField
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          step={50}
+                          value={draft[field]}
+                          placeholder={required ? '0' : 'Not set'}
+                          onChange={(event) => setPrice(category.id, field, event.target.value)}
+                          aria-label={`${category.name} ${label.toLowerCase()}`}
+                        />
+                      </Field>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+          {!derived ? <p className="pms-helper">The base price covers the category's base occupancy. Single applies to one adult; extras are per person per night.</p> : null}
+        </fieldset>
+        {error ? <p className="text-label font-medium text-danger-text" role="alert">{error}</p> : null}
       </div>
-      {error && <p className="mt-4 text-label font-medium text-danger-text" role="alert">{error}</p>}
     </Modal>
   );
 }

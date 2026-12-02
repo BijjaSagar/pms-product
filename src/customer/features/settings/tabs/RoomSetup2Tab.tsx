@@ -11,7 +11,7 @@ import { CategoryOrderList } from '../room-settings/CategoryOrderList';
 import { sortByChartOrder } from '../room-settings/chartOrder';
 import { FloorsSection } from '../room-settings/FloorsSection';
 import { useFloorPlanEditor } from '../room-settings/useFloorPlanEditor';
-import { SettingsHeader } from '../components/SettingsKit';
+import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
 
 interface Stat {
   label: string;

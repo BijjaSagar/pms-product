@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { ComponentType } from 'react';
-import * as Lucide from 'lucide-react';
 import { PanelLoadState } from '../../../shared/components/feedback/Skeleton';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
 import { propertyApi } from '../../../shared/services/propertyApi';
@@ -18,6 +17,7 @@ import { RoomSetup2Tab } from './tabs/RoomSetup2Tab';
 import { StaffTab } from './tabs/StaffTab';
 import { ComingSoon, NoPropertyState } from './components/SettingsKit';
 import { SectionNav } from '../../../shared/components/ui/SectionNav';
+import { SettingsBreadcrumb } from '../../../shared/components/layout/SettingsLayout';
 import { settingsNavGroups } from './settingsNav';
 import type { SettingsTab } from './settingsNav';
 import { TaxCategoryTab } from './tabs/TaxCategoryTab';
@@ -114,15 +114,7 @@ export function Settings({
         {embedded ? null : <SectionNav label="Settings" searchLabel="Find a setting" groups={navGroups} active={activeTab} onSelect={setActiveTab} />}
 
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-label text-ink-muted lg:flex">
-            <span>Settings</span>
-            <Lucide.ChevronRight size={12} aria-hidden="true" />
-            <span>{activeGroup?.title}</span>
-            <Lucide.ChevronRight size={12} aria-hidden="true" />
-            <span className="font-semibold text-ink-secondary" aria-current="page">
-              {activeItem?.label}
-            </span>
-          </nav>
+          <SettingsBreadcrumb group={activeGroup?.title} item={activeItem?.label} />
           {renderScreen()}
         </div>
       </div>

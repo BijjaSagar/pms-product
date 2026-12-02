@@ -10,7 +10,8 @@ import { Field } from '../../../../shared/components/ui/controls';
 import { Modal } from '../../../../shared/components/ui/overlays';
 import { CardSkeleton } from '../../../../shared/components/feedback/Skeleton';
 import { Badge, Card, CardTitle, TableContainer } from '../../../../shared/components/ui/display';
-import { ReadOnlyNotice, SettingsHeader } from '../components/SettingsKit';
+import { ReadOnlyNotice } from '../components/SettingsKit';
+import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
 
 /** What the dialog works on. `id` is null while a new rule is being added. */
 interface RuleForm {

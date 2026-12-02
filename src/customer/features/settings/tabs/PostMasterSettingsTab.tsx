@@ -7,7 +7,8 @@ import { toast } from '../../../../shared/utils/toast';
 import { TextField } from '../../../../shared/components/ui/primitives';
 import { Field } from '../../../../shared/components/ui/controls';
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
-import { FormSection, ReadOnlyNotice, SettingsHeader, UnsavedBar } from '../components/SettingsKit';
+import { FormSection, ReadOnlyNotice } from '../components/SettingsKit';
+import { SettingsHeader, UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
 
 type LimitKey = keyof PostMasterSettingsDetails;
 type LimitForm = Record<LimitKey, string>;

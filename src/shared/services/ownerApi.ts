@@ -97,7 +97,7 @@ export const ownerApi = {
     request<{ owner: OwnerRow; person: NewPerson }>('/owners', body),
   update: (ownerId: string, body: { name?: string; isActive?: boolean; rmId?: string | null }) => request<OwnerRow>(base(ownerId), body, 'PATCH'),
 
-  people: (ownerId: string) => request<PersonRow[]>(`${base(ownerId)}/people`),
+  users: (ownerId: string) => request<PersonRow[]>(`${base(ownerId)}/people`),
   addPerson: (ownerId: string, body: { name: string; email: string }) => request<NewPerson>(`${base(ownerId)}/people`, body),
   updatePerson: (ownerId: string, personId: string, body: { name?: string; isActive?: boolean }) =>
     request<PersonRow>(`${base(ownerId)}/people/${personId}`, body, 'PATCH'),
