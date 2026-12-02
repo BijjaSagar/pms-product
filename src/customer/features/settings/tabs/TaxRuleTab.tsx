@@ -8,7 +8,8 @@ import { Button } from '../../../../shared/components/ui/primitives';
 import { ConfirmDialog } from '../../../../shared/components/ui/overlays';
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
 import { Card, TableActionBtn, TableContainer } from '../../../../shared/components/ui/display';
-import { ReadOnlyNotice, SettingsHeader } from '../components/SettingsKit';
+import { ReadOnlyNotice } from '../components/SettingsKit';
+import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
 import { TaxRuleForm } from '../components/TaxRuleForm';
 
 /** "2026-10-14" -> "14 Oct 2026"; a rule with no end date has nothing to show. */

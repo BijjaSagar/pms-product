@@ -6,7 +6,8 @@ import { displayError } from '../../../../shared/services/errors';
 import { toast } from '../../../../shared/utils/toast';
 import { Badge, Card, CardTitle } from '../../../../shared/components/ui/display';
 import { AmenityChecklist } from '../components/AmenityChecklist';
-import { ReadOnlyNotice, SettingsHeader } from '../components/SettingsKit';
+import { ReadOnlyNotice } from '../components/SettingsKit';
+import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
 
 export function PropertyAmenitiesTab({ propertyId, canEdit }: { propertyId: string; canEdit: boolean }) {
   const load = useCallback(() => propertyAmenitiesApi.get(propertyId), [propertyId]);

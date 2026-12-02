@@ -4,6 +4,7 @@ import * as Lucide from 'lucide-react';
 import { ErrorBoundary, AppCrashFallback, PanelCrashFallback } from '../../../shared/components/feedback/ErrorBoundary';
 import { Toaster } from '../../../shared/components/feedback/Toaster';
 import { ProfileMenu } from '../../../shared/components/layout/ProfileMenu';
+import { SettingsBreadcrumb } from '../../../shared/components/layout/SettingsLayout';
 import { IconButton } from '../../../shared/components/ui/primitives';
 import { ChangePasswordDialog } from '../../../shared/features/auth/ChangePasswordDialog';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
@@ -13,6 +14,7 @@ import { platformSettingsApi } from '../../../shared/services/platformSettingsAp
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { ThemeSwatcher } from '../../../shared/theme/ThemeSwatcher';
 import { toast } from '../../../shared/utils/toast';
+import { CONSOLE_NAMES } from '../../layout/consoleNav';
 import { AreaPanel } from './PlatformSettingsPanels';
 import { SETTINGS_AREAS, isSettingsArea } from './settingsAreas';
 
@@ -25,22 +27,26 @@ export interface ShellNavGroup {
 const PLATFORM_GROUP: ShellNavGroup = { title: 'Platform Settings', items: SETTINGS_AREAS };
 
 /**
- * What a Super Super Admin gets when they open a property: every Property Settings section, all editable, plus the
- * platform settings only they hold (OTA channels and WhatsApp), all listed in a single sidebar. They run the
- * platform, not the hotel, so there are no reservations, guests, stays or finance here, and the server answers
- * 404 for those. "Back to console" returns to the platform console.
+ * What a Super Super Admin or a Relationship Manager gets when they open a property: every Property Settings section,
+ * all editable, in a single sidebar. The Super Super Admin also gets the platform settings only they hold (OTA
+ * channels and WhatsApp; `platformSettings`). Neither runs the hotel, so there are no reservations, guests, stays or
+ * finance here. "Back to console" returns to their console.
  */
 function Shell({
   propertyId,
+  platformSettings,
   settingsGroups,
   renderSettings,
 }: {
   propertyId: string;
+  /** Adds the Platform Settings group (OTA channels, WhatsApp): the Super Super Admin's alone. */
+  platformSettings: boolean;
   settingsGroups: ShellNavGroup[];
   renderSettings: (section: string, select: (section: string) => void) => ReactNode;
 }) {
   const { me, logout, switchProperty } = useAuth();
-  const groups = [...settingsGroups, PLATFORM_GROUP];
+  const groups = platformSettings ? [...settingsGroups, PLATFORM_GROUP] : settingsGroups;
+  const names = CONSOLE_NAMES[me?.user.role === 'RM' ? 'RM' : 'SUPER_ADMIN'];
   const [active, setActive] = useState<string>(() => settingsGroups[0]?.items[0]?.id ?? SETTINGS_AREAS[0]!.id);
   const [navOpen, setNavOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -49,7 +55,8 @@ function Shell({
   const closeMenu = () => setMenuOpen(false);
   const dismissRef = useDismiss(closeMenu);
 
-  const summary = useApiResource(() => platformSettingsApi.summary(propertyId), [propertyId]);
+  // Only the Super Super Admin may read the platform settings; for anyone else the server refuses them.
+  const summary = useApiResource(() => (platformSettings ? platformSettingsApi.summary(propertyId) : Promise.resolve(null)), [propertyId, platformSettings]);
   const propertyName = me?.user.propertyMemberships.find((m) => m.propertyId === propertyId)?.property.name ?? summary.data?.propertyName ?? 'Property';
   const currentLabel = groups.flatMap((group) => group.items).find((item) => item.id === active)?.label ?? 'Property settings';
   const select = (id: string) => {
@@ -66,7 +73,7 @@ function Shell({
 
   const backToConsole = () =>
     void switchProperty(null).catch((cause: unknown) => toast('Could not leave the property', { detail: displayError(cause), tone: 'danger' }));
-  const platformArea = isSettingsArea(active);
+  const platformArea = platformSettings && isSettingsArea(active);
 
   return (
     <div className="pms-app-shell flex h-dvh min-h-0 bg-page text-ink">
@@ -86,7 +93,7 @@ function Shell({
             </span>
             <div className="min-w-0">
               <p className="font-brand truncate text-disp2 font-bold leading-none tracking-tight text-ink">Hotel PMX</p>
-              <p className="mt-1 text-label font-semibold uppercase tracking-[0.14em] text-ink-muted">Platform console</p>
+              <p className="mt-1 text-label font-semibold uppercase tracking-[0.14em] text-ink-muted">{names.console}</p>
             </div>
           </div>
           <p className="mt-4 flex items-center gap-2 rounded-lg bg-muted-surface px-3 py-2 text-label font-semibold text-ink">
@@ -152,9 +159,9 @@ function Shell({
               open={menuOpen}
               onToggle={() => setMenuOpen((open) => !open)}
               containerRef={menuOpen ? dismissRef : undefined}
-              fullName={me?.user.fullName ?? 'Super Super Admin'}
+              fullName={me?.user.fullName ?? names.role}
               email={me?.user.email ?? null}
-              roleName="Super Super Admin"
+              roleName={names.role}
               propertyName={propertyName}
               otherProperties={[]}
               onThemes={() => {
@@ -176,11 +183,21 @@ function Shell({
         </header>
 
         <div data-app-scroll className="pms-app-scroll flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto">
-          <main id="platform-property-main" tabIndex={-1} key={active} className={`pms-animate-fade-in mx-auto w-full flex-1 bg-page px-4 py-4 lg:px-6 lg:py-6 ${platformArea ? 'max-w-[1100px]' : 'max-w-[1600px] 2xl:max-w-[1760px]'}`}>
-            {platformArea ? <AreaPanel area={active} propertyId={propertyId} summary={summary.data} error={summary.error} onRetry={summary.refresh} /> : renderSettings(active, select)}
+          <main id="platform-property-main" tabIndex={-1} key={active} className="pms-animate-fade-in mx-auto w-full max-w-[1600px] flex-1 bg-page px-4 py-4 lg:px-6 lg:py-6 2xl:max-w-[1760px]">
+            {platformArea ? (
+              // The same frame as the hotel's Settings screen: breadcrumb, then the section's own header and cards.
+              <div className="pms-page">
+                <div className="flex min-w-0 flex-1 flex-col gap-4">
+                  <SettingsBreadcrumb group={PLATFORM_GROUP.title} item={currentLabel} />
+                  <AreaPanel area={active} propertyId={propertyId} summary={summary.data} error={summary.error} onRetry={summary.refresh} />
+                </div>
+              </div>
+            ) : (
+              renderSettings(active, select)
+            )}
           </main>
           <footer className="border-t border-border bg-surface px-4 py-3.5 lg:px-6">
-            <p className="tnum mx-auto w-full max-w-[1600px] text-label font-normal text-ink-secondary 2xl:max-w-[1760px]">Hotel PMX · Platform console · Property settings</p>
+            <p className="tnum mx-auto w-full max-w-[1600px] text-label font-normal text-ink-secondary 2xl:max-w-[1760px]">Hotel PMX · {names.console} · Property settings</p>
           </footer>
         </div>
       </div>
@@ -200,6 +217,7 @@ function Shell({
  */
 export function PlatformPropertyShell(props: {
   propertyId: string;
+  platformSettings: boolean;
   settingsGroups: ShellNavGroup[];
   renderSettings: (section: string, select: (section: string) => void) => ReactNode;
 }) {

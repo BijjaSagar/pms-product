@@ -12,7 +12,8 @@ import { TextArea } from '../../../../shared/components/ui/primitives';
 import { Field } from '../../../../shared/components/ui/controls';
 import { Card, CardTitle } from '../../../../shared/components/ui/display';
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
-import { ReadOnlyNotice, SettingsHeader, ToggleRow, UnsavedBar } from '../components/SettingsKit';
+import { ReadOnlyNotice, ToggleRow } from '../components/SettingsKit';
+import { SettingsHeader, UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
 import { SmokingPolicyPicker } from '../components/SmokingPolicyPicker';
 
 const MAX_TEXT = 2000;

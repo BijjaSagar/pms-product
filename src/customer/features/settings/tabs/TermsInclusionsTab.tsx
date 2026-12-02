@@ -7,7 +7,8 @@ import { toast } from '../../../../shared/utils/toast';
 import { Field } from '../../../../shared/components/ui/controls';
 import { Card, CardTitle } from '../../../../shared/components/ui/display';
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
-import { ReadOnlyNotice, SettingsHeader, ToggleRow, UnsavedBar } from '../components/SettingsKit';
+import { ReadOnlyNotice, ToggleRow } from '../components/SettingsKit';
+import { SettingsHeader, UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
 
 // The editor is large, so it is only fetched once someone opens this tab.
 const RichTextEditor = lazy(() => import('../components/RichTextEditor').then((m) => ({ default: m.RichTextEditor })));

@@ -7,7 +7,8 @@ import { toast } from '../../../../shared/utils/toast';
 import { TextField } from '../../../../shared/components/ui/primitives';
 import { Field } from '../../../../shared/components/ui/controls';
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
-import { FormSection, ReadOnlyNotice, SettingsHeader, ToggleRow, UnsavedBar } from '../components/SettingsKit';
+import { FormSection, ReadOnlyNotice, ToggleRow } from '../components/SettingsKit';
+import { SettingsHeader, UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
 
 type FlagKey = 'considerDirtyRoomForParkingLot' | 'softBlockForDoNotMove' | 'allowZeroRateBookings' | 'moveCheckInCheckOutBooking';
 

@@ -22,7 +22,7 @@ function AddPersonDialog({ ownerId, onClose, onCreated }: { ownerId: string; onC
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const errors = {
-    name: name.trim().length < 2 ? "Enter the person's full name." : undefined,
+    name: name.trim().length < 2 ? "Enter the user's full name." : undefined,
     email: !EMAIL.test(email.trim()) ? 'Enter a valid email address.' : undefined,
   };
 
@@ -44,7 +44,7 @@ function AddPersonDialog({ ownerId, onClose, onCreated }: { ownerId: string; onC
     <Modal
       open
       onClose={onClose}
-      title="Add a person"
+      title="Add a user"
       subtitle="They can see and manage every property of this company."
       footer={
         <>
@@ -52,7 +52,7 @@ function AddPersonDialog({ ownerId, onClose, onCreated }: { ownerId: string; onC
             Cancel
           </Button>
           <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.UserPlus size={14} />}>
-            {saving ? 'Adding…' : 'Add person'}
+            {saving ? 'Adding…' : 'Add user'}
           </Button>
         </>
       }
@@ -75,8 +75,8 @@ function AddPersonDialog({ ownerId, onClose, onCreated }: { ownerId: string; onC
 }
 
 /** The people who can sign in for one owner company. At least one of them always stays switched on. */
-export function OwnerPeoplePanel({ ownerId }: { ownerId: string }) {
-  const people = useApiResource(() => ownerApi.people(ownerId), [ownerId]);
+export function OwnerUsersPanel({ ownerId }: { ownerId: string }) {
+  const users = useApiResource(() => ownerApi.users(ownerId), [ownerId]);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [credentials, setCredentials] = useState<Credentials | null>(null);
@@ -86,7 +86,7 @@ export function OwnerPeoplePanel({ ownerId }: { ownerId: string }) {
     try {
       await ownerApi.updatePerson(ownerId, person.id, { isActive });
       toast(isActive ? 'Switched on' : 'Switched off', { detail: person.name, tone: 'success' });
-      people.refresh();
+      users.refresh();
     } catch (cause) {
       toast('Could not save the change', { detail: displayError(cause), tone: 'danger' });
     } finally {
@@ -106,7 +106,7 @@ export function OwnerPeoplePanel({ ownerId }: { ownerId: string }) {
     }
   };
 
-  const list = people.data;
+  const list = users.data;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -116,18 +116,18 @@ export function OwnerPeoplePanel({ ownerId }: { ownerId: string }) {
         </Button>
       </div>
 
-      {!list && people.loading ? (
-        <CardSkeleton lines={3} label="Loading people" />
-      ) : people.error && !list ? (
+      {!list && users.loading ? (
+        <CardSkeleton lines={3} label="Loading users" />
+      ) : users.error && !list ? (
         <p role="alert" className="py-6 text-center text-label text-danger-text">
-          Could not load the people: {people.error}
+          Could not load the users: {users.error}
         </p>
       ) : list ? (
         <TableContainer>
           <table className="pms-table w-full text-left">
             <thead>
               <tr>
-                <th>PERSON</th>
+                <th>USER</th>
                 <th>ACTIVE</th>
                 <th className="text-right">ACTION</th>
               </tr>
@@ -173,7 +173,7 @@ export function OwnerPeoplePanel({ ownerId }: { ownerId: string }) {
           onCreated={(created) => {
             setAdding(false);
             setCredentials(created);
-            people.refresh();
+            users.refresh();
           }}
         />
       ) : null}

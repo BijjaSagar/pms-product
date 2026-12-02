@@ -408,6 +408,8 @@ export function Header({
               roleName={roleName}
               propertyName={activeMembership?.property.name ?? null}
               otherProperties={isConsoleUser ? [] : otherMemberships}
+              // Owners and the property's staff contact its Relationship Manager about the platform.
+              manager={me?.user.role === 'OWNER' || me?.user.role === 'STAFF' ? (activeMembership?.property.relationshipManager ?? null) : undefined}
               onSettings={() => {
                 onGo({ view: 'settings' });
                 closePanels();

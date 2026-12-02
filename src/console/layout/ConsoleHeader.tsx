@@ -51,6 +51,8 @@ export function ConsoleHeader({
             roleName={CONSOLE_NAMES[role].role}
             propertyName={null}
             otherProperties={[]}
+            // An owner company has one Relationship Manager, so any of its properties names them.
+            manager={role === 'OWNER' ? (me?.user.propertyMemberships.find((m) => m.property.relationshipManager)?.property.relationshipManager ?? null) : undefined}
             onThemes={() => {
               close();
               onOpenThemes();

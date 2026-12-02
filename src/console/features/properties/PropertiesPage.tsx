@@ -157,8 +157,9 @@ export function PropertiesPage({ onAddProperty }: { onAddProperty: (ownerId: str
   // An owner's person adds to their own company; everyone above chooses an owner first.
   const ownOwnerId = role === 'OWNER' ? me?.user.ownerId : null;
   const showOwner = !ownOwnerId;
-  // The platform owner opens any property to set it up; everyone else works inside a property only once it is active.
-  const canOpen = (property: PropertySummary) => role === 'SUPER_ADMIN' || property.status === 'ACTIVE';
+  // The platform owner and Relationship Managers open any property to manage its settings; an owner works inside a
+  // property (the whole hotel) only once it is active.
+  const canOpen = (property: PropertySummary) => role === 'SUPER_ADMIN' || role === 'RM' || property.status === 'ACTIVE';
 
   const open = async (property: PropertySummary) => {
     setOpening(property.id);
@@ -195,7 +196,9 @@ export function PropertiesPage({ onAddProperty }: { onAddProperty: (ownerId: str
         subtitle={
           role === 'SUPER_ADMIN'
             ? 'Open a property to set it up. Review newly submitted ones under Approvals.'
-            : 'A new property is reviewed by Hotel PMX, then switched on with its activation key. After that, open it to work inside it.'
+            : role === 'RM'
+              ? "Open a property to manage its settings for your owners. A new property is reviewed by Hotel PMX, then switched on with its activation key."
+              : 'A new property is reviewed by Hotel PMX, then switched on with its activation key. After that, open it to work inside it.'
         }
         icon={Lucide.Building2}
         action={
@@ -317,7 +320,7 @@ export function PropertiesPage({ onAddProperty }: { onAddProperty: (ownerId: str
           xl
           onClose={closeTeam}
           title={`${team.property.name} · team`}
-          subtitle={team.appointAdmin ? 'Appoint the Property Admin first: they run this property day to day and add the rest of the team.' : 'The people who work here and their department roles.'}
+          subtitle={team.appointAdmin ? 'Appoint the Property Admin first: they run this property day to day and add the rest of the team.' : 'The users who work here and their department roles.'}
           footer={
             <Button variant="primary" onClick={closeTeam}>
               {team.appointAdmin ? 'Later' : 'Done'}

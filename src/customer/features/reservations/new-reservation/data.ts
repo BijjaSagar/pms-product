@@ -39,10 +39,6 @@ export const MEAL_PLANS = [
   { code: 'AP', label: 'AP · Full board' },
 ];
 
-export const RATE_PLANS = [
-  'Best Available Rates'
-];
-
 export const OUTLET_CATALOG: OutletCatalogItem[] = [
   { id: 'rest-breakfast', outletId: 'restaurant', outletName: 'Restaurant', name: 'Breakfast package', description: 'Breakfast for one guest', unitPrice: 450 },
   { id: 'rest-dinner', outletId: 'restaurant', outletName: 'Restaurant', name: 'Dinner package', description: 'Set dinner for one guest', unitPrice: 850 },

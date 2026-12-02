@@ -7,7 +7,8 @@ import { toast } from '../../../../shared/utils/toast';
 import { Badge, Card, CardTitle } from '../../../../shared/components/ui/display';
 import { AmenityChecklist } from '../components/AmenityChecklist';
 import { RoomPicker } from '../components/RoomPicker';
-import { ReadOnlyNotice, SettingsHeader } from '../components/SettingsKit';
+import { ReadOnlyNotice } from '../components/SettingsKit';
+import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
 
 /** The amenities of one room. Keyed by room, so a new room starts clean. */
 function RoomAmenities({ propertyId, roomId, canEdit }: { propertyId: string; roomId: string; canEdit: boolean }) {

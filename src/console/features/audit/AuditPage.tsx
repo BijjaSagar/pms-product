@@ -55,7 +55,7 @@ export function AuditPage() {
         <div className="flex flex-col items-center gap-2 py-12 text-center">
           <Lucide.History size={28} className="text-ink-muted" aria-hidden="true" />
           <p className="text-body font-semibold text-ink">Nothing recorded yet</p>
-          <p className="text-label text-ink-secondary">Creating or changing owners, properties and people shows up here.</p>
+          <p className="text-label text-ink-secondary">Creating or changing owners, properties and users shows up here.</p>
         </div>
       ) : list ? (
         <div className="mt-3">

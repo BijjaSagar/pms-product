@@ -8,7 +8,8 @@ import { SelectField, TextField } from '../../../../shared/components/ui/primiti
 import { Field } from '../../../../shared/components/ui/controls';
 import { Badge } from '../../../../shared/components/ui/display';
 import { PropertyLogoCard } from '../components/PropertyLogoCard';
-import { FormSection, ReadOnlyNotice, SettingsHeader, ToggleRow, UnsavedBar } from '../components/SettingsKit';
+import { FormSection, ReadOnlyNotice, ToggleRow } from '../components/SettingsKit';
+import { SettingsHeader, UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
 
 interface PropertyForm {
   name: string;

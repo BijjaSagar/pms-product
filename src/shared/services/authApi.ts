@@ -17,7 +17,12 @@ export interface PropertyMembership {
   roleId: string;
   isActive: boolean;
   role: { id: string; key: string; name: string; description: string | null };
-  property: { id: string; name: string; slug: string; timezone: string; currencyCode: string; status: 'PENDING_REVIEW' | 'REJECTED' | 'PENDING_ACTIVATION' | 'ACTIVE' };
+  property: {
+    id: string; name: string; slug: string; timezone: string; currencyCode: string;
+    status: 'PENDING_REVIEW' | 'REJECTED' | 'PENDING_ACTIVATION' | 'ACTIVE';
+    /** The Relationship Manager of the property's owner, whom its people contact about the platform; null until one is assigned. */
+    relationshipManager: { name: string; email: string } | null;
+  };
 }
 export interface AuthMe {
   user: {

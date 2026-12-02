@@ -153,7 +153,7 @@ function UserDialog({ user, onClose, onSaved }: { user: UserRow | null; onClose:
 
         {isOwner && user ? (
           <>
-            <Field label="Owner company" hint="Other people of this company are changed from their own rows.">
+            <Field label="Owner company" hint="Other users of this company are changed from their own rows.">
               <TextField value={user.scopeName ?? ''} disabled readOnly />
             </Field>
             <div className="sm:col-span-2">
@@ -180,7 +180,7 @@ function UserDialog({ user, onClose, onSaved }: { user: UserRow | null; onClose:
             )}
             <div className="sm:col-span-2">
               {joiningCompany ? (
-                <p className="text-label text-ink-secondary">This person shares the company's manager. Change it from the row of any of its people.</p>
+                <p className="text-label text-ink-secondary">This person shares the company's manager. Change it from the row of any of its users.</p>
               ) : (
                 <ManagerSelect value={rmId} onChange={setRmId} />
               )}

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { IconButton } from '../../../../shared/components/ui/primitives';
-import { BUSINESS_DATE, formatSeasonPeriod } from './data';
-import type { Season } from './types';
+import { BUSINESS_DATE } from '../../../../shared/mocks/catalog';
+import type { Season } from '../../../../shared/services/rateApi';
+import { formatSeasonPeriod } from './data';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
@@ -17,6 +18,7 @@ function monthCells(year: number, month: number): (string | null)[] {
   ];
 }
 
+/** The year at a glance, with the days each active season covers. */
 export function YearCalendarPanel({ seasons }: { seasons: Season[] }) {
   const [year, setYear] = useState(() => Number(BUSINESS_DATE.slice(0, 4)));
   const yearSeasons = seasons.filter((season) => season.startDate <= `${year}-12-31` && season.endDate >= `${year}-01-01`);

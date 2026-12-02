@@ -115,7 +115,7 @@ export function WhatsAppTemplates({ propertyId, propertyName }: { propertyId: st
   return (
     <Card>
       <CardTitle
-        title="Message templates"
+        title="Message Templates"
         subtitle="Each event has a platform default; a property can use its own instead."
         icon={Lucide.FileText}
         action={
