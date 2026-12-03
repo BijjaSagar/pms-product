@@ -32,4 +32,12 @@ export const otaChannelApi = {
   update: (code: string, body: Partial<OtaChannelInput>) => request<OtaChannel>(`/ota-channels/${code}`, body, 'PATCH'),
   /** The channels the open property may connect: enabled for it by the platform, and still switched on. */
   available: () => request<OtaChannel[]>(`/properties/${requireActivePropertyId()}/channels/available`),
+  /** Every channel switched on in the master list, in its order, each marked `enabled` for the open property. */
+  distribution: () => request<DistributionChannel[]>(`/properties/${requireActivePropertyId()}/channels/distribution`),
 };
+
+/** A master-list channel as the Room Calendar's Distribution Status shows it. */
+export interface DistributionChannel extends OtaChannel {
+  /** The platform has enabled this channel for the property, so its rooms are offered there. */
+  enabled: boolean;
+}
