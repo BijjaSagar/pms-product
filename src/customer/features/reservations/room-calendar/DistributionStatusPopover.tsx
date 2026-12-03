@@ -58,11 +58,12 @@ export function DistributionStatusPopover({
   const displayDate = date.split('-').reverse().join('-');
   const otas = useApiResource(async () => {
     try {
-      return await otaChannelApi.available();
+      return await otaChannelApi.distribution();
     } catch (cause) {
       throw new Error(displayError(cause), { cause });
     }
   }, []);
+  const onOtas = otas.data?.filter((ota) => ota.enabled).length ?? 0;
 
   // Centre under the tick, flipping above or sliding sideways; the arrow keeps pointing at the tick
   useLayoutEffect(() => {
@@ -151,23 +152,24 @@ export function DistributionStatusPopover({
             {BOOKING_ENGINE_SOURCES.map((source) => (
               <StatusRow key={source} indent name={source} count={free} visible={online} />
             ))}
-            <StatusRow heading name="Visible on OTA" visible={online} />
+            <StatusRow heading name="Visible on OTA" count={otas.data ? (onOtas > 0 ? free : 0) : undefined} visible={online && onOtas > 0} />
           </ul>
-          {/* Three OTA rows (3rem each) show at once; the rest scroll here, not the whole card. */}
+          {/* The Super Super Admin's OTA list, in its order. Three rows (3rem each) show at once; the rest scroll here. */}
           <ul className="max-h-36 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" aria-label="OTA channels" tabIndex={0}>
             {otas.data?.map((ota) => (
               <StatusRow
                 key={ota.code}
                 name={ota.name.toUpperCase()}
-                count={free}
-                visible={online}
-                icon={<ChannelLogo channel={{ name: ota.name, logoBg: 'var(--color-primary)', logoText: ota.name.charAt(0).toUpperCase() }} />}
+                count={ota.enabled ? free : 0}
+                visible={online && ota.enabled}
+                icon={<ChannelLogo channel={{ name: ota.name, logoBg: ota.enabled ? 'var(--color-primary)' : 'var(--color-ink-muted)', logoText: ota.name.charAt(0).toUpperCase() }} />}
               />
             ))}
           </ul>
           {otas.loading && <p className="px-3 py-2 text-label text-ink-muted" role="status">Loading OTA channels…</p>}
           {otas.error && <p className="px-3 py-2 text-label text-danger-text" role="alert">{otas.error}</p>}
-          {otas.data?.length === 0 && <p className="px-3 py-2 text-label text-ink-muted">No OTA channels are enabled for this property.</p>}
+          {otas.data?.length === 0 && <p className="px-3 py-2 text-label text-ink-muted">No OTA channels are switched on in the platform's OTA list.</p>}
+          {otas.data && otas.data.length > 0 && onOtas === 0 && <p className="px-3 py-2 text-label text-ink-muted">None of these OTAs is enabled for this property yet.</p>}
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-border px-1.5 py-2">
