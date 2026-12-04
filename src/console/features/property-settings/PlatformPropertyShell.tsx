@@ -16,6 +16,7 @@ import { ThemeSwatcher } from '../../../shared/theme/ThemeSwatcher';
 import { toast } from '../../../shared/utils/toast';
 import { CONSOLE_NAMES } from '../../layout/consoleNav';
 import { AreaPanel } from './PlatformSettingsPanels';
+import { DepartmentsPanel } from './DepartmentsPanel';
 import { SETTINGS_AREAS, isSettingsArea } from './settingsAreas';
 
 export interface ShellNavGroup {
@@ -25,6 +26,10 @@ export interface ShellNavGroup {
 
 /** The last group of the one sidebar: what only the platform sets. */
 const PLATFORM_GROUP: ShellNavGroup = { title: 'Platform Settings', items: SETTINGS_AREAS };
+
+/** The property's departments and their permissions: the Super Super Admin's and its Relationship Manager's to set. */
+const DEPARTMENTS_ID = 'departments';
+const ACCESS_GROUP: ShellNavGroup = { title: 'Access', items: [{ id: DEPARTMENTS_ID, label: 'Departments', icon: Lucide.Network }] };
 
 /**
  * What a Super Super Admin or a Relationship Manager gets when they open a property: every Property Settings section,
@@ -45,7 +50,7 @@ function Shell({
   renderSettings: (section: string, select: (section: string) => void) => ReactNode;
 }) {
   const { me, logout, switchProperty } = useAuth();
-  const groups = platformSettings ? [...settingsGroups, PLATFORM_GROUP] : settingsGroups;
+  const groups = platformSettings ? [...settingsGroups, ACCESS_GROUP, PLATFORM_GROUP] : [...settingsGroups, ACCESS_GROUP];
   const names = CONSOLE_NAMES[me?.user.role === 'RM' ? 'RM' : 'SUPER_ADMIN'];
   const [active, setActive] = useState<string>(() => settingsGroups[0]?.items[0]?.id ?? SETTINGS_AREAS[0]!.id);
   const [navOpen, setNavOpen] = useState(false);
@@ -184,7 +189,14 @@ function Shell({
 
         <div data-app-scroll className="pms-app-scroll flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto">
           <main id="platform-property-main" tabIndex={-1} key={active} className="pms-animate-fade-in mx-auto w-full max-w-[1600px] flex-1 bg-page px-4 py-4 lg:px-6 lg:py-6 2xl:max-w-[1760px]">
-            {platformArea ? (
+            {active === DEPARTMENTS_ID ? (
+              <div className="pms-page">
+                <div className="flex min-w-0 flex-1 flex-col gap-4">
+                  <SettingsBreadcrumb group={ACCESS_GROUP.title} item={currentLabel} />
+                  <DepartmentsPanel propertyId={propertyId} />
+                </div>
+              </div>
+            ) : platformArea ? (
               // The same frame as the hotel's Settings screen: breadcrumb, then the section's own header and cards.
               <div className="pms-page">
                 <div className="flex min-w-0 flex-1 flex-col gap-4">

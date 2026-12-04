@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { canOpenView } from '../../config/navigation';
-import type { ViewId } from '../../config/navigation';
+import { canOpenView, homeView } from '../../config/navigation';
+import type { NavItem, ViewId } from '../../config/navigation';
 import { setActivePropertyId } from '../../services/propertyAccess';
 import { hasSession } from '../../services/session';
 import { authApi, type AuthMe } from '../../services/authApi';
@@ -30,6 +30,8 @@ interface AuthContextValue {
   isSuperAdmin: boolean;
   /** Whether the hotel shell offers a view to this user. */
   canOpen: (view: ViewId) => boolean;
+  /** The screen this user lands on: the dashboard, or the first one their department may open. */
+  home: NavItem;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
@@ -157,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isConsoleUser: me !== null && me.user.role !== 'STAFF',
       isSuperAdmin: me?.user.role === 'SUPER_ADMIN',
       canOpen: (view) => canOpenView(view, can),
+      home: homeView(can),
       changePassword,
     };
   }, [me, loading, error, sessionNotice, login, register, logout, signOutMessage, dismissSignOutMessage, switchProperty, reload, changePassword]);
