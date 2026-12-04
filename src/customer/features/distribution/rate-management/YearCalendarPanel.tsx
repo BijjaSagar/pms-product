@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { IconButton } from '../../../../shared/components/ui/primitives';
-import { BUSINESS_DATE } from '../../../../shared/mocks/catalog';
-import type { Season } from '../../../../shared/services/rateApi';
-import { formatSeasonPeriod } from './data';
+import { BUSINESS_DATE } from './data';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
@@ -18,10 +16,8 @@ function monthCells(year: number, month: number): (string | null)[] {
   ];
 }
 
-/** The year at a glance, with the days each active season covers. */
-export function YearCalendarPanel({ seasons }: { seasons: Season[] }) {
+export function YearCalendarPanel() {
   const [year, setYear] = useState(() => Number(BUSINESS_DATE.slice(0, 4)));
-  const yearSeasons = seasons.filter((season) => season.startDate <= `${year}-12-31` && season.endDate >= `${year}-01-01`);
 
   return (
     <section className="flex min-w-0 flex-col gap-3" aria-labelledby="year-calendar-title">
@@ -45,13 +41,8 @@ export function YearCalendarPanel({ seasons }: { seasons: Season[] }) {
                 {WEEKDAYS.map((day) => <span key={day} className="text-micro font-bold text-ink-muted">{day}</span>)}
                 {monthCells(year, month).map((iso, index) => {
                   if (!iso) return <span key={`blank-${index}`} />;
-                  const season = yearSeasons.find((item) => iso >= item.startDate && iso <= item.endDate);
                   return (
-                    <span
-                      key={iso}
-                      title={season?.name}
-                      className={`tnum rounded py-1 ${season ? 'bg-primary/15 font-semibold text-primary' : 'text-ink'} ${iso === BUSINESS_DATE ? 'ring-1 ring-primary' : ''}`}
-                    >
+                    <span key={iso} className={`tnum rounded py-1 text-ink ${iso === BUSINESS_DATE ? 'ring-1 ring-primary' : ''}`}>
                       {Number(iso.slice(8))}
                     </span>
                   );
@@ -61,18 +52,6 @@ export function YearCalendarPanel({ seasons }: { seasons: Season[] }) {
           );
         })}
       </div>
-
-      {yearSeasons.length > 0 && (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-label text-ink-secondary" aria-label="Seasons this year">
-          {yearSeasons.map((season) => (
-            <li key={season.id} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="h-3 w-3 rounded bg-primary/15" />
-              <span className="font-semibold text-ink">{season.name}</span>
-              {formatSeasonPeriod(season.startDate, season.endDate)}
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }

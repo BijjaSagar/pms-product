@@ -10,10 +10,6 @@ import { inventoryApi } from "../../../shared/services/inventoryApi";
 import { guestApi } from "../../../shared/services/guestApi";
 import { reservationApi, type ReservationPendingPaymentRow, type ReservationRoomRow, type ReservationRow } from '../../../shared/services/reservationApi';
 import { useApiResource } from "../../../shared/services/useApiResource";
-import { rateApi } from "../../../shared/services/rateApi";
-import type { QuoteLine } from "../../../shared/services/rateApi";
-import { requireActivePropertyId } from "../../../shared/services/propertyAccess";
-import { isServerProperty } from "../../../shared/services/serverProperty";
 import { displayError } from "../../../shared/services/errors";
 import { newIdempotencyKey } from "../../../shared/services/nightAuditApi";
 import { guestFromApi } from "../../../shared/services/adapters";
@@ -30,6 +26,7 @@ import {
   MEAL_PLANS,
   NO_ROOM_CATEGORY,
   OUTLET_CATALOG,
+  RATE_PLANS,
   roomCategoriesFromStore,
 } from "./new-reservation/data";
 import type {
@@ -98,20 +95,6 @@ export function NewReservation({
   );
 }
 
-/** The plan name a booking carries when the property has no rate plans of its own. */
-const DEFAULT_RATE_PLAN = "Best Available Rates";
-
-/** The quote of a room's plan and category, for its adults and children. */
-function quoteFor(
-  quotes: Record<string, QuoteLine[]> | null,
-  room: Pick<RoomRequirement, "adults" | "children" | "roomTypeId">,
-  planCode: string,
-): QuoteLine | undefined {
-  return quotes?.[`${room.adults}|${room.children}`]?.find(
-    (line) => line.planCode === planCode && line.roomCategoryId === room.roomTypeId,
-  );
-}
-
 function ReservationForm({
   go,
   initialDraft,
@@ -158,7 +141,7 @@ function ReservationForm({
   const [checkInTime, setCheckInTime] = useState(editRow?.checkInTime ?? "13:00");
   const [checkOutTime, setCheckOutTime] = useState(editRow?.checkOutTime ?? "11:00");
   const [samePlanAllRooms, setSamePlanAllRooms] = useState(editRow?.samePlan ?? true);
-  const [ratePlan, setRatePlan] = useState(editRow?.ratePlan || editRow?.roomLines?.[0]?.ratePlanName || DEFAULT_RATE_PLAN);
+  const [ratePlan, setRatePlan] = useState(editRow?.ratePlan || editRow?.roomLines?.[0]?.ratePlanName || "Best Available Rates");
   const [mealPlan, setMealPlan] = useState(editRow?.mealPlan || editRow?.roomLines?.[0]?.mealPlanName || "EP");
 
   // One key per booking attempt: a retry or double-click returns the booking already made.
@@ -174,28 +157,6 @@ function ReservationForm({
       .sort((a, b) => a.displayOrder - b.displayOrder)
       .map((plan) => ({ code: plan.code, label: plan.shortDisplayName || plan.code }));
   }, [optionsResource.data]);
-
-  // The property's rate plans; a demo property, or a user who cannot read rates, books on the plain name.
-  const propertyId = requireActivePropertyId();
-  const serverRates = isServerProperty(propertyId);
-  const loadPlans = useCallback(
-    () => (serverRates ? rateApi.plans(propertyId).catch(() => []) : Promise.resolve([])),
-    [propertyId, serverRates],
-  );
-  const plansResource = useApiResource(loadPlans, [propertyId]);
-  const ratePlanChoices = useMemo(() => {
-    const active = (plansResource.data ?? []).filter((plan) => plan.isActive);
-    const choices = [...active]
-      .sort((a, b) => (a.kind === "BAR" ? -1 : b.kind === "BAR" ? 1 : a.name.localeCompare(b.name)))
-      .map((plan) => ({ code: plan.code, label: `${plan.name} (${plan.code})` }));
-    return choices.length ? choices : [{ code: DEFAULT_RATE_PLAN, label: DEFAULT_RATE_PLAN }];
-  }, [plansResource.data]);
-  /** A plan the property no longer sells stays on a booking being edited; a new booking takes the first plan. */
-  const resolvePlan = useCallback(
-    (code: string) => (isEdit || ratePlanChoices.some((choice) => choice.code === code) ? code : ratePlanChoices[0]!.code),
-    [isEdit, ratePlanChoices],
-  );
-  const bookingPlan = resolvePlan(ratePlan);
 
   const loadInventory = useCallback(async () => {
     const roomTypes = await inventoryApi.roomTypes();
@@ -281,7 +242,7 @@ function ReservationForm({
         roomId: line.roomId ?? null,
         roomNo: line.roomNumber ?? "",
         rate: Number(line.nightlyRate),
-        ratePlan: line.ratePlanName ?? DEFAULT_RATE_PLAN,
+        ratePlan: line.ratePlanName ?? "Best Available Rates",
         mealPlan: line.mealPlanName ?? "EP",
         billingRoute: (line.billingRoute as RoomRequirement["billingRoute"] | null) ?? "Default",
         occupants: line.occupants?.length
@@ -303,7 +264,7 @@ function ReservationForm({
       roomId: null,
       roomNo: initialDraft?.roomNumber ?? "",
       rate: draftCategory.baseRate,
-      ratePlan: DEFAULT_RATE_PLAN,
+      ratePlan: "Best Available Rates",
       mealPlan: "EP",
       billingRoute: "Default",
       occupants: [
@@ -311,36 +272,6 @@ function ReservationForm({
       ],
     },
   ]);
-
-  // Prices for a new booking come from the rate plans: one quote per adults and children mix among the rooms.
-  const quoteKey = useMemo(
-    () => [...new Set(roomRequirements.map((room) => `${room.adults}|${room.children}`))].sort().join(","),
-    [roomRequirements],
-  );
-  const loadQuotes = useCallback(async (): Promise<Record<string, QuoteLine[]>> => {
-    if (!serverRates || isEdit || !quoteKey || checkOutDate <= checkInDate) return {};
-    const entries = await Promise.all(
-      quoteKey.split(",").map(async (occupancy) => {
-        const [adults, children] = occupancy.split("|").map(Number);
-        const lines = await rateApi.quote(propertyId, { checkIn: checkInDate, checkOut: checkOutDate, adults, children }).catch((): QuoteLine[] => []);
-        return [occupancy, lines] as const;
-      }),
-    );
-    return Object.fromEntries(entries);
-  }, [serverRates, isEdit, quoteKey, checkInDate, checkOutDate, propertyId]);
-  const quotesResource = useApiResource(loadQuotes, [quoteKey, checkInDate, checkOutDate, propertyId]);
-  const quotes = quotesResource.data;
-
-  /** The room's plan, and for a new booking the nightly rate the plan quotes (the average over the stay). */
-  const priced = useCallback(
-    (room: RoomRequirement): RoomRequirement => {
-      const plan = resolvePlan(samePlanAllRooms ? ratePlan : room.ratePlan);
-      const line = quoteFor(quotes, room, plan);
-      const rate = line?.total && line.nights.length ? round2(Number(line.total) / line.nights.length) : room.rate;
-      return plan === room.ratePlan && rate === room.rate ? room : { ...room, ratePlan: plan, rate };
-    },
-    [resolvePlan, samePlanAllRooms, ratePlan, quotes],
-  );
 
   // Resolve the physical room picked on the room calendar against live
   // availability. The calendar's room types are display-only and can differ
@@ -353,8 +284,7 @@ function ReservationForm({
         lookup.set(option.roomNumber, { roomId: option.id, typeId });
       }
     }
-    return roomRequirements.map((room) => {
-      const requirement = priced(room);
+    return roomRequirements.map((requirement) => {
       const match = requirement.roomNo
         ? lookup.get(requirement.roomNo)
         : undefined;
@@ -366,29 +296,16 @@ function ReservationForm({
         return requirement;
       }
       const type = roomTypes.find((item) => item.id === match.typeId);
-      return priced({
+      return {
         ...requirement,
         roomTypeId: match.typeId,
         category: type?.name ?? requirement.category,
         // The booked rate stays unless the room is of another category
         rate: match.typeId === requirement.roomTypeId ? requirement.rate : (type?.baseRate ?? requirement.rate),
         roomId: match.roomId,
-      });
+      };
     });
-  }, [roomRequirements, availableRoomsByType, roomTypes, priced]);
-
-  // Why a room's plan cannot be sold for the stay, or why its rate is not the plan's.
-  const quoteNotes = useMemo(() => {
-    if (!quotes || !serverRates || isEdit || ratePlanChoices[0]!.code === DEFAULT_RATE_PLAN) return {};
-    const notes: Record<string, string> = {};
-    for (const room of requirements) {
-      const line = quoteFor(quotes, room, room.ratePlan);
-      if (!line) notes[room.id] = `${room.ratePlan} does not sell ${room.category}. The category's standard rate is used.`;
-      else if (line.blockedBy) notes[room.id] = `${line.planName} cannot be booked for these dates: ${line.blockedBy}`;
-      else if (line.total === null) notes[room.id] = `${line.planName} has no price for some of these nights. The category's standard rate is used.`;
-    }
-    return notes;
-  }, [quotes, serverRates, isEdit, ratePlanChoices, requirements]);
+  }, [roomRequirements, availableRoomsByType, roomTypes]);
 
   // Billing Preferences
   const [billingPreferences, setBillingPreferences] =
@@ -927,7 +844,7 @@ function ReservationForm({
           roomTypeName: room.category,
           baseRate: String(baseRate),
           nightlyRate: String(baseRate),
-          ratePlanName: room.ratePlan,
+          ratePlanName: samePlanAllRooms ? ratePlan : room.ratePlan,
           adults: room.adults,
           children: room.children,
           infants: room.infant,
@@ -987,7 +904,7 @@ function ReservationForm({
           bookingCategory,
           bookingType,
           samePlan: samePlanAllRooms,
-          ratePlan: bookingPlan,
+          ratePlan,
           mealPlan,
           paymentNotes: paymentNotes.trim() || null,
           checkInTime,
@@ -1033,7 +950,7 @@ function ReservationForm({
         // The booking's other choices, kept in the reservations table.
         bookingType,
         samePlan: samePlanAllRooms,
-        ratePlan: bookingPlan,
+        ratePlan,
         mealPlan,
         paymentNotes: paymentNotes.trim() || null,
         tasks: tasks.map((task) => ({ text: task.text, done: task.done, priority: task.priority })),
@@ -1922,7 +1839,7 @@ function ReservationForm({
                       Rate Plan
                     </label>
                     <select id="res-rate-plan"
-                      value={bookingPlan}
+                      value={ratePlan}
                       onChange={(event) => {
                         setRatePlan(event.target.value);
                         setRequirements((previous) =>
@@ -1934,14 +1851,16 @@ function ReservationForm({
                       }}
                       className={selectClass}
                     >
-                      {ratePlanChoices.map((plan) => (
-                        <option key={plan.code} value={plan.code}>
-                          {plan.label}
+                      <option value="Best Available Rates">
+                        Best Available Rates
+                      </option>
+                      {RATE_PLANS.filter(
+                        (plan) => plan !== "Best Available Rates",
+                      ).map((plan) => (
+                        <option key={plan} value={plan}>
+                          {plan}
                         </option>
                       ))}
-                      {isEdit && !ratePlanChoices.some((plan) => plan.code === bookingPlan) ? (
-                        <option value={bookingPlan}>{bookingPlan}</option>
-                      ) : null}
                     </select>
                   </div>
                 )}
@@ -2041,8 +1960,6 @@ function ReservationForm({
                 allRoomsByType={allRoomsByType}
                 samePlanAllRooms={samePlanAllRooms}
                 mealPlanChoices={mealPlanChoices}
-                ratePlanChoices={ratePlanChoices}
-                quoteNotes={quoteNotes}
                 locked={false}
                 overridePrice={overridePrice}
                 roomCharges={roomCharges}
