@@ -1,5 +1,5 @@
 import * as Lucide from 'lucide-react';
-import type { NavTarget } from '../../config/navigation';
+import type { NavItem, NavTarget } from '../../config/navigation';
 import { toast } from '../../utils/toast';
 import { Button } from '../ui/primitives';
 
@@ -10,11 +10,14 @@ export function ForbiddenPage({
   permission,
   userRole,
   propertyName,
+  home,
   onGo,
 }: {
   permission: string;
   userRole?: string;
   propertyName?: string;
+  /** The first screen this user may open, offered as the way out. */
+  home: NavItem;
   onGo: (t: NavTarget) => void;
 }) {
   return (
@@ -73,11 +76,11 @@ export function ForbiddenPage({
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
           <Button variant="primary"
             type="button"
-            onClick={() => onGo({ view: 'dashboard' })}
+            onClick={() => onGo({ view: home.id })}
             className="w-full sm:w-auto flex items-center justify-center gap-2"
           >
             <Lucide.LayoutDashboard size={15} />
-            <span>Return to Dashboard</span>
+            <span>Go to {home.label}</span>
           </Button>
 
           <Button variant="secondary"

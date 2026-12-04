@@ -10,6 +10,7 @@ const WHO: Record<string, string> = { SUPER_ADMIN: 'Super Super Admin', RM: 'Rel
 const VERBS: Record<string, string> = {
   create: 'Created',
   update: 'Changed',
+  delete: 'Deleted',
   'reset-password': 'Reset the password of',
 };
 
@@ -21,11 +22,12 @@ const THINGS: Record<string, string> = {
   'owner-person': 'a person of an owner',
   property: 'a property',
   staff: 'a team member',
+  department: 'a department',
 };
 
-/** "owner.create" as a sentence fragment: "Created an owner". */
+/** "owner.create" as a sentence fragment: "Created an owner". Platform actions read the same without their prefix. */
 function sentence(row: AuditRow): string {
-  const [thing = '', verb = ''] = row.action.split('.');
+  const [thing = '', verb = ''] = row.action.replace(/^platform\./, '').split('.');
   return `${VERBS[verb] ?? verb} ${THINGS[thing] ?? thing}`.trim();
 }
 

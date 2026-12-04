@@ -28,8 +28,8 @@ const Reports = lazy(() => import('./features/analytics/ReportsPage').then((m) =
 const Settings = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.Settings })));
 
 function Shell() {
-  const { me, canOpen } = useAuth();
-  const [target, setTarget] = useState<NavTarget>({ view: 'dashboard' });
+  const { me, canOpen, home } = useAuth();
+  const [target, setTarget] = useState<NavTarget>({ view: home.id });
   const [navOpen, setNavOpen] = useState(false);
   const [swatcherOpen, setSwatcherOpen] = useState(false);
   const { preset } = useTheme();
@@ -56,6 +56,7 @@ function Shell() {
           permission={viewPermission(view) ?? view}
           userRole={activeMembership?.role.name}
           propertyName={activeMembership?.property.name}
+          home={home}
           onGo={go}
         />
       );
@@ -102,7 +103,7 @@ function Shell() {
       default:
         return <NotFoundPage onGo={go} />;
     }
-  }, [view, target.query, target.focusId, target.draft, go, canOpen, me]);
+  }, [view, target.query, target.focusId, target.draft, go, canOpen, home, me]);
 
   return (
     <div className="pms-app-shell flex h-dvh min-h-0 bg-page text-ink">
