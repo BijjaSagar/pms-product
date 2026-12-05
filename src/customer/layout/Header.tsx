@@ -36,7 +36,7 @@ const SEARCH_KEYWORDS: Record<ViewId, string[]> = {
   payments: ['cash', 'card', 'credit', 'payment ledger', 'transactions', 'receipt', 'settlement', 'refund'],
   invoices: ['tax invoice', 'bills', 'printable bill', 'pdf invoice', 'corporate billing', 'receipts'],
   'night-audit': ['night audit', 'day close', 'end of day', 'eod', 'post room charges', 'rollover', 'audit summary', 'pre-audit checks', 'close day', 'audit logs'],
-  'petty-cash': ['petty cash', 'imprest', 'float', 'cash request', 'voucher', 'cash count', 'top-up', 'replenish', 'expenses'],
+  'petty-cash': ['petty cash', 'cash in', 'cash out', 'expense', 'expenses', 'cash book', 'handover', 'bank withdrawal', 'kitchen', 'laundry'],
   reports: ['analytics', 'metrics', 'audit', 'daily report', 'financials', 'manager report', 'summary report', 'occupancy', 'occupancy report', 'revenue', 'revenue report', 'adr', 'revpar', 'arrivals', 'departures', 'movements', 'guest manifest'],
   'occupancy-report': ['occupancy', 'percentage', 'fill rate', 'room nights', 'adr', 'capacity'],
   'revenue-report': ['income', 'earnings', 'revpar', 'adr', 'sales', 'financial performance', 'money made'],
