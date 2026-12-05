@@ -34,6 +34,9 @@ export const money = (value: string | number | null | undefined, currency: strin
 export const day = (iso: string | null | undefined): string =>
   iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
+/** "2:35 pm": when the entry was recorded. */
+export const time = (iso: string): string => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
 /** A typed amount as a number, or null when it is not one. */
 export const parseAmount = (raw: string): number | null => {
   const value = Number(raw.trim());

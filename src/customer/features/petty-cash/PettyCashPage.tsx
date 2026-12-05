@@ -2,8 +2,6 @@ import { useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { Card } from '../../../shared/components/ui/display';
-import { PageTabs } from '../../../shared/components/ui/PageTabs';
-import type { PageTab } from '../../../shared/components/ui/PageTabs';
 import { Button } from '../../../shared/components/ui/primitives';
 import { SummaryStrip } from '../../../shared/components/ui/SummaryStrip';
 import type { SummaryItem } from '../../../shared/components/ui/SummaryStrip';
@@ -11,19 +9,16 @@ import { useAuth } from '../../../shared/features/auth/AuthContext';
 import { pettyCashApi } from '../../../shared/services/pettyCashApi';
 import type { EntryKind } from '../../../shared/services/pettyCashApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
-import { CategoriesPanel } from './CategoriesPanel';
+import { CategoriesDialog } from './CategoriesDialog';
 import { EntriesPanel } from './EntriesPanel';
 import { EntryDialog } from './EntryDialog';
 import { KIND, money } from './pettyCashFormat';
 
-type Tab = EntryKind | 'BOOK' | 'CATEGORIES';
-
 const KINDS: EntryKind[] = ['CASH_IN', 'CASH_OUT', 'EXPENSE'];
-const KIND_ICON: Record<EntryKind, Lucide.LucideIcon> = { CASH_IN: Lucide.ArrowDownToLine, CASH_OUT: Lucide.ArrowUpFromLine, EXPENSE: Lucide.ReceiptText };
 
 /**
- * The property's petty cash: three sections (Cash In, Cash Out, Cash Expense) and the cash book that joins them.
- * Nothing to set up: the book starts empty and the expense categories come ready.
+ * The property's petty cash: Cash In, Cash Out and Cash Expense, all in one table. Nothing to set up: the book
+ * starts empty and the expense categories come ready.
  */
 export function PettyCash() {
   const { me, can } = useAuth();
@@ -34,7 +29,7 @@ export function PettyCash() {
   const summary = useApiResource(() => (propertyId ? pettyCashApi.summary(propertyId) : Promise.resolve(null)), [propertyId]);
   const categories = useApiResource(() => (propertyId ? pettyCashApi.categories(propertyId) : Promise.resolve([])), [propertyId]);
   const employees = useApiResource(() => (propertyId && canRecord ? pettyCashApi.employees(propertyId) : Promise.resolve([])), [propertyId, canRecord]);
-  const [tab, setTab] = useState<Tab>('CASH_IN');
+  const [editingCategories, setEditingCategories] = useState(false);
   const [adding, setAdding] = useState<EntryKind | null>(null);
   const [revision, setRevision] = useState(0);
 
@@ -61,18 +56,6 @@ export function PettyCash() {
     { label: 'Cash out today', value: money(data.cashOut, currency), hint: 'Handed to staff or bank', icon: Lucide.ArrowUpFromLine, tone: 'info' },
     { label: 'Expenses today', value: money(data.expenses, currency), hint: data.byCategory[0] ? `Most: ${data.byCategory[0].name}` : 'None yet', icon: Lucide.ReceiptText, tone: 'warning' },
   ];
-  const tabs: PageTab<Tab>[] = [
-    ...KINDS.map((kind) => ({ id: kind, label: KIND[kind].label, icon: KIND_ICON[kind] })),
-    { id: 'BOOK', label: 'Cash book', icon: Lucide.BookOpen },
-    ...(canManage ? [{ id: 'CATEGORIES' as const, label: 'Categories', icon: Lucide.Tags }] : []),
-  ];
-  const active = tabs.some((t) => t.id === tab) ? tab : 'CASH_IN';
-  const addButton = (kind: EntryKind, primary = false) =>
-    canRecord ? (
-      <Button variant={primary ? 'primary' : 'secondary'} onClick={() => setAdding(kind)} icon={<Lucide.Plus size={14} />}>
-        {KIND[kind].add}
-      </Button>
-    ) : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -86,36 +69,36 @@ export function PettyCash() {
             <p className="mt-0.5 text-label text-ink-secondary">Cash in, cash out and expenses of this property.</p>
           </div>
         </div>
-        {canRecord ? <div className="flex flex-wrap gap-2">{KINDS.map((kind) => <span key={kind}>{addButton(kind, kind === 'EXPENSE')}</span>)}</div> : null}
+        {canRecord ? (
+          <div className="flex flex-wrap gap-2">
+            {KINDS.map((kind) => (
+              <Button key={kind} variant={kind === 'EXPENSE' ? 'primary' : 'secondary'} onClick={() => setAdding(kind)} icon={<Lucide.Plus size={14} />}>
+                {KIND[kind].add}
+              </Button>
+            ))}
+          </div>
+        ) : null}
       </header>
 
       <SummaryStrip items={items} label="Petty cash today" columns="md:grid-cols-4" />
 
-      <PageTabs label="Petty cash sections" idPrefix="petty-cash" panelId="petty-cash-panel" tabs={tabs} active={active} onChange={setTab} />
-
-      <div id="petty-cash-panel" role="tabpanel" aria-labelledby={`petty-cash-tab-${active}`} className="min-w-0">
-        {active === 'CATEGORIES' ? (
-          <CategoriesPanel propertyId={propertyId} categories={categories.data ?? []} onChanged={categories.refresh} />
-        ) : (
-          <EntriesPanel
-            key={active}
-            propertyId={propertyId}
-            currency={currency}
-            today={data.today}
-            kind={active === 'BOOK' ? undefined : active}
-            revision={revision}
-            canVoid={canManage}
-            action={active === 'BOOK' ? null : addButton(active, true)}
-            onChanged={summary.refresh}
-          />
-        )}
-      </div>
+      <EntriesPanel
+        propertyId={propertyId}
+        currency={currency}
+        today={data.today}
+        revision={revision}
+        canVoid={canManage}
+        action={canManage ? (
+          <Button variant="secondary" onClick={() => setEditingCategories(true)} icon={<Lucide.Tags size={14} />}>Categories</Button>
+        ) : null}
+        onChanged={summary.refresh}
+      />
 
       {adding ? (
         <EntryDialog
           kind={adding}
           onClose={() => setAdding(null)}
-          onSaved={() => { setAdding(null); setTab(adding); changed(); }}
+          onSaved={() => { setAdding(null); changed(); }}
           propertyId={propertyId}
           currency={currency}
           today={data.today}
@@ -124,6 +107,9 @@ export function PettyCash() {
           categories={categories.data ?? []}
           employees={employees.data}
         />
+      ) : null}
+      {editingCategories ? (
+        <CategoriesDialog propertyId={propertyId} categories={categories.data ?? []} onChanged={categories.refresh} onClose={() => setEditingCategories(false)} />
       ) : null}
     </div>
   );

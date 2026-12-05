@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import * as Lucide from 'lucide-react';
-import { Card, CardTitle } from '../../../shared/components/ui/display';
-import { PromptDialog } from '../../../shared/components/ui/overlays';
+import { Modal, PromptDialog } from '../../../shared/components/ui/overlays';
 import { Button, TextField } from '../../../shared/components/ui/primitives';
 import { pettyCashApi } from '../../../shared/services/pettyCashApi';
 import type { Category } from '../../../shared/services/pettyCashApi';
@@ -9,7 +8,7 @@ import { displayError } from '../../../shared/services/errors';
 import { toast } from '../../../shared/utils/toast';
 
 /** The expense categories. A switched-off one can no longer be chosen, but stays on the expenses already made. */
-export function CategoriesPanel({ propertyId, categories, onChanged }: { propertyId: string; categories: Category[]; onChanged: () => void }) {
+export function CategoriesDialog({ propertyId, categories, onChanged, onClose }: { propertyId: string; categories: Category[]; onChanged: () => void; onClose: () => void }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [renaming, setRenaming] = useState<Category | null>(null);
@@ -30,9 +29,8 @@ export function CategoriesPanel({ propertyId, categories, onChanged }: { propert
   };
 
   return (
-    <Card>
-      <CardTitle title="Expense categories" subtitle="What expenses are filed under. Switched-off ones stay on old expenses." icon={Lucide.Tags} />
-      <ul className="mt-3 flex flex-col">
+    <Modal open onClose={onClose} title="Expense categories" subtitle="What expenses are filed under. Switched-off ones stay on old expenses.">
+      <ul className="flex flex-col">
         {categories.map((c) => (
           <li key={c.id} className="flex items-center justify-between gap-2 border-b border-border py-2 last:border-b-0">
             <span className={`min-w-0 truncate text-label font-medium ${c.isActive ? 'text-ink' : 'text-ink-muted line-through'}`}>{c.name}</span>
@@ -74,6 +72,6 @@ export function CategoriesPanel({ propertyId, categories, onChanged }: { propert
         label="Name"
         confirmLabel="Rename"
       />
-    </Card>
+    </Modal>
   );
 }
