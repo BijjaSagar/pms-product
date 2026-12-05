@@ -24,6 +24,7 @@ const Billing = lazy(() => import('./features/finance/BillingPage').then((m) => 
 const Payments = lazy(() => import('./features/finance/PaymentsPage').then((m) => ({ default: m.Payments })));
 const Invoices = lazy(() => import('./features/finance/InvoicesPage').then((m) => ({ default: m.Invoices })));
 const NightAudit = lazy(() => import('./features/finance/NightAuditPage').then((m) => ({ default: m.NightAudit })));
+const PettyCash = lazy(() => import('./features/petty-cash/PettyCashPage').then((m) => ({ default: m.PettyCash })));
 const Reports = lazy(() => import('./features/analytics/ReportsPage').then((m) => ({ default: m.Reports })));
 const Settings = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.Settings })));
 
@@ -90,6 +91,8 @@ function Shell() {
         return <Invoices />;
       case 'night-audit':
         return <NightAudit go={go} />;
+      case 'petty-cash':
+        return <PettyCash />;
       case 'reports':
         return <Reports initialTab="overview" go={go} />;
       case 'occupancy-report':

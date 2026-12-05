@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import * as Lucide from 'lucide-react';
+import { PettyCashWaitingCard } from './PettyCashWaitingCard';
 import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { Card, CardTitle, TableContainer } from '../../../shared/components/ui/display';
 import { Button } from '../../../shared/components/ui/primitives';
@@ -125,6 +126,7 @@ function OwnerDashboard({ ownerId, go }: { ownerId: string; go: (view: ConsoleVi
   return (
     <div className="flex flex-col gap-4">
       <SummaryStrip items={items} label="Your company today" />
+      <PettyCashWaitingCard ownerId={ownerId} />
       {notActive.length > 0 ? (
         <Card>
           <CardTitle
