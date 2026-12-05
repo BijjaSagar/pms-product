@@ -66,7 +66,7 @@ export function Header({
 
   if (currentView !== prevView) {
     setPrevView(currentView);
-    setGlanceOpen(currentView === 'dashboard');
+    setGlanceOpen(currentView === 'dashboard' && window.matchMedia('(min-width: 768px)').matches);
   }
 
   const [readNotices, setReadNotices] = useState<string[]>([]);
@@ -540,12 +540,12 @@ export function Header({
                                   setSearchOpen(false);
                                   onGo({ view: item.id });
                                 }}
-                                className={`group flex items-center justify-between text-left transition-all ${isSelected ? 'bg-primary text-white shadow-md' : 'hover:bg-primary/[0.07] text-ink' }`}
+                                className={`group flex items-center justify-between text-left transition-all ${isSelected ? 'bg-primary text-primary-foreground shadow-md' : 'hover:bg-primary/[0.07] text-ink' }`}
                                 style={
                                   !isSelected
                                     ? {
                                       background: 'var(--color-surface)',
-                                      border: '1px solid var(--color-border-subtle)',
+                                      border: '1px solid var(--color-border)',
                                     }
                                     : undefined
                                 }
@@ -553,7 +553,7 @@ export function Header({
                                 <div className="flex items-center gap-3 min-w-0">
                                   <div
                                     className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl ${isSelected
-                                      ? 'bg-surface/20 text-white'
+                                      ? 'bg-surface/20 text-primary-foreground'
                                       : 'bg-primary/10 text-primary'
                                       }`}
                                   >
@@ -641,19 +641,19 @@ export function Header({
                                 setSearchOpen(false);
                                 act.action();
                               }}
-                              className={`flex items-center justify-between text-left transition-all ${isSelected ? 'bg-primary text-white shadow-md' : 'hover:bg-ink/[0.04] text-ink' }`}
+                              className={`flex items-center justify-between text-left transition-all ${isSelected ? 'bg-primary text-primary-foreground shadow-md' : 'hover:bg-ink/[0.04] text-ink' }`}
                               style={
                                 !isSelected
                                   ? {
                                     background: 'var(--color-surface)',
-                                    border: '1px solid var(--color-border-subtle)',
+                                    border: '1px solid var(--color-border)',
                                   }
                                   : undefined
                               }
                             >
                               <div className="flex items-center gap-3 min-w-0">
                                 <div
-                                  className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl ${isSelected ? 'bg-surface/20 text-white' : 'bg-ink/[0.04]'
+                                  className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl ${isSelected ? 'bg-surface/20 text-primary-foreground' : 'bg-ink/[0.04]'
                                     }`}
                                   style={!isSelected ? { color: act.color } : undefined}
                                 >
@@ -740,16 +740,16 @@ export function Header({
 
               {/* Modal Footer */}
               <div
-                className="flex items-center justify-between border-t px-4 py-3 text-label text-ink-muted border-border"
+                className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-label text-ink-muted border-border"
                 style={{ background: 'color-mix(in srgb, var(--color-muted-surface) 40%, var(--color-surface))' }}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span>Shortcut:</span>
                   <kbd className="rounded border px-1.5 py-0.5 font-bold text-ink border-border">Ctrl + F</kbd>
                   <span>or</span>
                   <kbd className="rounded border px-1.5 py-0.5 font-bold text-ink border-border">Ctrl + K</kbd>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <span>Navigate: <kbd className="font-bold text-ink">↑ ↓</kbd></span>
                   <span>Select: <kbd className="font-bold text-ink">Enter ↵</kbd></span>
                   <span>Exit: <kbd className="font-bold text-ink">ESC</kbd></span>

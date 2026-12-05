@@ -97,6 +97,7 @@ export function ReservationChangeDialog({
 
           <IconButton variant="ghost"
             type="button"
+            aria-label="Close dialog"
             onClick={onCancel}
             disabled={isSaving}
             className="transition-colors cursor-pointer"

@@ -127,7 +127,7 @@ export function DateRangePicker({ from, to, onChange }: DateRange & { onChange: 
                   onMouseEnter={() => setHovered(day)}
                   className={`h-8 w-full text-label tnum transition-colors cursor-pointer ${
                     isEndpoint
-                      ? 'rounded-lg bg-[var(--color-primary)] font-bold text-white'
+                      ? 'rounded-lg bg-[var(--color-primary)] font-bold text-primary-foreground'
                       : inRange
                         ? 'bg-[var(--color-muted-surface)] text-ink'
                         : 'rounded-lg text-ink hover:bg-page'

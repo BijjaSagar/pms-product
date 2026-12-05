@@ -372,6 +372,7 @@ export const reservationApi = {
       ? await request<ServerReservation>(`/properties/${propertyId}/reservations`, toServerReservation(body, idempotencyKey))
       : null;
     const { id } = store.createReservation(server ? { ...body, id: server.id, bookingCode: server.bookingCode } : body);
+    if (server) store.refreshReservation(fromServerReservation(server));
     if (idempotencyKey) booked.set(idempotencyKey, id);
     return saved(id, 'create', 'Created a reservation');
   },

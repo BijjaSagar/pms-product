@@ -91,8 +91,8 @@ export const authApi = {
       role: user.role,
       mustChangePassword: user.mustChangePassword,
       propertyIds: ids,
-      // Staff change a property's setup only as its Property Admin; everyone above them may in what they reach.
-      adminPropertyIds: user.role === 'STAFF' ? (user.roleName === 'PROPERTY_ADMIN' ? ids : []) : ids,
+      // Staff change a property's setup when their department holds settings.update; everyone above them may in what they reach.
+      adminPropertyIds: user.role === 'STAFF' ? (server.permissions.includes('settings.update') ? ids : []) : ids,
     });
     startSession(account.id);
 

@@ -4,7 +4,7 @@ import { endSession } from './session';
  * Calls to pms-backend's authentication service (accounts and property setup). Everything else still
  * runs on the in-memory mocks. The token lasts as long as the tab.
  */
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
+const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1';
 const TOKEN_KEY = 'pms.token';
 
 export const saveToken = (token: string): void => sessionStorage.setItem(TOKEN_KEY, token);

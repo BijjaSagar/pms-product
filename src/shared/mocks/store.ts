@@ -1272,9 +1272,13 @@ export const store = {
    * folio closed. (Housekeeping is not touched: a stay from before this session leaves no new task.)
    */
   hydrateReservations(rows: ReservationRow[]): void {
-    const known = new Set(reservations.map((r) => r.id));
+    const byId = new Map(reservations.map((r) => [r.id, r]));
     for (const row of rows) {
-      if (known.has(row.id)) continue;
+      const existing = byId.get(row.id);
+      if (existing) {
+        Object.assign(existing, clone(row), { version: existing.version });
+        continue;
+      }
       reservations.push(clone(row));
       if (row.status === 'CHECKED_IN') checkIn(row.id);
       else if (row.status === 'CHECKED_OUT') {
@@ -1284,10 +1288,14 @@ export const store = {
       }
     }
   },
-  /** Adds the guests the database holds that this session has not seen yet. */
+  /** Adds or updates the guests the database holds into this session's store. */
   hydrateGuests(rows: GuestRow[]): void {
-    const known = new Set(guests.map((g) => g.id));
-    for (const row of rows) if (!known.has(row.id)) guests.push(clone(row));
+    const byId = new Map(guests.map((g) => [g.id, g]));
+    for (const row of rows) {
+      const existing = byId.get(row.id);
+      if (existing) Object.assign(existing, clone(row));
+      else guests.push(clone(row));
+    }
   },
   updateGuest(id: string, body: Record<string, unknown>): GuestRow | undefined {
     const guest = guests.find((g) => g.id === id);
