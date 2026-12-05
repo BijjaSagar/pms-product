@@ -3,6 +3,7 @@ import * as Lucide from 'lucide-react';
 import { ProfileMenu } from '../../shared/components/layout/ProfileMenu';
 import { useDismiss } from '../../shared/hooks/useDismiss';
 import { IconButton } from '../../shared/components/ui/primitives';
+import { FullscreenToggle } from '../../shared/components/layout/FullscreenToggle';
 import { displayError } from '../../shared/services/errors';
 import { toast } from '../../shared/utils/toast';
 import { ChangePasswordDialog } from '../../shared/features/auth/ChangePasswordDialog';
@@ -42,31 +43,34 @@ export function ConsoleHeader({
             <h1 className="truncate text-title font-bold tracking-tight text-ink">{title}</h1>
           </div>
 
-          <ProfileMenu
-            open={menuOpen}
-            onToggle={() => setMenuOpen((open) => !open)}
-            containerRef={menuOpen ? dismissRef : undefined}
-            fullName={me?.user.fullName ?? CONSOLE_NAMES[role].role}
-            email={me?.user.email ?? null}
-            roleName={CONSOLE_NAMES[role].role}
-            propertyName={null}
-            otherProperties={[]}
-            // An owner company has one Relationship Manager, so any of its properties names them.
-            manager={role === 'OWNER' ? (me?.user.propertyMemberships.find((m) => m.property.relationshipManager)?.property.relationshipManager ?? null) : undefined}
-            onThemes={() => {
-              close();
-              onOpenThemes();
-            }}
-            onChangePassword={() => {
-              close();
-              setPasswordOpen(true);
-            }}
-            onSwitchProperty={close}
-            onSignOut={() => {
-              close();
-              void logout().catch((error: unknown) => toast('Sign out failed', { detail: displayError(error), tone: 'danger' }));
-            }}
-          />
+          <div className="flex flex-none items-center gap-2 sm:gap-2.5">
+            <FullscreenToggle />
+            <ProfileMenu
+              open={menuOpen}
+              onToggle={() => setMenuOpen((open) => !open)}
+              containerRef={menuOpen ? dismissRef : undefined}
+              fullName={me?.user.fullName ?? CONSOLE_NAMES[role].role}
+              email={me?.user.email ?? null}
+              roleName={CONSOLE_NAMES[role].role}
+              propertyName={null}
+              otherProperties={[]}
+              // An owner company has one Relationship Manager, so any of its properties names them.
+              manager={role === 'OWNER' ? (me?.user.propertyMemberships.find((m) => m.property.relationshipManager)?.property.relationshipManager ?? null) : undefined}
+              onThemes={() => {
+                close();
+                onOpenThemes();
+              }}
+              onChangePassword={() => {
+                close();
+                setPasswordOpen(true);
+              }}
+              onSwitchProperty={close}
+              onSignOut={() => {
+                close();
+                void logout().catch((error: unknown) => toast('Sign out failed', { detail: displayError(error), tone: 'danger' }));
+              }}
+            />
+          </div>
         </div>
       </header>
 

@@ -67,6 +67,7 @@ export function PanelCrashFallback({ reset, onClose }: { reset: () => void; onCl
           </div>
           <IconButton variant="ghost"
             type="button"
+            aria-label="Close panel"
             onClick={() => {
               reset();
               onClose();

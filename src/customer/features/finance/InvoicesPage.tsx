@@ -248,12 +248,12 @@ export function Invoices() {
               </div>
 
               <div className="grid grid-cols-2 gap-3 py-4 text-body">
-                <div className="rounded-xl border p-2.5" style={{ borderColor: 'var(--color-border-subtle)' }}>
+                <div className="rounded-xl border border-border p-2.5">
                   <p className="pms-label">Billed to</p>
                   <p className="font-bold text-ink mt-0.5">{open.guest}</p>
                   <p className="text-label text-ink-secondary">Booking {preview?.bookingCode ?? '—'}</p>
                 </div>
-                <div className="rounded-xl border p-2.5" style={{ borderColor: 'var(--color-border-subtle)' }}>
+                <div className="rounded-xl border border-border p-2.5">
                   <p className="pms-label">Stay reference</p>
                   <p className="font-bold text-ink mt-0.5">Folio {preview?.folioNo ?? '—'}</p>
                   <p className="text-label text-ink-secondary">Room {open.room}</p>

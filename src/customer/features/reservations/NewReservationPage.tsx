@@ -533,12 +533,24 @@ function ReservationForm({
     const totals: Record<string, number> = {};
     const resolveRoute = (route: string, fallback: string) =>
       route === "Default" ? fallback : route;
-    for (const room of requirements) {
+    const scale =
+      overridePrice && overrideRoomTotal !== null
+        ? calculatedRoomCharges > 0
+          ? overrideRoomTotal / calculatedRoomCharges
+          : 0
+        : 1;
+    for (const [index, room] of requirements.entries()) {
       const route = resolveRoute(
         room.billingRoute,
         billingPreferences.roomBillTo,
       );
-      totals[route] = (totals[route] ?? 0) + room.rate * nightsCount;
+      const roomAmount =
+        overridePrice && overrideRoomTotal !== null && calculatedRoomCharges === 0
+          ? index === 0
+            ? overrideRoomTotal
+            : 0
+          : room.rate * nightsCount * scale;
+      totals[route] = (totals[route] ?? 0) + roomAmount;
     }
     for (const addon of posAddons) {
       const route = billingPreferences.noPost
@@ -589,26 +601,26 @@ function ReservationForm({
     billingPreferences,
     nightsCount,
     discountAmount,
+    overridePrice,
+    overrideRoomTotal,
+    calculatedRoomCharges,
   ]);
 
   const formatDisplayDate = (dStr: string) => {
-    try {
-      const date = new Date(dStr);
-      const day = date.getDate();
-      const month = date
-        .toLocaleString("en-US", { month: "short" })
-        .toUpperCase();
-      const year = date.getFullYear();
-      const weekday = date.toLocaleString("en-US", { weekday: "short" });
-      return {
-        day: isNaN(day) ? "20" : String(day).padStart(2, "0"),
-        month,
-        year,
-        weekday,
-      };
-    } catch {
-      return { day: "20", month: "OCT", year: 2026, weekday: "Tue" };
-    }
+    const parsed = new Date(`${dStr.slice(0, 10)}T00:00:00`);
+    const date = isNaN(parsed.getTime()) ? new Date() : parsed;
+    const day = date.getDate();
+    const month = date
+      .toLocaleString("en-US", { month: "short" })
+      .toUpperCase();
+    const year = date.getFullYear();
+    const weekday = date.toLocaleString("en-US", { weekday: "short" });
+    return {
+      day: String(day).padStart(2, "0"),
+      month,
+      year,
+      weekday,
+    };
   };
 
   const inDate = formatDisplayDate(checkInDate);
@@ -893,6 +905,7 @@ function ReservationForm({
           checkOutDate !== editRow.checkOutDate.slice(0, 10);
         const firm = bookingType === "Confirmed" || bookingType === "Guaranteed";
         await reservationApi.update(editRow.id, {
+          version: editRow.version,
           ...(datesChanged ? { checkInDate, checkOutDate } : {}),
           ...(editRow.status === "DRAFT" && firm ? { status: "CONFIRMED" } : {}),
           primaryGuestId: guestId,
@@ -2388,8 +2401,10 @@ function ReservationForm({
               />
               <button
                 type="button"
+                aria-label="Add front desk task"
+                title="Add front desk task"
                 onClick={handleAddTask}
-                className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-white hover:bg-ink transition-colors cursor-pointer shrink-0"
+                className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-surface hover:bg-ink transition-colors cursor-pointer shrink-0"
               >
                 <Lucide.Plus size={14} />
               </button>

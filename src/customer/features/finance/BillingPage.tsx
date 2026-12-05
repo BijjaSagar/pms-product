@@ -1036,6 +1036,7 @@ export function Billing() {
                   {searchQuery ? (
                     <IconButton variant="plain"
                       type="button"
+                      aria-label="Clear search"
                       onClick={() => setSearchQuery('')}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
                     >
@@ -1167,11 +1168,12 @@ export function Billing() {
                             <div className="relative inline-block text-left group">
                               <IconButton variant="ghost"
                                 type="button"
+                                aria-label="Transaction actions"
                                 className="flex items-center justify-center transition-colors"
                               >
                                 <Lucide.MoreVertical size={16} />
                               </IconButton>
-                              <div className="hidden group-hover:flex flex-col absolute right-0 top-full z-20 w-36 bg-surface rounded-xl border border-border shadow-lg py-1 text-label">
+                              <div className="hidden group-hover:flex group-focus-within:flex flex-col absolute right-0 top-full z-20 w-36 bg-surface rounded-xl border border-border shadow-lg py-1 text-label">
                                 <ListItem
                                   type="button"
                                   onClick={() => toast(`Item details: ${tx.title} (${tx.reference})`, { tone: 'info' })}
@@ -1248,6 +1250,7 @@ export function Billing() {
                   <div className="flex items-center gap-1">
                     <IconButton variant="ghost"
                       type="button"
+                      aria-label="Previous page"
                       disabled={currentPage === 1}
                       onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                       className="flex items-center justify-center disabled:opacity-40 border-border"
@@ -1259,7 +1262,7 @@ export function Billing() {
                         key={page}
                         type="button"
                         onClick={() => setCurrentPage(page)}
-                        className={`transition-all ${ currentPage === page ? 'bg-primary text-white shadow-xs' : 'border text-ink hover:bg-ink/5' }`}
+                        className={`transition-all ${ currentPage === page ? 'bg-primary text-primary-foreground shadow-xs' : 'border text-ink hover:bg-ink/5' }`}
                         style={{
                           borderColor: currentPage === page ? 'transparent' : 'var(--color-border)',
                           background: currentPage === page ? 'var(--color-primary)' : 'transparent',
@@ -1270,6 +1273,7 @@ export function Billing() {
                     ))}
                     <IconButton variant="ghost"
                       type="button"
+                      aria-label="Next page"
                       onClick={() => setCurrentPage((p) => Math.min(3, p + 1))}
                       className="flex items-center justify-center border-border"
                     >

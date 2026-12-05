@@ -505,7 +505,7 @@ export function Sidebar({
           return createPortal(
             <div
               ref={flyoutRef}
-              className="fixed z-[9990] w-[310px] overflow-hidden rounded-2xl border border-border/90 bg-surface text-ink shadow-xl duration-150"
+              className="fixed z-[9990] w-[310px] max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border border-border/90 bg-surface text-ink shadow-xl duration-150"
               style={{
                 left: `${flyout.x}px`,
                 top: `${flyout.y}px`,

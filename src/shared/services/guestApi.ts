@@ -10,7 +10,7 @@ export interface GuestRow {
   companyName?: string | null; city?: string | null; countryCode?: string | null; masked?: boolean;
   nationality?: string | null; dateOfBirth?: string | null; gender?: string | null; address?: string | null;
   state?: string | null; country?: string | null;
-  preferences?: string | null; internalNotes?: string | null; stayCount?: number; lastStayAt?: string | null;
+  preferences?: string | null; internalNotes?: string | null; stayCount?: number; lastStayAt?: string | null; createdAt?: string;
 }
 /** A guest of the property as the data layer returns it, with the statistics the directory shows. */
 export interface GuestDirectoryRow {
@@ -65,7 +65,7 @@ const STAYED = ['CHECKED_IN', 'CHECKED_OUT'];
 interface ServerGuest {
   id: string; name: string; email: string | null; phone: string | null; nationality: string | null; dob: string | null;
   gender: string | null; address: string | null; country: string | null; state: string | null; city: string | null;
-  companyName: string | null; preferences: string | null; internalNotes: string | null;
+  companyName: string | null; preferences: string | null; internalNotes: string | null; createdAt?: string;
 }
 
 const guestsPath = (propertyId: string) => `/properties/${propertyId}/guests`;
@@ -77,6 +77,7 @@ const fromServerGuest = (guest: ServerGuest): GuestRow => {
     companyName: guest.companyName, city: guest.city, nationality: guest.nationality, dateOfBirth: guest.dob,
     gender: guest.gender, address: guest.address, state: guest.state, country: guest.country,
     preferences: guest.preferences, internalNotes: guest.internalNotes, stayCount: 0, lastStayAt: null,
+    createdAt: guest.createdAt,
   };
 };
 
@@ -118,7 +119,7 @@ function toDirectoryRow(guest: GuestRow): GuestDirectoryRow {
     lifetimeSpend: spent.toFixed(2),
     outstandingBalance: outstanding.toFixed(2),
     tier: spent >= 30000 ? 'VIP' : spent >= 15000 ? 'Gold' : stays.length > 0 ? 'Regular' : 'New',
-    createdAt: '2026-01-15T09:00:00.000Z',
+    createdAt: guest.createdAt ?? new Date().toISOString(),
   };
 }
 
@@ -188,7 +189,17 @@ export const guestDirectoryApi = {
   },
   update: async (propertyId: string, id: string, body: Record<string, unknown>) => {
     requireProperty(propertyId);
-    const guest = store.updateGuest(id, pickGuestFields(body));
+    const fields = pickGuestFields(body);
+    if (isServerProperty(propertyId)) {
+      const existing = store.guests().find((g) => g.id === id);
+      const merged = { ...existing, ...fields };
+      const saved = await request<ServerGuest>(`${guestsPath(propertyId)}/${id}`, toServerGuest(merged), 'PATCH');
+      const next = fromServerGuest(saved);
+      const updated = store.updateGuest(id, { ...next }) ?? next;
+      recordActivity('guests', 'update', 'Updated a guest', { propertyId, resourceId: id });
+      return toDirectoryRow(updated);
+    }
+    const guest = store.updateGuest(id, fields);
     if (!guest) throw new Error('This guest no longer exists.');
     recordActivity('guests', 'update', 'Updated a guest', { propertyId, resourceId: id });
     return toDirectoryRow(guest);

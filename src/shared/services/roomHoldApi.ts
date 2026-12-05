@@ -29,7 +29,11 @@ export const roomHoldApi = {
   create: async (body: RoomHoldRow) => {
     const propertyId = requireActivePropertyId();
     // A night that is already booked or held is refused here, before the copy is touched.
-    if (isServerProperty(propertyId)) return request<RoomHoldRow>(path(propertyId), body);
+    if (isServerProperty(propertyId)) {
+      const saved = await request<RoomHoldRow>(path(propertyId), body);
+      store.addRoomHold(saved);
+      return saved;
+    }
     return store.addRoomHold(body);
   },
   /** Releases a hold or unblocks a room. */
@@ -37,7 +41,6 @@ export const roomHoldApi = {
     const propertyId = requireActivePropertyId();
     if (isServerProperty(propertyId)) {
       await request<void>(`${path(propertyId)}?${new URLSearchParams({ roomNumber, date })}`, undefined, 'DELETE');
-      return;
     }
     store.removeRoomHold(roomNumber, date);
   },

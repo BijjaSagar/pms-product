@@ -41,8 +41,11 @@ export const frontDeskApi = {
     store.touchReservation(id);
     return editableReservation(id, undefined);
   },
-  extend: async (id: string, newCheckOutDate: string) => {
+  extend: async (id: string, newCheckOutDate: string, version?: number) => {
+    editableReservation(id, version, ['DRAFT', 'CONFIRMED', 'CHECKED_IN']);
     await saveOnServer(id, { checkOut: newCheckOutDate });
-    return store.extend(id, newCheckOutDate);
+    const updated = store.extend(id, newCheckOutDate);
+    store.touchReservation(id);
+    return updated;
   },
 };

@@ -6,6 +6,7 @@ import { Toaster } from '../../../shared/components/feedback/Toaster';
 import { ProfileMenu } from '../../../shared/components/layout/ProfileMenu';
 import { SettingsBreadcrumb } from '../../../shared/components/layout/SettingsLayout';
 import { IconButton } from '../../../shared/components/ui/primitives';
+import { FullscreenToggle } from '../../../shared/components/layout/FullscreenToggle';
 import { ChangePasswordDialog } from '../../../shared/features/auth/ChangePasswordDialog';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
 import { useDismiss } from '../../../shared/hooks/useDismiss';
@@ -160,30 +161,33 @@ function Shell({
                 <span className="font-medium text-ink-muted"> · {propertyName}</span>
               </h1>
             </div>
-            <ProfileMenu
-              open={menuOpen}
-              onToggle={() => setMenuOpen((open) => !open)}
-              containerRef={menuOpen ? dismissRef : undefined}
-              fullName={me?.user.fullName ?? names.role}
-              email={me?.user.email ?? null}
-              roleName={names.role}
-              propertyName={propertyName}
-              otherProperties={[]}
-              onThemes={() => {
-                closeMenu();
-                setSwatcherOpen(true);
-              }}
-              onChangePassword={() => {
-                closeMenu();
-                setPasswordOpen(true);
-              }}
-              leave={{ label: 'Back to console', onSelect: () => { closeMenu(); backToConsole(); } }}
-              onSwitchProperty={closeMenu}
-              onSignOut={() => {
-                closeMenu();
-                void logout().catch((cause: unknown) => toast('Sign out failed', { detail: displayError(cause), tone: 'danger' }));
-              }}
-            />
+            <div className="flex flex-none items-center gap-2 sm:gap-2.5">
+              <FullscreenToggle />
+              <ProfileMenu
+                open={menuOpen}
+                onToggle={() => setMenuOpen((open) => !open)}
+                containerRef={menuOpen ? dismissRef : undefined}
+                fullName={me?.user.fullName ?? names.role}
+                email={me?.user.email ?? null}
+                roleName={names.role}
+                propertyName={propertyName}
+                otherProperties={[]}
+                onThemes={() => {
+                  closeMenu();
+                  setSwatcherOpen(true);
+                }}
+                onChangePassword={() => {
+                  closeMenu();
+                  setPasswordOpen(true);
+                }}
+                leave={{ label: 'Back to console', onSelect: () => { closeMenu(); backToConsole(); } }}
+                onSwitchProperty={closeMenu}
+                onSignOut={() => {
+                  closeMenu();
+                  void logout().catch((cause: unknown) => toast('Sign out failed', { detail: displayError(cause), tone: 'danger' }));
+                }}
+              />
+            </div>
           </div>
         </header>
 
