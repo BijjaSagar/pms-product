@@ -16,6 +16,7 @@ export const NAV_ICONS: Record<ViewId, Lucide.LucideIcon> = {
   invoices: Lucide.FileText,
   payments: Lucide.CreditCard,
   'night-audit': Lucide.MoonStar,
+  'petty-cash': Lucide.Wallet,
   reports: Lucide.BarChart3,
   'occupancy-report': Lucide.Percent,
   'revenue-report': Lucide.TrendingUp,

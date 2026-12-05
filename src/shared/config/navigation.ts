@@ -11,6 +11,7 @@ export type ViewId =
   | 'payments'
   | 'invoices'
   | 'night-audit'
+  | 'petty-cash'
   | 'reports'
   | 'occupancy-report'
   | 'revenue-report'
@@ -79,6 +80,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { id: 'payments', label: 'Payments', hint: 'Ledger & receipts' },
       { id: 'invoices', label: 'Invoices', hint: 'Bills & previews' },
       { id: 'night-audit', label: 'Night Audit', hint: 'Day close & rollover' },
+      { id: 'petty-cash', label: 'Petty Cash', hint: 'Float, requests & counts' },
     ],
   },
   {
@@ -104,9 +106,9 @@ export function sectionOf(view: ViewId): string {
 /**
  * Permission that gates each view. The data layer is the real enforcement
  * boundary; this only decides what the shell shows. A view with no entry is
- * visible to every authenticated user.
+ * visible to every authenticated user; a list opens it with any one of them.
  */
-const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
+const VIEW_PERMISSION: Partial<Record<ViewId, string | readonly string[]>> = {
   dashboard: 'dashboard.read',
   reservations: 'reservation.read',
   'room-calendar': 'reservation.read',
@@ -121,6 +123,8 @@ const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
   payments: 'payment.read',
   invoices: 'invoice.read',
   'night-audit': 'night-audit.read',
+  // Raising a request or reading the fund opens the page; what shows inside follows the other petty-cash permissions.
+  'petty-cash': ['petty-cash.request', 'petty-cash.read'],
   reports: 'report.read.operations',
   'occupancy-report': 'report.read.operations',
   'revenue-report': 'report.read.financial',
@@ -128,8 +132,10 @@ const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
   settings: 'settings.read',
 };
 
+/** The permission named on the Forbidden page: the first one, when any of several opens the view. */
 export function viewPermission(view: ViewId): string | undefined {
-  return VIEW_PERMISSION[view];
+  const permission = VIEW_PERMISSION[view];
+  return typeof permission === 'string' ? permission : permission?.[0];
 }
 
 /** Where a user lands in a property: the dashboard, or the first screen their department may open. */
@@ -139,6 +145,7 @@ export function homeView(can: (permission: string) => boolean): NavItem {
 
 /** Whether the shell shows a view to this user. */
 export function canOpenView(view: ViewId, can: (permission: string) => boolean): boolean {
-  const permission = viewPermission(view);
-  return !permission || can(permission);
+  const permission = VIEW_PERMISSION[view];
+  if (!permission) return true;
+  return typeof permission === 'string' ? can(permission) : permission.some(can);
 }
