@@ -60,9 +60,13 @@ export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
   };
 
   const handleDelete = async (pkg: RatePackage) => {
-    await rateManagementApi.deletePackage(requireActivePropertyId(), pkg.id);
-    onLogActivity('Package deleted', pkg.name, 'warning');
-    toast(`${pkg.name} deleted`, { tone: 'info' });
+    try {
+      await rateManagementApi.deletePackage(requireActivePropertyId(), pkg.id);
+      onLogActivity('Package deleted', pkg.name, 'warning');
+      toast(`${pkg.name} deleted`, { tone: 'info' });
+    } catch (cause: unknown) {
+      toast(cause instanceof Error ? cause.message : 'Could not delete the package.', { tone: 'danger' });
+    }
     packagesResource.refresh();
   };
 

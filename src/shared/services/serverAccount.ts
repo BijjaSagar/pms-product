@@ -9,7 +9,8 @@ import { adoptServerProperty } from './serverProperty';
  */
 
 /** The server keeps no rates yet; rooms start with one so they can be booked. */
-const STARTING_RATE = 3500;
+/** The server keeps no room price: a new booking takes it from Rate Management, or it is typed in. */
+const STARTING_RATE = 0;
 
 interface ServerProperty {
   id: string;

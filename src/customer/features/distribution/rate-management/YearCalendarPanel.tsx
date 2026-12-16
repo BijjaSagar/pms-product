@@ -177,6 +177,8 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
       const label = mode === 'bar' ? 'BAR Rates' : 'Packages';
       onLogActivity('Rate planner updated', `${label} · ${year} (${changedCount} ${changedCount === 1 ? 'day' : 'days'})`, 'success');
       toast(`Applied ${changedCount} ${changedCount === 1 ? 'day' : 'days'} in ${year} Rate Planner`, { tone: 'success' });
+    } catch (cause: unknown) {
+      toast(cause instanceof Error ? cause.message : 'Could not save the rate planner.', { tone: 'danger' });
     } finally {
       setSaving(false);
     }

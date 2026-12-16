@@ -349,24 +349,13 @@ function ReservationForm({
   }, [quoteSignature]);
   const stayQuoteResource = useApiResource(loadStayQuote, [quoteSignature]);
 
-  const quotedTotalByRoomId = useMemo(() => {
-    const map: Record<string, number> = {};
-    const quotedRooms = stayQuoteResource.data?.rooms;
-    if (!quotedRooms) return map;
-    quoteRoomInputs.forEach((input, idx) => {
-      const q = quotedRooms[idx];
-      if (q && q.total > 0) map[input.id] = q.total;
-    });
-    return map;
-  }, [stayQuoteResource.data, quoteRoomInputs]);
-
   const requirements = useMemo(() => {
     const quotedRooms = stayQuoteResource.data?.rooms;
     if (!quotedRooms || isEdit) return resolvedRequirements;
     return resolvedRequirements.map((room, idx) => {
       const q = quotedRooms[idx];
       if (!q || q.total <= 0) return room;
-      return { ...room, rate: q.averageNightlyRate };
+      return { ...room, rate: round2(q.averageNightlyRate) };
     });
   }, [resolvedRequirements, stayQuoteResource.data, isEdit]);
 
@@ -571,13 +560,9 @@ function ReservationForm({
 
   // Financial calculations
   const calculatedRoomCharges = useMemo(() => {
-    return round2(
-      requirements.reduce(
-        (acc, r) => acc + (quotedTotalByRoomId[r.id] ?? r.rate * nightsCount),
-        0,
-      ),
-    );
-  }, [requirements, nightsCount, quotedTotalByRoomId]);
+    // Rate to the paisa times nights, as the server adds it up, so the two totals never differ.
+    return round2(requirements.reduce((acc, r) => acc + round2(r.rate) * nightsCount, 0));
+  }, [requirements, nightsCount]);
   const roomCharges =
     overridePrice && overrideRoomTotal !== null
       ? overrideRoomTotal
@@ -862,6 +847,12 @@ function ReservationForm({
     if (inventoryResource.loading) {
       toast.info("Inventory Loading", {
         detail: "Please wait until room availability has loaded.",
+      });
+      return;
+    }
+    if (!isEdit && !(overridePrice && overrideRoomTotal !== null) && requirements.some((room) => room.rate <= 0)) {
+      toast.error("No Room Rate", {
+        detail: "No price is set for this room and these dates. Set it in Rate Management, or use Override Price.",
       });
       return;
     }
