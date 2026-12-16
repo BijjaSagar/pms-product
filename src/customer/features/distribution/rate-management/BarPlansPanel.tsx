@@ -15,9 +15,10 @@ interface Props {
 type PlanTab = 'active' | 'inactive';
 
 function MappingStatus({ plan, connectedChannelIds }: { plan: RatePlan; connectedChannelIds: string[] }) {
+  if (plan.isDefault) return <Badge tone="info" dot>Default</Badge>;
   const mapped = plan.channels.filter((id) => connectedChannelIds.includes(id)).length;
   const total = plan.channels.length;
-  if (!mapped) return <Badge tone="neutral" dot>Not mapped</Badge>;
+  if (!mapped) return <Badge tone="neutral" dot>Unmapped</Badge>;
   if (mapped < total) return <Badge tone="warning" dot>Partially mapped · {mapped}/{total}</Badge>;
   return <Badge tone="success" dot>Mapped · {mapped} channels</Badge>;
 }

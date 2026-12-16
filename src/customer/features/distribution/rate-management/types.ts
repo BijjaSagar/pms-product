@@ -13,6 +13,7 @@ export interface RatePlan {
   name: string;
   roomTypes: string[];
   channels: string[];
+  isDefault?: boolean;
   status: RatePlanStatus;
   description: string;
   mealPlan: string;

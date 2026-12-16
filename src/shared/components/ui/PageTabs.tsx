@@ -47,7 +47,7 @@ export function PageTabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl border border-border bg-muted-surface/70 p-1"
+      className="no-scrollbar flex gap-1 overflow-x-auto rounded-full border border-border bg-muted-surface/70 p-1"
     >
       {tabs.map(({ id, label: text, icon: Icon, badge }) => {
         const selected = id === active;
@@ -61,7 +61,7 @@ export function PageTabs<T extends string>({
             aria-controls={panelId}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(id)}
-            className={`flex min-h-[36px] flex-none cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-3 text-body font-semibold transition-colors ${
+            className={`flex min-h-[36px] flex-none cursor-pointer items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-body font-semibold transition-colors ${
               selected ? 'border border-border bg-surface text-ink shadow-xs' : 'border border-transparent text-ink-secondary hover:text-ink'
             }`}
           >
