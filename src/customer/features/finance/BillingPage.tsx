@@ -6,6 +6,7 @@ import { toast } from '../../../shared/utils/toast';
 import { folioApi, type FolioDetailRow } from '../../../shared/services/folioApi';
 import { frontDeskApi, type StayRow } from '../../../shared/services/frontDeskApi';
 import { BUSINESS_DATE, GUESTS } from '../../../shared/mocks/catalog';
+import { todayIso } from '../../../shared/utils/date';
 import { addDays, nightsBetween } from '../../../shared/mocks/model';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { formatINR, formatNumber } from '../../../shared/utils/currency';
@@ -433,7 +434,7 @@ export function Billing() {
         id: `tx-${Date.now()}`,
         date: dateStr,
         time: timeStr,
-        rawDate: now.toISOString().split('T')[0],
+        rawDate: todayIso(),
         category: postChargeData.category,
         title: postChargeData.title,
         detail: postChargeData.detail || `Room ${currentGuest.roomNumber}`,
@@ -504,7 +505,7 @@ export function Billing() {
         id: `tx-${Date.now()}`,
         date: dateStr,
         time: timeStr,
-        rawDate: now.toISOString().split('T')[0],
+        rawDate: todayIso(),
         category: 'payment',
         title: `Payment - ${paymentData.method.split(' ')[0]}`,
         detail: paymentData.method,
@@ -639,7 +640,7 @@ export function Billing() {
       id: `tx-settle-${Date.now()}`,
       date: dateStr,
       time: timeStr,
-      rawDate: now.toISOString().split('T')[0],
+      rawDate: todayIso(),
       category: 'payment',
       title: 'Payment - Final Settlement',
       detail: 'Card Terminal settlement',

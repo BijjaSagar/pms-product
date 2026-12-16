@@ -28,6 +28,12 @@ const PettyCash = lazy(() => import('./features/petty-cash/PettyCashPage').then(
 const Reports = lazy(() => import('./features/analytics/ReportsPage').then((m) => ({ default: m.Reports })));
 const Settings = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.Settings })));
 
+/** Screens the server does not back yet: what is shown or typed there is not kept. */
+const PREVIEW_VIEWS: ReadonlySet<string> = new Set([
+  'channel-manager', 'folios', 'payments', 'invoices', 'night-audit',
+  'reports', 'occupancy-report', 'revenue-report', 'arrivals-departures',
+]);
+
 function Shell() {
   const { me, canOpen, home } = useAuth();
   const [target, setTarget] = useState<NavTarget>({ view: home.id });
@@ -133,6 +139,11 @@ function Shell() {
           className="pms-app-scroll flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto"
         >
           <main id="pms-main" tabIndex={-1} key={`${me?.activePropertyId ?? ''}-${view}-${target.focusId ?? ''}-${target.query ?? ''}-${target.draft?.roomNumber ?? ''}-${target.draft?.checkIn ?? ''}`} className={"pms-animate-fade-in mx-auto w-full flex-1 px-4 py-4 lg:px-6 lg:py-6 max-w-[1600px] 2xl:max-w-[1760px] bg-page"}>
+            {PREVIEW_VIEWS.has(view) && canOpen(view) && (
+              <p role="note" className="mb-3 rounded-control border border-warning-border bg-warning-bg px-3 py-2 text-label font-semibold text-warning-text">
+                Preview screen: the figures here may be sample data, and nothing you change on it is saved.
+              </p>
+            )}
             <Suspense fallback={<PageSkeleton />}>{page}</Suspense>
           </main>
           <footer

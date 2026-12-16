@@ -35,6 +35,8 @@ export function PropertyReviewPage() {
         const approved = session?.user.propertyMemberships.some((m) => m.property.status === 'PENDING_ACTIVATION' || m.property.status === 'ACTIVE');
         if (approved) toast('Your property was approved', { detail: 'Enter its activation key on Properties to start using it.', tone: 'success' });
         else if (manual) toast('Still under review', { detail: 'We will tell you here as soon as it is approved.', tone: 'info' });
+      } catch (cause: unknown) {
+        if (manual) toast(cause instanceof Error ? cause.message : 'Could not check the review.', { tone: 'danger' });
       } finally {
         setChecking(false);
       }
