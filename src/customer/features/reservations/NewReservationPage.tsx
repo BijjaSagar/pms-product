@@ -8,6 +8,11 @@ import { fieldClass, labelClass, selectClass } from "../../../shared/components/
 import { PageSkeleton } from "../../../shared/components/feedback/Skeleton";
 import { inventoryApi } from "../../../shared/services/inventoryApi";
 import { guestApi } from "../../../shared/services/guestApi";
+import { requireActivePropertyId } from "../../../shared/services/propertyAccess";
+import {
+  rateManagementApi,
+  salesChannelFromBookingSource,
+} from "../../../shared/services/rateManagementApi";
 import { reservationApi, type ReservationPendingPaymentRow, type ReservationRoomRow, type ReservationRow } from '../../../shared/services/reservationApi';
 import { useApiResource } from "../../../shared/services/useApiResource";
 import { displayError } from "../../../shared/services/errors";
@@ -277,7 +282,7 @@ function ReservationForm({
   // availability. The calendar's room types are display-only and can differ
   // from inventory types, so the room number is the source of truth. Deriving
   // this keeps the prefill without writing state from an effect.
-  const requirements = useMemo(() => {
+  const resolvedRequirements = useMemo(() => {
     const lookup = new Map<string, { roomId: string; typeId: string }>();
     for (const [typeId, rooms] of Object.entries(availableRoomsByType)) {
       for (const option of rooms) {
@@ -306,6 +311,64 @@ function ReservationForm({
       };
     });
   }, [roomRequirements, availableRoomsByType, roomTypes]);
+
+  // Sync nightly rates from the Rate Planner + Best Available Rates for the chosen stay dates & channel.
+  const salesChannel = salesChannelFromBookingSource(bookingSource);
+  const quoteRoomInputs = useMemo(
+    () =>
+      resolvedRequirements.map((room) => ({
+        id: room.id,
+        roomTypeId: room.roomTypeId,
+        mealPlan: samePlanAllRooms ? mealPlan : room.mealPlan,
+        adults: room.adults,
+        children: room.children,
+      })),
+    [resolvedRequirements, samePlanAllRooms, mealPlan],
+  );
+  const quoteSignature = JSON.stringify({
+    isEdit,
+    checkInDate,
+    checkOutDate,
+    salesChannel,
+    rooms: quoteRoomInputs,
+  });
+  const loadStayQuote = useCallback(async () => {
+    if (isEdit || quoteRoomInputs.every((r) => !r.roomTypeId)) return null;
+    return rateManagementApi.quoteStay(requireActivePropertyId(), {
+      checkIn: checkInDate,
+      checkOut: checkOutDate,
+      channel: salesChannel,
+      rooms: quoteRoomInputs.map(({ roomTypeId, mealPlan: mp, adults, children }) => ({
+        roomTypeId,
+        mealPlan: mp,
+        adults,
+        children,
+      })),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteSignature]);
+  const stayQuoteResource = useApiResource(loadStayQuote, [quoteSignature]);
+
+  const quotedTotalByRoomId = useMemo(() => {
+    const map: Record<string, number> = {};
+    const quotedRooms = stayQuoteResource.data?.rooms;
+    if (!quotedRooms) return map;
+    quoteRoomInputs.forEach((input, idx) => {
+      const q = quotedRooms[idx];
+      if (q && q.total > 0) map[input.id] = q.total;
+    });
+    return map;
+  }, [stayQuoteResource.data, quoteRoomInputs]);
+
+  const requirements = useMemo(() => {
+    const quotedRooms = stayQuoteResource.data?.rooms;
+    if (!quotedRooms || isEdit) return resolvedRequirements;
+    return resolvedRequirements.map((room, idx) => {
+      const q = quotedRooms[idx];
+      if (!q || q.total <= 0) return room;
+      return { ...room, rate: q.averageNightlyRate };
+    });
+  }, [resolvedRequirements, stayQuoteResource.data, isEdit]);
 
   // Billing Preferences
   const [billingPreferences, setBillingPreferences] =
@@ -508,8 +571,13 @@ function ReservationForm({
 
   // Financial calculations
   const calculatedRoomCharges = useMemo(() => {
-    return requirements.reduce((acc, r) => acc + r.rate * nightsCount, 0);
-  }, [requirements, nightsCount]);
+    return round2(
+      requirements.reduce(
+        (acc, r) => acc + (quotedTotalByRoomId[r.id] ?? r.rate * nightsCount),
+        0,
+      ),
+    );
+  }, [requirements, nightsCount, quotedTotalByRoomId]);
   const roomCharges =
     overridePrice && overrideRoomTotal !== null
       ? overrideRoomTotal
