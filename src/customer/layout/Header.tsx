@@ -20,6 +20,9 @@ import { ProfileMenu } from '../../shared/components/layout/ProfileMenu';
 import { TodayGlance } from './TodayGlance';
 import type { GlanceItem } from './TodayGlance';
 import { useDismiss } from '../../shared/hooks/useDismiss';
+import { formatCurrency } from '../../shared/utils/currency';
+import { usePos } from '../features/pos/posContext';
+import { billOf, saleTotal } from '../features/pos/posData';
 
 const SEARCH_KEYWORDS: Record<ViewId, string[]> = {
   dashboard: ['home', 'overview', 'summary', 'metrics', 'kpi', 'revenue', 'occupancy', 'analytics'],
@@ -36,6 +39,15 @@ const SEARCH_KEYWORDS: Record<ViewId, string[]> = {
   payments: ['cash', 'card', 'credit', 'payment ledger', 'transactions', 'receipt', 'settlement', 'refund'],
   invoices: ['tax invoice', 'bills', 'printable bill', 'pdf invoice', 'corporate billing', 'receipts'],
   'night-audit': ['night audit', 'day close', 'end of day', 'eod', 'post room charges', 'rollover', 'audit summary', 'pre-audit checks', 'close day', 'audit logs'],
+  pos: ['pos', 'point of sale', 'restaurant', 'outlet', 'sales'],
+  'pos-tables': ['pos', 'tables', 'order', 'bill', 'waiter', 'cashier'],
+  'pos-kitchen': ['pos', 'kitchen', 'chef', 'orders', 'kot'],
+  'pos-menu': ['pos', 'menu', 'dishes', 'sold out', 'price', 'tax'],
+  'pos-billing': ['pos', 'bill', 'payment', 'shift', 'cashier', 'split'],
+  'pos-setup': ['pos', 'outlet', 'station', 'printer', 'table'],
+  'pos-approvals': ['pos', 'void', 'discount', 'refund', 'day close'],
+  'pos-reports': ['pos', 'sales', 'tax', 'payments', 'cash book'],
+  'pos-team': ['pos', 'pos roles', 'team'],
   'petty-cash': ['petty cash', 'cash in', 'cash out', 'expense', 'expenses', 'cash book', 'handover', 'bank withdrawal', 'kitchen', 'laundry'],
   reports: ['analytics', 'metrics', 'audit', 'daily report', 'financials', 'manager report', 'summary report', 'occupancy', 'occupancy report', 'revenue', 'revenue report', 'adr', 'revpar', 'arrivals', 'departures', 'movements', 'guest manifest'],
   'occupancy-report': ['occupancy', 'percentage', 'fill rate', 'room nights', 'adr', 'capacity'],
@@ -61,12 +73,12 @@ export function Header({
   const [prevView, setPrevView] = useState(currentView);
   // Opens by itself on the dashboard only where the header has room for the strip.
   const [glanceOpen, setGlanceOpen] = useState(
-    () => currentView === 'dashboard' && window.matchMedia('(min-width: 768px)').matches,
+    () => (currentView === 'dashboard' || currentView === 'pos') && window.matchMedia('(min-width: 768px)').matches,
   );
 
   if (currentView !== prevView) {
     setPrevView(currentView);
-    setGlanceOpen(currentView === 'dashboard' && window.matchMedia('(min-width: 768px)').matches);
+    setGlanceOpen((currentView === 'dashboard' || currentView === 'pos') && window.matchMedia('(min-width: 768px)').matches);
   }
 
   const [readNotices, setReadNotices] = useState<string[]>([]);
@@ -291,6 +303,18 @@ export function Header({
     }
   };
 
+  // On the POS screens the strip shows the restaurant's day in place of the hotel's.
+  const pos = usePos();
+  const posOpen = pos.tables.filter((table) => table.lines.length > 0);
+  const posItems: GlanceItem[] = [
+    { key: 'sales', label: 'Sales', value: formatCurrency(pos.sales.filter((sale) => !sale.refunded).reduce((sum, sale) => sum + saleTotal(sale), 0)), detail: 'Settled today', tone: 'success', icon: Lucide.IndianRupee, target: { view: 'pos' } },
+    { key: 'bills', label: 'Bills', value: String(pos.sales.length), detail: 'Settled today', tone: 'info', icon: Lucide.ReceiptText, target: { view: 'pos' } },
+    { key: 'tables', label: 'Open tables', value: `${posOpen.length}/${pos.tables.length}`, detail: 'With a bill', tone: 'primary', icon: Lucide.Armchair, target: { view: 'pos-tables' } },
+    { key: 'running', label: 'Running', value: formatCurrency(posOpen.reduce((sum, table) => sum + billOf(table.lines, table.discount).total, 0)), detail: 'Not yet settled', tone: 'warning', icon: Lucide.Banknote, target: { view: 'pos-tables' } },
+    { key: 'kitchen', label: 'In kitchen', value: String(pos.tickets.filter((ticket) => ticket.status !== 'ready').length), detail: 'Orders cooking', tone: 'danger', icon: Lucide.ChefHat, target: { view: 'pos-kitchen' } },
+  ];
+  const onPos = currentView === 'pos' || currentView.startsWith('pos-');
+
   const glanceItems: GlanceItem[] = [
     { key: 'occupancy', label: 'Occupancy', value: `${glance.occupancyPct}%`, detail: `${glance.occupiedRooms} of ${glance.totalRooms} rooms`, tone: 'primary', icon: Lucide.BedDouble, target: { view: 'occupancy-report' } },
     { key: 'arrivals', label: 'Arrivals', value: String(glance.arrivalsCount), detail: 'Expected today', tone: 'success', icon: Lucide.DoorOpen, target: { view: 'reservations' } },
@@ -355,7 +379,7 @@ export function Header({
               }}
             >
               <TodayGlance
-                items={glanceItems}
+                items={onPos ? posItems.filter((item) => canOpen(item.target.view)) : glanceItems}
                 layout="strip"
                 onGo={onGo}
                 className="flex-none"

@@ -15,7 +15,7 @@ import { toast } from '../../utils/toast';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function AddStaffDialog({ propertyId, roles, onClose, onCreated }: { propertyId: string; roles: StaffRole[]; onClose: () => void; onCreated: (credentials: Credentials) => void }) {
+function AddStaffDialog({ api, propertyId, roles, onClose, onCreated }: { api: typeof staffApi; propertyId: string; roles: StaffRole[]; onClose: () => void; onCreated: (credentials: Credentials) => void }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState(roles.find((r) => r.key === 'FRONT_OFFICE')?.key ?? roles[0]?.key ?? '');
@@ -34,7 +34,7 @@ function AddStaffDialog({ propertyId, roles, onClose, onCreated }: { propertyId:
     setSaving(true);
     setError(null);
     try {
-      const created = await staffApi.create(propertyId, { name: name.trim(), email: email.trim(), role });
+      const created = await api.create(propertyId, { name: name.trim(), email: email.trim(), role });
       onCreated({ name: created.name, email: created.email, password: created.temporaryPassword });
     } catch (cause) {
       setError(displayError(cause));
@@ -85,13 +85,16 @@ function AddStaffDialog({ propertyId, roles, onClose, onCreated }: { propertyId:
   );
 }
 
+/** The calls the panel makes; the POS team uses the same screen against its own, narrower, endpoints. */
+type TeamApi = typeof staffApi;
+
 /**
  * The people of one property and their department roles. A property always keeps at least one active
  * Property Admin; the server refuses a change that would leave none.
  */
-export function StaffPanel({ propertyId }: { propertyId: string }) {
-  const staff = useApiResource(() => staffApi.list(propertyId), [propertyId]);
-  const roles = useApiResource(() => staffApi.roles(propertyId), [propertyId]);
+export function StaffPanel({ propertyId, api = staffApi, onChanged }: { propertyId: string; api?: TeamApi; onChanged?: () => void }) {
+  const staff = useApiResource(() => api.list(propertyId), [propertyId]);
+  const roles = useApiResource(() => api.roles(propertyId), [propertyId]);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [credentials, setCredentials] = useState<Credentials | null>(null);
@@ -99,9 +102,10 @@ export function StaffPanel({ propertyId }: { propertyId: string }) {
   const change = async (person: StaffRow, body: { role?: string; isActive?: boolean }) => {
     setBusy(person.id);
     try {
-      await staffApi.update(propertyId, person.id, body);
+      await api.update(propertyId, person.id, body);
       toast('Saved', { detail: person.name, tone: 'success' });
       staff.refresh();
+      onChanged?.();
     } catch (cause) {
       toast('Could not save the change', { detail: displayError(cause), tone: 'danger' });
     } finally {
@@ -112,7 +116,7 @@ export function StaffPanel({ propertyId }: { propertyId: string }) {
   const reset = async (person: StaffRow) => {
     setBusy(person.id);
     try {
-      const { temporaryPassword } = await staffApi.resetPassword(propertyId, person.id);
+      const { temporaryPassword } = await api.resetPassword(propertyId, person.id);
       setCredentials({ name: person.name, email: person.email, password: temporaryPassword });
     } catch (cause) {
       toast('Could not reset the password', { detail: displayError(cause), tone: 'danger' });
@@ -126,7 +130,7 @@ export function StaffPanel({ propertyId }: { propertyId: string }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-label text-ink-secondary">Each person has one department role. Switching someone off signs them out at once.</p>
-        <Button variant="primary" onClick={() => setAdding(true)} disabled={!roles.data} icon={<Lucide.UserPlus size={14} />}>
+        <Button variant="primary" onClick={() => setAdding(true)} disabled={!roles.data?.length} icon={<Lucide.UserPlus size={14} />}>
           Add person
         </Button>
       </div>
@@ -200,6 +204,7 @@ export function StaffPanel({ propertyId }: { propertyId: string }) {
 
       {adding && roles.data ? (
         <AddStaffDialog
+          api={api}
           propertyId={propertyId}
           roles={roles.data}
           onClose={() => setAdding(false)}
@@ -207,6 +212,7 @@ export function StaffPanel({ propertyId }: { propertyId: string }) {
             setAdding(false);
             setCredentials(created);
             staff.refresh();
+            onChanged?.();
           }}
         />
       ) : null}

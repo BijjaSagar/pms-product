@@ -87,7 +87,7 @@ export function Sidebar({
   onClose: () => void;
   onOpenThemes?: () => void;
 }) {
-  const { canOpen } = useAuth();
+  const { canOpen, home } = useAuth();
   const { preset } = useTheme();
   const activePreset = THEME_PRESETS[preset] || THEME_PRESETS.ocean;
   const fourthColor = activePreset.swatch[3];
@@ -226,7 +226,7 @@ export function Sidebar({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => go('dashboard')}
+            onClick={() => go(home.id)}
             className="flex h-10 w-10 items-center justify-center rounded-xl font-brand text-disp2 font-bold shadow-sm transition-transform hover:scale-105 active:scale-95 cursor-pointer bg-primary text-primary-foreground"
             aria-label="Dashboard"
           >
@@ -342,7 +342,7 @@ export function Sidebar({
       <div className="flex h-16 w-full items-center justify-center border-b border-border">
         <button
           type="button"
-          onClick={() => go('dashboard')}
+          onClick={() => go(home.id)}
           onMouseEnter={(e) => handleMouseEnter(e, 'Hotel PMX', 'Go to Dashboard', 'PMS')}
           onMouseLeave={handleMouseLeave}
           className="flex h-10 w-10 items-center justify-center rounded-xl font-brand text-disp2 font-bold shadow-sm transition-transform hover:scale-105 active:scale-95 cursor-pointer bg-primary text-primary-foreground"

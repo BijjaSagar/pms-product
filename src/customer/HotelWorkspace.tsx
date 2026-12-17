@@ -13,6 +13,7 @@ import { Toaster } from '../shared/components/feedback/Toaster';
 import { Dashboard } from './features/dashboard/DashboardPage';
 import { useAuth } from '../shared/features/auth/AuthContext';
 import { InventoryProvider } from './features/inventory/InventoryProvider';
+import { PosProvider } from './features/pos/PosProvider';
 
 const Reservations = lazy(() => import('./features/reservations/ReservationsPage').then((m) => ({ default: m.Reservations })));
 const NewReservation = lazy(() => import('./features/reservations/NewReservationPage').then((m) => ({ default: m.NewReservation })));
@@ -25,6 +26,15 @@ const Payments = lazy(() => import('./features/finance/PaymentsPage').then((m) =
 const Invoices = lazy(() => import('./features/finance/InvoicesPage').then((m) => ({ default: m.Invoices })));
 const NightAudit = lazy(() => import('./features/finance/NightAuditPage').then((m) => ({ default: m.NightAudit })));
 const PettyCash = lazy(() => import('./features/petty-cash/PettyCashPage').then((m) => ({ default: m.PettyCash })));
+const PosDashboard = lazy(() => import('./features/pos/PosDashboard').then((m) => ({ default: m.PosDashboard })));
+const PosTables = lazy(() => import('./features/pos/PosPages').then((m) => ({ default: m.PosTablesPage })));
+const PosKitchen = lazy(() => import('./features/pos/PosPages').then((m) => ({ default: m.PosKitchenPage })));
+const PosMenu = lazy(() => import('./features/pos/PosPages').then((m) => ({ default: m.PosMenuPage })));
+const PosBilling = lazy(() => import('./features/pos/PosBilling').then((m) => ({ default: m.PosBillingPage })));
+const PosSetup = lazy(() => import('./features/pos/PosSetup').then((m) => ({ default: m.PosSetupPage })));
+const PosApprovals = lazy(() => import('./features/pos/PosApprovals').then((m) => ({ default: m.PosApprovalsPage })));
+const PosReports = lazy(() => import('./features/pos/PosReports').then((m) => ({ default: m.PosReportsPage })));
+const PosTeam = lazy(() => import('./features/pos/PosTeamPage').then((m) => ({ default: m.PosTeamPage })));
 const Reports = lazy(() => import('./features/analytics/ReportsPage').then((m) => ({ default: m.Reports })));
 const Settings = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.Settings })));
 
@@ -32,6 +42,7 @@ const Settings = lazy(() => import('./features/settings/SettingsPage').then((m) 
 const PREVIEW_VIEWS: ReadonlySet<string> = new Set([
   'channel-manager', 'folios', 'payments', 'invoices', 'night-audit',
   'reports', 'occupancy-report', 'revenue-report', 'arrivals-departures',
+  'pos', 'pos-tables', 'pos-billing', 'pos-kitchen', 'pos-menu', 'pos-setup', 'pos-approvals', 'pos-reports',
 ]);
 
 function Shell() {
@@ -99,6 +110,24 @@ function Shell() {
         return <NightAudit go={go} />;
       case 'petty-cash':
         return <PettyCash />;
+      case 'pos':
+        return <PosDashboard go={go} />;
+      case 'pos-tables':
+        return <PosTables go={go} />;
+      case 'pos-billing':
+        return <PosBilling focusId={target.focusId} />;
+      case 'pos-setup':
+        return <PosSetup />;
+      case 'pos-approvals':
+        return <PosApprovals />;
+      case 'pos-reports':
+        return <PosReports />;
+      case 'pos-kitchen':
+        return <PosKitchen />;
+      case 'pos-menu':
+        return <PosMenu />;
+      case 'pos-team':
+        return <PosTeam />;
       case 'reports':
         return <Reports initialTab="overview" go={go} />;
       case 'occupancy-report':
@@ -172,7 +201,9 @@ export function HotelWorkspace({ propertyId }: { propertyId: string }) {
   return (
     <InventoryProvider propertyId={propertyId}>
       <ErrorBoundary fallback={(reset) => <AppCrashFallback reset={reset} />}>
-        <Shell />
+        <PosProvider>
+          <Shell />
+        </PosProvider>
       </ErrorBoundary>
     </InventoryProvider>
   );

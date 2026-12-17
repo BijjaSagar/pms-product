@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
 import * as Lucide from 'lucide-react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import type { NavTarget } from '../../../shared/config/navigation';
@@ -10,6 +9,8 @@ import { useAuth } from '../../../shared/features/auth/AuthContext';
 import { Avatar, Badge, TableActionBtn, TableContainer } from '../../../shared/components/ui/display';
 import { Button } from '../../../shared/components/ui/primitives';
 import { todayIso } from '../../../shared/utils/date';
+import { Empty, Panel } from './dashboardParts';
+import { TABLE_CLASS, greeting, longDate } from './dashboardText';
 
 /*
  * Everything on this page is read from the data layer for the active property: reservations (arrivals,
@@ -63,13 +64,6 @@ const KIND_STYLE: Record<TimelineKind, { icon: Lucide.LucideIcon; iconBg: string
 };
 
 
-function greeting(date: Date): string {
-  const hour = date.getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
-}
-
 function money(amount: number, currency = 'INR'): string {
   try {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency }).format(amount);
@@ -86,75 +80,6 @@ function statusTone(status: string): 'success' | 'warning' | 'info' | 'neutral' 
   if (status === 'Checked-in') return 'info';
   return 'neutral';
 }
-
-function Empty({ icon: Icon, title, hint }: { icon: Lucide.LucideIcon; title: string; hint: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border bg-page/50 px-4 py-8 text-center">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted-surface text-ink-muted">
-        <Icon size={17} aria-hidden="true" />
-      </span>
-      <p className="text-label font-semibold text-ink">{title}</p>
-      <p className="max-w-xs text-label text-ink-muted">{hint}</p>
-    </div>
-  );
-}
-
-/** A dashboard card: gradient icon, title with a count, and an action link on the right. */
-function Panel({
-  icon: Icon,
-  gradient,
-  title,
-  count,
-  subtitle,
-  actionLabel,
-  onAction,
-  footer,
-  children,
-}: {
-  icon: Lucide.LucideIcon;
-  gradient: string;
-  title: string;
-  count: string;
-  subtitle: string;
-  actionLabel: string;
-  onAction: () => void;
-  footer: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-surface p-4 shadow-xs sm:p-5">
-      <div className="min-w-0">
-        <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-divider pb-3.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr text-white shadow-xs ${gradient}`}>
-              <Icon size={17} strokeWidth={2.4} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-title font-bold tracking-tight text-ink">{title}</h2>
-                <span className="rounded-full border border-border bg-muted-surface px-1.5 py-px text-micro font-bold text-ink-secondary">
-                  {count}
-                </span>
-              </div>
-              <p className="mt-0.5 text-label text-ink-muted">{subtitle}</p>
-            </div>
-          </div>
-          <Button variant="secondary" type="button" onClick={onAction} className="flex flex-none cursor-pointer items-center gap-1 transition-colors">
-            <span>{actionLabel}</span>
-            <Lucide.ArrowRight size={14} className="text-ink-secondary" />
-          </Button>
-        </div>
-        {children}
-      </div>
-      <div className="mt-3 flex items-center justify-between border-t border-border/70 pt-3 text-label text-ink-secondary">
-        <span>{footer}</span>
-      </div>
-    </section>
-  );
-}
-
-const TABLE_CLASS =
-  'pms-table w-full min-w-[580px] [&_th]:px-3 [&_th]:py-2.5 [&_td]:px-3 [&_td]:py-2.5 [&_th:last-child]:pr-3.5 [&_td:last-child]:pr-3.5';
 
 function GuestCell({ stay }: { stay: Stay }) {
   return (
@@ -275,7 +200,7 @@ export function Dashboard({ go }: { go: (t: NavTarget) => void }) {
             </h1>
             <p className="mt-1 text-label font-normal text-ink-secondary">
               Here&apos;s what&apos;s happening at your hotel today <span className="text-ink-muted">•</span>{' '}
-              {new Date(`${todayIso()}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+              {longDate(todayIso())}
             </p>
           </div>
         </div>

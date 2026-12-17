@@ -12,6 +12,15 @@ export type ViewId =
   | 'invoices'
   | 'night-audit'
   | 'petty-cash'
+  | 'pos'
+  | 'pos-tables'
+  | 'pos-billing'
+  | 'pos-kitchen'
+  | 'pos-menu'
+  | 'pos-setup'
+  | 'pos-approvals'
+  | 'pos-reports'
+  | 'pos-team'
   | 'reports'
   | 'occupancy-report'
   | 'revenue-report'
@@ -84,6 +93,20 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    title: 'Point of Sale',
+    items: [
+      { id: 'pos', label: 'POS Dashboard', hint: 'Sales, orders and tables' },
+      { id: 'pos-tables', label: 'Tables', hint: 'Orders & bills' },
+      { id: 'pos-billing', label: 'Billing & Shift', hint: 'Payments & cash drawer' },
+      { id: 'pos-kitchen', label: 'Kitchen & Bar', hint: 'Station tickets' },
+      { id: 'pos-menu', label: 'Menu', hint: 'Dishes, prices & tax' },
+      { id: 'pos-setup', label: 'POS Setup', hint: 'Outlets, stations, printers, tables' },
+      { id: 'pos-approvals', label: 'Approvals & Day Close', hint: 'Voids, discounts, refunds' },
+      { id: 'pos-reports', label: 'POS Reports', hint: 'Sales, tax, payments' },
+      { id: 'pos-team', label: 'POS Roles & Team', hint: 'Roles and people of the POS' },
+    ],
+  },
+  {
     title: 'Analytics',
     items: [
       { id: 'reports', label: 'Analytics', hint: 'Performance & reports hub' },
@@ -124,6 +147,15 @@ const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
   invoices: 'invoice.read',
   'night-audit': 'night-audit.read',
   'petty-cash': 'petty-cash.read',
+  pos: 'pos.approve',
+  'pos-tables': 'pos.read',
+  'pos-billing': 'pos.settle',
+  'pos-kitchen': 'kitchen.read',
+  'pos-menu': 'pos.menu',
+  'pos-setup': 'pos.setup',
+  'pos-approvals': 'pos.approve',
+  'pos-reports': 'report.read.financial',
+  'pos-team': 'pos.admin',
   reports: 'report.read.operations',
   'occupancy-report': 'report.read.operations',
   'revenue-report': 'report.read.financial',
@@ -135,6 +167,9 @@ export function viewPermission(view: ViewId): string | undefined {
   return VIEW_PERMISSION[view];
 }
 
+/** Any of these means the hotel dashboard has something to show this person. */
+const HOTEL_WORK = ['room.read', 'reservation.read', 'guest.read', 'folio.read', 'report.read.operations'];
+
 /** Where a user lands in a property: the dashboard, or the first screen their department may open. */
 export function homeView(can: (permission: string) => boolean): NavItem {
   return NAV_ITEMS.find((item) => canOpenView(item.id, can)) ?? NAV_ITEMS[0]!;
@@ -142,6 +177,10 @@ export function homeView(can: (permission: string) => boolean): NavItem {
 
 /** Whether the shell shows a view to this user. */
 export function canOpenView(view: ViewId, can: (permission: string) => boolean): boolean {
+  // Someone who works in the POS and runs no part of the hotel has the POS screens, not the hotel's dashboard.
+  if (view === 'dashboard' && (can('pos.read') || can('kitchen.read')) && !HOTEL_WORK.some(can)) return false;
+  // POS reports are for the accountant and for whoever approves in the POS.
+  if (view === 'pos-reports' && can('pos.approve')) return true;
   const permission = viewPermission(view);
   return !permission || can(permission);
 }
