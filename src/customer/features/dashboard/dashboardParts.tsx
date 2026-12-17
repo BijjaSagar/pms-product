@@ -31,8 +31,8 @@ export function Panel({
   title: string;
   count: string;
   subtitle: string;
-  actionLabel: string;
-  onAction: () => void;
+  actionLabel?: string;
+  onAction?: () => void;
   footer: string;
   children: ReactNode;
 }) {
@@ -54,10 +54,12 @@ export function Panel({
               <p className="mt-0.5 text-label text-ink-muted">{subtitle}</p>
             </div>
           </div>
-          <Button variant="secondary" type="button" onClick={onAction} className="flex flex-none cursor-pointer items-center gap-1 transition-colors">
-            <span>{actionLabel}</span>
-            <Lucide.ArrowRight size={14} className="text-ink-secondary" />
-          </Button>
+          {actionLabel && onAction && (
+            <Button variant="secondary" type="button" onClick={onAction} className="flex flex-none cursor-pointer items-center gap-1 transition-colors">
+              <span>{actionLabel}</span>
+              <Lucide.ArrowRight size={14} className="text-ink-secondary" />
+            </Button>
+          )}
         </div>
         {children}
       </div>
