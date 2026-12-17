@@ -15,6 +15,8 @@ import {
 } from "../../../shared/services/rateManagementApi";
 import { reservationApi, type ReservationPendingPaymentRow, type ReservationRoomRow, type ReservationRow } from '../../../shared/services/reservationApi';
 import { useApiResource } from "../../../shared/services/useApiResource";
+import { useMealPlans } from "../../../shared/services/useMealPlans";
+import { roomListingApi } from "../../../shared/services/roomListingApi";
 import { displayError } from "../../../shared/services/errors";
 import { newIdempotencyKey } from "../../../shared/services/nightAuditApi";
 import { guestFromApi } from "../../../shared/services/adapters";
@@ -28,7 +30,6 @@ import { BillingRoutingFields } from "./new-reservation/BillingRoutingFields";
 import { OutletPOSSection } from "./new-reservation/OutletPOSSection";
 import { RoomRequirementsSection } from "./new-reservation/RoomRequirementsSection";
 import {
-  MEAL_PLANS,
   NO_ROOM_CATEGORY,
   OUTLET_CATALOG,
   RATE_PLANS,
@@ -152,16 +153,7 @@ function ReservationForm({
   // One key per booking attempt: a retry or double-click returns the booking already made.
   const idempotencyKey = useRef(newIdempotencyKey("reservation"));
 
-  // Meal plan names the property set in Settings; falls back to the built-in list while loading.
-  const loadOptions = useCallback(() => reservationApi.options(), []);
-  const optionsResource = useApiResource(loadOptions, []);
-  const mealPlanChoices = useMemo(() => {
-    const fromApi = optionsResource.data?.mealPlans;
-    if (!fromApi?.length) return MEAL_PLANS.map((plan) => ({ code: plan.code, label: plan.code }));
-    return [...fromApi]
-      .sort((a, b) => a.displayOrder - b.displayOrder)
-      .map((plan) => ({ code: plan.code, label: plan.shortDisplayName || plan.code }));
-  }, [optionsResource.data]);
+  const mealPlans = useMealPlans();
 
   const loadInventory = useCallback(async () => {
     const roomTypes = await inventoryApi.roomTypes();
@@ -180,6 +172,7 @@ function ReservationForm({
       ),
     );
     const allRooms = await inventoryApi.rooms();
+    const listings = await roomListingApi.list(requireActivePropertyId());
     return {
       roomTypes: roomTypes
         .filter(
@@ -196,6 +189,7 @@ function ReservationForm({
         maxAdults: roomType.maxAdults,
         maxChildren: roomType.maxChildren,
         desc: roomType.description ?? "",
+        mealPlans: listings.find((listing) => listing.id === roomType.id)?.mealPlans,
       })),
       availableRoomsByType: Object.fromEntries(
         availabilityEntries.map(([id, availability]) => [
@@ -248,7 +242,7 @@ function ReservationForm({
         roomNo: line.roomNumber ?? "",
         rate: Number(line.nightlyRate),
         ratePlan: line.ratePlanName ?? "Best Available Rates",
-        mealPlan: line.mealPlanName ?? "EP",
+        mealPlan: line.mealPlanName ?? "",
         billingRoute: (line.billingRoute as RoomRequirement["billingRoute"] | null) ?? "Default",
         occupants: line.occupants?.length
           ? line.occupants.map((occupant) => ({
@@ -282,7 +276,7 @@ function ReservationForm({
   // availability. The calendar's room types are display-only and can differ
   // from inventory types, so the room number is the source of truth. Deriving
   // this keeps the prefill without writing state from an effect.
-  const resolvedRequirements = useMemo(() => {
+  const placedRequirements = useMemo(() => {
     const lookup = new Map<string, { roomId: string; typeId: string }>();
     for (const [typeId, rooms] of Object.entries(availableRoomsByType)) {
       for (const option of rooms) {
@@ -312,6 +306,28 @@ function ReservationForm({
     });
   }, [roomRequirements, availableRoomsByType, roomTypes]);
 
+  // A room can only take a meal plan its category offers. A line already booked keeps what it was booked with.
+  const resolvedRequirements = placedRequirements.map((room) => {
+    const offered = roomTypes.find((type) => type.id === room.roomTypeId)?.mealPlans;
+    const booked = editRow?.roomLines?.find((line) => line.id === room.id);
+    const keepsBooked = booked?.roomTypeId === room.roomTypeId && (booked.mealPlanName ?? "") === room.mealPlan;
+    if (!offered || keepsBooked || offered.includes(room.mealPlan)) return room;
+    return { ...room, mealPlan: mealPlans.inOrder(offered)[0] ?? "" };
+  });
+  const bookingMealPlan = samePlanAllRooms
+    ? (resolvedRequirements.find((room) => room.mealPlan)?.mealPlan ?? "")
+    : mealPlan;
+  // With one plan for all rooms, offer what every category has in common.
+  const offeredLists = resolvedRequirements
+    .map((room) => roomTypes.find((type) => type.id === room.roomTypeId)?.mealPlans ?? [])
+    .filter((list) => list.length > 0);
+  const inAll = (offeredLists[0] ?? []).filter((code) => offeredLists.every((list) => list.includes(code)));
+  const sharedMealPlans = mealPlans.inOrder(inAll.length ? inAll : [...new Set(offeredLists.flat())]);
+  const mealPlanChoicesFor = (roomTypeId: string) =>
+    mealPlans
+      .inOrder(roomTypes.find((type) => type.id === roomTypeId)?.mealPlans ?? [])
+      .map((code) => ({ code, label: mealPlans.nameOf(code) }));
+
   // Sync nightly rates from the Rate Planner + Best Available Rates for the chosen stay dates & channel.
   const salesChannel = salesChannelFromBookingSource(bookingSource);
   const quoteRoomInputs = useMemo(
@@ -319,11 +335,11 @@ function ReservationForm({
       resolvedRequirements.map((room) => ({
         id: room.id,
         roomTypeId: room.roomTypeId,
-        mealPlan: samePlanAllRooms ? mealPlan : room.mealPlan,
+        mealPlan: room.mealPlan,
         adults: room.adults,
         children: room.children,
       })),
-    [resolvedRequirements, samePlanAllRooms, mealPlan],
+    [resolvedRequirements],
   );
   const quoteSignature = JSON.stringify({
     isEdit,
@@ -919,7 +935,7 @@ function ReservationForm({
           adults: room.adults,
           children: room.children,
           infants: room.infant,
-          mealPlanName: samePlanAllRooms ? mealPlan : room.mealPlan,
+          mealPlanName: room.mealPlan,
           billingRoute:
             room.billingRoute === "Default"
               ? billingPreferences.roomBillTo
@@ -977,7 +993,7 @@ function ReservationForm({
           bookingType,
           samePlan: samePlanAllRooms,
           ratePlan,
-          mealPlan,
+          mealPlan: bookingMealPlan,
           paymentNotes: paymentNotes.trim() || null,
           checkInTime,
           checkOutTime,
@@ -1023,7 +1039,7 @@ function ReservationForm({
         bookingType,
         samePlan: samePlanAllRooms,
         ratePlan,
-        mealPlan,
+        mealPlan: bookingMealPlan,
         paymentNotes: paymentNotes.trim() || null,
         tasks: tasks.map((task) => ({ text: task.text, done: task.done, priority: task.priority })),
         primaryGuestId: guestId,
@@ -1344,10 +1360,8 @@ function ReservationForm({
               {Array.from(
                 new Set(requirements.map((room) => room.category)),
               ).join("+")}
-              -
-              {Array.from(
-                new Set(requirements.map((room) => room.mealPlan)),
-              ).join("+")}{" "}
+              {requirements.some((room) => room.mealPlan) &&
+                `-${Array.from(new Set(requirements.map((room) => room.mealPlan).filter(Boolean))).join("+")}`}{" "}
               × {nightsCount}
             </p>
 
@@ -1968,13 +1982,13 @@ function ReservationForm({
                       ))}
                     </select>
                   </div>
-                  {samePlanAllRooms && (
+                  {samePlanAllRooms && sharedMealPlans.length > 0 && (
                     <div>
                       <label htmlFor="res-meal-plan" className={labelClass}>
                         Meal Plan
                       </label>
                       <select id="res-meal-plan"
-                        value={mealPlan}
+                        value={bookingMealPlan}
                         onChange={(event) => {
                           setMealPlan(event.target.value);
                           setRequirements((previous) =>
@@ -1986,9 +2000,9 @@ function ReservationForm({
                         }}
                         className={selectClass}
                       >
-                        {mealPlanChoices.map((plan) => (
-                          <option key={plan.code} value={plan.code}>
-                            {plan.label}
+                        {sharedMealPlans.map((code) => (
+                          <option key={code} value={code}>
+                            {mealPlans.nameOf(code)}
                           </option>
                         ))}
                       </select>
@@ -2031,7 +2045,7 @@ function ReservationForm({
                 availableRoomsByType={availableRoomsByType}
                 allRoomsByType={allRoomsByType}
                 samePlanAllRooms={samePlanAllRooms}
-                mealPlanChoices={mealPlanChoices}
+                mealPlanChoicesFor={mealPlanChoicesFor}
                 locked={false}
                 overridePrice={overridePrice}
                 roomCharges={roomCharges}

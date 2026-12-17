@@ -9,8 +9,8 @@ interface Props {
   availableRoomsByType: Record<string, AvailabilityRow[]>;
   allRoomsByType: Record<string, { id: string; roomNumber: string; status: string }[]>;
   samePlanAllRooms: boolean;
-  /** Meal plans the property set in Settings. */
-  mealPlanChoices: { code: string; label: string }[];
+  /** Meal plans ticked for a category in Room Setup; none hides the field. */
+  mealPlanChoicesFor: (roomTypeId: string) => { code: string; label: string }[];
   /** Edit mode: occupancy, category and rate are fixed once booked; only the room number can move. */
   locked: boolean;
   overridePrice: boolean;
@@ -30,7 +30,7 @@ export function RoomRequirementsSection({
   availableRoomsByType,
   allRoomsByType,
   samePlanAllRooms,
-  mealPlanChoices,
+  mealPlanChoicesFor,
   locked,
   overridePrice,
   roomCharges,
@@ -116,11 +116,11 @@ export function RoomRequirementsSection({
                         {RATE_PLANS.filter((plan) => plan !== 'Best Available Rates').map((plan) => <option key={plan} value={plan}>{plan}</option>)}
                       </select>
                     </label>
-                    <label className="flex flex-col gap-1.5 text-label font-bold uppercase tracking-wider text-ink-secondary">Meal Type
+                    {mealPlanChoicesFor(room.roomTypeId).length > 0 && <label className="flex flex-col gap-1.5 text-label font-bold uppercase tracking-wider text-ink-secondary">Meal Type
                       <select value={room.mealPlan} onChange={(event) => onUpdateRoom(room.id, { mealPlan: event.target.value })} className="w-full rounded-lg border border-border bg-page/50 text-label font-semibold normal-case text-ink focus:outline-none focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]/20 transition-all min-h-[34px] md:min-h-[32px] px-2.5 py-1">
-                        {mealPlanChoices.map((plan) => <option key={plan.code} value={plan.code}>{plan.label}</option>)}
+                        {mealPlanChoicesFor(room.roomTypeId).map((plan) => <option key={plan.code} value={plan.code}>{plan.label}</option>)}
                       </select>
-                    </label>
+                    </label>}
                   </div>
                 )}
 

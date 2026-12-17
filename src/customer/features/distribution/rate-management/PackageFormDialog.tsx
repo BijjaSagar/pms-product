@@ -14,6 +14,7 @@ import {
 } from '../../../../shared/services/rateManagementApi';
 import { roomListingApi } from '../../../../shared/services/roomListingApi';
 import { useApiResource } from '../../../../shared/services/useApiResource';
+import { useMealPlans } from '../../../../shared/services/useMealPlans';
 import { DEFAULT_PACKAGE_COLOR, OCCUPANCIES, WEEK_DAYS } from './data';
 
 interface Props {
@@ -125,11 +126,23 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
 
   const loadCategories = useCallback(() => roomListingApi.list(requireActivePropertyId()), []);
   const categoriesResource = useApiResource(loadCategories);
+  const mealPlans = useMealPlans();
   const categories = (categoriesResource.data ?? []).map((room) => ({
     id: room.id,
     name: room.name,
-    mealPlans: Array.isArray(room.mealPlans) && room.mealPlans.length > 0 ? room.mealPlans : ['EP', 'CP'],
+    mealPlans: mealPlans.inOrder(room.mealPlans ?? []),
   }));
+
+  // A meal plan unticked in Room Setup since the package was saved is left out of it.
+  const offeredSelections = () =>
+    Object.fromEntries(
+      Object.entries(categorySelections).map(([id, selection]) => {
+        const offered = categories.find((category) => category.id === id)?.mealPlans;
+        if (!offered) return [id, selection];
+        const kept = selection.mealPlans.filter((code) => offered.includes(code));
+        return [id, { ...selection, mealPlans: kept.length ? kept : offered }];
+      }),
+    );
 
   const toggleCategory = (categoryId: string, mealPlans: string[]) => {
     setCategorySelections((previous) => {
@@ -147,7 +160,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
 
   const toggleCategoryMealPlan = (categoryId: string, mealPlan: string) => {
     setCategorySelections((previous) => {
-      const current = previous[categoryId] ?? { mealPlans: [], occupancies: [...ALL_OCCUPANCIES] };
+      const current = offeredSelections()[categoryId] ?? { mealPlans: [], occupancies: [...ALL_OCCUPANCIES] };
       const exists = current.mealPlans.includes(mealPlan);
       const nextMeals = exists ? current.mealPlans.filter((m) => m !== mealPlan) : [...current.mealPlans, mealPlan];
       if (nextMeals.length === 0) {
@@ -203,7 +216,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
         showAtBookingEngine,
         bookingCreationFrom,
         bookingCreationTo,
-        categorySelections,
+        categorySelections: offeredSelections(),
         conditions,
       });
     } catch (cause: unknown) {
@@ -336,7 +349,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
           ) : (
             categories.map((category) => {
               const selected = Boolean(categorySelections[category.id]);
-              const selection = categorySelections[category.id];
+              const selection = offeredSelections()[category.id];
               const expanded = expandedCategoryId === category.id;
               return (
                 <div key={category.id} className="py-2">
@@ -357,23 +370,26 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
                     </div>
                     {selected && selection && (
                       <span className="text-caption text-ink-muted">
-                        {selection.mealPlans.join(', ')} · {selection.occupancies.length} occupancies
+                        {selection.mealPlans.length > 0 && `${selection.mealPlans.map(mealPlans.nameOf).join(', ')} · `}
+                        {selection.occupancies.length} occupancies
                       </span>
                     )}
                   </div>
                   {expanded && (
                     <div className="mt-2 ml-6 flex flex-col gap-2 rounded-lg border border-border bg-muted-surface p-2.5">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-caption font-semibold text-ink-secondary">Meal Plans:</span>
-                        {category.mealPlans.map((mealPlan) => (
-                          <Checkbox
-                            key={mealPlan}
-                            label={mealPlan}
-                            checked={selection?.mealPlans.includes(mealPlan) ?? false}
-                            onChange={() => toggleCategoryMealPlan(category.id, mealPlan)}
-                          />
-                        ))}
-                      </div>
+                      {category.mealPlans.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <span className="text-caption font-semibold text-ink-secondary">Meal Plans:</span>
+                          {category.mealPlans.map((mealPlan) => (
+                            <Checkbox
+                              key={mealPlan}
+                              label={mealPlans.nameOf(mealPlan)}
+                              checked={selection?.mealPlans.includes(mealPlan) ?? false}
+                              onChange={() => toggleCategoryMealPlan(category.id, mealPlan)}
+                            />
+                          ))}
+                        </div>
+                      )}
                       <div className="flex flex-wrap items-center gap-3">
                         <span className="text-caption font-semibold text-ink-secondary">Occupancies:</span>
                         {ALL_OCCUPANCIES.map((occupancy) => (

@@ -3,6 +3,7 @@ import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { store } from '../../../shared/mocks/store';
 import { Button } from '../../../shared/components/ui/primitives';
 import { displayError } from '../../../shared/services/errors';
+import { useAuth } from '../../../shared/features/auth/AuthContext';
 import { roomInventoryApi } from '../../../shared/services/inventoryApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { toast } from '../../../shared/utils/toast';
@@ -14,18 +15,24 @@ import { InventoryContext } from './inventoryContext';
  * renders until the first load succeeds; after that `refresh` keeps the screens mounted.
  */
 export function InventoryProvider({ propertyId, children }: { propertyId: string; children: ReactNode }) {
+  // A department without the Rooms area (the POS, say) has no inventory to load and must still get in.
+  const seesRooms = useAuth().me?.permissions.includes('room.read') ?? false;
+  const load = useCallback(
+    () => (seesRooms ? roomInventoryApi.get(propertyId) : Promise.resolve({ listings: [], rooms: [] })),
+    [propertyId, seesRooms],
+  );
   const initial = useApiResource(async () => {
-    store.hydrateInventory(await roomInventoryApi.get(propertyId));
+    store.hydrateInventory(await load());
     return true;
   }, [propertyId]);
 
   const refresh = useCallback(async () => {
     try {
-      store.hydrateInventory(await roomInventoryApi.get(propertyId));
+      store.hydrateInventory(await load());
     } catch (error) {
       toast('Could not refresh rooms', { detail: displayError(error), tone: 'danger' });
     }
-  }, [propertyId]);
+  }, [load]);
 
   const value = useMemo(() => ({ refresh }), [refresh]);
 

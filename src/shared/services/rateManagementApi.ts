@@ -276,7 +276,8 @@ function buildCategoryRates(
   channel: RateSalesChannel,
   adjustmentPct: number,
 ): ChannelCategoryRates {
-  const mealPlans = Array.isArray(room.mealPlans) && room.mealPlans.length > 0 ? room.mealPlans : ['EP', 'CP'];
+  // A category with no meal plan has one price row under an empty code, as on the server.
+  const mealPlans = room.mealPlans?.length ? room.mealPlans : [''];
   const isDorm = /dorm/i.test(room.name);
   const occupancies = isDorm ? DORM_OCCUPANCIES : STANDARD_OCCUPANCIES;
   const tiers = CHANNEL_TIER_RATES[channel];
