@@ -7,6 +7,7 @@ import {
   type RateWeekDay,
 } from '../../../../shared/services/rateManagementApi';
 import { useApiResource } from '../../../../shared/services/useApiResource';
+import { useMealPlans } from '../../../../shared/services/useMealPlans';
 import { Button, Checkbox, IconButton } from '../../../../shared/components/ui/primitives';
 import { PageTabs } from '../../../../shared/components/ui/PageTabs';
 import { inputClass } from '../../../../shared/utils/styling';
@@ -63,6 +64,8 @@ export function PlanRateEditor({ plan, onBack, onEditPlan, onSaved }: Props) {
   );
   const ratesResource = useApiResource(loadChannelRates, [plan.id, channel, plan.adjustmentPct]);
   const categories = ratesResource.data?.categories ?? [];
+  const mealPlans = useMealPlans();
+  const showMealPlans = categories.some((category) => category.mealPlans.some((meal) => meal.mealPlan));
   const columns: Array<'All Days' | RateWeekDay> = dayWise ? DAYS : ['All Days'];
   const channelPrefix = `${channel}|`;
   const dirty = Object.keys(edits).some((key) => key.startsWith(channelPrefix));
@@ -143,7 +146,7 @@ export function PlanRateEditor({ plan, onBack, onEditPlan, onSaved }: Props) {
                 <thead>
                   <tr>
                     <th className={HEAD}>Category</th>
-                    <th className={HEAD}>Meal Plan</th>
+                    {showMealPlans && <th className={HEAD}>Meal Plan</th>}
                     <th className={HEAD}>Occupancy</th>
                     {columns.map((column) => <th key={column} className={HEAD}>{column}</th>)}
                   </tr>
@@ -164,14 +167,16 @@ export function PlanRateEditor({ plan, onBack, onEditPlan, onSaved }: Props) {
                           {mealIndex === 0 && occupancyIndex === 0 && (
                             <th scope="rowgroup" rowSpan={categoryRowSpan} className={`${CELL} text-left font-medium`}>{category.categoryName}</th>
                           )}
-                          {occupancyIndex === 0 && <td rowSpan={meal.rates.length} className={CELL}>{meal.mealPlan}</td>}
+                          {showMealPlans && occupancyIndex === 0 && (
+                            <td rowSpan={meal.rates.length} className={CELL}>{meal.mealPlan ? mealPlans.nameOf(meal.mealPlan) : '—'}</td>
+                          )}
                           <td className={`${CELL} whitespace-nowrap`}>{rate.occupancy}</td>
                           {columns.map((column) => (
                             <td key={column} className={CELL}>
                               <input
                                 type="number"
                                 min={0}
-                                aria-label={`${category.categoryName} ${meal.mealPlan} ${rate.occupancy} ${column}`}
+                                aria-label={[category.categoryName, meal.mealPlan, rate.occupancy, column].filter(Boolean).join(' ')}
                                 value={column === 'All Days' ? (varies ? '' : allDays) : (dayValue(column) ?? allDays)}
                                 placeholder={column === 'All Days' && varies ? 'Varies' : undefined}
                                 onChange={(event) => setRate(cellKey, column, event.target.value)}

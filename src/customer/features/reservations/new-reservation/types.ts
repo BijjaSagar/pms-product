@@ -68,4 +68,6 @@ export interface RoomCategoryOption {
   maxAdults: number;
   maxChildren: number;
   desc?: string;
+  /** Meal plans ticked for this category in Room Setup; not set while they load. */
+  mealPlans?: string[];
 }
