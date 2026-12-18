@@ -12,6 +12,7 @@ import { THEME_PRESETS } from '../shared/theme/presets';
 import { Toaster } from '../shared/components/feedback/Toaster';
 import { Dashboard } from './features/dashboard/DashboardPage';
 import { useAuth } from '../shared/features/auth/AuthContext';
+import { isServerProperty } from '../shared/services/serverProperty';
 import { InventoryProvider } from './features/inventory/InventoryProvider';
 
 const Reservations = lazy(() => import('./features/reservations/ReservationsPage').then((m) => ({ default: m.Reservations })));
@@ -20,12 +21,12 @@ const RateManagement = lazy(() => import('./features/distribution/RateManagement
 const ChannelManager = lazy(() => import('./features/distribution/ChannelManagerPage').then((m) => ({ default: m.ChannelManager })));
 const Guests = lazy(() => import('./features/guests/GuestsPage').then((m) => ({ default: m.Guests })));
 const Rooms = lazy(() => import('./features/rooms/RoomsPage').then((m) => ({ default: m.Rooms })));
+const ServerFolios = lazy(() => import('./features/finance/ServerFoliosPage').then((m) => ({ default: m.ServerFolios })));
 const Billing = lazy(() => import('./features/finance/BillingPage').then((m) => ({ default: m.Billing })));
 const Payments = lazy(() => import('./features/finance/PaymentsPage').then((m) => ({ default: m.Payments })));
 const Invoices = lazy(() => import('./features/finance/InvoicesPage').then((m) => ({ default: m.Invoices })));
 const NightAudit = lazy(() => import('./features/finance/NightAuditPage').then((m) => ({ default: m.NightAudit })));
 const PettyCash = lazy(() => import('./features/petty-cash/PettyCashPage').then((m) => ({ default: m.PettyCash })));
-const PosDashboard = lazy(() => import('./features/pos/PosDashboardPage').then((m) => ({ default: m.PosDashboard })));
 const Reports = lazy(() => import('./features/analytics/ReportsPage').then((m) => ({ default: m.Reports })));
 const Settings = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.Settings })));
 
@@ -33,7 +34,6 @@ const Settings = lazy(() => import('./features/settings/SettingsPage').then((m) 
 const PREVIEW_VIEWS: ReadonlySet<string> = new Set([
   'channel-manager', 'folios', 'payments', 'invoices', 'night-audit',
   'reports', 'occupancy-report', 'revenue-report', 'arrivals-departures',
-  'pos',
 ]);
 
 function Shell() {
@@ -92,7 +92,8 @@ function Shell() {
       case 'status-board':
         return <Rooms />;
       case 'folios':
-        return <Billing />;
+        // A server property's folios come from the database; a demo property keeps the sample screen.
+        return me?.activePropertyId && isServerProperty(me.activePropertyId) ? <ServerFolios propertyId={me.activePropertyId} /> : <Billing />;
       case 'payments':
         return <Payments />;
       case 'invoices':
@@ -101,8 +102,6 @@ function Shell() {
         return <NightAudit go={go} />;
       case 'petty-cash':
         return <PettyCash />;
-      case 'pos':
-        return <PosDashboard />;
       case 'reports':
         return <Reports initialTab="overview" go={go} />;
       case 'occupancy-report':
@@ -143,7 +142,7 @@ function Shell() {
           className="pms-app-scroll flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto"
         >
           <main id="pms-main" tabIndex={-1} key={`${me?.activePropertyId ?? ''}-${view}-${target.focusId ?? ''}-${target.query ?? ''}-${target.draft?.roomNumber ?? ''}-${target.draft?.checkIn ?? ''}`} className={"pms-animate-fade-in mx-auto w-full flex-1 px-4 py-4 lg:px-6 lg:py-6 max-w-[1600px] 2xl:max-w-[1760px] bg-page"}>
-            {PREVIEW_VIEWS.has(view) && canOpen(view) && (
+            {PREVIEW_VIEWS.has(view) && canOpen(view) && !(view === 'folios' && me?.activePropertyId && isServerProperty(me.activePropertyId)) && (
               <p role="note" className="mb-3 rounded-control border border-warning-border bg-warning-bg px-3 py-2 text-label font-semibold text-warning-text">
                 Preview screen: the figures here may be sample data, and nothing you change on it is saved.
               </p>

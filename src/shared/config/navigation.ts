@@ -12,7 +12,6 @@ export type ViewId =
   | 'invoices'
   | 'night-audit'
   | 'petty-cash'
-  | 'pos'
   | 'reports'
   | 'occupancy-report'
   | 'revenue-report'
@@ -85,10 +84,6 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'POS',
-    items: [{ id: 'pos', label: 'POS', hint: 'Restaurant & outlet dashboard' }],
-  },
-  {
     title: 'Analytics',
     items: [
       { id: 'reports', label: 'Analytics', hint: 'Performance & reports hub' },
@@ -129,7 +124,6 @@ const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
   invoices: 'invoice.read',
   'night-audit': 'night-audit.read',
   'petty-cash': 'petty-cash.read',
-  pos: 'pos.read',
   reports: 'report.read.operations',
   'occupancy-report': 'report.read.operations',
   'revenue-report': 'report.read.financial',

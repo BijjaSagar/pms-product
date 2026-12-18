@@ -141,7 +141,7 @@ export function ReservationChangeDialog({
             <div>
               <span className="text-label text-ink-secondary">Room Charges</span>
               <p className="text-body font-bold font-mono text-ink mt-0.5">
-                ₹{originalTotal.toLocaleString('en-IN')}.00
+                ₹{originalTotal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
           </div>
@@ -195,7 +195,7 @@ export function ReservationChangeDialog({
                 )}
               </div>
               <p className="text-body font-black font-mono text-ink mt-0.5">
-                ₹{proposedTotal.toLocaleString('en-IN')}.00
+                ₹{proposedTotal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
           </div>

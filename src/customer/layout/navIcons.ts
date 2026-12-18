@@ -17,7 +17,6 @@ export const NAV_ICONS: Record<ViewId, Lucide.LucideIcon> = {
   payments: Lucide.CreditCard,
   'night-audit': Lucide.MoonStar,
   'petty-cash': Lucide.Wallet,
-  pos: Lucide.Store,
   reports: Lucide.BarChart3,
   'occupancy-report': Lucide.Percent,
   'revenue-report': Lucide.TrendingUp,
@@ -31,7 +30,6 @@ export const SECTION_ICONS: Record<string, Lucide.LucideIcon> = {
   Rooms: Lucide.BedDouble,
   'Rates & Distribution': Lucide.SlidersHorizontal,
   Finance: Lucide.ReceiptText,
-  POS: Lucide.Store,
   Analytics: Lucide.BarChart3,
   Administration: Lucide.ShieldCheck,
 };
