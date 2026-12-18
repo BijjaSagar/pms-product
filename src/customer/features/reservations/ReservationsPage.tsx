@@ -379,7 +379,7 @@ export function Reservations({
 
                         {/* Total */}
                         <td className="whitespace-nowrap px-3 py-3 text-right text-label font-bold text-ink tnum">
-                          ₹{r.total.toLocaleString('en-IN')}.00
+                          ₹{r.total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
 
                         {/* Actions: Open & More */}

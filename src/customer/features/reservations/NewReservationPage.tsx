@@ -21,7 +21,8 @@ import { displayError } from "../../../shared/services/errors";
 import { newIdempotencyKey } from "../../../shared/services/nightAuditApi";
 import { guestFromApi } from "../../../shared/services/adapters";
 import type { Guest } from "../../../shared/types/index";
-import { TAX_RATE } from "../../../shared/mocks/catalog";
+import { taxApi } from "../../../shared/services/taxApi";
+import { priceBooking, type TaxRules } from "../../../shared/utils/tax";
 import { round2 } from "../../../shared/mocks/model";
 import { todayIso } from "../../../shared/utils/date";
 import { AddGuestModal } from "./new-reservation/AddGuestModal";
@@ -79,8 +80,10 @@ export function NewReservation({
     return { row, guest };
   }, [editId]);
   const existingResource = useApiResource(loadExisting, [editId]);
+  const taxResource = useApiResource(() => taxApi.rules(requireActivePropertyId()), []);
 
-  if (editId && existingResource.initialLoading) return <PageSkeleton />;
+  if (taxResource.error) return <div role="alert" className="p-4 text-ink">Could not load the tax rates: {taxResource.error}</div>;
+  if (!taxResource.data || (editId && existingResource.initialLoading)) return <PageSkeleton />;
   if (editId && !existingResource.data) {
     return (
       <div className="pms-page">
@@ -97,6 +100,7 @@ export function NewReservation({
       go={go}
       initialDraft={initialDraft}
       existing={existingResource.data ?? undefined}
+      taxRules={taxResource.data}
     />
   );
 }
@@ -105,10 +109,12 @@ function ReservationForm({
   go,
   initialDraft,
   existing,
+  taxRules,
 }: {
   go: (t: NavTarget) => void;
   initialDraft?: NavDraft;
   existing?: ExistingReservation;
+  taxRules: TaxRules;
 }) {
   const editRow = existing?.row;
   const isEdit = Boolean(editRow);
@@ -574,106 +580,81 @@ function ReservationForm({
     }
   }, [checkInDate, checkOutDate]);
 
-  // Financial calculations
-  const calculatedRoomCharges = useMemo(() => {
-    // Rate to the paisa times nights, as the server adds it up, so the two totals never differ.
-    return round2(requirements.reduce((acc, r) => acc + round2(r.rate) * nightsCount, 0));
-  }, [requirements, nightsCount]);
-  const roomCharges =
-    overridePrice && overrideRoomTotal !== null
-      ? overrideRoomTotal
-      : calculatedRoomCharges;
-
-  const addonSubtotal = useMemo(
-    () =>
-      posAddons.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0),
-    [posAddons],
+  // Financial calculations, done as the server does them so the total shown is the total that gets saved.
+  const enteredRoomTotal = useMemo(
+    () => round2(requirements.reduce((acc, r) => acc + round2(r.rate) * nightsCount, 0)),
+    [requirements, nightsCount],
   );
-  const bookingSubtotal = roomCharges + addonSubtotal;
-  const subTotal = Math.max(0, bookingSubtotal - discountAmount);
-  // To the paisa, like the server and the store, so the total shown here is the total that gets saved.
-  const taxAmount = round2(subTotal * TAX_RATE);
-  const totalBill = round2(subTotal + taxAmount);
+  /** The nightly rate that is saved for a room: an overridden total is shared out in proportion. */
+  const nightlyRateOf = useCallback(
+    (rate: number) => {
+      if (!overridePrice || overrideRoomTotal === null) return round2(rate);
+      return round2(
+        enteredRoomTotal > 0
+          ? rate * (overrideRoomTotal / enteredRoomTotal)
+          : overrideRoomTotal / Math.max(1, requirements.length * nightsCount),
+      );
+    },
+    [overridePrice, overrideRoomTotal, enteredRoomTotal, requirements.length, nightsCount],
+  );
+
+  const priced = useMemo(() => {
+    const discountChanged = discountAmount !== Number(editRow?.discountAmount ?? 0);
+    const rooms = requirements.map((room) => {
+      const nightlyMinor = Math.round(nightlyRateOf(room.rate) * 100);
+      // A line already on the booking keeps its rate while its price and the discount stay as they were.
+      const saved = editRow?.roomLines?.find((line) => line.id === room.id);
+      const kept = saved && !discountChanged && Math.round(Number(saved.nightlyRate) * 100) === nightlyMinor;
+      return { nightlyMinor, ratePercent: kept ? saved.taxRate : null };
+    });
+    const extras = posAddons.map((addon) => ({
+      minor: Math.round(addon.quantity * addon.unitPrice * 100),
+      ratePercent: editRow?.pendingCharges?.find(
+        (charge) => charge.outletId === addon.outletId && charge.description === addon.name && Number(charge.unitAmount) === addon.unitPrice,
+      )?.taxRate,
+    }));
+    const gross =
+      rooms.reduce((sum, room) => sum + room.nightlyMinor * nightsCount, 0) + extras.reduce((sum, extra) => sum + extra.minor, 0);
+    return priceBooking({
+      nights: nightsCount,
+      rooms,
+      extras,
+      discountMinor: Math.min(Math.round(discountAmount * 100), gross),
+      rules: taxRules,
+    });
+  }, [requirements, posAddons, nightsCount, discountAmount, editRow, nightlyRateOf, taxRules]);
+
+  const roomCharges = priced.roomMinor / 100;
+  const addonSubtotal = priced.extrasMinor / 100;
+  const bookingSubtotal = (priced.roomMinor + priced.extrasMinor) / 100;
+  const subTotal = Math.max(0, round2(bookingSubtotal - discountAmount));
+  const taxAmount = priced.taxMinor / 100;
+  const totalBill = priced.totalMinor / 100;
   const totalPaid = paymentsList.reduce((acc, p) => acc + p.amount, 0);
-  const outstanding = Math.max(0, totalBill - totalPaid);
-  const roomTax = round2(roomCharges * TAX_RATE);
+  const outstanding = Math.max(0, round2(totalBill - totalPaid));
+  const roomTax = priced.charges.reduce((sum, charge) => sum + (charge.kind === "ROOM" ? charge.taxMinor : 0), 0) / 100;
+  const taxRatesLabel = [...new Set(priced.charges.map((charge) => charge.taxRate))].sort((a, b) => a - b).map((rate) => `${rate}%`).join(" / ");
 
   const totalsByRoute = useMemo(() => {
     const totals: Record<string, number> = {};
     const resolveRoute = (route: string, fallback: string) =>
       route === "Default" ? fallback : route;
-    const scale =
-      overridePrice && overrideRoomTotal !== null
-        ? calculatedRoomCharges > 0
-          ? overrideRoomTotal / calculatedRoomCharges
-          : 0
-        : 1;
-    for (const [index, room] of requirements.entries()) {
-      const route = resolveRoute(
-        room.billingRoute,
-        billingPreferences.roomBillTo,
-      );
-      const roomAmount =
-        overridePrice && overrideRoomTotal !== null && calculatedRoomCharges === 0
-          ? index === 0
-            ? overrideRoomTotal
-            : 0
-          : room.rate * nightsCount * scale;
-      totals[route] = (totals[route] ?? 0) + roomAmount;
+    for (const charge of priced.charges) {
+      const addon = charge.kind === "EXTRA" ? posAddons[charge.index] : undefined;
+      const route = !addon
+        ? resolveRoute(requirements[charge.index].billingRoute, billingPreferences.roomBillTo)
+        : billingPreferences.noPost
+          ? "Direct Settlement"
+          : resolveRoute(addon.billingRoute, billingPreferences.extrasBillTo);
+      totals[route] = (totals[route] ?? 0) + charge.amountMinor - charge.discountMinor + charge.taxMinor;
     }
-    for (const addon of posAddons) {
-      const route = billingPreferences.noPost
-        ? "Direct Settlement"
-        : resolveRoute(addon.billingRoute, billingPreferences.extrasBillTo);
-      totals[route] = (totals[route] ?? 0) + addon.unitPrice * addon.quantity;
+    const split = Object.entries(totals).map(([route, minor]) => [route, Math.round(minor / 100)] as const);
+    if (split.length > 0) {
+      const last = split.length - 1;
+      split[last] = [split[last][0], round2(split[last][1] + totalBill - split.reduce((sum, [, amount]) => sum + amount, 0))];
     }
-    let remainingDiscount = discountAmount;
-    const discountOrder = [
-      billingPreferences.roomBillTo,
-      ...Object.keys(totals).filter(
-        (route) => route !== billingPreferences.roomBillTo,
-      ),
-    ];
-    for (const route of discountOrder) {
-      if (remainingDiscount <= 0) break;
-      const reduction = Math.min(totals[route] ?? 0, remainingDiscount);
-      totals[route] = (totals[route] ?? 0) - reduction;
-      remainingDiscount -= reduction;
-    }
-    const netSubtotal = Object.values(totals).reduce(
-      (sum, amount) => sum + amount,
-      0,
-    );
-    const tax = round2(netSubtotal * TAX_RATE);
-    const entries = Object.entries(totals);
-    const split = entries.map(
-      ([route, amount]) =>
-        [
-          route,
-          Math.round(
-            amount + (netSubtotal > 0 ? (tax * amount) / netSubtotal : 0),
-          ),
-        ] as const,
-    );
-    const roundedTotal = netSubtotal + tax;
-    const roundingDifference =
-      roundedTotal - split.reduce((sum, [, amount]) => sum + amount, 0);
-    if (split.length > 0)
-      split[split.length - 1] = [
-        split[split.length - 1][0],
-        split[split.length - 1][1] + roundingDifference,
-      ];
     return Object.fromEntries(split);
-  }, [
-    requirements,
-    posAddons,
-    billingPreferences,
-    nightsCount,
-    discountAmount,
-    overridePrice,
-    overrideRoomTotal,
-    calculatedRoomCharges,
-  ]);
+  }, [priced, requirements, posAddons, billingPreferences, totalBill]);
 
   const formatDisplayDate = (dStr: string) => {
     const parsed = new Date(`${dStr.slice(0, 10)}T00:00:00`);
@@ -916,13 +897,7 @@ function ReservationForm({
       }
 
       const persistedRooms: ReservationRoomRow[] = resolvedRequirements.map((room) => {
-        const baseRate =
-          overridePrice && overrideRoomTotal !== null
-            ? calculatedRoomCharges > 0
-              ? room.rate * (overrideRoomTotal / calculatedRoomCharges)
-              : overrideRoomTotal /
-              Math.max(1, requirements.length * nightsCount)
-            : room.rate;
+        const baseRate = nightlyRateOf(room.rate);
         return {
           id: room.id,
           roomTypeId: room.roomTypeId,
@@ -1181,7 +1156,7 @@ function ReservationForm({
                 Total Bill
               </span>
               <span className="text-label font-bold text-success-text font-mono mt-0.5 block">
-                ₹{confirmedBooking.total.toLocaleString("en-IN")}.00
+                ₹{confirmedBooking.total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
               <span className="text-micro text-ink-secondary font-semibold">
                 {outstanding === 0
@@ -1416,7 +1391,7 @@ function ReservationForm({
                     Total Bill
                   </span>
                   <span className="mt-1 block text-title font-extrabold font-mono text-ink truncate">
-                    ₹{totalBill.toLocaleString("en-IN")}.00
+                    ₹{totalBill.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="pl-3 min-w-0">
@@ -1427,7 +1402,7 @@ function ReservationForm({
                     <span
                       className={`text-title font-extrabold font-mono truncate ${outstanding > 0 ? "text-warning-text" : "text-success-text"}`}
                     >
-                      ₹{outstanding.toLocaleString("en-IN")}.00
+                      ₹{outstanding.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                     {outstanding > 0 ? (
                       <button
@@ -2279,7 +2254,7 @@ function ReservationForm({
                           </div>
                         </div>
                         <span className="ml-auto flex-none font-extrabold font-mono text-success-text">
-                          ₹{p.amount.toLocaleString("en-IN")}.00
+                          ₹{p.amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       </div>
                     ))}
@@ -2318,14 +2293,14 @@ function ReservationForm({
                       night(s))
                     </span>
                     <span className="shrink-0 text-right font-semibold font-mono text-ink">
-                      ₹{roomCharges.toLocaleString("en-IN")}.00
+                      ₹{roomCharges.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-ink-secondary">
                     <span className="min-w-0 flex-1">Outlet / POS add-ons ({posAddons.length})</span>
                     <span className="shrink-0 text-right font-semibold font-mono text-ink">
-                      ₹{addonSubtotal.toLocaleString("en-IN")}.00
+                      ₹{addonSubtotal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
@@ -2360,21 +2335,21 @@ function ReservationForm({
                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 font-bold text-ink">
                     <span className="min-w-0 flex-1">Sub-Total</span>
                     <span className="shrink-0 text-right font-mono text-ink">
-                      ₹{subTotal.toLocaleString("en-IN")}.00
+                      ₹{subTotal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-ink-secondary">
-                    <span className="min-w-0 flex-1">Goods & Services Tax (GST {TAX_RATE * 100}%)</span>
+                    <span className="min-w-0 flex-1">Goods & Services Tax (GST {taxRatesLabel})</span>
                     <span className="shrink-0 text-right font-semibold font-mono text-ink">
-                      ₹{taxAmount.toLocaleString("en-IN")}.00
+                      ₹{taxAmount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-success-text font-bold">
                     <span className="min-w-0 flex-1">Payments Received</span>
                     <span className="shrink-0 text-right font-mono">
-                      ₹{totalPaid.toLocaleString("en-IN")}.00
+                      ₹{totalPaid.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
@@ -2383,7 +2358,7 @@ function ReservationForm({
                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 pt-0.5 text-title font-extrabold text-ink">
                     <span className="min-w-0 flex-1">Net Payable at Hotel</span>
                     <span className="shrink-0 text-right font-mono text-title text-[var(--color-primary)]">
-                      ₹{outstanding.toLocaleString("en-IN")}.00
+                      ₹{outstanding.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                 </div>
@@ -2498,7 +2473,7 @@ function ReservationForm({
             </span>
             <span className="h-3 w-[1px] bg-ink-disabled" />
             <span className="font-mono text-ink">
-              ₹{totalBill.toLocaleString("en-IN")}.00
+              ₹{totalBill.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
 

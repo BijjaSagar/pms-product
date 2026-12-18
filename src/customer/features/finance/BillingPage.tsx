@@ -11,6 +11,18 @@ import { addDays, nightsBetween } from '../../../shared/mocks/model';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { formatINR, formatNumber } from '../../../shared/utils/currency';
 import { Button, Checkbox, IconButton, ListItem, SelectField, TextField } from '../../../shared/components/ui/primitives';
+import { useAuth } from '../../../shared/features/auth/AuthContext';
+import { propertyApi } from '../../../shared/services/propertyApi';
+import { PrintableInvoiceModal } from './PrintableInvoiceModal';
+import {
+  groupTaxSlabs,
+  isIndiaProperty,
+  propertyInfoFromDetails,
+  sacCodeForLine,
+  type InvoiceDocumentData,
+  type InvoiceLineItem,
+  type InvoicePaymentRow,
+} from './invoiceUtils';
 
 // Types
 export interface BillingTransaction {
@@ -295,6 +307,13 @@ export function Billing() {
   const [splitPercent, setSplitPercent] = useState('50');
 
   const [settleFolioModalOpen, setSettleFolioModalOpen] = useState(false);
+  const { me } = useAuth();
+  const activePropertyId = me?.activePropertyId ?? null;
+  const activeMembership = me?.user.propertyMemberships.find((m) => m.propertyId === activePropertyId);
+  const propertyResource = useApiResource(
+    () => (activePropertyId ? propertyApi.get(activePropertyId) : Promise.resolve(null)),
+    [activePropertyId],
+  );
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [emailModalOpen, setEmailModalOpen] = useState(false);
   const [voidModalOpen, setVoidModalOpen] = useState<{ id: string; title: string } | null>(null);
@@ -789,11 +808,11 @@ export function Billing() {
           <div className="flex items-center gap-2 flex-wrap">
             <Button variant="secondary"
               type="button"
-              onClick={() => window.print()}
+              onClick={() => setInvoiceModalOpen(true)}
               className="flex items-center gap-2"
             >
               <Lucide.Printer size={15} />
-              <span>Print Folio</span>
+              <span>Print Invoice</span>
             </Button>
             <Button variant="secondary"
               type="button"
@@ -1951,95 +1970,97 @@ export function Billing() {
         </div>
       </Modal>
 
-      {/* Generate Tax Invoice Modal */}
-      <Modal
+      {/* Original Printable Tax Invoice Modal */}
+      <PrintableInvoiceModal
         open={invoiceModalOpen}
         onClose={() => setInvoiceModalOpen(false)}
-        title="Tax Invoice"
-        subtitle={`Invoice # INV-2026-${currentGuest.roomNumber}-01`}
-        footer={
-          <div className="flex items-center justify-end gap-2.5 w-full">
-            <Button variant="secondary"
-              type="button"
-              onClick={() => setInvoiceModalOpen(false)}
-            >
-              Close
-            </Button>
-            <Button variant="primary"
-              type="button"
-              onClick={() => {
-                window.print();
-                toast('Invoice ready for printing', { tone: 'success' });
-              }}
-              className="flex items-center gap-1.5"
-            >
-              <Lucide.Printer size={14} />
-              <span>Print / Download PDF</span>
-            </Button>
-          </div>
-        }
-      >
-        <div className="flex flex-col gap-4 py-2 text-label">
-          <div className="p-4 rounded-xl border bg-surface flex flex-col gap-3 border-border">
-            <div className="flex justify-between items-start border-b pb-3 border-divider">
-              <div>
-                <h4 className="font-bold text-title text-ink">TRIOUNITY GRAND HOTEL &amp; SUITES</h4>
-                <p className="text-label text-ink-muted">GSTIN: 27AABCT3518Q1ZV · Licensed PMS Hotel</p>
-              </div>
-              <div className="text-right">
-                <span className="px-2.5 py-0.5 rounded-full text-micro font-bold bg-success-bg text-success-text">
-                  ORIGINAL FOR RECIPIENT
-                </span>
-                <p className="font-mono text-ink font-bold mt-1">INV-2026-{currentGuest.roomNumber}-01</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 text-label">
-              <div>
-                <span className="font-bold text-ink block">Billed To:</span>
-                <p className="text-ink font-semibold">{currentGuest.name}</p>
-                <p className="text-ink-muted">{currentGuest.phone}</p>
-                <p className="text-ink-muted">{currentGuest.email}</p>
-              </div>
-              <div className="text-right">
-                <span className="font-bold text-ink block">Stay Info:</span>
-                <p className="text-ink">{currentGuest.room}</p>
-                <p className="text-ink-muted">{currentGuest.stayDates}</p>
-                <p className="font-mono text-ink-muted">{currentGuest.reservationCode}</p>
-              </div>
-            </div>
-
-            <table className="w-full text-left border-t border-b text-label border-divider">
-              <thead>
-                <tr className="text-ink-muted font-bold py-1.5">
-                  <th className="py-1">Description</th>
-                  <th className="py-1 text-right">Amount</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y border-divider">
-                <tr>
-                  <td className="py-1 text-ink">Room Tariff Charges ({currentGuest.roomType})</td>
-                  <td className="py-1 text-right font-bold text-ink">{formatINR(currentGuest.summary.roomCharges)}</td>
-                </tr>
-                <tr>
-                  <td className="py-1 text-ink">Extra Services, Food &amp; Incidentals</td>
-                  <td className="py-1 text-right font-bold text-ink">
-                    {formatINR(currentGuest.summary.extraServices + currentGuest.summary.foodBeverage + currentGuest.summary.otherCharges)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-1 text-ink">GST (12%) &amp; Hotel Occupancy Tax (2%)</td>
-                  <td className="py-1 text-right font-bold text-ink">{formatINR(currentGuest.summary.taxesAndFees)}</td>
-                </tr>
-                <tr className="font-bold text-label">
-                  <td className="py-1.5 text-ink">Total Invoice Value</td>
-                  <td className="py-1.5 text-right text-ink">{formatINR(currentGuest.summary.totalAmount)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </Modal>
+        property={propertyResource.data}
+        invoice={(() => {
+          const propInfo = propertyInfoFromDetails(
+            propertyResource.data,
+            activeMembership?.property.name ?? 'Hotel Property',
+            currentGuest.currencyCode || activeMembership?.property.currencyCode || 'INR',
+          );
+          const chargeTxns = currentGuest.transactions.filter(
+            (t) => !t.isVoided && t.category !== 'payment' && t.charge > 0,
+          );
+          const effectiveTaxRate =
+            currentGuest.summary.subtotal > 0
+              ? Number(((currentGuest.summary.taxesAndFees / Math.max(1, currentGuest.summary.subtotal - currentGuest.summary.discount)) * 100).toFixed(2))
+              : 12;
+          const totalGross = chargeTxns.reduce((s, t) => s + t.charge, 0);
+          const lines: InvoiceLineItem[] = chargeTxns.map((t) => {
+            const share = totalGross > 0 ? t.charge / totalGross : 0;
+            const disc = Number((currentGuest.summary.discount * share).toFixed(2));
+            const taxable = Number((t.charge - disc).toFixed(2));
+            const taxAmt = Number(((taxable * effectiveTaxRate) / 100).toFixed(2));
+            const kind = t.category === 'room' ? 'ROOM' : 'EXTRA';
+            return {
+              id: t.id,
+              date: t.rawDate,
+              description: t.detail ? `${t.title} — ${t.detail}` : t.title,
+              kind,
+              sacCode: sacCodeForLine(kind, t.title),
+              amount: t.charge,
+              discountAmount: disc,
+              taxableValue: taxable,
+              taxRate: effectiveTaxRate,
+              taxAmount: taxAmt,
+              lineTotal: Number((taxable + taxAmt).toFixed(2)),
+            };
+          });
+          const payments: InvoicePaymentRow[] = currentGuest.payments.map((p) => ({
+            id: p.id,
+            date: p.date,
+            kind: p.status === 'Refunded' ? 'REFUND' : 'PAYMENT',
+            mode: p.method,
+            reference: p.ref || null,
+            receivedBy: me?.user.fullName ?? 'Front Desk',
+            amount: p.amount,
+          }));
+          const isTaxInv = currentGuest.status === 'Checked-out' || currentGuest.folioStatus === 'Settled';
+          const cleanCode = (propInfo.code || 'INV').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
+          const bookingNum = currentGuest.reservationCode.replace(/^RSV-/i, '');
+          const doc: InvoiceDocumentData = {
+            invoiceNumber: `${isTaxInv ? 'INV' : 'PRO'}-${cleanCode}-${bookingNum}`,
+            invoiceDate: todayIso(),
+            documentKind: isTaxInv ? 'TAX INVOICE' : 'PROFORMA INVOICE',
+            folioStatus: currentGuest.folioStatus.toUpperCase(),
+            reservationStatus: currentGuest.status,
+            payer: 'GUEST',
+            bookingCode: currentGuest.reservationCode,
+            checkIn: currentGuest.fromDate,
+            checkOut: currentGuest.toDate,
+            nights: currentGuest.nights,
+            roomNumbers: [currentGuest.roomNumber],
+            roomCategories: [currentGuest.roomType],
+            adults: currentGuest.adults,
+            children: currentGuest.children,
+            bookingSource: null,
+            mealPlan: null,
+            ratePlan: null,
+            billedToName: currentGuest.name,
+            billedToGstin: null,
+            billedToPhone: currentGuest.phone || null,
+            billedToEmail: currentGuest.email || null,
+            billedToAddress: null,
+            guestName: currentGuest.name,
+            property: propInfo,
+            lines,
+            payments,
+            grossTotal: Number(currentGuest.summary.subtotal.toFixed(2)),
+            discountTotal: Number(currentGuest.summary.discount.toFixed(2)),
+            taxableTotal: Number((currentGuest.summary.subtotal - currentGuest.summary.discount).toFixed(2)),
+            taxTotal: Number(currentGuest.summary.taxesAndFees.toFixed(2)),
+            grandTotal: Number(currentGuest.summary.totalAmount.toFixed(2)),
+            paidTotal: Number(currentGuest.summary.paymentsReceived.toFixed(2)),
+            balance: Number(currentGuest.summary.outstandingBalance.toFixed(2)),
+            isIndiaGst: isIndiaProperty(propInfo.country, propInfo.currencyCode),
+            taxSlabs: groupTaxSlabs(lines),
+          };
+          return doc;
+        })()}
+      />
 
       {/* Apply Discount Modal */}
       <Modal

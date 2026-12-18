@@ -9,7 +9,7 @@ import { todayIso } from '../utils/date';
  */
 export const BUSINESS_DATE = todayIso();
 
-/** The flat GST the booking form and the demo store apply. Keep equal to TAX_RATE_PERCENT in the backend's reservations/money.ts. */
+/** The flat GST of the demo store, and of the booking form for a demo property. A server property has its own rules (taxApi). */
 export const TAX_RATE = 0.12;
 
 export const PROPERTY: PropertyRow = {

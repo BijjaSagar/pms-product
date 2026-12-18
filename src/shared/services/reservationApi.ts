@@ -11,6 +11,8 @@ export interface ReservationRoomRow {
   /** What the data layer calls the room offering; the adapter copies them to roomTypeId / roomTypeName. */
   roomListingId?: string; roomListingName?: string | null; nightlyRate: string; ratePlanName?: string | null;
   baseRate?: string; subtotal?: string; taxAmount?: string;
+  /** The tax rate a saved line was priced with. */
+  taxRate?: number | null;
   adults?: number; children?: number; infants?: number; mealPlanName?: string | null; billingRoute?: string | null;
   occupants?: Array<{ id: string; name: string; role: string }>;
 }
@@ -18,6 +20,7 @@ export interface ReservationChargeRow {
   id: string; outletId: string; outletName: string; description: string; quantity: string;
   unitAmount: string; taxAmount: string; totalAmount: string; billingRoute: string;
   roomLineId?: string | null; roomNumber?: string | null; postToFolio: boolean;
+  taxRate?: number | null;
 }
 export interface ReservationBillingPreferencesRow {
   roomBillTo: string; extrasBillTo: string; billToCompany: boolean; noPost: boolean;
@@ -71,12 +74,12 @@ interface ServerReservation {
   advancePayments: Array<{ amount: number; method: string; reference: string | null; recordedAt?: string }>; createdAt: string;
   extras?: Array<{
     outletId: string | null; outletName: string | null; description: string; quantity: number; unitAmount: number;
-    billingRoute: string | null; roomIndex: number | null; totalAmount: string;
+    billingRoute: string | null; roomIndex: number | null; totalAmount: string; taxRate?: number;
   }>;
   rooms: Array<{
     id: string; roomCategoryId: string | null; roomCategory: string | null; roomNumber: string | null; adults: number;
     children: number; infants: number; nightlyRate: string; ratePlan: string | null; mealPlan: string | null;
-    billingRoute: string; occupants: Array<{ name: string; role: string }>;
+    billingRoute: string; occupants: Array<{ name: string; role: string }>; taxRate?: number | null;
   }>;
 }
 
@@ -94,6 +97,7 @@ function fromServerReservation(row: ServerReservation): ReservationRow {
     roomTypeName: room.roomCategory,
     baseRate: room.nightlyRate,
     nightlyRate: room.nightlyRate,
+    taxRate: room.taxRate,
     ratePlanName: room.ratePlan,
     adults: room.adults,
     children: room.children,
@@ -151,6 +155,7 @@ function fromServerReservation(row: ServerReservation): ReservationRow {
         quantity: String(extra.quantity),
         unitAmount: String(extra.unitAmount),
         taxAmount: '0.00',
+        taxRate: extra.taxRate,
         totalAmount: extra.totalAmount,
         billingRoute: extra.billingRoute ?? row.extrasBillTo,
         roomLineId: line?.id ?? null,
