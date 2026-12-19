@@ -17,7 +17,7 @@ export function ConsoleSidebar({
   onOpenThemes,
   badges = {},
 }: {
-  role: Exclude<UserRoleKey, 'STAFF'>;
+  role: Exclude<UserRoleKey, 'STAFF' | 'POS'>;
   active: ConsoleView;
   onNavigate: (view: ConsoleView) => void;
   open: boolean;

@@ -8,7 +8,7 @@ import { properties } from '../mocks/platform';
  * The chain of responsibility, top to bottom: SUPER_ADMIN (Super Super Admin), RM (Relationship Manager),
  * OWNER (a person of an owner company) and STAFF (a person who works at one property).
  */
-export type UserRoleKey = 'SUPER_ADMIN' | 'RM' | 'OWNER' | 'STAFF';
+export type UserRoleKey = 'SUPER_ADMIN' | 'RM' | 'OWNER' | 'STAFF' | 'POS';
 
 export interface PropertyMembership {
   id: string;
@@ -51,7 +51,7 @@ const ACTIVE_PROPERTY_KEY = 'pms.activePropertyId';
  * property the server names. Everyone above chooses from their console, and a choice already made in this tab wins.
  */
 function pickActiveProperty(role: UserRoleKey, serverActiveId: string | null, memberships: PropertyMembership[]): string | null {
-  if (role === 'STAFF') return serverActiveId;
+  if (role === 'STAFF' || role === 'POS') return serverActiveId;
   const saved = sessionStorage.getItem(ACTIVE_PROPERTY_KEY);
   // Only the platform owner opens a property that is not active yet (to set it up); everyone else waits for its key.
   return saved && memberships.some((m) => m.propertyId === saved && (role === 'SUPER_ADMIN' || m.property.status === 'ACTIVE')) ? saved : null;
@@ -92,7 +92,7 @@ export const authApi = {
       mustChangePassword: user.mustChangePassword,
       propertyIds: ids,
       // Staff change a property's setup when their department holds settings.update; everyone above them may in what they reach.
-      adminPropertyIds: user.role === 'STAFF' ? (server.permissions.includes('settings.update') ? ids : []) : ids,
+      adminPropertyIds: user.role === 'STAFF' || user.role === 'POS' ? (server.permissions.includes('settings.update') ? ids : []) : ids,
     });
     startSession(account.id);
 
