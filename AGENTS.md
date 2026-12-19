@@ -50,7 +50,8 @@ src/
     layout/               hotel sidebar, header and their menus
     features/             analytics, dashboard, distribution, finance, guests, inventory,
                           onboarding, property-picker, reservations, rooms, settings
-  shared/                 used by both sides
+  pos/                    the point-of-sale interface (own title bar); only POS accounts use it, signing in on the same page as everyone
+  shared/                 used by all sides
     components/           brand, feedback, layout (account menu), ui
     features/             auth (one sign-in for everyone), property-setup (setup wizard), staff (team and roles)
     config/               hotel views, sections, permissions

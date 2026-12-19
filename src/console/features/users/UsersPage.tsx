@@ -29,6 +29,7 @@ const ROLE_FILTERS: ReadonlyArray<{ value: UserRoleKey | typeof ALL_ROLES; label
   { value: 'RM', label: 'Relationship Managers' },
   { value: 'OWNER', label: 'Owners' },
   { value: 'STAFF', label: 'Property staff' },
+  { value: 'POS', label: 'POS' },
 ];
 
 /** Where a role's people are looked after, for the roles this screen does not change itself. */

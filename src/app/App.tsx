@@ -7,6 +7,7 @@ import { PropertyPickerPage } from '../customer/features/property-picker/Propert
 import { useAuthPage } from '../shared/features/auth/authPage';
 import { useServerTheme } from '../shared/theme/useServerTheme';
 import { HotelWorkspace } from '../customer/HotelWorkspace';
+import { PosProvider } from '../pos/PosProvider';
 import { InventoryProvider } from '../customer/features/inventory/InventoryProvider';
 import { settingsNavGroups } from '../customer/features/settings/settingsNav';
 import type { SettingsTab } from '../customer/features/settings/settingsNav';
@@ -18,6 +19,7 @@ const ForgotPasswordPage = lazy(() => import('../shared/features/auth/ForgotPass
 const ConsoleShell = lazy(() => import('../console/ConsoleShell').then((m) => ({ default: m.ConsoleShell })));
 const PlatformPropertyShell = lazy(() => import('../console/features/property-settings/PlatformPropertyShell').then((m) => ({ default: m.PlatformPropertyShell })));
 const PropertySettings = lazy(() => import('../customer/features/settings/SettingsPage').then((m) => ({ default: m.Settings })));
+const PosShell = lazy(() => import('../pos/PosShell').then((m) => ({ default: m.PosShell })));
 const ChangePasswordPage = lazy(() => import('../shared/features/auth/ChangePasswordPage').then((m) => ({ default: m.ChangePasswordPage })));
 
 function AuthenticatedApp() {
@@ -68,8 +70,19 @@ function AuthenticatedApp() {
     );
   }
 
+  // POS accounts have their own interface and nothing of the hotel's screens.
+  if (me.user.role === 'POS' && me.activePropertyId) {
+    return (
+      <PosProvider key={`${me.user.id}:${me.activePropertyId}`}>
+        <Suspense fallback={<PageSkeleton />}>
+          <PosShell />
+        </Suspense>
+      </PosProvider>
+    );
+  }
+
   // The Super Super Admin, Relationship Managers and owners work from a console and open properties from it.
-  if (me.user.role !== 'STAFF' && !me.activePropertyId) {
+  if (me.user.role !== 'STAFF' && me.user.role !== 'POS' && !me.activePropertyId) {
     return (
       <ErrorBoundary fallback={(reset) => <AppCrashFallback reset={reset} />}>
         <Suspense fallback={<PageSkeleton />}>

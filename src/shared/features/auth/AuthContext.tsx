@@ -156,7 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       switchProperty,
       reload,
       can,
-      isConsoleUser: me !== null && me.user.role !== 'STAFF',
+      isConsoleUser: me !== null && me.user.role !== 'STAFF' && me.user.role !== 'POS',
       isSuperAdmin: me?.user.role === 'SUPER_ADMIN',
       canOpen: (view) => canOpenView(view, can),
       home: homeView(can),

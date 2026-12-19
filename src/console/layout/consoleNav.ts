@@ -28,21 +28,21 @@ const ITEMS: Record<ConsoleNavItem['id'], ConsoleNavItem> = {
  * What each level of the chain sees: the platform owner everything, a manager their owners, an owner their company.
  * The Super Super Admin has no Owners screen: owners and managers are users, and get their role on Users.
  */
-const VIEWS: Record<Exclude<UserRoleKey, 'STAFF'>, ConsoleNavItem['id'][]> = {
+const VIEWS: Record<Exclude<UserRoleKey, 'STAFF' | 'POS'>, ConsoleNavItem['id'][]> = {
   SUPER_ADMIN: ['overview', 'users', 'approvals', 'keys', 'properties', 'audit', 'otas', 'activity'],
   RM: ['overview', 'owners', 'properties', 'audit'],
   OWNER: ['overview', 'properties', 'company-users', 'audit'],
 };
 
-export const consoleNav = (role: Exclude<UserRoleKey, 'STAFF'>): ConsoleNavItem[] => VIEWS[role].map((id) => ITEMS[id]);
+export const consoleNav = (role: Exclude<UserRoleKey, 'STAFF' | 'POS'>): ConsoleNavItem[] => VIEWS[role].map((id) => ITEMS[id]);
 
 /** The console's own name on screen, per level. */
-export const CONSOLE_NAMES: Record<Exclude<UserRoleKey, 'STAFF'>, { console: string; role: string }> = {
+export const CONSOLE_NAMES: Record<Exclude<UserRoleKey, 'STAFF' | 'POS'>, { console: string; role: string }> = {
   SUPER_ADMIN: { console: 'Platform console', role: 'Super Super Admin' },
   RM: { console: 'Manager console', role: 'Relationship Manager' },
   OWNER: { console: 'Owner console', role: 'Owner' },
 };
 
-export function consoleTitle(role: Exclude<UserRoleKey, 'STAFF'>, view: ConsoleView): string {
+export function consoleTitle(role: Exclude<UserRoleKey, 'STAFF' | 'POS'>, view: ConsoleView): string {
   return view === 'new-property' ? 'Add a property' : (consoleNav(role).find((item) => item.id === view)?.label ?? 'Dashboard');
 }

@@ -18,7 +18,7 @@ export function ConsoleHeader({
   onMenu,
   onOpenThemes,
 }: {
-  role: Exclude<UserRoleKey, 'STAFF'>;
+  role: Exclude<UserRoleKey, 'STAFF' | 'POS'>;
   title: string;
   onMenu: () => void;
   onOpenThemes: () => void;
