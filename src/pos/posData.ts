@@ -43,6 +43,8 @@ export interface OrderLine {
   note: string;
 }
 
+export type OrderType = 'Dine In' | 'Delivery' | 'Pick Up';
+
 export interface PosTable extends Named {
   outletId: string;
   seats: number;
@@ -52,6 +54,14 @@ export interface PosTable extends Named {
   billAsked: boolean;
   /** Percent off the bill. */
   discount: number;
+  /** Absent means dine in. */
+  orderType?: OrderType;
+  customer?: string;
+  phone?: string;
+  guests?: number;
+  waiter?: string;
+  /** For the whole order; each line also has its own. */
+  note?: string;
 }
 
 export type TicketStatus = 'new' | 'preparing' | 'ready';
@@ -62,6 +72,7 @@ export interface KitchenTicket {
   stationId: string;
   items: { name: string; qty: number; note: string }[];
   status: TicketStatus;
+  note?: string;
   /** When it reached the kitchen. */
   at: number;
 }

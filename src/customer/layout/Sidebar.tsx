@@ -228,7 +228,7 @@ export function Sidebar({
             type="button"
             onClick={() => go(home.id)}
             className="flex h-10 w-10 items-center justify-center rounded-xl font-brand text-disp2 font-bold shadow-sm transition-transform hover:scale-105 active:scale-95 cursor-pointer bg-primary text-primary-foreground"
-            aria-label="Dashboard"
+            aria-label={home.label}
           >
             T
           </button>
@@ -343,7 +343,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => go(home.id)}
-          onMouseEnter={(e) => handleMouseEnter(e, 'Hotel PMX', 'Go to Dashboard', 'PMS')}
+          onMouseEnter={(e) => handleMouseEnter(e, 'Hotel PMX', `Go to ${home.label}`, 'PMS')}
           onMouseLeave={handleMouseLeave}
           className="flex h-10 w-10 items-center justify-center rounded-xl font-brand text-disp2 font-bold shadow-sm transition-transform hover:scale-105 active:scale-95 cursor-pointer bg-primary text-primary-foreground"
           aria-label="Hotel PMX Home"

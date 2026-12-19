@@ -54,7 +54,7 @@ export function NotificationHub({
   onDismiss: (id: string) => void;
   onMarkAllRead: () => void;
   onClearRead: () => void;
-  onPreferences: () => void;
+  onPreferences?: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -217,9 +217,11 @@ export function NotificationHub({
 
           <div className="flex items-center justify-between gap-3 border-t border-divider bg-muted-surface/40 px-4 py-2.5">
             <span className="text-label text-ink-muted">{notices.length} in total</span>
-            <Button variant="link" onClick={onPreferences} icon={<Lucide.SlidersHorizontal size={13} />}>
-              Preferences
-            </Button>
+            {onPreferences ? (
+              <Button variant="link" onClick={onPreferences} icon={<Lucide.SlidersHorizontal size={13} />}>
+                Preferences
+              </Button>
+            ) : null}
           </div>
         </div>
       ) : null}

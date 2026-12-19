@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PageSkeleton } from '../shared/components/feedback/Skeleton';
 import { Header } from './layout/Header';
 import { Sidebar } from './layout/Sidebar';
@@ -33,10 +33,10 @@ const Settings = lazy(() => import('./features/settings/SettingsPage').then((m) 
 /** Screens the server does not back yet: what is shown or typed there is not kept. */
 const PREVIEW_VIEWS: ReadonlySet<string> = new Set([
   'channel-manager', 'folios', 'payments', 'invoices', 'night-audit',
-  'reports', 'occupancy-report', 'revenue-report', 'arrivals-departures',
+  'reports', 'occupancy-report', 'revenue-report', 'arrivals-departures', 'pos-dashboard',
 ]);
 
-function Shell() {
+function Shell({ posDashboard }: { posDashboard: ReactNode }) {
   const { me, canOpen, home } = useAuth();
   const [target, setTarget] = useState<NavTarget>({ view: home.id });
   const [navOpen, setNavOpen] = useState(false);
@@ -110,12 +110,14 @@ function Shell() {
         return <Reports initialTab="revenue" go={go} />;
       case 'arrivals-departures':
         return <Reports initialTab="movements" go={go} />;
+      case 'pos-dashboard':
+        return posDashboard;
       case 'settings':
         return <Settings />;
       default:
         return <NotFoundPage onGo={go} />;
     }
-  }, [view, target.query, target.focusId, target.draft, go, canOpen, home, me]);
+  }, [view, target.query, target.focusId, target.draft, go, canOpen, home, me, posDashboard]);
 
   return (
     <div className="pms-app-shell flex h-dvh min-h-0 bg-page text-ink">
@@ -171,11 +173,12 @@ function Shell() {
 }
 
 /** One property's workspace: the sidebar, header and every hotel screen. Shared by the hotel app and by the platform console's "Open". */
-export function HotelWorkspace({ propertyId }: { propertyId: string }) {
+export function HotelWorkspace({ propertyId, posDashboard }: { propertyId: string; posDashboard: ReactNode }) {
+  const { home } = useAuth();
   return (
     <InventoryProvider propertyId={propertyId}>
       <ErrorBoundary fallback={(reset) => <AppCrashFallback reset={reset} />}>
-        <Shell />
+        <Shell key={`${propertyId}:${home.id}`} posDashboard={posDashboard} />
       </ErrorBoundary>
     </InventoryProvider>
   );

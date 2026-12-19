@@ -143,6 +143,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(() => {
     const can = (permission: string) => me?.permissions.includes(permission) ?? false;
+    const activeMembership = me?.user.propertyMemberships.find((m) => m.propertyId === me.activePropertyId);
+    const isPropertyAdmin =
+      me !== null &&
+      (me.user.roleName === 'PROPERTY_ADMIN' || activeMembership?.role.key.toUpperCase() === 'PROPERTY_ADMIN');
+    // The POS dashboard is shown only in the Property Admin role alongside all existing hotel views.
+    const canOpen = (view: ViewId) =>
+      view === 'pos-dashboard' ? isPropertyAdmin : canOpenView(view, can);
+    const home = homeView(can);
     return {
       me,
       loading,
@@ -158,8 +166,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       can,
       isConsoleUser: me !== null && me.user.role !== 'STAFF' && me.user.role !== 'POS',
       isSuperAdmin: me?.user.role === 'SUPER_ADMIN',
-      canOpen: (view) => canOpenView(view, can),
-      home: homeView(can),
+      canOpen,
+      home,
       changePassword,
     };
   }, [me, loading, error, sessionNotice, login, register, logout, signOutMessage, dismissSignOutMessage, switchProperty, reload, changePassword]);

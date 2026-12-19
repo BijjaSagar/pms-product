@@ -9,12 +9,14 @@ import { useAuth } from '../shared/features/auth/AuthContext';
 import { ChangePasswordDialog } from '../shared/features/auth/ChangePasswordDialog';
 import { ThemeSwatcher } from '../shared/theme/ThemeSwatcher';
 import { todayIso } from '../shared/utils/date';
+import { usePos } from './posContext';
 import { PosHome } from './PosHome';
 import { posHome, posViews, type PosView } from './posAccess';
 import { PosApprovalsPage } from './PosApprovals';
 import { PosBillingPage } from './PosBilling';
 import { PosKitchenPage } from './PosKitchen';
 import { PosMenu } from './PosMenu';
+import { PosOrder } from './PosOrder';
 import { PosPage } from './PosPage';
 import { PosReportsPage } from './PosReports';
 import { PosSetupPage } from './PosSetup';
@@ -39,6 +41,7 @@ const ICONS: Record<PosView, Lucide.LucideIcon> = {
  */
 export function PosShell() {
   const { me, can, logout } = useAuth();
+  const { tables } = usePos();
   const views = posViews(can);
   const [target, setTarget] = useState<{ view: PosView; tableId?: string }>(() => ({ view: posHome(can) }));
   const [themes, setThemes] = useState(false);
@@ -63,11 +66,14 @@ export function PosShell() {
   const go = (next: PosView, tableId?: string) => setTarget({ view: next, tableId });
   const membership = me?.user.propertyMemberships.find((m) => m.propertyId === me.activePropertyId);
 
+  // An open order takes the whole width: its own menu categories replace the side rail.
+  const order = view === 'terminal' ? tables.find((table) => table.id === target.tableId) : undefined;
+
   const page = {
     home: <PosHome go={go} />,
     terminal: (
       <PosPage icon={Lucide.Armchair} title="Terminal" subtitle="Pick a table, take the order and send it to the kitchen">
-        <PosTerminal onBill={(tableId) => go('bills', tableId)} />
+        <PosTerminal onOpen={(tableId) => go('terminal', tableId)} />
       </PosPage>
     ),
     kitchen: (
@@ -90,7 +96,7 @@ export function PosShell() {
   return (
     <>
       <div className="flex h-dvh min-h-0 bg-page text-ink">
-        <aside className="hidden w-[92px] flex-none flex-col items-center border-r border-border lg:flex" style={{ background: 'var(--color-sidebar)' }}>
+        <aside className={`hidden w-[92px] flex-none flex-col items-center border-r border-border ${order ? '' : 'lg:flex'}`} style={{ background: 'var(--color-sidebar)' }}>
           <div className="flex h-16 w-full flex-none items-center justify-center border-b border-border">
             <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary font-brand text-disp2 font-bold text-primary-foreground shadow-sm">
               T
@@ -126,7 +132,8 @@ export function PosShell() {
             <div className="flex h-16 items-center justify-between gap-3 px-3 sm:px-6 lg:px-8">
               <div className="min-w-0">
                 <p className="truncate text-title font-bold text-ink">{membership?.property.name}</p>
-                <p className="truncate text-label text-ink-secondary">Point of sale · Business day {todayIso()}</p>
+                <p className="truncate text-label text-ink-secondary">Point of sale · Business day {todayIso()}
+                  {order && ' · Sample data'}</p>
               </div>
               <div className="flex flex-none items-center gap-2">
                 <FullscreenToggle />
@@ -155,21 +162,21 @@ export function PosShell() {
             </div>
           </header>
 
-          {views.length > 1 && (
+          {views.length > 1 && !order && (
             <div className="px-3 pt-3 lg:hidden">
               <PageTabs tabs={views.map((entry) => ({ id: entry.id, label: entry.label, icon: ICONS[entry.id] }))} active={view} onChange={(id) => go(id)} label="Point of sale" idPrefix="pos" panelId="pos-panel" />
             </div>
           )}
 
-          <main id="pos-panel" className="min-h-0 flex-1 overflow-y-auto overflow-x-clip px-3 py-4 sm:px-6 lg:px-8">
-            {view !== 'team' && (
+          <main id="pos-panel" className={`min-h-0 flex-1 overflow-y-auto overflow-x-clip ${order ? '' : 'px-3 py-4 sm:px-6 lg:px-8'}`}>
+            {view !== 'team' && !order && (
               <p role="note" className="mb-3 flex items-center gap-2 rounded-xl border border-warning-border bg-warning-bg px-3 py-2 text-label font-semibold text-warning-text">
                 <Lucide.Info size={15} className="flex-none" aria-hidden="true" />
                 Preview: orders, menu and bills are sample data and are lost when the page is reloaded.
               </p>
             )}
             <ErrorBoundary resetKeys={[view]} fallback={(reset) => <AppCrashFallback reset={reset} />}>
-              {page}
+              {order ? <PosOrder key={order.id} table={order} onBack={() => go('terminal')} onBill={(tableId) => go('bills', tableId)} /> : page}
             </ErrorBoundary>
           </main>
         </div>

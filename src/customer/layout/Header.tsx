@@ -41,6 +41,7 @@ const SEARCH_KEYWORDS: Record<ViewId, string[]> = {
   'occupancy-report': ['occupancy', 'percentage', 'fill rate', 'room nights', 'adr', 'capacity'],
   'revenue-report': ['income', 'earnings', 'revpar', 'adr', 'sales', 'financial performance', 'money made'],
   'arrivals-departures': ['movements', 'daily movement', 'transfers', 'today arrivals', 'today departures'],
+  'pos-dashboard': ['pos', 'point of sale', 'restaurant', 'bar', 'outlet', 'sales', 'tables'],
   settings: ['configuration', 'preferences', 'theme', 'color theme', 'hotel details', 'taxes', 'policies', 'profile'],
 };
 
@@ -55,7 +56,7 @@ export function Header({
   onOpenThemes: () => void;
   onGo: (t: NavTarget) => void;
 }) {
-  const { me, can, canOpen, isConsoleUser, logout, switchProperty } = useAuth();
+  const { me, canOpen, home, isConsoleUser, logout, switchProperty } = useAuth();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [panel, setPanel] = useState<'none' | 'notices' | 'profile'>('none');
   const [prevView, setPrevView] = useState(currentView);
@@ -72,8 +73,10 @@ export function Header({
   const [readNotices, setReadNotices] = useState<string[]>([]);
   const [dismissedNotices, setDismissedNotices] = useState<string[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
+  const canLoadNotices = canOpen('status-board') || canOpen('room-overview') || canOpen('reservations');
 
   useEffect(() => {
+    if (!canLoadNotices) return;
     let mounted = true;
     loadNotices()
       .then((items) => {
@@ -83,7 +86,7 @@ export function Header({
     return () => {
       mounted = false;
     };
-  }, [me?.activePropertyId]);
+  }, [me?.activePropertyId, canLoadNotices]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -113,7 +116,11 @@ export function Header({
     pendingPaymentsCount: 0,
   });
 
+  const glanceTargets: ViewId[] = ['occupancy-report', 'reservations', 'folios', 'revenue-report', 'payments'];
+  const showGlance = glanceTargets.some((view) => canOpen(view));
+
   useEffect(() => {
+    if (!showGlance) return;
     let mounted = true;
     (async () => {
       try {
@@ -162,9 +169,7 @@ export function Header({
     return () => {
       mounted = false;
     };
-  }, [me?.activePropertyId]);
-
-
+  }, [me?.activePropertyId, showGlance]);
 
   // Global Ctrl+F / Cmd+F / Ctrl+K / Cmd+K listener
   useEffect(() => {
@@ -204,11 +209,13 @@ export function Header({
   }, [searchOpen]);
 
   // Notices filtering & permissions
-  const visibleNotices = notices.filter((notice) => {
-    if (dismissedNotices.includes(notice.id)) return false;
-    const target = NAV_ITEMS.find((i) => i.id === notice.target);
-    return !target || canOpen(target.id);
-  });
+  const visibleNotices = canLoadNotices
+    ? notices.filter((notice) => {
+      if (dismissedNotices.includes(notice.id)) return false;
+      const target = NAV_ITEMS.find((i) => i.id === notice.target);
+      return !target || canOpen(target.id);
+    })
+    : [];
 
   const activeMembership = me?.user.propertyMemberships.find((m) => m.propertyId === me.activePropertyId);
   const otherMemberships = me?.user.propertyMemberships.filter((m) => m.isActive && m.propertyId !== me.activePropertyId) ?? [];
@@ -218,7 +225,7 @@ export function Header({
   const openNotice = (target: string, id: string) => {
     setReadNotices((prev) => (prev.includes(id) ? prev : [...prev, id]));
     const match = NAV_ITEMS.find((i) => i.id === target);
-    onGo({ view: match ? match.id : 'dashboard' });
+    onGo({ view: match && canOpen(match.id) ? match.id : home.id });
     closePanels();
   };
 
@@ -259,10 +266,52 @@ export function Header({
     })
     : [];
 
+  const deepActions = [
+    {
+      view: 'reservations' as const,
+      label: `Search "${searchQuery}" in Reservations`,
+      sub: 'Find booking codes, guest names, or confirmation numbers',
+      icon: Lucide.CalendarDays,
+      color: 'var(--color-primary)',
+    },
+    {
+      view: 'guests' as const,
+      label: `Search "${searchQuery}" in Guest Directory`,
+      sub: 'Search guest profiles, emails, phone numbers or loyalty IDs',
+      icon: Lucide.BookUser,
+      color: 'var(--color-success-text)',
+    },
+    {
+      view: 'room-overview' as const,
+      label: `Search "${searchQuery}" in Room Overview`,
+      sub: 'Find room numbers, room types, or floor locations',
+      icon: Lucide.BedDouble,
+      color: 'var(--color-info-text)',
+    },
+  ].filter((act) => canOpen(act.view));
+
+  const frontOfficeShortcuts = [
+    { id: 'dashboard' as const, label: 'Dashboard', icon: Lucide.LayoutDashboard },
+    { id: 'reservations' as const, label: 'Reservations', icon: Lucide.CalendarDays },
+    { id: 'new-reservation' as const, label: '+ New Booking', icon: Lucide.CalendarPlus },
+    { id: 'guests' as const, label: 'Guest Directory', icon: Lucide.BookUser },
+  ].filter((item) => canOpen(item.id));
+
+  const roomsBillingShortcuts = [
+    { id: 'room-overview' as const, label: 'Room Matrix', icon: Lucide.BedDouble },
+    { id: 'status-board' as const, label: 'Status Board', icon: Lucide.LayoutGrid },
+    { id: 'folios' as const, label: 'Folios & Billing', icon: Lucide.ReceiptText },
+    { id: 'invoices' as const, label: 'Invoices', icon: Lucide.FileText },
+  ].filter((item) => canOpen(item.id));
+
+  const posShortcuts = [
+    { id: 'pos-dashboard' as const, label: 'POS Dashboard', icon: Lucide.Store },
+  ].filter((item) => canOpen(item.id));
+
   // Total selectable items in search dialog for keyboard navigation
   const totalSelectableCount = query
-    ? matchedNavItems.length + 3 // Matched views + 3 module search shortcuts
-    : 8; // 8 frequent shortcut buttons
+    ? matchedNavItems.length + deepActions.length
+    : frontOfficeShortcuts.length + roomsBillingShortcuts.length + posShortcuts.length;
 
   const handleSearchKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
@@ -281,17 +330,17 @@ export function Header({
             onGo({ view: item.id });
           }
         } else {
-          const actionIdx = selectedIndex - matchedNavItems.length;
-          setSearchOpen(false);
-          if (actionIdx === 0) onGo({ view: 'reservations', query: searchQuery });
-          else if (actionIdx === 1) onGo({ view: 'guests', query: searchQuery });
-          else onGo({ view: 'room-overview', query: searchQuery });
+          const action = deepActions[selectedIndex - matchedNavItems.length];
+          if (action) {
+            setSearchOpen(false);
+            onGo({ view: action.view, query: searchQuery });
+          }
         }
       }
     }
   };
 
-  const glanceItems: GlanceItem[] = [
+  const allGlanceItems: GlanceItem[] = [
     { key: 'occupancy', label: 'Occupancy', value: `${glance.occupancyPct}%`, detail: `${glance.occupiedRooms} of ${glance.totalRooms} rooms`, tone: 'primary', icon: Lucide.BedDouble, target: { view: 'occupancy-report' } },
     { key: 'arrivals', label: 'Arrivals', value: String(glance.arrivalsCount), detail: 'Expected today', tone: 'success', icon: Lucide.DoorOpen, target: { view: 'reservations' } },
     { key: 'departures', label: 'Departures', value: String(glance.departuresCount), detail: 'Due out today', tone: 'warning', icon: Lucide.DoorClosed, target: { view: 'folios' } },
@@ -299,6 +348,7 @@ export function Header({
     { key: 'revenue', label: 'Revenue', value: `₹${glance.totalRevenue.toLocaleString('en-IN')}`, detail: 'Gross today', tone: 'success', icon: Lucide.CreditCard, target: { view: 'revenue-report' } },
     { key: 'pending', label: 'Pending', value: String(glance.pendingPaymentsCount), detail: 'Payments awaiting', tone: 'danger', icon: Lucide.Banknote, target: { view: 'payments' } },
   ];
+  const glanceItems = allGlanceItems.filter((item) => canOpen(item.target.view));
 
   return (
     <>
@@ -320,53 +370,55 @@ export function Header({
           </div>
 
           {/* ================= HORIZONTAL SLIDING KPI DRAWER ================= */}
-          <div className="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
-              onClick={() => {
-                setGlanceOpen((open) => !open);
-                setPanel('none');
-              }}
-              aria-label={glanceOpen ? 'Collapse KPIs' : 'Display KPIs'}
-              aria-expanded={glanceOpen}
-              title={glanceOpen ? 'Collapse KPIs' : 'Display KPIs'}
-              className={`flex h-8 w-8 sm:h-9 sm:w-9 flex-none items-center justify-center rounded-full border transition-all cursor-pointer shadow-xs active:scale-95 ${
-                glanceOpen
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-border bg-surface text-ink hover:bg-page hover:border-ink-muted'
-              }`}
-            >
-              <Lucide.ChevronRight
-                size={16}
-                strokeWidth={2.4}
-                className={`transition-transform duration-300 ease-in-out ${
-                  glanceOpen ? 'rotate-180 text-primary' : 'text-ink'
+          {showGlance ? (
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setGlanceOpen((open) => !open);
+                  setPanel('none');
+                }}
+                aria-label={glanceOpen ? 'Collapse KPIs' : 'Display KPIs'}
+                aria-expanded={glanceOpen}
+                title={glanceOpen ? 'Collapse KPIs' : 'Display KPIs'}
+                className={`flex h-8 w-8 sm:h-9 sm:w-9 flex-none items-center justify-center rounded-full border transition-all cursor-pointer shadow-xs active:scale-95 ${
+                  glanceOpen
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-surface text-ink hover:bg-page hover:border-ink-muted'
                 }`}
-              />
-            </button>
+              >
+                <Lucide.ChevronRight
+                  size={16}
+                  strokeWidth={2.4}
+                  className={`transition-transform duration-300 ease-in-out ${
+                    glanceOpen ? 'rotate-180 text-primary' : 'text-ink'
+                  }`}
+                />
+              </button>
 
-            {/* Sliding KPI Strip Container */}
-            <div
-              className="overflow-hidden transition-all duration-300 ease-in-out min-w-0"
-              style={{
-                maxWidth: glanceOpen ? '1400px' : '0px',
-                opacity: glanceOpen ? 1 : 0,
-                pointerEvents: glanceOpen ? 'auto' : 'none',
-              }}
-            >
-              <TodayGlance
-                items={glanceItems}
-                layout="strip"
-                onGo={onGo}
-                className="flex-none"
-              />
+              {/* Sliding KPI Strip Container */}
+              <div
+                className="overflow-hidden transition-all duration-300 ease-in-out min-w-0"
+                style={{
+                  maxWidth: glanceOpen ? '1400px' : '0px',
+                  opacity: glanceOpen ? 1 : 0,
+                  pointerEvents: glanceOpen ? 'auto' : 'none',
+                }}
+              >
+                <TodayGlance
+                  items={glanceItems}
+                  layout="strip"
+                  onGo={onGo}
+                  className="flex-none"
+                />
+              </div>
             </div>
-          </div>
+          ) : null}
 
           {/* ================= RIGHT GROUP: Actions, Alerts, Themes, Profile ================= */}
           <div className="flex items-center gap-2 sm:gap-2.5 ml-auto flex-none">
             {/* + New Booking Button */}
-            {can('reservation.create') ? (
+            {canOpen('new-reservation') ? (
               <Button variant="primary"
                 type="button"
                 onClick={() => onGo({ view: 'new-reservation' })}
@@ -394,10 +446,10 @@ export function Header({
               onDismiss={dismissSingleNotice}
               onMarkAllRead={markAllAsRead}
               onClearRead={clearAllRead}
-              onPreferences={() => {
+              onPreferences={canOpen('settings') ? () => {
                 onGo({ view: 'settings' });
                 closePanels();
-              }}
+              } : undefined}
             />
 
             <ProfileMenu
@@ -414,10 +466,10 @@ export function Header({
               otherProperties={isConsoleUser ? [] : otherMemberships}
               // Owners and the property's staff contact its Relationship Manager about the platform.
               manager={me?.user.role === 'OWNER' || me?.user.role === 'STAFF' ? (activeMembership?.property.relationshipManager ?? null) : undefined}
-              onSettings={() => {
+              onSettings={canOpen('settings') ? () => {
                 onGo({ view: 'settings' });
                 closePanels();
-              }}
+              } : undefined}
               onChangePassword={() => {
                 closePanels();
                 setPasswordOpen(true);
@@ -601,139 +653,136 @@ export function Header({
                     ) : null}
 
                     {/* 2. DEEP SEARCH ACTIONS (Search query inside specific database modules) */}
-                    <div className="mt-2">
-                      <p className="px-2 py-1 text-label font-bold uppercase tracking-wider text-ink-muted">
-                        Search "{searchQuery}" inside Modules
-                      </p>
-                      <div className="flex flex-col gap-1 mt-1">
-                        {[
-                          {
-                            idx: matchedNavItems.length,
-                            label: `Search "${searchQuery}" in Reservations`,
-                            sub: 'Find booking codes, guest names, or confirmation numbers',
-                            icon: Lucide.CalendarDays,
-                            action: () => onGo({ view: 'reservations', query: searchQuery }),
-                            color: 'var(--color-primary)',
-                          },
-                          {
-                            idx: matchedNavItems.length + 1,
-                            label: `Search "${searchQuery}" in Guest Directory`,
-                            sub: 'Search guest profiles, emails, phone numbers or loyalty IDs',
-                            icon: Lucide.BookUser,
-                            action: () => onGo({ view: 'guests', query: searchQuery }),
-                            color: 'var(--color-success-text)',
-                          },
-                          {
-                            idx: matchedNavItems.length + 2,
-                            label: `Search "${searchQuery}" in Room Overview`,
-                            sub: 'Find room numbers, room types, or floor locations',
-                            icon: Lucide.BedDouble,
-                            action: () => onGo({ view: 'room-overview', query: searchQuery }),
-                            color: 'var(--color-info-text)',
-                          },
-                        ].map((act) => {
-                          const isSelected = selectedIndex === act.idx;
-                          return (
-                            <ListItem
-                              key={act.idx}
-                              type="button"
-                              onClick={() => {
-                                setSearchOpen(false);
-                                act.action();
-                              }}
-                              className={`flex items-center justify-between text-left transition-all ${isSelected ? 'bg-primary text-primary-foreground shadow-md' : 'hover:bg-ink/[0.04] text-ink' }`}
-                              style={
-                                !isSelected
-                                  ? {
-                                    background: 'var(--color-surface)',
-                                    border: '1px solid var(--color-border)',
-                                  }
-                                  : undefined
-                              }
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                <div
-                                  className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl ${isSelected ? 'bg-surface/20 text-primary-foreground' : 'bg-ink/[0.04]'
-                                    }`}
-                                  style={!isSelected ? { color: act.color } : undefined}
-                                >
-                                  <act.icon size={18} strokeWidth={2.2} />
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="text-body font-bold truncate">{act.label}</p>
-                                  <p
-                                    className={`text-label truncate mt-0.5 ${isSelected ? 'text-white/80' : 'text-ink-secondary'
+                    {deepActions.length > 0 ? (
+                      <div className="mt-2">
+                        <p className="px-2 py-1 text-label font-bold uppercase tracking-wider text-ink-muted">
+                          Search "{searchQuery}" inside Modules
+                        </p>
+                        <div className="flex flex-col gap-1 mt-1">
+                          {deepActions.map((act, actionIdx) => {
+                            const idx = matchedNavItems.length + actionIdx;
+                            const isSelected = selectedIndex === idx;
+                            return (
+                              <ListItem
+                                key={act.view}
+                                type="button"
+                                onClick={() => {
+                                  setSearchOpen(false);
+                                  onGo({ view: act.view, query: searchQuery });
+                                }}
+                                className={`flex items-center justify-between text-left transition-all ${isSelected ? 'bg-primary text-primary-foreground shadow-md' : 'hover:bg-ink/[0.04] text-ink' }`}
+                                style={
+                                  !isSelected
+                                    ? {
+                                      background: 'var(--color-surface)',
+                                      border: '1px solid var(--color-border)',
+                                    }
+                                    : undefined
+                                }
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div
+                                    className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl ${isSelected ? 'bg-surface/20 text-primary-foreground' : 'bg-ink/[0.04]'
                                       }`}
+                                    style={!isSelected ? { color: act.color } : undefined}
                                   >
-                                    {act.sub}
-                                  </p>
+                                    <act.icon size={18} strokeWidth={2.2} />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-body font-bold truncate">{act.label}</p>
+                                    <p
+                                      className={`text-label truncate mt-0.5 ${isSelected ? 'text-white/80' : 'text-ink-secondary'
+                                        }`}
+                                    >
+                                      {act.sub}
+                                    </p>
+                                  </div>
                                 </div>
-                              </div>
-                              <Lucide.ArrowRight size={14} className={isSelected ? 'text-white' : 'text-ink-muted'} />
-                            </ListItem>
-                          );
-                        })}
+                                <Lucide.ArrowRight size={14} className={isSelected ? 'text-white' : 'text-ink-muted'} />
+                              </ListItem>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
+                    ) : null}
                   </div>
                 ) : (
                   /* QUICK CATEGORIZED SHORTCUTS WHEN SEARCH INPUT IS EMPTY */
                   <div className="flex flex-col gap-4 p-1">
-                    <div>
-                      <p className="px-2 py-1 text-label font-bold uppercase tracking-wider text-ink-muted">
-                        Front Office & Operations
-                      </p>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
-                        {[
-                          { id: 'dashboard' as const, label: 'Dashboard', icon: Lucide.LayoutDashboard },
-                          { id: 'reservations' as const, label: 'Reservations', icon: Lucide.CalendarDays },
-                          { id: 'new-reservation' as const, label: '+ New Booking', icon: Lucide.CalendarPlus },
-                          { id: 'guests' as const, label: 'Guest Directory', icon: Lucide.BookUser },
-                        ].map((item) => (
-                          <ListItem
-                            key={item.id}
-                            type="button"
-                            onClick={() => {
-                              setSearchOpen(false);
-                              onGo({ view: item.id });
-                            }}
-                            className="flex items-center gap-2.5 border text-left text-body font-bold transition-all hover:bg-primary/[0.05] hover:border-primary"
-                            style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
-                          >
-                            <item.icon size={17} className="text-primary flex-none" />
-                            <span className="truncate">{item.label}</span>
-                          </ListItem>
-                        ))}
+                    {frontOfficeShortcuts.length > 0 ? (
+                      <div>
+                        <p className="px-2 py-1 text-label font-bold uppercase tracking-wider text-ink-muted">
+                          Front Office & Operations
+                        </p>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
+                          {frontOfficeShortcuts.map((item) => (
+                            <ListItem
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setSearchOpen(false);
+                                onGo({ view: item.id });
+                              }}
+                              className="flex items-center gap-2.5 border text-left text-body font-bold transition-all hover:bg-primary/[0.05] hover:border-primary"
+                              style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+                            >
+                              <item.icon size={17} className="text-primary flex-none" />
+                              <span className="truncate">{item.label}</span>
+                            </ListItem>
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    ) : null}
 
-                    <div>
-                      <p className="px-2 py-1 text-label font-bold uppercase tracking-wider text-ink-muted">
-                        Rooms & Billing
-                      </p>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
-                        {[
-                          { id: 'room-overview' as const, label: 'Room Matrix', icon: Lucide.BedDouble },
-                          { id: 'status-board' as const, label: 'Status Board', icon: Lucide.LayoutGrid },
-                          { id: 'folios' as const, label: 'Folios & Billing', icon: Lucide.ReceiptText },
-                          { id: 'invoices' as const, label: 'Invoices', icon: Lucide.FileText },
-                        ].map((item) => (
-                          <ListItem
-                            key={item.id}
-                            type="button"
-                            onClick={() => {
-                              setSearchOpen(false);
-                              onGo({ view: item.id });
-                            }}
-                            className="flex items-center gap-2.5 border text-left text-body font-bold transition-all hover:bg-primary/[0.05] hover:border-primary"
-                            style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
-                          >
-                            <item.icon size={17} className="text-primary flex-none" />
-                            <span className="truncate">{item.label}</span>
-                          </ListItem>
-                        ))}
+                    {roomsBillingShortcuts.length > 0 ? (
+                      <div>
+                        <p className="px-2 py-1 text-label font-bold uppercase tracking-wider text-ink-muted">
+                          Rooms & Billing
+                        </p>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
+                          {roomsBillingShortcuts.map((item) => (
+                            <ListItem
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setSearchOpen(false);
+                                onGo({ view: item.id });
+                              }}
+                              className="flex items-center gap-2.5 border text-left text-body font-bold transition-all hover:bg-primary/[0.05] hover:border-primary"
+                              style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+                            >
+                              <item.icon size={17} className="text-primary flex-none" />
+                              <span className="truncate">{item.label}</span>
+                            </ListItem>
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    ) : null}
+
+                    {posShortcuts.length > 0 ? (
+                      <div>
+                        <p className="px-2 py-1 text-label font-bold uppercase tracking-wider text-ink-muted">
+                          Point of Sale
+                        </p>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
+                          {posShortcuts.map((item) => (
+                            <ListItem
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setSearchOpen(false);
+                                onGo({ view: item.id });
+                              }}
+                              className="flex items-center gap-2.5 border text-left text-body font-bold transition-all hover:bg-primary/[0.05] hover:border-primary"
+                              style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+                            >
+                              <item.icon size={17} className="text-primary flex-none" />
+                              <span className="truncate">{item.label}</span>
+                            </ListItem>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
                 )}
               </div>
