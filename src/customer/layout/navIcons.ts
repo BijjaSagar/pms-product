@@ -21,6 +21,7 @@ export const NAV_ICONS: Record<ViewId, Lucide.LucideIcon> = {
   'occupancy-report': Lucide.Percent,
   'revenue-report': Lucide.TrendingUp,
   'arrivals-departures': Lucide.ArrowLeftRight,
+  'pos-dashboard': Lucide.Store,
   settings: Lucide.Settings,
 };
 
@@ -31,6 +32,7 @@ export const SECTION_ICONS: Record<string, Lucide.LucideIcon> = {
   'Rates & Distribution': Lucide.SlidersHorizontal,
   Finance: Lucide.ReceiptText,
   Analytics: Lucide.BarChart3,
+  'Point of Sale': Lucide.Store,
   Administration: Lucide.ShieldCheck,
 };
 

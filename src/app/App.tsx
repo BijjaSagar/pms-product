@@ -20,6 +20,7 @@ const ConsoleShell = lazy(() => import('../console/ConsoleShell').then((m) => ({
 const PlatformPropertyShell = lazy(() => import('../console/features/property-settings/PlatformPropertyShell').then((m) => ({ default: m.PlatformPropertyShell })));
 const PropertySettings = lazy(() => import('../customer/features/settings/SettingsPage').then((m) => ({ default: m.Settings })));
 const PosShell = lazy(() => import('../pos/PosShell').then((m) => ({ default: m.PosShell })));
+const PosHome = lazy(() => import('../pos/PosHome').then((m) => ({ default: m.PosHome })));
 const ChangePasswordPage = lazy(() => import('../shared/features/auth/ChangePasswordPage').then((m) => ({ default: m.ChangePasswordPage })));
 
 function AuthenticatedApp() {
@@ -117,7 +118,17 @@ function AuthenticatedApp() {
     );
   }
 
-  return <HotelWorkspace propertyId={me.activePropertyId} />;
+  // The POS screen is composed here: the hotel side does not import the POS side.
+  return (
+    <HotelWorkspace
+      propertyId={me.activePropertyId}
+      posDashboard={
+        <PosProvider key={me.activePropertyId}>
+          <PosHome />
+        </PosProvider>
+      }
+    />
+  );
 }
 
 function App() {

@@ -55,6 +55,7 @@ export function PosKitchenPage() {
                       </p>
                       <div className="p-3">
                         <p className="text-micro font-bold text-ink-muted">{stations.find((station) => station.id === ticket.stationId)?.name}</p>
+                        {ticket.note && <p className="mt-1 text-label font-semibold text-warning-text">{ticket.note}</p>}
                         <ul className="my-2 text-body text-ink">
                           {ticket.items.map((item, index) => (
                             <li key={`${item.name}-${index}`}>

@@ -19,7 +19,7 @@ import {
 } from './posData';
 import { expectedCash, type OpenShift } from './posMath';
 
-const clear = (table: PosTable): PosTable => ({ ...table, lines: [], billAsked: false, discount: 0, openedAt: undefined });
+const clear = ({ id, name, outletId, seats }: PosTable): PosTable => ({ id, name, outletId, seats, lines: [], billAsked: false, discount: 0 });
 
 /**
  * The POS has no server side yet: everything is sample data held here, so every screen and the header figures agree
@@ -88,6 +88,7 @@ export function PosProvider({ children }: { children: ReactNode }) {
         stationId,
         at: Date.now(),
         status: 'new',
+        note: table.note,
         items: pending.filter((line) => line.stationId === stationId).map((line) => ({ name: line.name, qty: line.qty - line.sent, note: line.note })),
       }));
       setTickets((all) => [...all, ...fresh]);

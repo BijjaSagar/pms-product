@@ -6,8 +6,8 @@ import { usePos } from './posContext';
 import { saleTotal } from './posData';
 import { PosPage } from './PosPage';
 
-/** Today at a glance, outlet by outlet (screen B1). */
-export function PosHome({ go }: { go: (view: PosView) => void }) {
+/** Today at a glance, outlet by outlet (screen B1). Without `go` it is only a dashboard: nothing on it opens. */
+export function PosHome({ go }: { go?: (view: PosView) => void }) {
   const { outlets, tables, sales, tickets, approvals } = usePos();
   const kept = sales.filter((sale) => !sale.refunded);
   const total = (list: typeof kept) => list.reduce((sum, sale) => sum + saleTotal(sale), 0);
@@ -20,26 +20,35 @@ export function PosHome({ go }: { go: (view: PosView) => void }) {
   ];
 
   return (
-    <PosPage icon={Lucide.Store} title="POS Home" subtitle="Today's sales by outlet">
+    <PosPage icon={Lucide.Store} title={go ? 'POS Home' : 'POS Dashboard'} subtitle="Today's sales by outlet">
       <SummaryStrip items={stats} label="Today" />
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {outlets.map((outlet) => {
           const mine = kept.filter((sale) => sale.outletId === outlet.id);
           const own = tables.filter((table) => table.outletId === outlet.id);
+          const card = (
+            <>
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-title font-bold tracking-tight text-ink">{outlet.name}</span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Lucide.Store size={17} aria-hidden="true" />
+                </span>
+              </span>
+              <p className="tnum mt-2 text-disp2 font-bold text-ink">{formatCurrency(total(mine))}</p>
+              <p className="text-label text-ink-secondary">
+                {mine.length} bills · {own.filter((table) => table.lines.length > 0).length} of {own.length} tables busy
+              </p>
+            </>
+          );
           return (
             <li key={outlet.id}>
-              <button type="button" onClick={() => go('terminal')} className="pms-card pms-card-hover pms-card-interactive w-full cursor-pointer p-5 text-left">
-                <span className="flex items-center justify-between gap-2">
-                  <span className="text-title font-bold tracking-tight text-ink">{outlet.name}</span>
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Lucide.Store size={17} aria-hidden="true" />
-                  </span>
-                </span>
-                <p className="tnum mt-2 text-disp2 font-bold text-ink">{formatCurrency(total(mine))}</p>
-                <p className="text-label text-ink-secondary">
-                  {mine.length} bills · {own.filter((table) => table.lines.length > 0).length} of {own.length} tables busy
-                </p>
-              </button>
+              {go ? (
+                <button type="button" onClick={() => go('terminal')} className="pms-card pms-card-hover pms-card-interactive w-full cursor-pointer p-5 text-left">
+                  {card}
+                </button>
+              ) : (
+                <div className="pms-card p-5">{card}</div>
+              )}
             </li>
           );
         })}
