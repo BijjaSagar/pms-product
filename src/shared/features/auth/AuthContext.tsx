@@ -149,7 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       (me.user.roleName === 'PROPERTY_ADMIN' || activeMembership?.role.key.toUpperCase() === 'PROPERTY_ADMIN');
     // The POS dashboard is shown only in the Property Admin role alongside all existing hotel views.
     const canOpen = (view: ViewId) =>
-      view === 'pos-dashboard' ? isPropertyAdmin : canOpenView(view, can);
+      (view !== 'pos-dashboard' || isPropertyAdmin) && canOpenView(view, can);
     const home = homeView(can);
     return {
       me,

@@ -1,148 +1,193 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useAuth } from '../shared/features/auth/AuthContext';
+import { posApi } from '../shared/services/posApi';
 import { toast } from '../shared/utils/toast';
 import { PosContext, type PosLists, type PosStore } from './posContext';
-import {
-  SAMPLE_MENU,
-  SAMPLE_OUTLETS,
-  SAMPLE_PRINTERS,
-  SAMPLE_SALES,
-  SAMPLE_STATIONS,
-  SAMPLE_TABLES,
-  SAMPLE_TICKETS,
-  clock,
-  newId,
-  type Approval,
-  type ClosedShift,
-  type KitchenTicket,
-  type PosTable,
-  type Sale,
-} from './posData';
-import { expectedCash, type OpenShift } from './posMath';
+import { TAX_CATEGORIES, billOf, titleOf, taxOf, type PosTable } from './posData';
+import { saleOf, usePosBilling } from './usePosBilling';
+import { blankOrder, usePosOrders, type Running } from './usePosOrders';
 
-const clear = ({ id, name, outletId, seats }: PosTable): PosTable => ({ id, name, outletId, seats, lines: [], billAsked: false, discount: 0 });
+const TENDER = { Cash: 'CASH', Card: 'CARD', UPI: 'UPI', Room: 'ROOM' } as const;
 
-/**
- * The POS has no server side yet: everything is sample data held here, so every screen and the header figures agree
- * with each other until the page is reloaded.
- */
+const NOTHING: PosLists = { outlets: [], stations: [], printers: [], tables: [], menu: [] };
+/** How often the set-up and menu are asked for again, so a change made on another device shows. */
+const REFRESH_MS = 15_000;
+
+/** Everything the POS screens show comes from the server. */
 export function PosProvider({ children }: { children: ReactNode }) {
-  const [lists, setLists] = useState<PosLists>({
-    outlets: SAMPLE_OUTLETS,
-    stations: SAMPLE_STATIONS,
-    printers: SAMPLE_PRINTERS,
-    tables: SAMPLE_TABLES,
-    menu: SAMPLE_MENU,
-  });
-  const [tickets, setTickets] = useState(SAMPLE_TICKETS);
-  const [sales, setSales] = useState(SAMPLE_SALES);
-  const [approvals, setApprovals] = useState<Approval[]>([]);
-  const [shift, setShift] = useState<OpenShift | null>(null);
-  const [closedShifts, setClosedShifts] = useState<ClosedShift[]>([]);
-  const [dayClosedAt, setDayClosedAt] = useState<string | null>(null);
+  const { me, can } = useAuth();
+  const propertyId = me?.activePropertyId ?? '';
+  const running = usePosOrders(propertyId, { read: can('pos.read'), take: can('pos.manage'), kitchen: can('kitchen.read') });
+  const [lists, setLists] = useState<PosLists>(NOTHING);
+  const [loaded, setLoaded] = useState(false);
+  const billing = usePosBilling(propertyId, can('pos.read'), can('pos.approve'));
+  const latest = useRef(0);
+  const failing = useRef(false);
+  /** Tables whose payment is being taken, so a second press does nothing. */
+  const paying = useRef(new Set<string>());
 
-  const setList: PosStore['setList'] = (key, next) => setLists((all) => ({ ...all, [key]: next }));
-  const changeTables = (change: (table: PosTable) => PosTable) => setLists((all) => ({ ...all, tables: all.tables.map(change) }));
+  const load = useCallback(async () => {
+    const call = ++latest.current;
+    try {
+      const catalog = await posApi.catalog(propertyId);
+      // A slower, older answer must not put back what a newer one has changed.
+      if (call !== latest.current) return;
+      failing.current = false;
+      setLists({
+        outlets: catalog.outlets,
+        stations: catalog.stations,
+        printers: catalog.printers,
+        tables: catalog.tables.map((table) => ({ ...table, lines: [], billAsked: false, discount: 0 })),
+        menu: catalog.items.map(({ price, taxRate, ...item }) => ({
+          ...item,
+          price: Number(price),
+          tax: TAX_CATEGORIES.find((category) => category.rate === taxRate)?.id ?? 'none',
+        })),
+      });
+      setLoaded(true);
+    } catch (error) {
+      // Said once, not every time the refresh fails.
+      if (call === latest.current && !failing.current) {
+        failing.current = true;
+        toast('The POS set-up could not be loaded', { detail: (error as Error).message, tone: 'danger' });
+      }
+    }
+  }, [propertyId]);
+
+  useEffect(() => {
+    const first = setTimeout(() => void load(), 0);
+    const timer = setInterval(() => void load(), REFRESH_MS);
+    const onFocus = () => void load();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [load]);
+
+  const change = async (work: () => Promise<unknown>): Promise<boolean> => {
+    try {
+      await work();
+      return true;
+    } catch (error) {
+      toast('Not saved', { detail: (error as Error).message, tone: 'danger' });
+      return false;
+    } finally {
+      await load();
+    }
+  };
+  /** A table or a delivery order as the screens see it: its place joined with the order running on it. */
+  const shown = (place: Pick<PosTable, 'id' | 'name' | 'outletId' | 'seats' | 'takeaway'>, order?: Running): PosTable => ({
+    ...(order ?? { lines: [], billAsked: false }),
+    discount: order?.discount ?? 0,
+    id: place.id,
+    name: place.name,
+    outletId: place.outletId,
+    seats: place.seats,
+    takeaway: place.takeaway,
+  });
+  const tables = lists.tables.map((table) => shown(table, running.orders[table.id]));
+  const takeaways = Object.entries(running.orders)
+    .filter(([, order]) => !order.atTable)
+    .map(([id, order]) =>
+      shown({ id, name: `${order.orderType} ${order.number ? `#${order.number}` : '(new)'}`, outletId: order.outletId, seats: 0, takeaway: true }, order),
+    );
+  const find = (id: string) => [...tables, ...takeaways].find((entry) => entry.id === id);
+
   const changeTable: PosStore['changeTable'] = (next) => {
-    const stamped = next.lines.length && !next.openedAt ? { ...next, openedAt: Date.now() } : next;
-    changeTables((table) => (table.id === stamped.id ? stamped : table));
+    const { id, name: _name, seats: _seats, takeaway, ...order } = next;
+    const before = running.orders[id] ?? blankOrder(next.outletId, !takeaway, 'Dine In');
+    running.put(id, { ...before, ...order, openedAt: order.openedAt ?? (order.lines.length ? Date.now() : undefined) });
   };
 
+  /** Takes one off a line the kitchen has not had; a sent one goes through `voidSent`. */
   const voidOne: PosStore['voidOne'] = (tableId, lineKey) => {
-    const table = lists.tables.find((entry) => entry.id === tableId);
-    const line = table?.lines.find((entry) => entry.key === lineKey);
-    if (!table || !line) return;
+    const table = find(tableId);
+    if (!table) return;
     const lines = table.lines
       .map((entry) => (entry.key === lineKey ? { ...entry, qty: entry.qty - 1, sent: Math.min(entry.sent, entry.qty - 1) } : entry))
       .filter((entry) => entry.qty > 0);
-    changeTable(lines.length ? { ...table, lines } : clear(table));
-    // The kitchen never had an unsent one, so its tickets stay as they are.
-    if (line.qty > line.sent) return;
-    // Take it off the newest ticket that still carries it, so the kitchen stops cooking it.
-    setTickets((all) => {
-      const target = [...all].reverse().find((ticket) => ticket.table === table.name && ticket.items.some((item) => item.name === line.name));
-      if (!target) return all;
-      const items = target.items.map((item) => (item.name === line.name ? { ...item, qty: item.qty - 1 } : item)).filter((item) => item.qty > 0);
-      return all.flatMap((ticket) => (ticket !== target ? [ticket] : items.length ? [{ ...ticket, items }] : []));
-    });
+    changeTable({ ...table, lines, ...(lines.length ? {} : { billAsked: false }) });
   };
-
-  const refund: PosStore['refund'] = (saleId) => setSales((all) => all.map((sale) => (sale.id === saleId ? { ...sale, refunded: true } : sale)));
 
   const store: PosStore = {
     ...lists,
-    tickets,
-    sales,
-    approvals,
-    shift,
-    closedShifts,
-    dayClosedAt,
-    setList,
+    tables,
+    takeaways,
+    tickets: running.tickets,
+    sales: billing.sales,
+    approvals: billing.approvals,
+    approvers: billing.approvers,
+    hasPin: billing.hasPin,
+    day: billing.day,
+    openShifts: billing.openShifts,
+    closedShifts: billing.closedShifts,
+    loaded: loaded && running.loaded,
+    addSetup: (list, body) => change(() => posApi.setup.add(propertyId, list, body)),
+    removeSetup: (list, id) => change(() => posApi.setup.remove(propertyId, list, id)),
+    saveItem: ({ id, tax, ...item }) => {
+      const body = { ...item, taxRate: taxOf(tax).rate };
+      return change(() => (id ? posApi.items.update(propertyId, id, body) : posApi.items.create(propertyId, body)));
+    },
+    setAvailable: (itemId, available) => change(() => posApi.items.setAvailable(propertyId, itemId, available)),
+    startOrder: (orderType, outletId) => {
+      // Its id is what the server is given, so it keeps this id on every device.
+      const order = blankOrder(outletId, false, orderType);
+      running.put(order.idem, order);
+      return order.idem;
+    },
     changeTable,
+    saveOrder: running.flush,
     voidOne,
-    refund,
-    send: (table) => {
-      const pending = table.lines.filter((line) => line.qty > line.sent);
-      const fresh: KitchenTicket[] = [...new Set(pending.map((line) => line.stationId))].map((stationId) => ({
-        id: newId(),
-        table: table.name,
-        stationId,
-        at: Date.now(),
-        status: 'new',
-        note: table.note,
-        items: pending.filter((line) => line.stationId === stationId).map((line) => ({ name: line.name, qty: line.qty - line.sent, note: line.note })),
-      }));
-      setTickets((all) => [...all, ...fresh]);
-      changeTable({ ...table, lines: table.lines.map((line) => ({ ...line, sent: line.qty })) });
-      const names = lists.stations.filter((station) => fresh.some((ticket) => ticket.stationId === station.id)).map((station) => station.name);
-      toast('Order sent', { detail: `Table ${table.name} → ${names.join(', ')}`, tone: 'success' });
+    voidSent: async (tableId, lineKey, reason, approval) => {
+      const done = await running.voidSent(tableId, lineKey, reason, approval);
+      await billing.load();
+      return done;
     },
-    settle: (table, payments) => {
-      const sale: Sale = {
-        id: newId(),
-        number: Math.max(0, ...sales.map((entry) => entry.number)) + 1,
-        outletId: table.outletId,
-        table: table.name,
-        items: table.lines.map((line) => ({ name: line.name, qty: line.qty, price: line.price, tax: line.tax })),
-        discount: table.discount,
-        payments,
-        refunded: false,
-      };
-      setSales((all) => [...all, sale]);
-      changeTable(clear(table));
-      return sale;
+    send: async (table) => {
+      const stations = await running.send(table.id);
+      if (stations?.length) toast('Order sent', { detail: `${titleOf(table)} → ${stations.join(', ')}`, tone: 'success' });
+      return stations !== null;
     },
-    request: (request, label, by) => {
-      setApprovals((all) => [...all, { ...request, id: newId(), label, by, status: 'waiting' }]);
-      toast('Sent to the manager', { detail: label, tone: 'info' });
+    discount: async (tableId, percent, reason, approval) => {
+      const done = await running.discount(tableId, percent, reason, approval);
+      await billing.load();
+      return done;
     },
-    decide: (approvalId, approve) => {
-      const found = approvals.find((entry) => entry.id === approvalId);
-      if (!found) return;
-      setApprovals((all) => all.map((entry) => (entry.id === approvalId ? { ...entry, status: approve ? 'approved' : 'refused' } : entry)));
-      if (!approve) return;
-      if (found.kind === 'void') voidOne(found.tableId, found.lineKey);
-      if (found.kind === 'refund') refund(found.saleId);
-      if (found.kind === 'discount') changeTables((table) => (table.id === found.tableId ? { ...table, discount: found.percent } : table));
+    inHouse: billing.inHouse,
+    settle: async (table, payments) => {
+      if (paying.current.has(table.id)) return null;
+      paying.current.add(table.id);
+      const bill = await running.settle(
+        table.id,
+        billOf(table.lines, table.discount).total,
+        payments.map(({ method, amount }) => ({ tender: TENDER[method], amount })),
+        payments.find((payment) => payment.reservationId)?.reservationId,
+      );
+      // Freed only after the screen has moved on, so a late second press finds nothing to pay.
+      setTimeout(() => paying.current.delete(table.id), 1_000);
+      await billing.load();
+      return bill ? saleOf(bill) : null;
     },
-    advance: (ticketId) =>
-      setTickets((all) =>
-        all.flatMap((ticket) => {
-          if (ticket.id !== ticketId) return [ticket];
-          if (ticket.status === 'ready') return [];
-          return [{ ...ticket, status: ticket.status === 'new' ? ('preparing' as const) : ('ready' as const) }];
-        }),
-      ),
-    openShift: (float, by) => {
-      setShift({ float, openedBy: by, openedAt: clock(), afterBill: Math.max(0, ...sales.map((sale) => sale.number)) });
-      setDayClosedAt(null);
+    askVoid: async (tableId, lineKey, reason) => {
+      if (!(await running.flush(tableId))) return false;
+      const orderId = running.orderIdOf(tableId);
+      if (!orderId) return false;
+      const done = await billing.ask(orderId, lineKey, reason);
+      if (done) toast('Sent to the manager', { tone: 'info' });
+      return done;
     },
-    closeShift: (counted) => {
-      if (!shift) return;
-      const { afterBill: _afterBill, ...opened } = shift;
-      setClosedShifts((all) => [...all, { ...opened, closedAt: clock(), counted, expected: expectedCash(shift, sales) }]);
-      setShift(null);
-    },
-    closeDay: () => setDayClosedAt(clock()),
+    decide: billing.decide,
+    setPin: billing.setPin,
+    refund: billing.refund,
+    advance: (ticketId) => void running.advance(ticketId),
+    openShift: billing.openShift,
+    moveCash: billing.moveCash,
+    closeShift: billing.closeShift,
+    handover: billing.handover,
+    closeDay: billing.closeDay,
+    reopenDay: billing.reopenDay,
   };
 
   return <PosContext.Provider value={store}>{children}</PosContext.Provider>;

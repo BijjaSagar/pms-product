@@ -124,6 +124,7 @@ const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
   'room-overview': 'room.read',
   'room-types': 'room.read',
   'status-board': 'room.read',
+  'pos-dashboard': 'pos.read',
   folios: 'folio.read',
   payments: 'payment.read',
   invoices: 'invoice.read',

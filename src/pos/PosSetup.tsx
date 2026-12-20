@@ -2,9 +2,8 @@ import { useState, type ReactNode } from 'react';
 import * as Lucide from 'lucide-react';
 import { Card, CardTitle } from '../shared/components/ui/display';
 import { Button, IconButton, SelectField, TextField } from '../shared/components/ui/primitives';
-import { toast } from '../shared/utils/toast';
 import { usePos } from './posContext';
-import { newId, type Named } from './posData';
+import type { Named } from './posData';
 import { PosPage } from './PosPage';
 
 /** One setup list: its entries with a remove button, and a row to add another. */
@@ -23,19 +22,21 @@ function SetupCard({
   /** Further fields of the add row. */
   extra?: ReactNode;
   canAdd?: boolean;
-  onAdd: (name: string) => void;
-  onRemove: (id: string) => void;
+  onAdd: (name: string) => Promise<boolean>;
+  onRemove: (id: string) => Promise<boolean>;
 }) {
   const [name, setName] = useState('');
-  const add = () => {
+  const [saving, setSaving] = useState(false);
+  const run = async (work: () => Promise<boolean>) => {
+    setSaving(true);
+    const done = await work();
+    setSaving(false);
+    return done;
+  };
+  const add = async () => {
     const typed = name.trim();
-    if (!typed || !canAdd) return;
-    if (rows.some((row) => row.name.toLowerCase() === typed.toLowerCase())) {
-      toast('That name is already used', { detail: typed, tone: 'danger' });
-      return;
-    }
-    onAdd(typed);
-    setName('');
+    if (!typed || !canAdd || saving) return;
+    if (await run(() => onAdd(typed))) setName('');
   };
 
   return (
@@ -51,8 +52,8 @@ function SetupCard({
             <IconButton
               title={row.lockedBecause ?? `Remove ${row.name}`}
               aria-label={`Remove ${row.name}`}
-              disabled={Boolean(row.lockedBecause)}
-              onClick={() => onRemove(row.id)}
+              disabled={saving || Boolean(row.lockedBecause)}
+              onClick={() => void run(() => onRemove(row.id))}
             >
               <Lucide.Trash2 size={14} />
             </IconButton>
@@ -63,12 +64,12 @@ function SetupCard({
         className="mt-3 flex flex-wrap items-center gap-2 border-t border-divider pt-3"
         onSubmit={(e) => {
           e.preventDefault();
-          add();
+          void add();
         }}
       >
         <TextField aria-label={`New name for ${title}`} placeholder="Name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
         {extra}
-        <Button variant="secondary" type="submit" disabled={!name.trim() || !canAdd} icon={<Lucide.Plus size={14} />}>
+        <Button variant="secondary" type="submit" disabled={saving || !name.trim() || !canAdd} icon={<Lucide.Plus size={14} />}>
           Add
         </Button>
       </form>
@@ -89,7 +90,7 @@ function Choice({ label, value, options, onChange }: { label: string; value: str
 }
 
 export function PosSetupPage() {
-  const { outlets, stations, printers, tables, menu, tickets, setList } = usePos();
+  const { outlets, stations, printers, tables, menu, tickets, addSetup, removeSetup } = usePos();
   const [printerStation, setPrinterStation] = useState('');
   const [tableOutlet, setTableOutlet] = useState('');
   const [seats, setSeats] = useState('4');
@@ -107,8 +108,8 @@ export function PosSetupPage() {
             const count = tables.filter((table) => table.outletId === outlet.id).length;
             return { ...outlet, detail: `${count} tables`, lockedBecause: count ? 'Remove its tables first' : undefined };
           })}
-          onAdd={(name) => setList('outlets', [...outlets, { id: newId(), name }])}
-          onRemove={(id) => setList('outlets', outlets.filter((outlet) => outlet.id !== id))}
+          onAdd={(name) => addSetup('outlets', { name })}
+          onRemove={(id) => removeSetup('outlets', id)}
         />
         <SetupCard
           title="Stations"
@@ -117,8 +118,8 @@ export function PosSetupPage() {
             const used = menu.some((item) => item.stationId === station.id) || printers.some((p) => p.stationId === station.id) || tickets.some((t) => t.stationId === station.id);
             return { ...station, detail: `${menu.filter((item) => item.stationId === station.id).length} items`, lockedBecause: used ? 'Items, a printer or a ticket still use it' : undefined };
           })}
-          onAdd={(name) => setList('stations', [...stations, { id: newId(), name }])}
-          onRemove={(id) => setList('stations', stations.filter((station) => station.id !== id))}
+          onAdd={(name) => addSetup('stations', { name })}
+          onRemove={(id) => removeSetup('stations', id)}
         />
         <SetupCard
           title="Printers"
@@ -126,8 +127,8 @@ export function PosSetupPage() {
           rows={printers.map((printer) => ({ ...printer, detail: `Prints for ${nameOf(stations, printer.stationId)}` }))}
           canAdd={Boolean(stationId)}
           extra={<Choice label="Station of the printer" value={stationId} options={stations} onChange={setPrinterStation} />}
-          onAdd={(name) => setList('printers', [...printers, { id: newId(), name, stationId }])}
-          onRemove={(id) => setList('printers', printers.filter((printer) => printer.id !== id))}
+          onAdd={(name) => addSetup('printers', { name, stationId })}
+          onRemove={(id) => removeSetup('printers', id)}
         />
         <SetupCard
           title="Tables"
@@ -144,8 +145,8 @@ export function PosSetupPage() {
               <TextField type="number" min={1} max={30} aria-label="Seats" value={seats} onChange={(e) => setSeats(e.target.value)} />
             </>
           }
-          onAdd={(name) => setList('tables', [...tables, { id: newId(), name, outletId, seats: Number(seats), lines: [], billAsked: false, discount: 0 }])}
-          onRemove={(id) => setList('tables', tables.filter((table) => table.id !== id))}
+          onAdd={(name) => addSetup('tables', { name, outletId, seats: Number(seats) })}
+          onRemove={(id) => removeSetup('tables', id)}
         />
       </div>
     </PosPage>

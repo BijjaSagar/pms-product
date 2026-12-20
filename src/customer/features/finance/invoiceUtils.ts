@@ -102,6 +102,7 @@ export function isIndiaProperty(country?: string | null, currencyCode?: string |
 export function sacCodeForLine(kind: string, description: string): string {
   const upperKind = kind.toUpperCase();
   if (upperKind === 'ROOM') return '996311';
+  if (upperKind === 'POS') return '996331';
   const desc = description.toLowerCase();
   if (/\b(food|dining|restaurant|breakfast|lunch|dinner|minibar|mini bar|beverage|cafe|bar|room service|f&b)\b/.test(desc)) {
     return '996331';

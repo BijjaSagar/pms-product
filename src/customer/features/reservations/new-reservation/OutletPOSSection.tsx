@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import * as Lucide from 'lucide-react';
+import { useAuth } from '../../../../shared/features/auth/AuthContext';
+import { posApi } from '../../../../shared/services/posApi';
 import type { OutletAddonLine, OutletCatalogItem, RoomRequirement } from './types';
 
 interface Props {
   requirements: RoomRequirement[];
   addons: OutletAddonLine[];
-  catalog: OutletCatalogItem[];
   noPost: boolean;
   defaultBillingRoute: OutletAddonLine['billingRoute'];
   onAdd: (item: OutletCatalogItem) => void;
@@ -13,8 +14,27 @@ interface Props {
   onRemove: (id: string) => void;
 }
 
-export function OutletPOSSection({ requirements, addons, catalog, noPost, defaultBillingRoute, onAdd, onUpdate, onRemove }: Props) {
+export function OutletPOSSection({ requirements, addons, noPost, defaultBillingRoute, onAdd, onUpdate, onRemove }: Props) {
+  const { me } = useAuth();
+  const propertyId = me?.activePropertyId ?? '';
   const [activeOutlet, setActiveOutlet] = useState('all');
+  const [catalog, setCatalog] = useState<OutletCatalogItem[]>([]);
+  const [problem, setProblem] = useState('');
+
+  // The menu is one for the property, so its categories are what the filter offers.
+  useEffect(() => {
+    let current = true;
+    posApi.bookingAddons(propertyId).then(
+      (items) => {
+        if (!current) return;
+        setCatalog(items.map((item) => ({ id: item.id, outletId: item.category, outletName: item.category, name: item.name, description: 'Before tax', unitPrice: Number(item.price) })));
+      },
+      (error: Error) => current && setProblem(error.message),
+    );
+    return () => {
+      current = false;
+    };
+  }, [propertyId]);
   const outlets = useMemo(() => Array.from(new Set(catalog.map((item) => item.outletId))), [catalog]);
   const outletNames = useMemo(() => new Map(catalog.map((item) => [item.outletId, item.outletName])), [catalog]);
   const visibleCatalog = catalog.filter((item) => activeOutlet === 'all' || item.outletId === activeOutlet);
@@ -25,7 +45,7 @@ export function OutletPOSSection({ requirements, addons, catalog, noPost, defaul
       <div className="flex flex-col gap-3 border-b border-divider pb-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-warning-text to-warning-border text-white shadow-xs shadow-warning-text/20"><Lucide.Receipt size={17} /></div>
-          <div><h2 className="text-title font-bold text-ink-secondary tracking-tight">Outlet & Point of Sale Charges</h2><p className="text-label text-ink-muted mt-0.5">Pre-assign restaurant, bar, spa, laundry or transport charges to this booking.</p></div>
+          <div><h2 className="text-title font-bold text-ink-secondary tracking-tight">Outlet & Point of Sale Charges</h2><p className="text-label text-ink-muted mt-0.5">Add items from the POS menu to this booking.</p></div>
         </div>
         <span className="rounded-full bg-muted-surface px-2.5 py-1 text-micro font-bold text-ink-secondary">{addons.length} item(s) · ₹{addonTotal.toLocaleString('en-IN')}</span>
       </div>
@@ -33,13 +53,14 @@ export function OutletPOSSection({ requirements, addons, catalog, noPost, defaul
       {noPost && <div className="flex items-start gap-2 rounded-xl border border-warning-border bg-warning-bg p-3 text-label leading-relaxed text-warning-text" role="status"><Lucide.Info size={14} className="mt-0.5 flex-none" /><span><strong>No Post is enabled.</strong> Add-ons are marked for direct settlement and won’t be routed to a room folio.</span></div>}
 
       <div>
-        <div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-title font-bold text-ink">Available services</h3><span className="text-micro text-ink-muted">Demo outlet catalog</span></div>
-        <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Filter POS catalog by outlet">
-          {[{ id: 'all', label: 'All outlets' }, ...outlets.map((id) => ({ id, label: outletNames.get(id) ?? id }))].map((outlet) => (
+        <div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-title font-bold text-ink">Available services</h3><span className="text-micro text-ink-muted">From the POS menu</span></div>
+        <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Filter the menu by category">
+          {[{ id: 'all', label: 'All items' }, ...outlets.map((id) => ({ id, label: outletNames.get(id) ?? id }))].map((outlet) => (
             <button key={outlet.id} type="button" onClick={() => setActiveOutlet(outlet.id)} aria-pressed={activeOutlet === outlet.id} className={`min-h-[32px] flex-none rounded-full border px-3 text-label font-semibold transition-colors ${activeOutlet === outlet.id ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white' : 'border-border bg-surface text-ink-secondary hover:bg-page'}`}>{outlet.label}</button>
           ))}
         </div>
-        <div className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
+        {catalog.length === 0 && <p className="text-label text-ink-secondary">{problem || 'Nothing is on sale on the POS menu yet.'}</p>}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-2">
           {visibleCatalog.map((item) => (
             <article key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-page/50 p-3">
               <div className="flex min-w-0 items-center gap-2.5"><span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-surface text-[var(--color-primary)] shadow-xs"><Lucide.Utensils size={15} /></span><div className="min-w-0"><p className="truncate text-label font-bold text-ink">{item.name}</p><p className="mt-0.5 truncate text-micro text-ink-secondary">{item.outletName} · {item.description}</p><p className="mt-1 text-label font-semibold text-ink">₹{item.unitPrice.toLocaleString('en-IN')}</p></div></div>

@@ -1,5 +1,5 @@
 import { store } from '../../../../shared/mocks/store';
-import type { OutletCatalogItem, RoomCategoryOption } from './types';
+import type { RoomCategoryOption } from './types';
 
 /** The property's bookable room types (active, with at least one bookable room), from the store's inventory. */
 export function roomCategoriesFromStore(): RoomCategoryOption[] {
@@ -34,13 +34,4 @@ export const NO_ROOM_CATEGORY: RoomCategoryOption = {
 
 export const RATE_PLANS = [
   'Best Available Rates'
-];
-
-export const OUTLET_CATALOG: OutletCatalogItem[] = [
-  { id: 'rest-breakfast', outletId: 'restaurant', outletName: 'Restaurant', name: 'Breakfast package', description: 'Breakfast for one guest', unitPrice: 450 },
-  { id: 'rest-dinner', outletId: 'restaurant', outletName: 'Restaurant', name: 'Dinner package', description: 'Set dinner for one guest', unitPrice: 850 },
-  { id: 'bar-minibar', outletId: 'bar', outletName: 'Bar', name: 'Minibar bundle', description: 'Standard minibar selection', unitPrice: 650 },
-  { id: 'laundry-service', outletId: 'laundry', outletName: 'Laundry', name: 'Laundry service', description: 'Per-bag laundry service', unitPrice: 350 },
-  { id: 'spa-session', outletId: 'spa', outletName: 'Spa', name: 'Spa session', description: '60-minute wellness treatment', unitPrice: 2500 },
-  { id: 'airport-transfer', outletId: 'transport', outletName: 'Transport', name: 'Airport transfer', description: 'One-way hotel transfer', unitPrice: 1200 },
 ];

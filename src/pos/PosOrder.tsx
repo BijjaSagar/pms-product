@@ -5,8 +5,9 @@ import { Button, Checkbox, IconButton, TextArea, TextField } from '../shared/com
 import { useAuth } from '../shared/features/auth/AuthContext';
 import { formatCurrency } from '../shared/utils/currency';
 import { toast } from '../shared/utils/toast';
+import { ApprovalDialog } from './PosApprovalDialog';
 import { usePos } from './posContext';
-import { billOf, lineFor, type MenuItem, type OrderLine, type OrderType, type PosTable } from './posData';
+import { billOf, lineFor, titleOf, type MenuItem, type OrderLine, type OrderType, type PosTable } from './posData';
 
 const ORDER_TYPES: { id: OrderType; icon: Lucide.LucideIcon }[] = [
   { id: 'Dine In', icon: Lucide.Armchair },
@@ -15,14 +16,12 @@ const ORDER_TYPES: { id: OrderType; icon: Lucide.LucideIcon }[] = [
 ];
 
 type Detail = 'customer' | 'guests' | 'note' | 'waiter';
-type Method = 'Cash' | 'Card' | 'UPI' | 'Due' | 'Room';
+type Method = 'Cash' | 'Card' | 'UPI';
 
 const METHODS: { id: Method; label: string; icon: Lucide.LucideIcon }[] = [
   { id: 'Cash', label: 'Cash', icon: Lucide.Banknote },
   { id: 'Card', label: 'Card', icon: Lucide.CreditCard },
-  { id: 'Due', label: 'Due', icon: Lucide.HandCoins },
   { id: 'UPI', label: 'UPI', icon: Lucide.QrCode },
-  { id: 'Room', label: 'Room', icon: Lucide.BedDouble },
 ];
 
 const unsentOf = (lines: OrderLine[]) => lines.filter((line) => line.qty > line.sent).map((line) => ({ ...line, qty: line.qty - line.sent }));
@@ -30,7 +29,10 @@ const unsentOf = (lines: OrderLine[]) => lines.filter((line) => line.qty > line.
 /** The order screen: menu categories on the left, dishes in the middle, the order on the right. */
 export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: () => void; onBill: (tableId: string) => void }) {
   const { me, can } = useAuth();
-  const { outlets, menu, approvals, shift, changeTable, send, settle, voidOne, request } = usePos();
+  const { outlets, menu, approvals, openShifts, changeTable, saveOrder, send, discount, settle, voidOne, voidSent, askVoid } = usePos();
+  /** A sent line waiting for a reason, and maybe a PIN, before it is voided. */
+  const [voiding, setVoiding] = useState<OrderLine | null>(null);
+  const [comping, setComping] = useState(false);
   const categories = [...new Set(menu.map((item) => item.category))];
   const [picked, setPicked] = useState('');
   const [search, setSearch] = useState('');
@@ -42,9 +44,9 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
   const [checked, setChecked] = useState<string[]>([]);
   const [method, setMethod] = useState<Method>('Cash');
   const [paid, setPaid] = useState(false);
-  const [room, setRoom] = useState('');
   const [slip, setSlip] = useState<'bill' | 'kot'>('kot');
   const [slipLines, setSlipLines] = useState<OrderLine[]>([]);
+  const [busy, setBusy] = useState(false);
 
   const category = categories.includes(picked) ? picked : (categories[0] ?? '');
   const wanted = search.trim().toLowerCase();
@@ -57,18 +59,16 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
   const bill = billOf(table.lines, table.discount);
   const outlet = outlets.find((entry) => entry.id === table.outletId)?.name;
   const orderType = table.orderType ?? 'Dine In';
-  const waiting = (line: OrderLine) => approvals.some((entry) => entry.status === 'waiting' && entry.kind === 'void' && entry.lineKey === line.key);
-  const discountWaiting = approvals.some((entry) => entry.status === 'waiting' && entry.kind === 'discount' && entry.tableId === table.id);
+  const waiting = (line: OrderLine) => approvals.some((entry) => entry.status === 'waiting' && entry.lineId === line.key);
 
   const add = (item: MenuItem) => {
-    const same = table.lines.find((line) => line.itemId === item.id && line.note === '');
+    const same = table.lines.find((line) => line.itemId === item.id && line.note === '' && line.sent === 0);
     const lines = same ? table.lines.map((line) => (line === same ? { ...line, qty: line.qty + 1 } : line)) : [...table.lines, lineFor(item, 1)];
     changeTable({ ...table, lines, billAsked: false });
   };
 
-  /** The short code is the dish's number on the menu. */
   const addByCode = () => {
-    const item = menu[Number(code) - 1];
+    const item = menu.find((entry) => entry.code === Number(code));
     if (!item || !item.available) {
       toast(item ? 'Out of stock' : 'No dish with that code', { detail: item?.name ?? code, tone: 'info' });
       return;
@@ -77,17 +77,29 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
     setCode('');
   };
 
+  // One more of what the kitchen already has is a new line, so it gets its own ticket.
+  const addOne = (line: OrderLine) => {
+    if (line.sent === 0) {
+      changeTable({ ...table, billAsked: false, lines: table.lines.map((entry) => (entry.key === line.key ? { ...entry, qty: entry.qty + 1 } : entry)) });
+      return;
+    }
+    const item = menu.find((entry) => entry.id === line.itemId);
+    if (item?.available) add(item);
+    else toast('Out of stock', { detail: line.name, tone: 'info' });
+  };
+
   const setNote = (key: string, note: string) => changeTable({ ...table, lines: table.lines.map((line) => (line.key === key ? { ...line, note } : line)) });
 
   // An item not yet sent simply comes off. A sent one is a void, which needs the permission or a manager.
   const remove = (line: OrderLine) => {
-    if (line.qty > line.sent || can('pos.void')) voidOne(table.id, line.key);
-    else request({ kind: 'void', tableId: table.id, lineKey: line.key }, `Void 1 × ${line.name} on ${table.name}`, me?.user.fullName ?? 'Staff');
+    if (line.qty > line.sent) voidOne(table.id, line.key);
+    else setVoiding(line);
   };
 
   const complimentary = (on: boolean) => {
-    if (!on || can('pos.discount')) changeTable({ ...table, discount: on ? 100 : 0 });
-    else request({ kind: 'discount', tableId: table.id, percent: 100 }, `Complimentary bill for table ${table.name}`, me?.user.fullName ?? 'Staff');
+    if (can('pos.discount')) void discount(table.id, on ? 100 : 0, 'Complimentary');
+    else if (on) setComping(true);
+    else void discount(table.id, 0, '');
   };
 
   const print = (kind: 'bill' | 'kot', lines: OrderLine[]) => {
@@ -99,37 +111,50 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
     window.print();
   };
 
-  const kot = (andPrint: boolean) => {
-    const pending = unsentOf(table.lines);
-    send(table);
-    if (andPrint) print('kot', pending);
+  /** One thing at a time, so a second tap cannot pay or send twice. */
+  const once = async (work: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await work();
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const save = () => {
-    if (paid && method !== 'Due') {
-      if (!shift) {
-        toast('Open a shift first', { detail: 'Payments are taken inside a shift.', tone: 'info' });
-        return;
+  const kot = (andPrint: boolean) =>
+    once(async () => {
+      const pending = unsentOf(table.lines);
+      if ((await send(table)) && andPrint) print('kot', pending);
+    });
+
+  const save = () =>
+    once(async () => {
+      if (paid && canSettle) {
+        if (!openShifts.some((shift) => shift.outletId === table.outletId)) {
+          toast('Open a shift first', { detail: 'Payments are taken inside a shift.', tone: 'info' });
+          return;
+        }
+        if (unsent && !(await send(table))) return;
+        const sale = await settle(table, bill.total > 0 ? [{ method, amount: bill.total }] : []);
+        if (!sale) return;
+        toast('Bill settled', { detail: `#${sale.number} · ${formatCurrency(bill.total)}`, tone: 'success' });
+      } else {
+        if (canOrder && !(await saveOrder(table.id))) return;
+        toast('Order saved', { detail: titleOf(table), tone: 'success' });
       }
-      if (method === 'Room' && !room.trim()) {
-        toast('Enter the room number', { tone: 'info' });
-        return;
-      }
-      if (unsent) send(table);
-      const sale = settle(table, [{ method, amount: bill.total, ...(method === 'Room' ? { room: room.trim() } : {}) }]);
-      toast('Bill settled', { detail: `#${sale.number} · ${formatCurrency(bill.total)}`, tone: 'success' });
-    } else {
-      toast('Order saved', { detail: `Table ${table.name}`, tone: 'success' });
-    }
-    onBack();
-  };
+      onBack();
+    });
 
   /** Sends what is left, marks the bill as asked and, for a cashier, opens it to take payment. */
-  const toBilling = () => {
-    if (unsent) send({ ...table, billAsked: true });
-    else changeTable({ ...table, billAsked: true });
-    if (canSettle) onBill(table.id);
-  };
+  const toBilling = () =>
+    once(async () => {
+      if (canOrder) {
+        changeTable({ ...table, billAsked: true });
+        if (!(await (unsent ? send(table) : saveOrder(table.id)))) return;
+      }
+      if (canSettle) onBill(table.id);
+    });
 
   const icon = (id: Detail, label: string, Icon: Lucide.LucideIcon, value?: string) => (
     <button
@@ -194,7 +219,7 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
                 >
                   <span className="text-body font-semibold text-ink">{item.name}</span>
                   <span className="tnum text-micro text-ink-muted">
-                    {item.available ? formatCurrency(item.price) : 'Out of stock'} · {menu.indexOf(item) + 1}
+                    {item.available ? formatCurrency(item.price) : 'Out of stock'} · {item.code}
                   </span>
                 </button>
               </li>
@@ -210,7 +235,8 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
                 key={id}
                 type="button"
                 aria-pressed={orderType === id}
-                disabled={!canOrder}
+                disabled={!canOrder || (id === 'Dine In') === Boolean(table.takeaway)}
+                title={table.takeaway || id === 'Dine In' ? undefined : 'Start delivery and pick-up orders from the floor'}
                 onClick={() => changeTable({ ...table, orderType: id })}
                 className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 border-b-2 text-body font-semibold disabled:cursor-not-allowed ${orderType === id ? 'border-primary bg-primary/10 text-primary' : 'border-transparent text-ink'}`}
               >
@@ -221,7 +247,7 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
           </div>
 
           <div className="flex flex-none items-stretch border-b border-border">
-            <button type="button" onClick={onBack} title="Change table" aria-label={`Table ${table.name}, change table`} className="flex min-h-14 min-w-11 xl:min-w-14 cursor-pointer flex-col items-center justify-center border-r border-border px-2">
+            <button type="button" onClick={onBack} title="Change table" aria-label={`${titleOf(table)}, back to the floor`} className="flex min-h-14 min-w-11 xl:min-w-14 cursor-pointer flex-col items-center justify-center border-r border-border px-2">
               <Lucide.Armchair size={18} aria-hidden="true" />
               <span className="text-micro font-bold text-primary">{table.name}</span>
             </button>
@@ -249,9 +275,7 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
                 {detail === 'note' && (
                   <TextArea autoFocus className="w-full" rows={2} aria-label="Order notes" placeholder="Note for the whole order" maxLength={200} value={table.note ?? ''} onChange={(e) => changeTable({ ...table, note: e.target.value })} />
                 )}
-                {detail === 'waiter' && (
-                  <TextField autoFocus aria-label="Waiter" placeholder="Waiter's name" maxLength={60} value={table.waiter ?? ''} onChange={(e) => changeTable({ ...table, waiter: e.target.value })} />
-                )}
+                {detail === 'waiter' && <p className="text-label text-ink">Order taken by {table.waiter ?? me?.user.fullName}</p>}
               </div>
               <Button variant="secondary" onClick={() => setDetail(null)}>
                 Done
@@ -312,7 +336,7 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
                           )}
                           <span className="tnum min-w-5 text-center font-bold text-ink">{line.qty}</span>
                           {canOrder && (
-                            <IconButton title={`Add one ${line.name}`} aria-label={`Add one ${line.name}`} onClick={() => changeTable({ ...table, billAsked: false, lines: table.lines.map((entry) => (entry.key === line.key ? { ...entry, qty: entry.qty + 1 } : entry)) })}>
+                            <IconButton title={`Add one ${line.name}`} aria-label={`Add one ${line.name}`} onClick={() => addOne(line)}>
                               <Lucide.Plus size={14} />
                             </IconButton>
                           )}
@@ -359,10 +383,10 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
             <button type="button" disabled title={soon} className={softButton}>
               Bogo Offer
             </button>
-            <Button variant="secondary" disabled={!canSettle || empty} onClick={toBilling}>
+            <Button variant="secondary" disabled={!canSettle || empty || busy} onClick={() => void toBilling()}>
               Split
             </Button>
-            <Checkbox label="Complimentary" checked={table.discount === 100} disabled={!canOrder || empty || discountWaiting} onChange={(e) => complimentary(e.target.checked)} />
+            <Checkbox label="Complimentary" checked={table.discount === 100} disabled={!canOrder || empty} onChange={(e) => complimentary(e.target.checked)} />
             <span title={soon} className="opacity-60">
               <Checkbox label="Sales Return" disabled checked={false} readOnly />
             </span>
@@ -373,7 +397,7 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
 
           {canSettle && (
             <>
-              <div className="grid flex-none grid-cols-5 border-t border-border" role="group" aria-label="Payment method">
+              <div className="grid flex-none grid-cols-3 border-t border-border" role="group" aria-label="Payment method">
                 {METHODS.map(({ id, label, icon: Icon }) => (
                   <button
                     key={id}
@@ -388,12 +412,7 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
                 ))}
               </div>
               <div className="flex flex-none flex-wrap items-center justify-center gap-3 border-t border-border px-3 py-2">
-                {method === 'Room' && (
-                  <div className="w-24">
-                    <TextField aria-label="Room number" placeholder="Room no." maxLength={10} value={room} onChange={(e) => setRoom(e.target.value)} />
-                  </div>
-                )}
-                <Checkbox label="It's Paid" checked={paid && method !== 'Due'} disabled={method === 'Due'} onChange={(e) => setPaid(e.target.checked)} />
+                <Checkbox label="It's Paid" checked={paid} onChange={(e) => setPaid(e.target.checked)} />
                 <span title={soon} className="opacity-60">
                   <Checkbox label="Loyalty" disabled checked={false} readOnly />
                 </span>
@@ -405,32 +424,35 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
           )}
 
           <div className="flex flex-none flex-wrap justify-center gap-2 border-t border-border px-3 py-2">
-            <Button variant="primary" disabled={!canOrder || empty} onClick={save}>
+            <Button variant="primary" disabled={!canOrder || empty || busy} onClick={() => void save()}>
               Save
             </Button>
             <Button
               variant="primary"
-              disabled={!canOrder || empty}
+              disabled={!canOrder || empty || busy}
               onClick={() => {
                 print('bill', table.lines);
-                toBilling();
+                void toBilling();
               }}
             >
               Print &amp; EBill
             </Button>
-            <Button variant="secondary" disabled={!canOrder || !unsent} onClick={() => kot(false)}>
+            <Button variant="secondary" disabled={!canOrder || !unsent || busy} onClick={() => void kot(false)}>
               KOT
             </Button>
-            <Button variant="secondary" disabled={!canOrder || !unsent} onClick={() => kot(true)}>
+            <Button variant="secondary" disabled={!canOrder || !unsent || busy} onClick={() => void kot(true)}>
               KOT &amp; Print
             </Button>
             <Button
               variant="secondary"
-              disabled={!canOrder || empty}
-              onClick={() => {
-                toast('Order on hold', { detail: `Table ${table.name}`, tone: 'info' });
-                onBack();
-              }}
+              disabled={!canOrder || empty || busy}
+              onClick={() =>
+                void once(async () => {
+                  if (!(await saveOrder(table.id))) return;
+                  toast('Order on hold', { detail: titleOf(table), tone: 'info' });
+                  onBack();
+                })
+              }
             >
               Hold
             </Button>
@@ -440,7 +462,7 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
 
       <div className="hidden text-body text-ink print:block">
         <p className="font-bold">
-          {slip === 'kot' ? 'Kitchen order' : 'Bill'} · {outlet} · Table {table.name} · {orderType}
+          {slip === 'kot' ? 'Kitchen order' : 'Bill'} · {outlet} · {titleOf(table)}{table.takeaway ? '' : ` · ${orderType}`}
         </p>
         {slipLines.map((line) => (
           <p key={line.key}>
@@ -456,6 +478,24 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
           table.note && <p>Note: {table.note}</p>
         )}
       </div>
+      {voiding && (
+        <ApprovalDialog
+          title={`Void 1 × ${voiding.name}`}
+          own={can('pos.void')}
+          onConfirm={(reason, approval) => voidSent(table.id, voiding.key, reason, approval)}
+          onAsk={(reason) => askVoid(table.id, voiding.key, reason)}
+          onClose={() => setVoiding(null)}
+        />
+      )}
+      {comping && (
+        <ApprovalDialog
+          title="Make the bill complimentary"
+          own={false}
+          initialReason="Complimentary"
+          onConfirm={(reason, approval) => discount(table.id, 100, reason, approval)}
+          onClose={() => setComping(false)}
+        />
+      )}
     </>
   );
 }

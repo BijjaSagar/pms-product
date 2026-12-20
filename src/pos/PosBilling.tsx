@@ -6,44 +6,128 @@ import { Modal } from '../shared/components/ui/overlays';
 import { Button, IconButton, SelectField, TextField } from '../shared/components/ui/primitives';
 import { useAuth } from '../shared/features/auth/AuthContext';
 import { formatCurrency } from '../shared/utils/currency';
+import type { CashKind, PosGuestRow } from '../shared/services/posApi';
 import { toast } from '../shared/utils/toast';
+import { ApprovalDialog } from './PosApprovalDialog';
 import { usePos } from './posContext';
-import { DISCOUNT_LIMIT, billOf, saleTotal, type PayMethod, type Payment, type PosTable, type Sale } from './posData';
-import { expectedCash } from './posMath';
+import { DISCOUNT_LIMIT, billOf, saleTotal, type Named, type PayMethod, type Payment, type PosTable, type Sale, type Shift } from './posData';
 import { Empty, PosPage } from './PosPage';
 
-const METHODS: PayMethod[] = ['Cash', 'Card', 'UPI', 'Room'];
-const methodLabel = (method: PayMethod) => (method === 'Room' ? 'Charge to room' : method);
+const METHODS: PayMethod[] = ['Cash', 'Card', 'UPI'];
+const KINDS: { id: CashKind; label: string }[] = [
+  { id: 'PAID_IN', label: 'Cash put in' },
+  { id: 'PAID_OUT', label: 'Paid out' },
+  { id: 'DROP', label: 'Dropped to safe' },
+];
 
-function ShiftCard() {
-  const { me, can } = useAuth();
-  const { shift, sales, openShift, closeShift } = usePos();
+/** One outlet's drawer. What should be in it is shown only after it has been counted. */
+/** A closed shift's cash goes into the Petty Cash book once; what stays in the drawer as float is not offered. */
+function HandOver({ shift }: { shift: Shift }) {
+  const { handover } = usePos();
+  const takings = Math.max(0, Math.round(((shift.counted ?? 0) - shift.float) * 100) / 100);
+  const [amount, setAmount] = useState(takings ? String(takings) : '');
+  const when = `${shift.closedOn} ${shift.closedAt}`;
+
+  if (shift.handover) {
+    return (
+      <p className="text-ink-secondary">
+        {when}: {formatCurrency(shift.handover.amount)} handed to Petty Cash ({shift.handover.entry})
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <Field label={`${when}: cash to hand over, of ${formatCurrency(shift.counted ?? 0)} counted`}>
+        <TextField type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
+      </Field>
+      <Button variant="secondary" disabled={!(Number(amount) > 0) || Number(amount) > (shift.counted ?? 0)} onClick={() => void handover(shift.id, Number(amount))}>
+        Hand over to Petty Cash
+      </Button>
+    </div>
+  );
+}
+
+function ShiftPanel({ outlet }: { outlet: Named }) {
+  const { can } = useAuth();
+  const { openShifts, closedShifts, openShift, moveCash, closeShift } = usePos();
+  const shift = openShifts.find((entry) => entry.outletId === outlet.id);
+  const closed = closedShifts.filter((entry) => entry.outletId === outlet.id);
+  const last = closed[0];
+  // The last shift, and any older one whose cash is still to be handed over.
+  const toShow = closed.filter((entry, index) => index === 0 || (!entry.handover && (entry.counted ?? 0) > 0));
   const [amount, setAmount] = useState('');
-  const value = Number(amount);
-  const ready = amount !== '' && value >= 0;
+  const [kind, setKind] = useState<CashKind>('PAID_OUT');
+  const [moved, setMoved] = useState('');
+  const [reason, setReason] = useState('');
+  const ready = amount !== '' && Number(amount) >= 0;
+
+  const line = (label: string, value: number, strong = false) => (
+    <p className={`flex justify-between ${strong ? 'font-bold text-ink' : 'text-ink-secondary'}`}>
+      <span>{label}</span>
+      <span className="tnum">{formatCurrency(value)}</span>
+    </p>
+  );
 
   return (
-    <Card>
-      <CardTitle title="Shift" icon={Lucide.Clock} />
-      <div className="mt-3 flex flex-col gap-2 text-label">
-        {shift ? (
-          <>
-            <p className="text-ink">
-              Open since {shift.openedAt} by {shift.openedBy}
-            </p>
-            <p className="flex justify-between text-ink-secondary">
-              <span>Opening float</span>
-              <span className="tnum">{formatCurrency(shift.float)}</span>
-            </p>
-            <p className="flex justify-between font-bold text-ink">
-              <span>Cash expected in drawer</span>
-              <span className="tnum">{formatCurrency(expectedCash(shift, sales))}</span>
-            </p>
-          </>
-        ) : (
+    <div className="flex flex-col gap-2 border-t border-divider pt-3 first:border-t-0 first:pt-0">
+      <p className="font-bold text-ink">{outlet.name}</p>
+      {shift ? (
+        <>
+          <p className="text-ink">
+            Open since {shift.openedAt} by {shift.openedBy}
+          </p>
+          {line('Opening float', shift.float)}
+          {line('Cash sales', shift.sales.cash)}
+          {line('Card and UPI sales', shift.sales.card + shift.sales.upi)}
+          {line('Charged to rooms', shift.sales.room)}
+          {shift.movements.map((entry) => (
+            <div key={entry.id}>{line(`${KINDS.find((item) => item.id === entry.kind)?.label}: ${entry.reason}`, entry.amount)}</div>
+          ))}
+          <p className="text-ink-secondary">Expected cash is hidden until you have counted the drawer.</p>
+        </>
+      ) : (
+        <>
           <p className="text-ink-secondary">No shift is open. Open one to take payment.</p>
-        )}
-        {can('pos.shift') && (
+          {last && (
+            <>
+              {line('Last shift: expected', last.expected ?? 0)}
+              {line('Counted', last.counted ?? 0)}
+              {line('Difference', (last.counted ?? 0) - (last.expected ?? 0), true)}
+            </>
+          )}
+        </>
+      )}
+      {can('pos.shift') && (
+        <>
+          {shift && (
+            <div className="flex flex-wrap items-end gap-2">
+              <SelectField aria-label="Kind of cash entry" value={kind} onChange={(e) => setKind(e.target.value as CashKind)}>
+                {KINDS.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField type="number" min={0} aria-label="Cash amount" placeholder="Amount" value={moved} onChange={(e) => setMoved(e.target.value)} />
+              <TextField aria-label="Reason" placeholder="Reason" maxLength={100} value={reason} onChange={(e) => setReason(e.target.value)} />
+              <Button
+                variant="secondary"
+                disabled={!(Number(moved) > 0) || !reason.trim()}
+                onClick={() =>
+                  void moveCash(shift.id, kind, Number(moved), reason.trim()).then((done) => {
+                    if (!done) return;
+                    setMoved('');
+                    setReason('');
+                  })
+                }
+              >
+                Record
+              </Button>
+            </div>
+          )}
+          {toShow.map((entry) => (
+            <HandOver key={entry.id} shift={entry} />
+          ))}
           <div className="flex items-end gap-2">
             <Field label={shift ? 'Cash counted' : 'Opening float'}>
               <TextField type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -51,55 +135,94 @@ function ShiftCard() {
             <Button
               variant={shift ? 'secondary' : 'primary'}
               disabled={!ready}
-              onClick={() => {
-                if (shift) closeShift(value);
-                else openShift(value, me?.user.fullName ?? 'Staff');
-                setAmount('');
-              }}
+              onClick={() =>
+                void (shift ? closeShift(shift.id, Number(amount)) : openShift(outlet.id, Number(amount))).then((done) => {
+                  if (done) setAmount('');
+                })
+              }
             >
               {shift ? 'Close shift' : 'Open shift'}
             </Button>
           </div>
-        )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function ShiftCard() {
+  const { outlets } = usePos();
+  return (
+    <Card>
+      <CardTitle title="Shift" icon={Lucide.Clock} />
+      <div className="mt-3 flex flex-col gap-3 text-label">
+        {outlets.map((outlet) => (
+          <ShiftPanel key={outlet.id} outlet={outlet} />
+        ))}
       </div>
     </Card>
   );
 }
 
 function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) => void }) {
-  const { me, can } = useAuth();
-  const { shift, approvals, changeTable, settle, request } = usePos();
+  const { can } = useAuth();
+  const { openShifts, approvals, discount: saveDiscount, settle, inHouse } = usePos();
+  const [guests, setGuests] = useState<PosGuestRow[] | null>(null);
+  const [stayId, setStayId] = useState('');
   const [payments, setPayments] = useState<Payment[]>([]);
   const [method, setMethod] = useState<PayMethod>('Cash');
   const [amount, setAmount] = useState('');
-  const [room, setRoom] = useState('');
   const [discount, setDiscount] = useState('');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  /** A discount waiting for a manager's PIN. */
+  const [asking, setAsking] = useState<number | null>(null);
 
   const bill = billOf(table.lines, table.discount);
   const paid = payments.reduce((sum, payment) => sum + payment.amount, 0);
   const due = Math.round((bill.total - paid) * 100) / 100;
   const typed = amount === '' ? due : Number(amount);
+  const shift = openShifts.find((entry) => entry.outletId === table.outletId);
   const unsent = table.lines.some((line) => line.qty > line.sent);
-  const pending = approvals.some((entry) => entry.status === 'waiting' && (entry.kind === 'void' || entry.kind === 'discount') && entry.tableId === table.id);
+  const pending = approvals.some((entry) => entry.status === 'waiting' && table.lines.some((line) => line.key === entry.lineId));
 
   const addPayment = () => {
     if (!(typed > 0) || typed > due + 0.001) return;
-    if (method === 'Room' && !room.trim()) return;
-    setPayments((all) => [...all, { method, amount: typed, ...(method === 'Room' ? { room: room.trim() } : {}) }]);
+    setPayments((all) => [...all, { method, amount: typed }]);
+    setAmount('');
+  };
+
+  // A room takes the whole bill, so it is offered only before any other payment.
+  const toRoom = method === 'Room' && payments.length === 0;
+  const chooseMethod = (next: PayMethod) => {
+    setMethod(next);
+    if (next !== 'Room') return;
+    setGuests(null);
+    setStayId('');
+    void inHouse().then(setGuests, (error: Error) => toast('Guests could not be loaded', { detail: error.message, tone: 'danger' }));
+  };
+  const chargeRoom = () => {
+    const guest = guests?.find((entry) => entry.reservationId === stayId);
+    if (!guest) return;
+    setPayments([{ method: 'Room', amount: due, reservationId: guest.reservationId, room: `Room ${guest.rooms} · ${guest.guestName}` }]);
+    setMethod('Cash');
     setAmount('');
   };
 
   // A changed total would leave the payments already entered wrong, so they start again.
   const applyDiscount = () => {
     const percent = Number(discount);
-    if (!(percent >= 0 && percent <= 100)) return;
-    setDiscount('');
-    if (percent <= DISCOUNT_LIMIT || can('pos.discount')) {
-      changeTable({ ...table, discount: percent });
-      setPayments([]);
-    } else {
-      request({ kind: 'discount', tableId: table.id, percent }, `${percent}% off table ${table.name}`, me?.user.fullName ?? 'Staff');
+    if (!(Number.isInteger(percent) && percent >= 0 && percent <= 100)) return;
+    if (percent > DISCOUNT_LIMIT && !can('pos.discount')) {
+      setAsking(percent);
+      return;
     }
+    void saveDiscount(table.id, percent, reason.trim()).then((done) => {
+      if (!done) return;
+      setDiscount('');
+      setReason('');
+      setPayments([]);
+    });
   };
 
   const row = (label: string, value: number, strong = false) => (
@@ -124,18 +247,21 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
       </ul>
       <div className="mt-2 flex flex-col gap-1 border-t border-border pt-2 text-label">
         {row('Subtotal', bill.subtotal)}
-        {table.discount > 0 && row(`Discount ${table.discount}%`, -bill.discount)}
+        {table.discount > 0 && row(`Discount ${table.discount}%${table.discountReason ? ` (${table.discountReason})` : ''}`, -bill.discount)}
         {bill.taxes.filter((tax) => tax.tax > 0).map((tax) => (
           <div key={tax.id}>{row(tax.label, tax.tax)}</div>
         ))}
         {row('Total', bill.total, true)}
       </div>
 
-      <div className="mt-3 flex items-end gap-2">
+      <div className="mt-3 flex flex-wrap items-end gap-2">
         <Field label="Discount %" hint={`Above ${DISCOUNT_LIMIT}% needs a manager`}>
           <TextField type="number" min={0} max={100} value={discount} onChange={(e) => setDiscount(e.target.value)} />
         </Field>
-        <Button variant="secondary" disabled={discount === '' || pending} onClick={applyDiscount}>
+        <Field label="Reason">
+          <TextField value={reason} maxLength={100} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+        <Button variant="secondary" disabled={discount === '' || (Number(discount) > 0 && !reason.trim())} onClick={applyDiscount}>
           Apply
         </Button>
       </div>
@@ -144,10 +270,7 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
         <p className="font-bold text-ink">Payment (add more than one to split)</p>
         {payments.map((payment, index) => (
           <p key={index} className="flex items-center justify-between gap-2 text-ink">
-            <span>
-              {methodLabel(payment.method)}
-              {payment.room ? ` ${payment.room}` : ''}
-            </span>
+            <span>{payment.room ?? payment.method}</span>
             <span className="flex items-center gap-2">
               <span className="tnum">{formatCurrency(payment.amount)}</span>
               <IconButton title="Remove this payment" aria-label="Remove this payment" onClick={() => setPayments((all) => all.filter((_, at) => at !== index))}>
@@ -158,33 +281,73 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
         ))}
         {due > 0 && (
           <div className="flex flex-wrap items-end gap-2">
-            <SelectField aria-label="Payment method" value={method} onChange={(e) => setMethod(e.target.value as PayMethod)}>
-              {METHODS.map((entry) => (
+            <SelectField aria-label="Payment method" value={method} onChange={(e) => chooseMethod(e.target.value as PayMethod)}>
+              {(payments.length === 0 ? [...METHODS, 'Room' as const] : METHODS).map((entry) => (
                 <option key={entry} value={entry}>
-                  {methodLabel(entry)}
+                  {entry}
                 </option>
               ))}
             </SelectField>
-            <TextField type="number" min={0} aria-label="Amount" placeholder={String(due)} value={amount} onChange={(e) => setAmount(e.target.value)} />
-            {method === 'Room' && <TextField aria-label="Room number" placeholder="Room no." value={room} maxLength={10} onChange={(e) => setRoom(e.target.value)} />}
-            <Button variant="secondary" disabled={!(typed > 0) || typed > due + 0.001 || (method === 'Room' && !room.trim())} onClick={addPayment}>
-              Add payment
-            </Button>
+            {toRoom ? (
+              <>
+                <SelectField aria-label="Guest to charge" value={stayId} onChange={(e) => setStayId(e.target.value)}>
+                  <option value="">{guests === null ? 'Loading guests…' : guests.length ? 'Choose the guest' : 'No one is checked in'}</option>
+                  {guests?.map((guest) => (
+                    <option key={guest.reservationId} value={guest.reservationId}>
+                      {`Room ${guest.rooms} · ${guest.guestName}${guest.billedTo === 'COMPANY' ? ' (company pays)' : ''}`}
+                    </option>
+                  ))}
+                </SelectField>
+                <Button variant="secondary" disabled={!stayId} onClick={chargeRoom}>
+                  Charge to room
+                </Button>
+              </>
+            ) : (
+              <>
+                <TextField type="number" min={0} aria-label="Amount" placeholder={String(due)} value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <Button variant="secondary" disabled={!(typed > 0) || typed > due + 0.001} onClick={addPayment}>
+                  Add payment
+                </Button>
+              </>
+            )}
           </div>
         )}
         {row('Still to pay', due)}
         <Button
           variant="primary"
-          disabled={!shift || unsent || pending || due !== 0}
-          onClick={() => onPaid(settle(table, payments))}
+          disabled={!can('pos.settle') || !shift || unsent || pending || due !== 0 || busy}
+          onClick={() => {
+            setBusy(true);
+            void settle(table, payments).then((sale) => {
+              setBusy(false);
+              if (sale) onPaid(sale);
+            });
+          }}
           icon={<Lucide.Check size={14} />}
         >
           Settle the bill
         </Button>
-        {!shift && <p className="text-ink-secondary">Open a shift first.</p>}
+        {!shift && <p className="text-ink-secondary">Open a shift for this outlet first.</p>}
         {unsent && <p className="text-ink-secondary">The order has items not yet sent to the kitchen.</p>}
         {pending && <p className="text-ink-secondary">Waiting for the manager&apos;s approval.</p>}
       </div>
+      {asking !== null && (
+        <ApprovalDialog
+          title={`Give ${asking}% off`}
+          own={false}
+          initialReason={reason}
+          onConfirm={async (why, approval) => {
+            const done = await saveDiscount(table.id, asking, why, approval);
+            if (done) {
+              setDiscount('');
+              setReason('');
+              setPayments([]);
+            }
+            return done;
+          }}
+          onClose={() => setAsking(null)}
+        />
+      )}
     </Card>
   );
 }
@@ -198,7 +361,7 @@ function Receipt({ sale, onClose }: { sale: Sale; onClose: () => void }) {
       open
       onClose={onClose}
       title={`Bill #${sale.number}`}
-      subtitle={`Table ${sale.table}`}
+      subtitle={sale.table.includes(' ') ? sale.table : `Table ${sale.table}`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -233,6 +396,12 @@ function Receipt({ sale, onClose }: { sale: Sale; onClose: () => void }) {
           <span>Total</span>
           <span className="tnum">{formatCurrency(bill.total)}</span>
         </p>
+        {sale.payments.map((payment, index) => (
+          <p key={index} className="flex justify-between">
+            <span>{payment.room ? `Charged to ${payment.room}` : `Paid by ${payment.method}`}</span>
+            <span className="tnum">{formatCurrency(payment.amount)}</span>
+          </p>
+        ))}
         <div className="mt-3 flex items-end gap-2">
           <Field label="Send to phone or email">
             <TextField value={phone} onChange={(e) => setPhone(e.target.value)} />
@@ -247,22 +416,18 @@ function Receipt({ sale, onClose }: { sale: Sale; onClose: () => void }) {
 }
 
 export function PosBillingPage({ focusId }: { focusId?: string }) {
-  const { me, can } = useAuth();
-  const { tables, sales, approvals, refund, request } = usePos();
+  const { can } = useAuth();
+  const { tables, takeaways, sales, refund } = usePos();
+  const [refunding, setRefunding] = useState<Sale | null>(null);
   const [tableId, setTableId] = useState(focusId ?? '');
   const [receipt, setReceipt] = useState<Sale | null>(null);
 
   // Tables that asked for the bill come first.
-  const open = tables.filter((table) => table.lines.length > 0).sort((a, b) => Number(b.billAsked) - Number(a.billAsked));
+  const open = [...tables, ...takeaways].filter((table) => table.lines.length > 0).sort((a, b) => Number(b.billAsked) - Number(a.billAsked));
   const table = open.find((entry) => entry.id === tableId);
 
-  const askRefund = (sale: Sale) => {
-    if (can('pos.approve')) refund(sale.id);
-    else request({ kind: 'refund', saleId: sale.id }, `Refund bill #${sale.number} (${formatCurrency(saleTotal(sale))})`, me?.user.fullName ?? 'Staff');
-  };
-
   return (
-    <PosPage icon={Lucide.ReceiptIndianRupee} title="Billing & Shift" subtitle="Make the bill, take payment, charge a room, and open or close your shift">
+    <PosPage icon={Lucide.ReceiptIndianRupee} title="Billing & Shift" subtitle="Make the bill, take payment, and open or close your shift">
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <div className="flex flex-col gap-4 lg:col-span-5">
           <ShiftCard />
@@ -301,34 +466,45 @@ export function PosBillingPage({ focusId }: { focusId?: string }) {
           <Card>
             <CardTitle title="Settled bills" icon={Lucide.History} />
             <ul className="mt-3 divide-y divide-divider">
-              {[...sales].reverse().slice(0, 8).map((sale) => {
-                const waiting = approvals.some((entry) => entry.status === 'waiting' && entry.kind === 'refund' && entry.saleId === sale.id);
-                return (
-                  <li key={sale.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-label">
-                    <span className="font-semibold text-ink">
-                      #{sale.number} · {sale.table}
-                    </span>
-                    <span className="tnum text-ink">{formatCurrency(saleTotal(sale))}</span>
-                    <span className="flex gap-2">
-                      <Button variant="secondary" onClick={() => setReceipt(sale)}>
-                        View
-                      </Button>
-                      {sale.refunded ? (
-                        <Badge size="sm" tone="neutral">Refunded</Badge>
-                      ) : (
-                        <Button variant="secondary" disabled={waiting} onClick={() => askRefund(sale)}>
-                          {waiting ? 'Refund waiting' : 'Refund'}
+              {[...sales].reverse().slice(0, 8).map((sale) => (
+                <li key={sale.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-label">
+                  <span className="flex-1 font-semibold text-ink">
+                    #{sale.number} · {sale.table}
+                  </span>
+                  <span className="tnum text-ink">{formatCurrency(saleTotal(sale))}</span>
+                  {/* A fixed width keeps the amounts in one column whether or not a bill can be refunded. */}
+                  <span className="flex min-w-48 items-center justify-end gap-2">
+                    <Button variant="secondary" onClick={() => setReceipt(sale)}>
+                      View
+                    </Button>
+                    {sale.refunded ? (
+                      <Badge size="sm" tone="neutral">
+                        Refunded
+                      </Badge>
+                    ) : (
+                      can('pos.settle') &&
+                      saleTotal(sale) > 0 && (
+                        <Button variant="secondary" onClick={() => setRefunding(sale)}>
+                          Refund
                         </Button>
-                      )}
-                    </span>
-                  </li>
-                );
-              })}
+                      )
+                    )}
+                  </span>
+                </li>
+              ))}
             </ul>
           </Card>
         </div>
       </div>
       {receipt && <Receipt sale={receipt} onClose={() => setReceipt(null)} />}
+      {refunding && (
+        <ApprovalDialog
+          title={`Refund bill #${refunding.number} · ${formatCurrency(saleTotal(refunding))}`}
+          own={can('pos.approve')}
+          onConfirm={(why, approval) => refund(refunding.id, why, approval)}
+          onClose={() => setRefunding(null)}
+        />
+      )}
     </PosPage>
   );
 }

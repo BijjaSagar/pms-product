@@ -33,7 +33,7 @@ const Settings = lazy(() => import('./features/settings/SettingsPage').then((m) 
 /** Screens the server does not back yet: what is shown or typed there is not kept. */
 const PREVIEW_VIEWS: ReadonlySet<string> = new Set([
   'channel-manager', 'folios', 'payments', 'invoices', 'night-audit',
-  'reports', 'occupancy-report', 'revenue-report', 'arrivals-departures', 'pos-dashboard',
+  'reports', 'occupancy-report', 'revenue-report', 'arrivals-departures',
 ]);
 
 function Shell({ posDashboard }: { posDashboard: ReactNode }) {

@@ -32,7 +32,6 @@ import { OutletPOSSection } from "./new-reservation/OutletPOSSection";
 import { RoomRequirementsSection } from "./new-reservation/RoomRequirementsSection";
 import {
   NO_ROOM_CATEGORY,
-  OUTLET_CATALOG,
   RATE_PLANS,
   roomCategoriesFromStore,
 } from "./new-reservation/data";
@@ -394,8 +393,7 @@ function ReservationForm({
   const [posAddons, setPosAddons] = useState<OutletAddonLine[]>(() =>
     (editRow?.pendingCharges ?? []).map((charge) => ({
       id: charge.id,
-      catalogItemId:
-        OUTLET_CATALOG.find((item) => item.outletId === charge.outletId && item.name === charge.description)?.id ?? charge.id,
+      catalogItemId: charge.id,
       outletId: charge.outletId,
       outletName: charge.outletName,
       name: charge.description,
@@ -2372,7 +2370,6 @@ function ReservationForm({
             <OutletPOSSection
               requirements={requirements}
               addons={posAddons}
-              catalog={OUTLET_CATALOG}
               noPost={billingPreferences.noPost}
               defaultBillingRoute={billingPreferences.extrasBillTo}
               onAdd={handleAddAddon}

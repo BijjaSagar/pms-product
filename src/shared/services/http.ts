@@ -12,7 +12,7 @@ export const saveToken = (token: string): void => sessionStorage.setItem(TOKEN_K
 export const clearToken = (): void => sessionStorage.removeItem(TOKEN_KEY);
 
 /** Sends one request with the session token and returns the response, or throws with the server's message. */
-async function send(path: string, method: string, contentType?: string, body?: BodyInit): Promise<Response> {
+async function send(path: string, method: string, contentType?: string, body?: BodyInit, extra?: Record<string, string>): Promise<Response> {
   const token = sessionStorage.getItem(TOKEN_KEY);
   let response: Response;
   try {
@@ -21,6 +21,7 @@ async function send(path: string, method: string, contentType?: string, body?: B
       headers: {
         ...(contentType ? { 'Content-Type': contentType } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...extra,
       },
       body,
     });
@@ -43,8 +44,8 @@ async function send(path: string, method: string, contentType?: string, body?: B
 const readJson = async <T>(response: Response): Promise<T> =>
   (response.status === 204 ? undefined : await response.json().catch(() => undefined)) as T;
 
-export async function request<T>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
-  const response = await send(path, method, body === undefined ? undefined : 'application/json', body === undefined ? undefined : JSON.stringify(body));
+export async function request<T>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST', headers?: Record<string, string>): Promise<T> {
+  const response = await send(path, method, body === undefined ? undefined : 'application/json', body === undefined ? undefined : JSON.stringify(body), headers);
   return readJson<T>(response);
 }
 

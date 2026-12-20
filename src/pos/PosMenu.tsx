@@ -7,11 +7,12 @@ import { Button, IconButton, SelectField, TextField } from '../shared/components
 import { formatCurrency } from '../shared/utils/currency';
 import { toast } from '../shared/utils/toast';
 import { usePos } from './posContext';
-import { TAX_CATEGORIES, newId, taxOf, type MenuItem, type TaxId } from './posData';
+import { TAX_CATEGORIES, taxOf, type MenuItem, type TaxId } from './posData';
 import { PosPage } from './PosPage';
 
 function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => void }) {
-  const { menu, stations, setList } = usePos();
+  const { menu, stations, saveItem } = usePos();
+  const [saving, setSaving] = useState(false);
   const [name, setName] = useState(item?.name ?? '');
   const [category, setCategory] = useState(item?.category ?? '');
   const [price, setPrice] = useState(item ? String(item.price) : '');
@@ -19,10 +20,12 @@ function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => v
   const [stationId, setStationId] = useState(item?.stationId ?? stations[0]?.id ?? '');
   const valid = name.trim() && category.trim() && Number(price) > 0 && stationId;
 
-  const save = () => {
-    const saved: MenuItem = { id: item?.id ?? newId(), name: name.trim(), category: category.trim(), price: Number(price), tax, stationId, available: item?.available ?? true };
-    setList('menu', item ? menu.map((entry) => (entry.id === item.id ? saved : entry)) : [...menu, saved]);
-    toast(item ? 'Item updated' : 'Item added', { detail: `${saved.name} · sample only`, tone: 'success' });
+  const save = async () => {
+    setSaving(true);
+    const done = await saveItem({ id: item?.id, name: name.trim(), category: category.trim(), price: Number(price), tax, stationId });
+    setSaving(false);
+    if (!done) return;
+    toast(item ? 'Item updated' : 'Item added', { detail: name.trim(), tone: 'success' });
     onClose();
   };
 
@@ -36,12 +39,13 @@ function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => v
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="primary" disabled={!valid} onClick={save}>
+          <Button variant="primary" disabled={saving || !valid} onClick={() => void save()}>
             Save
           </Button>
         </>
       }
     >
+      {stations.length === 0 && <p className="text-label text-ink-muted">Add a kitchen station in Outlets and Tables first.</p>}
       <div className="grid grid-cols-1 gap-3.5 py-2 sm:grid-cols-2">
         <Field label="Item name" required>
           <TextField autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
@@ -81,7 +85,7 @@ function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => v
 }
 
 export function PosMenu() {
-  const { menu, stations, setList } = usePos();
+  const { menu, stations, loaded, setAvailable } = usePos();
   // undefined: closed; null: a new item.
   const [editing, setEditing] = useState<MenuItem | null | undefined>(undefined);
 
@@ -96,6 +100,7 @@ export function PosMenu() {
         </Button>
       }
     >
+      {menu.length === 0 && <p className="py-8 text-center text-label text-ink-muted">{loaded ? 'No items yet.' : 'Loading the menu…'}</p>}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {[...new Set(menu.map((item) => item.category))].map((category) => (
           <Card key={category}>
@@ -118,7 +123,7 @@ export function PosMenu() {
                     <Switch
                       label={`${item.name} is available`}
                       checked={item.available}
-                      onChange={(available) => setList('menu', menu.map((entry) => (entry.id === item.id ? { ...entry, available } : entry)))}
+                      onChange={(available) => void setAvailable(item.id, available)}
                     />
                   </li>
                 ))}
