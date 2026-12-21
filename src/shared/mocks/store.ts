@@ -1,4 +1,4 @@
-import { BUSINESS_DATE, GUESTS, PROPERTY, ROOM_TYPES, TAX_RATE, USERS, type InternalUser } from './catalog';
+import { BUSINESS_DATE, GUESTS, PROPERTY, ROOM_TYPES, TAX_RATE } from './catalog';
 import { buildSeedState } from './fixtures';
 import { todayIso } from '../utils/date';
 import {
@@ -22,11 +22,9 @@ import type { StayList, StayRow } from '../services/frontDeskApi';
 import type { GuestPaymentRow, GuestRow } from '../services/guestApi';
 import type { AvailabilityResult, RoomInventory, RoomRow, RoomTypeRow } from '../services/inventoryApi';
 import type { NightAuditRow } from '../services/nightAuditApi';
-import type { HousekeepingTaskRow, MaintenanceTicketRow } from '../services/operationsApi';
 import type { PropertyRow } from '../services/propertyApi';
 import type {
   DailyFlashRow,
-  HousekeepingReportRow,
   MovementReportRow,
   OccupancyReportRow,
   RevenueReportRow,
@@ -47,12 +45,10 @@ const rooms: RoomRow[] = seed.rooms;
 const reservations: ReservationRow[] = seed.reservations;
 const folios: FolioRec[] = seed.folios;
 const guests: GuestRow[] = [...GUESTS];
-const users: InternalUser[] = [...USERS];
 const invoices: InvoiceRow[] = [];
 
 let guestSeq = 1023;
 let bookingSeq = 9100;
-let ticketSeq = 118;
 let invoiceSeq = 4000;
 
 /** Floor-plan boxes not yet linked to a room are listed under this pseudo category and cannot be booked. */
@@ -156,11 +152,11 @@ function stayList(rows: ReservationRow[]): StayList {
 
 function roomsSummary(): DailyFlashRow['rooms'] {
   const total = rooms.filter((r) => r.isActive).length;
-  const outOfOrder = rooms.filter((r) => r.status === 'OUT_OF_ORDER').length;
+  const outOfService = rooms.filter((r) => r.status === 'OUT_OF_ORDER').length;
   const occupied = rooms.filter((r) => r.status.startsWith('OCCUPIED')).length;
   const dirty = rooms.filter((r) => r.status === 'VACANT_DIRTY' || r.status === 'OCCUPIED_DIRTY').length;
   const ready = rooms.filter((r) => r.status === 'VACANT_CLEAN' || r.status === 'INSPECTED').length;
-  return { total, ready, dirty, occupied, outOfOrder };
+  return { total, ready, dirty, toInspect: 0, occupied, outOfService };
 }
 
 function partyLabel(adults: number, children: number): string {
@@ -207,13 +203,6 @@ function dailyFlash(date: string): DailyFlashRow {
   const inHouseCount = reservations.filter(
     (r) => r.status === 'CHECKED_IN' && r.checkInDate <= date && date <= r.checkOutDate,
   ).length;
-  const hkOpen = tasks.filter((t) => !['READY', 'CANCELLED'].includes(t.status)).length;
-  const hkBlocked = tasks.filter((t) => t.status === 'BLOCKED').length;
-  const hkDueToday = tasks.filter((t) => (t.dueAt ?? '').slice(0, 10) === date).length;
-  const mxOpen = tickets.filter((t) => !['RESOLVED', 'CLOSED'].includes(t.status)).length;
-  const mxCritical = tickets.filter(
-    (t) => t.priority === 'CRITICAL' && !['RESOLVED', 'CLOSED'].includes(t.status),
-  ).length;
   return {
     businessDate: date,
     propertyName: PROPERTY.name,
@@ -221,8 +210,9 @@ function dailyFlash(date: string): DailyFlashRow {
     departures,
     inHouseCount,
     rooms: roomsSummary(),
-    housekeeping: { open: hkOpen, blocked: hkBlocked, dueToday: hkDueToday },
-    maintenance: { open: mxOpen, critical: mxCritical },
+    // Cleaning jobs and repairs are kept on the server; a demonstration property has none.
+    housekeeping: { open: 0, urgent: 0, unassigned: 0 },
+    maintenance: { open: 0, urgent: 0 },
   };
 }
 
@@ -340,145 +330,6 @@ function movementReport(from: string, to: string): MovementReportRow {
       })),
   };
 }
-
-function housekeepingReport(from: string, to: string): HousekeepingReportRow {
-  const inWindow = tasks.filter((t) => {
-    const day = (t.createdAt ?? '').slice(0, 10);
-    return day >= from && day <= to;
-  });
-  const scope = inWindow.length ? inWindow : tasks;
-  const completed = scope.filter((t) => ['READY', 'CLEANED', 'INSPECTION_REQUIRED'].includes(t.status)).length;
-  const blocked = scope.filter((t) => t.status === 'BLOCKED').length;
-  const inspected = scope.filter((t) => Boolean(t.inspectedAt)).length;
-  const types = Array.from(new Set(scope.map((t) => t.type)));
-  return {
-    from,
-    to,
-    totalTasks: scope.length,
-    completed,
-    blocked,
-    inspected,
-    completionRate: scope.length ? ((completed / scope.length) * 100).toFixed(1) : '0.0',
-    avgTurnaroundHours: '1.4',
-    roomsTouched: new Set(scope.map((t) => t.roomNumber)).size,
-    roomsTotal: rooms.length,
-    byType: types.map((type) => {
-      const group = scope.filter((t) => t.type === type);
-      return {
-        type,
-        total: group.length,
-        completed: group.filter((t) => ['READY', 'CLEANED', 'INSPECTION_REQUIRED'].includes(t.status)).length,
-        blocked: group.filter((t) => t.status === 'BLOCKED').length,
-      };
-    }),
-  };
-}
-
-/* ------------------------------------------------- housekeeping & maintenance */
-
-const hkStaff = () => users.filter((u) => u.baseRoleKey === 'housekeeping');
-const mxStaff = () => users.filter((u) => u.baseRoleKey === 'maintenance');
-
-const tasks: HousekeepingTaskRow[] = (() => {
-  const dirty = rooms.filter((r) => r.status === 'VACANT_DIRTY' || r.status === 'OCCUPIED_DIRTY');
-  const staff = hkStaff();
-  const statuses = ['TODO', 'IN_PROGRESS', 'CLEANED', 'INSPECTION_REQUIRED'];
-  const priorities = ['NORMAL', 'HIGH', 'URGENT', 'LOW'];
-  const list: HousekeepingTaskRow[] = dirty.map((room, index) => {
-    const type = room.status === 'OCCUPIED_DIRTY' ? 'STAYOVER_CLEAN' : 'CHECKOUT_CLEAN';
-    const status = statuses[index % statuses.length];
-    const assignee = index % 3 === 2 ? undefined : staff[index % Math.max(1, staff.length)];
-    return {
-      id: `hk-${200 + index}`,
-      type,
-      status,
-      priority: priorities[index % priorities.length],
-      roomId: room.id,
-      roomNumber: room.roomNumber,
-      roomTypeName: room.roomTypeName ?? null,
-      assignedToId: assignee?.userId ?? null,
-      assigneeName: assignee?.fullName ?? null,
-      dueAt: `${BUSINESS_DATE}T12:00:00Z`,
-      startedAt: status === 'TODO' ? null : `${BUSINESS_DATE}T08:15:00Z`,
-      completedAt: ['CLEANED', 'INSPECTION_REQUIRED'].includes(status) ? `${BUSINESS_DATE}T09:05:00Z` : null,
-      inspectedAt: status === 'READY' ? `${BUSINESS_DATE}T09:40:00Z` : null,
-      notes: null,
-      blockedReason: null,
-      createdAt: `${BUSINESS_DATE}T07:30:00Z`,
-    };
-  });
-
-  // A blocked task and a completed one for flavour.
-  list.push({
-    id: 'hk-260',
-    type: 'MAINTENANCE_CLEAN',
-    status: 'BLOCKED',
-    priority: 'URGENT',
-    roomId: byRoomNumber('304')?.id ?? 'room-304',
-    roomNumber: '304',
-    roomTypeName: 'Superior',
-    assignedToId: staff[0]?.userId ?? null,
-    assigneeName: staff[0]?.fullName ?? null,
-    dueAt: `${BUSINESS_DATE}T10:00:00Z`,
-    startedAt: `${BUSINESS_DATE}T08:00:00Z`,
-    completedAt: null,
-    inspectedAt: null,
-    notes: 'Awaiting maintenance to finish the AC repair.',
-    blockedReason: 'Room cannot be cleaned until the AC repair is complete.',
-    createdAt: `${BUSINESS_DATE}T07:45:00Z`,
-  });
-  list.push({
-    id: 'hk-261',
-    type: 'STAYOVER_CLEAN',
-    status: 'READY',
-    priority: 'NORMAL',
-    roomId: byRoomNumber('305')?.id ?? 'room-305',
-    roomNumber: '305',
-    roomTypeName: 'Deluxe',
-    assignedToId: staff[1]?.userId ?? null,
-    assigneeName: staff[1]?.fullName ?? null,
-    dueAt: `${BUSINESS_DATE}T09:00:00Z`,
-    startedAt: `${BUSINESS_DATE}T07:50:00Z`,
-    completedAt: `${BUSINESS_DATE}T08:20:00Z`,
-    inspectedAt: `${BUSINESS_DATE}T08:45:00Z`,
-    notes: null,
-    blockedReason: null,
-    createdAt: `${BUSINESS_DATE}T07:20:00Z`,
-  });
-  return list;
-})();
-
-const tickets: MaintenanceTicketRow[] = [
-  {
-    id: 'mx-118', ticketNo: 'WO-118', title: 'Bathroom faucet leak', description: 'The bathroom faucet in room 205 is leaking continuously and has been taken out of service.',
-    category: 'PLUMBING', priority: 'CRITICAL', status: 'IN_PROGRESS', roomId: byRoomNumber('205')?.id ?? 'room-205', roomNumber: '205',
-    assignedToId: mxStaff()[0]?.userId ?? null, assigneeName: mxStaff()[0]?.fullName ?? null, reportedByName: 'Anita Desai',
-    resolution: null, createdAt: `${BUSINESS_DATE}T06:50:00Z`,
-  },
-  {
-    id: 'mx-119', ticketNo: 'WO-119', title: 'Air-conditioning not cooling', description: 'Guest reports the AC in room 304 is blowing warm air.',
-    category: 'HVAC', priority: 'HIGH', status: 'ASSIGNED', roomId: byRoomNumber('304')?.id ?? 'room-304', roomNumber: '304',
-    assignedToId: mxStaff()[0]?.userId ?? null, assigneeName: mxStaff()[0]?.fullName ?? null, reportedByName: 'Vikram Rao',
-    resolution: null, createdAt: `${BUSINESS_DATE}T07:10:00Z`,
-  },
-  {
-    id: 'mx-120', ticketNo: 'WO-120', title: 'Television remote missing', description: 'Room 301 is missing its television remote.',
-    category: 'ELECTRICAL', priority: 'LOW', status: 'OPEN', roomId: byRoomNumber('301')?.id ?? 'room-301', roomNumber: '301',
-    assignedToId: null, assigneeName: null, reportedByName: 'Neha Gupta', resolution: null, createdAt: `${BUSINESS_DATE}T08:05:00Z`,
-  },
-  {
-    id: 'mx-121', ticketNo: 'WO-121', title: 'Broken wardrobe hinge', description: 'The wardrobe hinge in room 302 is broken.',
-    category: 'FURNITURE', priority: 'NORMAL', status: 'RESOLVED', roomId: byRoomNumber('302')?.id ?? 'room-302', roomNumber: '302',
-    assignedToId: mxStaff()[0]?.userId ?? null, assigneeName: mxStaff()[0]?.fullName ?? null, reportedByName: 'Anita Desai',
-    resolution: 'Hinge replaced and door aligned.', createdAt: `${addDays(BUSINESS_DATE, -1)}T15:20:00Z`,
-  },
-  {
-    id: 'mx-122', ticketNo: 'WO-122', title: 'Shower drain slow', description: 'The shower drain in room 101 drains slowly.',
-    category: 'PLUMBING', priority: 'NORMAL', status: 'CLOSED', roomId: byRoomNumber('101')?.id ?? 'room-101', roomNumber: '101',
-    assignedToId: mxStaff()[0]?.userId ?? null, assigneeName: mxStaff()[0]?.fullName ?? null, reportedByName: 'Ramu Yadav',
-    resolution: 'Drain cleared and tested.', createdAt: `${addDays(BUSINESS_DATE, -2)}T11:00:00Z`,
-  },
-];
 
 /* ------------------------------------------------------------- audit events */
 
@@ -827,29 +678,6 @@ function ensureFolio(id: string): void {
   }
 }
 
-function createCheckoutTask(roomNumber: string | null | undefined): void {
-  const room = byRoomNumber(roomNumber);
-  if (!room) return;
-  tasks.unshift({
-    id: nextId('hk'),
-    type: 'CHECKOUT_CLEAN',
-    status: 'TODO',
-    priority: 'HIGH',
-    roomId: room.id,
-    roomNumber: room.roomNumber,
-    roomTypeName: room.roomTypeName ?? null,
-    assignedToId: null,
-    assigneeName: null,
-    dueAt: `${BUSINESS_DATE}T14:00:00Z`,
-    startedAt: null,
-    completedAt: null,
-    inspectedAt: null,
-    notes: 'Auto-created on check-out.',
-    blockedReason: null,
-    createdAt: stamp(BUSINESS_DATE, 11, 0),
-  });
-}
-
 function checkOut(id: string, _overrideReason?: string): void {
   const reservation = reservations.find((r) => r.id === id);
   if (!reservation) return;
@@ -859,7 +687,6 @@ function checkOut(id: string, _overrideReason?: string): void {
   for (const roomNumber of roomNumbers) {
     const room = byRoomNumber(roomNumber);
     if (room) room.status = 'VACANT_DIRTY';
-    createCheckoutTask(roomNumber);
   }
   const folio = folioForReservation(id);
   if (folio) folio.status = 'CLOSED';
@@ -934,7 +761,7 @@ function findReservation(id: string): ReservationRow {
  * The lists and maps above are the books of the property that is open. Opening another one shelves
  * them and brings in that property's own: the demo hotels start from the same seed, a new hotel empty.
  */
-const books: unknown[][] = [rooms, reservations, folios, guests, invoices, tasks, tickets, auditEvents, dayEnquiries, roomHolds];
+const books: unknown[][] = [rooms, reservations, folios, guests, invoices, auditEvents, dayEnquiries, roomHolds];
 const keyedBooks: Array<Map<string, unknown>> = [dayNotes, nightAudits];
 interface Shelved { lists: unknown[][]; maps: Array<Array<[string, unknown]>> }
 const shelf = new Map<string, Shelved>();
@@ -1515,152 +1342,11 @@ export const store = {
     };
   },
 
-  /* housekeeping */
-  housekeepingTasks: (scope?: string): HousekeepingTaskRow[] => {
-    if (scope === 'open') return clone(tasks.filter((t) => !['READY', 'CANCELLED'].includes(t.status)));
-    return clone(tasks);
-  },
-  housekeepingSummary: () => {
-    const byStatus: Record<string, number> = {};
-    tasks.forEach((t) => {
-      byStatus[t.status] = (byStatus[t.status] ?? 0) + 1;
-    });
-    return { byStatus, rooms: roomsSummary() };
-  },
-  createTask(body: Record<string, unknown>): { id: string; status: string; roomNumber: string } {
-    const room = rooms.find((r) => r.id === String(body.roomId));
-    const task: HousekeepingTaskRow = {
-      id: nextId('hk'),
-      type: String(body.type ?? 'CHECKOUT_CLEAN'),
-      status: 'TODO',
-      priority: String(body.priority ?? 'NORMAL'),
-      roomId: room?.id ?? String(body.roomId ?? ''),
-      roomNumber: room?.roomNumber ?? (body.roomNumber as string) ?? null,
-      roomTypeName: room?.roomTypeName ?? null,
-      assignedToId: (body.assignedToId as string) ?? null,
-      assigneeName: users.find((u) => u.userId === body.assignedToId)?.fullName ?? null,
-      dueAt: (body.dueAt as string) ?? `${BUSINESS_DATE}T14:00:00Z`,
-      startedAt: null,
-      completedAt: null,
-      inspectedAt: null,
-      notes: (body.notes as string) ?? null,
-      blockedReason: null,
-      createdAt: new Date().toISOString(),
-    };
-    tasks.unshift(task);
-    return { id: task.id, status: task.status, roomNumber: task.roomNumber ?? '' };
-  },
-  assignTask(id: string, assignedToId: string | null) {
-    const task = tasks.find((t) => t.id === id);
-    if (!task) return;
-    task.assignedToId = assignedToId;
-    task.assigneeName = users.find((u) => u.userId === assignedToId)?.fullName ?? null;
-  },
-  startTask(id: string) {
-    const task = tasks.find((t) => t.id === id);
-    if (!task) return;
-    task.status = 'IN_PROGRESS';
-    task.startedAt = new Date().toISOString();
-  },
-  completeTask(id: string, notes?: string) {
-    const task = tasks.find((t) => t.id === id);
-    if (!task) return;
-    task.status = 'CLEANED';
-    task.completedAt = new Date().toISOString();
-    if (notes) task.notes = notes;
-  },
-  requestInspection(id: string) {
-    const task = tasks.find((t) => t.id === id);
-    if (task) task.status = 'INSPECTION_REQUIRED';
-  },
-  inspectTask(id: string, result: 'pass' | 'fail', _notes?: string) {
-    const task = tasks.find((t) => t.id === id);
-    if (!task) return;
-    if (result === 'pass') {
-      task.status = 'READY';
-      task.inspectedAt = new Date().toISOString();
-      const room = rooms.find((r) => r.id === task.roomId);
-      if (room && room.status !== 'OUT_OF_ORDER') room.status = 'INSPECTED';
-    } else {
-      task.status = 'TODO';
-    }
-  },
-  blockTask(id: string, reason: string) {
-    const task = tasks.find((t) => t.id === id);
-    if (!task) return;
-    task.status = 'BLOCKED';
-    task.blockedReason = reason;
-  },
-  unblockTask(id: string) {
-    const task = tasks.find((t) => t.id === id);
-    if (!task) return;
-    task.status = 'TODO';
-    task.blockedReason = null;
-  },
-  cancelTask(id: string, _reason: string) {
-    const task = tasks.find((t) => t.id === id);
-    if (task) task.status = 'CANCELLED';
-  },
-
-  /* maintenance */
-  maintenanceTickets: (): MaintenanceTicketRow[] => clone(tickets),
-  createTicket(body: Record<string, unknown>): { id: string; ticketNo: string; status: string } {
-    ticketSeq += 1;
-    const room = rooms.find((r) => r.id === String(body.roomId));
-    const ticket: MaintenanceTicketRow = {
-      id: nextId('mx'),
-      ticketNo: `WO-${ticketSeq}`,
-      title: String(body.title ?? 'Maintenance request'),
-      description: String(body.description ?? ''),
-      category: String(body.category ?? 'OTHER'),
-      priority: String(body.priority ?? 'NORMAL'),
-      status: 'OPEN',
-      roomId: room?.id ?? (body.roomId as string) ?? null,
-      roomNumber: room?.roomNumber ?? (body.roomNumber as string) ?? null,
-      assignedToId: (body.assignedToId as string) ?? null,
-      assigneeName: users.find((u) => u.userId === body.assignedToId)?.fullName ?? null,
-      reportedByName: actorName,
-      resolution: null,
-      createdAt: new Date().toISOString(),
-    };
-    tickets.unshift(ticket);
-    return { id: ticket.id, ticketNo: ticket.ticketNo, status: ticket.status };
-  },
-  assignTicket(id: string, assignedToId: string | null) {
-    const ticket = tickets.find((t) => t.id === id);
-    if (!ticket) return;
-    ticket.assignedToId = assignedToId;
-    ticket.assigneeName = users.find((u) => u.userId === assignedToId)?.fullName ?? null;
-    if (ticket.status === 'OPEN') ticket.status = 'ASSIGNED';
-  },
-  startTicket(id: string) {
-    const ticket = tickets.find((t) => t.id === id);
-    if (ticket) ticket.status = 'IN_PROGRESS';
-  },
-  resolveTicket(id: string, resolution: string) {
-    const ticket = tickets.find((t) => t.id === id);
-    if (!ticket) return;
-    ticket.status = 'RESOLVED';
-    ticket.resolution = resolution;
-  },
-  closeTicket(id: string, _reason?: string) {
-    const ticket = tickets.find((t) => t.id === id);
-    if (ticket) ticket.status = 'CLOSED';
-  },
-  reopenTicket(id: string, _reason: string) {
-    const ticket = tickets.find((t) => t.id === id);
-    if (ticket) {
-      ticket.status = 'OPEN';
-      ticket.resolution = null;
-    }
-  },
-
   /* reports */
   dailyFlash: (date?: string): DailyFlashRow => dailyFlash(date ?? todayIso()),
   occupancyReport,
   revenueReport,
   movementReport,
-  housekeepingReport,
   exportCsv,
 
   /* audit */

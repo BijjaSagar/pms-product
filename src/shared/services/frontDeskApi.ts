@@ -27,9 +27,9 @@ export const frontDeskApi = {
     return store.inHouse();
   },
   // A server property's stay is saved on the server first, so a check-in survives a reload and a refusal reaches the screen.
-  checkIn: async (id: string, version?: number): Promise<ReservationRow> => {
+  checkIn: async (id: string, version?: number, acceptRoomNotReady = false): Promise<ReservationRow> => {
     editableReservation(id, version, ['CONFIRMED']);
-    await saveOnServer(id, { status: 'CHECKED_IN' });
+    await saveOnServer(id, { status: 'CHECKED_IN', ...(acceptRoomNotReady ? { acceptRoomNotReady } : {}) });
     store.checkIn(id);
     store.touchReservation(id);
     return editableReservation(id, undefined);

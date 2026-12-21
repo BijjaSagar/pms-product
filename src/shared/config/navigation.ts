@@ -7,6 +7,9 @@ export type ViewId =
   | 'room-overview'
   | 'room-types'
   | 'status-board'
+  | 'hk-tasks'
+  | 'maintenance'
+  | 'lost-found'
   | 'folios'
   | 'payments'
   | 'invoices'
@@ -68,6 +71,15 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    title: 'Housekeeping',
+    items: [
+      { id: 'hk-tasks', label: 'Cleaning Jobs', hint: 'Rooms to clean' },
+      { id: 'status-board', label: 'Room Board', hint: 'Clean, dirty & inspected' },
+      { id: 'maintenance', label: 'Maintenance', hint: 'Repairs & rooms out of service' },
+      { id: 'lost-found', label: 'Lost & Found', hint: 'Items guests left behind' },
+    ],
+  },
+  {
     title: 'Rates & Distribution',
     items: [
       { id: 'rate-management', label: 'Rate Management', hint: 'Rates, restrictions & seasonal' },
@@ -123,7 +135,10 @@ const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
   guests: 'guest.read',
   'room-overview': 'room.read',
   'room-types': 'room.read',
-  'status-board': 'room.read',
+  'status-board': 'housekeeping.read',
+  'hk-tasks': 'housekeeping.read',
+  maintenance: 'maintenance.read',
+  'lost-found': 'lostfound.read',
   'pos-dashboard': 'pos.read',
   folios: 'folio.read',
   payments: 'payment.read',

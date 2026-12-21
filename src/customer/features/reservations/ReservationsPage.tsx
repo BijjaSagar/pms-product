@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import * as Lucide from 'lucide-react';
-import { Drawer } from '../../../shared/components/ui/overlays';
+import { ConfirmDialog, Drawer } from '../../../shared/components/ui/overlays';
 import { Avatar } from '../../../shared/components/ui/display';
 import { toast } from '../../../shared/utils/toast';
 import type { NavTarget } from '../../../shared/config/navigation';
@@ -71,6 +71,8 @@ export function Reservations({
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
   const [openId, setOpenId] = useState<string | null>(focusId ?? null);
+  /** A check-in the server held back because the room is not marked ready; the desk may accept it. */
+  const [notReady, setNotReady] = useState<{ recordId: string; version?: number; message: string } | null>(null);
   const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
 
   const filtered = useMemo(() => {
@@ -141,8 +143,26 @@ export function Reservations({
       detailResource.refresh();
       return true;
     } catch (error) {
-      toast('Reservation action failed', { detail: displayError(error), tone: 'danger' });
+      const message = displayError(error);
+      if (s === 'Checked-in' && /not ready for a guest/.test(message)) {
+        setNotReady({ recordId: row.recordId, version, message: message.replace(/ Check in anyway to accept this\.$/, '') });
+        return false;
+      }
+      toast('Reservation action failed', { detail: message, tone: 'danger' });
       return false;
+    }
+  };
+
+  const checkInAnyway = async () => {
+    if (!notReady) return;
+    try {
+      await frontDeskApi.checkIn(notReady.recordId, notReady.version, true);
+      setNotReady(null);
+      resource.refresh();
+      detailResource.refresh();
+    } catch (error) {
+      setNotReady(null);
+      toast('Reservation action failed', { detail: displayError(error), tone: 'danger' });
     }
   };
 
@@ -513,6 +533,15 @@ export function Reservations({
           />
         )}
       </Drawer>
+
+      <ConfirmDialog
+        open={notReady !== null}
+        onClose={() => setNotReady(null)}
+        onConfirm={checkInAnyway}
+        title="Room is not ready"
+        body={`${notReady?.message ?? ''} Check the guest in anyway?`}
+        confirmLabel="Check in anyway"
+      />
 
       {/* ================= 8. THEME SWATCHER MODAL ================= */}
     </div>

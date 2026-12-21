@@ -23,23 +23,6 @@ export const PROPERTY: PropertyRow = {
   city: 'Mumbai',
 };
 
-/** A person in the demo store: the signed-in actor, and the pools housekeeping and maintenance work is assigned from. */
-export interface InternalUser {
-  userId: string;
-  email: string;
-  fullName: string;
-  status: string;
-  /** 'housekeeping' and 'maintenance' people can be assigned tasks. */
-  baseRoleKey: string;
-}
-
-export const USERS: InternalUser[] = [
-  { userId: 'u-1', email: 'anaya@grandhorizon.in', fullName: 'Anaya Sharma', status: 'ACTIVE', baseRoleKey: 'owner' },
-  { userId: 'u-6', email: 'anita@grandhorizon.in', fullName: 'Anita Desai', status: 'ACTIVE', baseRoleKey: 'housekeeping' },
-  { userId: 'u-7', email: 'ramu@grandhorizon.in', fullName: 'Ramu Yadav', status: 'ACTIVE', baseRoleKey: 'housekeeping' },
-  { userId: 'u-8', email: 'joseph@grandhorizon.in', fullName: 'Joseph Fernandes', status: 'ACTIVE', baseRoleKey: 'maintenance' },
-];
-
 export const ROOM_TYPES: RoomTypeRow[] = [
   { id: 'standard', code: 'STD', name: 'Standard', maxAdults: 2, maxChildren: 1, baseRate: '3500.00', isActive: true },
   { id: 'deluxe', code: 'DLX', name: 'Deluxe', maxAdults: 2, maxChildren: 1, baseRate: '4500.00', isActive: true },

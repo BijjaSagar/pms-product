@@ -21,6 +21,10 @@ const RateManagement = lazy(() => import('./features/distribution/RateManagement
 const ChannelManager = lazy(() => import('./features/distribution/ChannelManagerPage').then((m) => ({ default: m.ChannelManager })));
 const Guests = lazy(() => import('./features/guests/GuestsPage').then((m) => ({ default: m.Guests })));
 const Rooms = lazy(() => import('./features/rooms/RoomsPage').then((m) => ({ default: m.Rooms })));
+const RoomBoard = lazy(() => import('./features/housekeeping/RoomBoardPage').then((m) => ({ default: m.RoomBoard })));
+const LostFound = lazy(() => import('./features/housekeeping/LostFoundPage').then((m) => ({ default: m.LostFound })));
+const Maintenance = lazy(() => import('./features/housekeeping/MaintenancePage').then((m) => ({ default: m.Maintenance })));
+const HousekeepingTasks = lazy(() => import('./features/housekeeping/TasksPage').then((m) => ({ default: m.HousekeepingTasks })));
 const ServerFolios = lazy(() => import('./features/finance/ServerFoliosPage').then((m) => ({ default: m.ServerFolios })));
 const Billing = lazy(() => import('./features/finance/BillingPage').then((m) => ({ default: m.Billing })));
 const Payments = lazy(() => import('./features/finance/PaymentsPage').then((m) => ({ default: m.Payments })));
@@ -89,8 +93,14 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
         return <Rooms focusId={target.focusId} />;
       case 'room-types':
         return <Settings initialTab="room-setup-2" />;
+      case 'lost-found':
+        return <LostFound />;
+      case 'maintenance':
+        return <Maintenance />;
+      case 'hk-tasks':
+        return <HousekeepingTasks />;
       case 'status-board':
-        return <Rooms />;
+        return <RoomBoard />;
       case 'folios':
         // A server property's folios come from the database; a demo property keeps the sample screen.
         return me?.activePropertyId && isServerProperty(me.activePropertyId) ? <ServerFolios propertyId={me.activePropertyId} /> : <Billing />;

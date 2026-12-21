@@ -1,13 +1,15 @@
 import { store } from '../mocks/store';
 import { todayIso } from '../utils/date';
+import { housekeepingReportApi, type HousekeepingWorkload } from './housekeepingReportApi';
 import { requireActivePropertyId } from './propertyAccess';
 import { syncReservations } from './reservationApi';
+import { isServerProperty } from './serverProperty';
 
 export interface DailyFlashRow {
   businessDate: string; propertyName: string; arrivals: Array<{ id: string; bookingCode: string; guestName: string | null; checkOutDate: string; party: string }>;
   departures: Array<{ id: string; bookingCode: string; guestName: string | null; checkInDate: string }>;
-  inHouseCount: number; rooms: { total: number; ready: number; dirty: number; occupied: number; outOfOrder: number };
-  housekeeping: { open: number; blocked: number; dueToday: number }; maintenance: { open: number; critical: number };
+  inHouseCount: number; rooms: { total: number; ready: number; dirty: number; toInspect: number; occupied: number; outOfService: number };
+  housekeeping: { open: number; urgent: number; unassigned: number }; maintenance: { open: number; urgent: number };
 }
 export interface OccupancyReportRow {
   from: string; to: string; nights: number; rooms: number; availableRoomNights: number; soldRoomNights: number;
@@ -21,23 +23,31 @@ export interface RevenueReportRow {
 export interface MovementReportRow {
   from: string; to: string; currencyCode: string; rows: Array<{ bookingCode: string; guestName: string | null; status: string; checkInDate: string; checkOutDate: string; nights: number; roomNumber: string | null; adults: number; children: number }>;
 }
-export interface HousekeepingReportRow {
-  from: string; to: string; totalTasks: number; completed: number; blocked: number;
-  inspected: number; completionRate: string; avgTurnaroundHours: string;
-  roomsTouched: number; roomsTotal: number;
-  byType: Array<{ type: string; total: number; completed: number; blocked: number }>;
-}
-
 export const reportsApi = {
   dailyFlash: async (date?: string) => {
     const day = date ?? todayIso();
-    await syncReservations(requireActivePropertyId(), { checkInTo: day, checkOutFrom: day });
-    return store.dailyFlash(day);
+    const propertyId = requireActivePropertyId();
+    await syncReservations(propertyId, { checkInTo: day, checkOutFrom: day });
+    const flash = store.dailyFlash(day);
+    if (!isServerProperty(propertyId)) return flash;
+    // Room state, cleaning jobs and repairs live on the server. A person without the operations report keeps the demo numbers.
+    const now = await housekeepingReportApi.today(propertyId).catch(() => null);
+    if (!now) return flash;
+    return {
+      ...flash,
+      rooms: { total: now.rooms.total, ready: now.rooms.ready, dirty: now.rooms.dirty, toInspect: now.rooms.toInspect, occupied: now.rooms.occupied, outOfService: now.rooms.outOfService },
+      housekeeping: { open: now.jobs.open, urgent: now.jobs.urgent, unassigned: now.jobs.unassigned },
+      maintenance: { open: now.maintenance.open, urgent: now.maintenance.urgent },
+    };
   },
   occupancy: async (from: string, to: string) => store.occupancyReport(from, to),
   revenue: async (from: string, to: string) => store.revenueReport(from, to),
   movement: async (from: string, to: string) => store.movementReport(from, to),
-  housekeeping: async (from: string, to: string) => store.housekeepingReport(from, to),
+  /** Null when the property keeps no housekeeping on the server, or the person may not read it. */
+  housekeeping: async (from: string, to: string): Promise<HousekeepingWorkload | null> => {
+    const propertyId = requireActivePropertyId();
+    return isServerProperty(propertyId) ? housekeepingReportApi.workload(propertyId, from, to).catch(() => null) : null;
+  },
   exportDailyFlash: (date: string) => `/reports/daily-flash/export.csv?${new URLSearchParams({ date })}`,
   exportOccupancy: (from: string, to: string) => `/reports/occupancy/export.csv?${new URLSearchParams({ from, to })}`,
   exportRevenue: (from: string, to: string) => `/reports/revenue/export.csv?${new URLSearchParams({ from, to })}`,

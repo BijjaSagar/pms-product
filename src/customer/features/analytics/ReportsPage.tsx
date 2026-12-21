@@ -23,6 +23,8 @@ import { Button } from '../../../shared/components/ui/primitives';
 import { BUSINESS_DATE } from '../../../shared/mocks/catalog';
 
 const RANGES = ['7 days', '14 days', '30 days'] as const;
+/** Circumference of the room status ring. */
+const RING = 376.99;
 const daysFor = (range: (typeof RANGES)[number]) => Number.parseInt(range, 10);
 
 function subtractDays(day: string, amount: number): string {
@@ -77,6 +79,7 @@ export function Reports({
 
   // Range and Date Filters
   const [occRange, setOccRange] = useState<(typeof RANGES)[number]>('14 days');
+  const [hkRange, setHkRange] = useState<(typeof RANGES)[number]>('7 days');
   const [revRange, setRevRange] = useState<(typeof RANGES)[number]>('14 days');
   const [movementDay, setMovementDay] = useState(BUSINESS_DATE);
 
@@ -107,14 +110,37 @@ export function Reports({
       can('report.read.financial') ? reportsApi.revenue(revFrom, date) : Promise.resolve(null),
       reportsApi.movement(movementDay, movementDay),
       can('audit-log.read') ? auditApi.list(15) : Promise.resolve(null),
-      reportsApi.housekeeping(date, date),
+      reportsApi.housekeeping(subtractDays(date, daysFor(hkRange) - 1), date),
     ]);
 
     return { flash, rangeOccupancy, revenue, movements, audit, housekeeping };
-  }, [can, occRange, revRange, movementDay]);
+  }, [can, occRange, revRange, hkRange, movementDay]);
 
-  const resource = useApiResource(load, [occRange, revRange, movementDay]);
+  const resource = useApiResource(load, [occRange, revRange, hkRange, movementDay]);
   const data = resource.data;
+
+  // The room status ring: each status takes its share of the rooms, in order round the ring.
+  const roomSlices = (() => {
+    const rooms = data?.flash.rooms;
+    const total = rooms?.total ?? 0;
+    const parts: Array<{ label: string; count: number; stroke: string; dot: string }> = [
+      { label: 'Occupied', count: rooms?.occupied ?? 0, stroke: CHART_COLORS.primary, dot: 'bg-primary' },
+      { label: 'Ready', count: rooms?.ready ?? 0, stroke: CHART_COLORS.success, dot: 'bg-success-text' },
+      { label: 'Dirty', count: rooms?.dirty ?? 0, stroke: CHART_COLORS.warning, dot: 'bg-warning-text' },
+      { label: 'To inspect', count: rooms?.toInspect ?? 0, stroke: CHART_COLORS.info, dot: 'bg-info-text' },
+      { label: 'Out of service', count: rooms?.outOfService ?? 0, stroke: CHART_COLORS.danger, dot: 'bg-danger-text' },
+    ];
+    const other = total - parts.reduce((sum, part) => sum + part.count, 0);
+    if (other > 0) parts.push({ label: 'Other', count: other, stroke: CHART_COLORS.neutral, dot: 'bg-neutral-text' });
+    let offset = 0;
+    const slices = parts.map((part) => {
+      const length = total > 0 ? (part.count / total) * RING : 0;
+      const slice = { ...part, length: length.toFixed(2), offset: offset.toFixed(2), pct: total > 0 ? Math.round((part.count / total) * 100) : 0 };
+      offset += length;
+      return slice;
+    });
+    return { total, slices };
+  })();
   const auditDate = data?.flash.businessDate ?? '';
 
   const nightAuditResource = useApiResource(
@@ -478,7 +504,7 @@ export function Reports({
                     </div>
                   </div>
                   <span className="text-label font-bold text-ink bg-muted-surface px-2.5 py-1 rounded-xl border border-border/60">
-                    50 Rooms
+                    {roomSlices.total} Rooms
                   </span>
                 </div>
 
@@ -486,57 +512,29 @@ export function Reports({
                   {/* SVG Donut Chart */}
                   <div className="relative h-32 w-32 flex-none flex items-center justify-center">
                     <svg viewBox="0 0 160 160" className="h-full w-full -rotate-90">
-                      <circle cx="80" cy="80" r="60" fill="none" stroke="var(--color-primary)" strokeWidth="18" strokeDasharray="256.35 376.99" strokeDashoffset="0" />
-                      <circle cx="80" cy="80" r="60" fill="none" stroke={CHART_COLORS.success} strokeWidth="18" strokeDasharray="75.40 376.99" strokeDashoffset="-256.35" />
-                      <circle cx="80" cy="80" r="60" fill="none" stroke={CHART_COLORS.warning} strokeWidth="18" strokeDasharray="30.16 376.99" strokeDashoffset="-331.75" />
-                      <circle cx="80" cy="80" r="60" fill="none" stroke={CHART_COLORS.info} strokeWidth="18" strokeDasharray="7.54 376.99" strokeDashoffset="-361.91" />
-                      <circle cx="80" cy="80" r="60" fill="none" stroke={CHART_COLORS.danger} strokeWidth="18" strokeDasharray="7.54 376.99" strokeDashoffset="-369.45" />
+                      {roomSlices.slices.map((slice) => (
+                        <circle key={slice.label} cx="80" cy="80" r="60" fill="none" stroke={slice.stroke} strokeWidth="18" strokeDasharray={`${slice.length} ${RING}`} strokeDashoffset={-slice.offset} />
+                      ))}
                     </svg>
 
                     {/* Center Label */}
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                      <span className="text-disp3 font-bold text-ink leading-none">50</span>
+                      <span className="text-disp3 font-bold text-ink leading-none">{roomSlices.total}</span>
                       <span className="text-micro text-ink-muted font-medium mt-0.5">Total Rooms</span>
                     </div>
                   </div>
 
                   {/* Legend List */}
                   <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-                    <div className="flex items-center justify-between text-label">
-                      <span className="flex items-center gap-1.5 text-ink truncate">
-                        <span className="h-2 w-2 rounded-full bg-[var(--color-primary)] flex-none" />
-                        <span className="font-medium">34 Occupied</span>
-                      </span>
-                      <span className="font-bold text-ink">68%</span>
-                    </div>
-                    <div className="flex items-center justify-between text-label">
-                      <span className="flex items-center gap-1.5 text-ink truncate">
-                        <span className="h-2 w-2 rounded-full bg-success-text flex-none" />
-                        <span className="font-medium">10 Available</span>
-                      </span>
-                      <span className="font-bold text-ink">20%</span>
-                    </div>
-                    <div className="flex items-center justify-between text-label">
-                      <span className="flex items-center gap-1.5 text-ink truncate">
-                        <span className="h-2 w-2 rounded-full bg-warning-text flex-none" />
-                        <span className="font-medium">4 Dirty</span>
-                      </span>
-                      <span className="font-bold text-ink">8%</span>
-                    </div>
-                    <div className="flex items-center justify-between text-label">
-                      <span className="flex items-center gap-1.5 text-ink truncate">
-                        <span className="h-2 w-2 rounded-full bg-info-text flex-none" />
-                        <span className="font-medium">1 Cleaning</span>
-                      </span>
-                      <span className="font-bold text-ink">2%</span>
-                    </div>
-                    <div className="flex items-center justify-between text-label">
-                      <span className="flex items-center gap-1.5 text-ink truncate">
-                        <span className="h-2 w-2 rounded-full bg-danger-text flex-none" />
-                        <span className="font-medium">1 Out of order</span>
-                      </span>
-                      <span className="font-bold text-ink">2%</span>
-                    </div>
+                    {roomSlices.slices.map((slice) => (
+                      <div key={slice.label} className="flex items-center justify-between text-label">
+                        <span className="flex items-center gap-1.5 text-ink truncate">
+                          <span className={`h-2 w-2 rounded-full flex-none ${slice.dot}`} />
+                          <span className="font-medium">{slice.count} {slice.label}</span>
+                        </span>
+                        <span className="font-bold text-ink">{slice.pct}%</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -1126,42 +1124,47 @@ export function Reports({
               <CardTitle
                 icon={Lucide.Sparkles}
                 iconBg="bg-gradient-to-tr from-info-text to-info-border text-white shadow-xs shadow-info-text/20"
-                title="Housekeeping Performance"
-                subtitle={`${data.housekeeping.from} · ${data.housekeeping.completionRate}% completion · ${data.housekeeping.avgTurnaroundHours}h avg turnaround`}
+                title="Housekeeping Workload"
+                subtitle={`${data.housekeeping.from} to ${data.housekeeping.to} · ${data.housekeeping.totals.completionRate}% of jobs done${data.housekeeping.totals.avgCleaningMinutes === null ? '' : ` · ${data.housekeeping.totals.avgCleaningMinutes} min average clean`}`}
+                action={<Tabs label="Housekeeping range" tabs={RANGES.map((r) => ({ id: r, label: r }))} active={hkRange} onChange={setHkRange} />}
               />
               <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 mt-2">
                 {[
-                  ['Total Tasks', String(data.housekeeping.totalTasks)],
-                  ['Completed', String(data.housekeeping.completed)],
-                  ['Blocked', String(data.housekeeping.blocked)],
-                  ['Rooms Serviced', `${data.housekeeping.roomsTouched} / ${data.housekeeping.roomsTotal}`],
+                  ['Cleaning jobs', String(data.housekeeping.totals.jobs)],
+                  ['Done', String(data.housekeeping.totals.done)],
+                  ['Inspections passed', `${data.housekeeping.inspections.passed} / ${data.housekeeping.inspections.passed + data.housekeeping.inspections.failed}`],
+                  ['Repairs reported', `${data.housekeeping.maintenance.reported} (${data.housekeeping.maintenance.resolved} resolved)`],
                 ].map(([label, value]) => (
-                  <div
-                    key={label}
-                    className="rounded-2xl border border-border p-3 shadow-2xs bg-page/50"
-                  >
+                  <div key={label} className="rounded-2xl border border-border p-3 shadow-2xs bg-page/50">
                     <p className="text-label text-ink-muted font-medium">{label}</p>
                     <p className="tnum text-disp2 font-bold text-ink mt-1">{value}</p>
                   </div>
                 ))}
               </div>
-            <div className="pms-table-scroll mt-4 overflow-x-auto rounded-2xl border border-border">
+              <div className="pms-table-scroll mt-4 overflow-x-auto rounded-2xl border border-border">
                 <table className="pms-table min-w-[480px]">
                   <thead>
                     <tr>
-                      <th>Task Type</th>
-                      <th className="text-right">Total</th>
-                      <th className="text-right">Completed</th>
-                      <th className="text-right">Blocked</th>
+                      <th>Person</th>
+                      <th className="text-right">Jobs</th>
+                      <th className="text-right">Done</th>
+                      <th className="text-right">Open</th>
+                      <th className="text-right">Avg clean (min)</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.housekeeping.byType.map((row) => (
-                      <tr key={row.type}>
-                        <td className="font-semibold text-ink text-label">{row.type.replace(/_/g, ' ')}</td>
-                        <td className="tnum text-right text-label">{row.total}</td>
-                        <td className="tnum text-right font-semibold text-success-text text-label">{row.completed}</td>
-                        <td className="tnum text-right text-danger-text text-label">{row.blocked}</td>
+                    {data.housekeeping.byPerson.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="text-label text-ink-muted">No cleaning jobs in this period.</td>
+                      </tr>
+                    ) : null}
+                    {data.housekeeping.byPerson.map((row) => (
+                      <tr key={row.name ?? 'nobody'}>
+                        <td className="font-semibold text-ink text-label">{row.name ?? 'Not given to anyone'}</td>
+                        <td className="tnum text-right text-label">{row.jobs}</td>
+                        <td className="tnum text-right font-semibold text-success-text text-label">{row.done}</td>
+                        <td className="tnum text-right text-label">{row.open}</td>
+                        <td className="tnum text-right text-label">{row.avgCleaningMinutes ?? '—'}</td>
                       </tr>
                     ))}
                   </tbody>

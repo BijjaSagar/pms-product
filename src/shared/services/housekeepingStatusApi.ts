@@ -1,4 +1,6 @@
 import { settingsFor } from './propertyAccess';
+import { request } from './http';
+import { isServerProperty } from './serverProperty';
 import { recordActivity } from './session';
 
 export type HousekeepingPermissionKey = 'NONE' | 'CLEAN' | 'DIRTY' | 'TO_BE_INSPECTED' | 'INSPECTED' | 'UNDER_MAINTENANCE';
@@ -6,6 +8,8 @@ export type HousekeepingPermissionKey = 'NONE' | 'CLEAN' | 'DIRTY' | 'TO_BE_INSP
 export interface HousekeepingStatusDetails {
   id: string;
   propertyId: string;
+  /** The built-in meaning of the status (clean, dirty, ...); a status a hotel adds has none. */
+  kind?: HousekeepingPermissionKey | null;
   name: string;
   /** "#rrggbb". */
   color: string;
@@ -39,9 +43,16 @@ function requireStatus(propertyId: string, id: string) {
   return status;
 }
 
+const serverPath = (propertyId: string) => `/properties/${propertyId}/housekeeping/statuses`;
+
+/** A server property's statuses live in the database; a demo property's stay in memory. */
 export const housekeepingStatusApi = {
-  list: async (propertyId: string) => structuredClone(settingsFor(propertyId).housekeepingStatuses),
+  list: async (propertyId: string) => {
+    if (isServerProperty(propertyId)) return request<HousekeepingStatusDetails[]>(serverPath(propertyId));
+    return structuredClone(settingsFor(propertyId).housekeepingStatuses);
+  },
   create: async (propertyId: string, body: HousekeepingStatusInput) => {
+    if (isServerProperty(propertyId)) return request<HousekeepingStatusDetails>(serverPath(propertyId), body);
     const statuses = settingsFor(propertyId).housekeepingStatuses;
     const status = {
       ...body,
@@ -55,12 +66,17 @@ export const housekeepingStatusApi = {
     return { ...status };
   },
   update: async (propertyId: string, id: string, body: Partial<HousekeepingStatusInput>) => {
+    if (isServerProperty(propertyId)) return request<HousekeepingStatusDetails>(`${serverPath(propertyId)}/${id}`, body, 'PATCH');
     const status = Object.assign(requireStatus(propertyId, id), body);
     claimDefaults(settingsFor(propertyId).housekeepingStatuses, status);
     recordActivity('housekeeping-statuses', 'update', `Updated the status ${status.name}`, { propertyId, resourceId: id });
     return { ...status };
   },
   remove: async (propertyId: string, id: string) => {
+    if (isServerProperty(propertyId)) {
+      await request<void>(`${serverPath(propertyId)}/${id}`, undefined, 'DELETE');
+      return;
+    }
     const statuses = settingsFor(propertyId).housekeepingStatuses;
     const status = requireStatus(propertyId, id);
     statuses.splice(statuses.indexOf(status), 1);
