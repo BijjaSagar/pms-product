@@ -20,7 +20,7 @@ export async function loadNotices(): Promise<Notice[]> {
       detail: room.outOfOrderReason ?? 'No reason recorded.',
       tone: 'danger',
       time: '',
-      target: 'status-board',
+      target: 'room-overview',
     });
   }
 

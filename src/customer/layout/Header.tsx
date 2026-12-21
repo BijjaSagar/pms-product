@@ -28,10 +28,10 @@ const SEARCH_KEYWORDS: Record<ViewId, string[]> = {
   'new-reservation': ['create booking', 'add reservation', 'new booking', 'book room', 'reservation create', 'make reservation', 'folio reservation', 'quick reservation', 'booking console'],
   'rate-management': ['rate', 'rates', 'pricing', 'seasonal pricing', 'restrictions', 'minimum stay', 'stop sell', 'cta', 'ctd', 'rate plan', 'bar', 'rate calendar', 'rate management'],
   'channel-manager': ['channel', 'channels', 'ota', 'otas', 'booking.com', 'airbnb', 'expedia', 'agoda', 'makemytrip', 'goibibo', 'rate sync', 'inventory sync', 'distribution', 'channel manager'],
+  'cancelled-bookings': ['cancelled', 'cancellation', 'cancel', 'refund', 'no refund', 'cancelled booking', 'cancellation charge'],
   guests: ['guest list', 'profiles', 'directory', 'customers', 'clients', 'loyalty', 'history', 'vip', 'guest history'],
   'room-overview': ['rooms', 'beds', 'room matrix', 'floor plan', 'available rooms', 'room status', 'grid', 'inventory', 'room list', 'room numbers'],
   'room-types': ['categories', 'suites', 'deluxe', 'rates', 'pricing', 'amenities', 'bedding', 'room category'],
-  'status-board': ['grid', 'live board', 'room board', 'occupancy board', 'status grid'],
   'lost-found': ['lost', 'found', 'left behind', 'umbrella', 'forgotten', 'property left'],
   maintenance: ['repair', 'fix', 'fault', 'out of order', 'out of service', 'issue'],
   'hk-tasks': ['housekeeping', 'cleaning', 'jobs', 'tasks', 'clean rooms'],
@@ -76,7 +76,7 @@ export function Header({
   const [readNotices, setReadNotices] = useState<string[]>([]);
   const [dismissedNotices, setDismissedNotices] = useState<string[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
-  const canLoadNotices = canOpen('status-board') || canOpen('room-overview') || canOpen('reservations');
+  const canLoadNotices = canOpen('room-overview') || canOpen('reservations');
 
   useEffect(() => {
     if (!canLoadNotices) return;
@@ -302,7 +302,6 @@ export function Header({
 
   const roomsBillingShortcuts = [
     { id: 'room-overview' as const, label: 'Room Matrix', icon: Lucide.BedDouble },
-    { id: 'status-board' as const, label: 'Status Board', icon: Lucide.LayoutGrid },
     { id: 'folios' as const, label: 'Folios & Billing', icon: Lucide.ReceiptText },
     { id: 'invoices' as const, label: 'Invoices', icon: Lucide.FileText },
   ].filter((item) => canOpen(item.id));

@@ -59,6 +59,9 @@ export interface CalendarReservation {
   bookingSource: BookingSource;
   nightlyRate: number;
   totalAmount: number;
+  /** What the guest has paid on the whole booking, which is what a cancellation refunds from. */
+  amountPaid: number;
+  currencyCode?: string;
   paymentStatus: 'Paid' | 'Partial' | 'Unpaid' | 'Pending';
   adults: number;
   children: number;

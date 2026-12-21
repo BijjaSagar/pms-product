@@ -178,6 +178,8 @@ export function toCalendarReservations(data: ReservationRow[], rooms: CalendarRo
             r.source === 'OTA' ? 'Booking.com' : r.source === 'CORPORATE' ? 'Corporate' : 'Direct',
           nightlyRate,
           totalAmount,
+          amountPaid: paid,
+          currencyCode: r.currencyCode,
           paymentStatus:
             paid >= totalAmount && paid > 0 ? 'Paid' : paid > 0 ? 'Partial' : 'Pending',
           adults: line.adults,

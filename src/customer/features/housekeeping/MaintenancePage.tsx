@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { Drawer } from '../../../shared/components/ui/overlays';
+import { Badge } from '../../../shared/components/ui/display';
+import { CardGrid, FilterChips, Meta, OpsEmpty, OpsError, OpsHeader, WorkCard, type ChipOption } from '../../../shared/components/ui/ops';
+import { SummaryStrip } from '../../../shared/components/ui/SummaryStrip';
 import { Button, Checkbox, SelectField, TextArea, TextField } from '../../../shared/components/ui/primitives';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
 import { displayError } from '../../../shared/services/errors';
@@ -20,6 +23,8 @@ interface Tickets {
   rooms: RoomStatusRow[];
 }
 
+type Stage = 'any' | 'OPEN' | 'IN_PROGRESS' | 'BLOCKING';
+
 /** Repairs and faults: report one, take one on, finish one. A repair can take its room out of service. */
 export function Maintenance() {
   const { me, can } = useAuth();
@@ -30,6 +35,7 @@ export function Maintenance() {
   const canResolve = can('maintenance.resolve');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [stage, setStage] = useState<Stage>('any');
 
   const load = useCallback(async (): Promise<Tickets> => {
     if (!onServer) return { tickets: [], staff: [], rooms: [] };
@@ -51,12 +57,19 @@ export function Maintenance() {
     return () => window.clearInterval(timer);
   }, [onServer, refresh]);
 
+  const tickets = resource.data?.tickets ?? [];
+  const staff = resource.data?.staff ?? [];
+  const shown = tickets.filter((ticket) => {
+    if (stage === 'any') return true;
+    if (stage === 'BLOCKING') return ticket.blocksRoom;
+    return ticket.status === stage;
+  });
+
   if (!onServer) {
     return (
-      <div className="flex min-h-52 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center" role="status">
-        <Lucide.Wrench size={22} className="text-ink-muted" aria-hidden="true" />
-        <p className="text-body font-semibold text-ink">Maintenance is not available for this property</p>
-        <p className="text-label text-ink-secondary">Repairs are kept on the server, and this is a demonstration property.</p>
+      <div className="pms-page pms-animate-fade-in">
+        <OpsHeader title="Maintenance" subtitle="Repairs and faults" />
+        <OpsEmpty icon={Lucide.Wrench} title="Maintenance is not available for this property" hint="Repairs are kept on the server, and this is a demonstration property." />
       </div>
     );
   }
@@ -75,100 +88,117 @@ export function Maintenance() {
     }
   }
 
-  const tickets = resource.data?.tickets ?? [];
-  const staff = resource.data?.staff ?? [];
+  const started = tickets.filter((ticket) => ticket.status === 'IN_PROGRESS').length;
+  const blocking = tickets.filter((ticket) => ticket.blocksRoom).length;
+  const urgent = tickets.filter((ticket) => ticket.priority === 'HIGH').length;
+  const stages: ChipOption<Stage>[] = [
+    { id: 'any', label: 'All', count: tickets.length },
+    { id: 'OPEN', label: 'Open', count: tickets.length - started },
+    { id: 'IN_PROGRESS', label: 'Started', count: started },
+    { id: 'BLOCKING', label: 'Room out of service', count: blocking },
+  ];
 
   return (
-    <div className="flex flex-col gap-4 pms-animate-fade-in pb-8">
-      {resource.error ? (
-        <div className="flex items-center gap-2 rounded-xl bg-danger-bg p-4 text-body text-danger-text" role="alert">
-          <Lucide.AlertCircle size={18} aria-hidden="true" />
-          <span>Could not load the repairs: {resource.error}</span>
-        </div>
-      ) : null}
+    <div className="pms-page pms-animate-fade-in">
+      <OpsHeader
+        title="Maintenance"
+        subtitle="Repairs and faults, updated every 30 seconds"
+        action={
+          canReport ? (
+            <Button variant="primary" icon={<Lucide.Plus size={16} aria-hidden="true" />} onClick={() => setAdding(true)}>
+              Report an issue
+            </Button>
+          ) : null
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="tnum text-label text-ink-secondary" aria-live="polite">{tickets.length} open</span>
-        {canReport ? (
-          <Button className="ml-auto min-h-11" onClick={() => setAdding(true)}>
-            <Lucide.Plus size={16} aria-hidden="true" /> Report an issue
-          </Button>
-        ) : null}
-      </div>
+      {resource.error ? <OpsError message={`Could not load the repairs: ${resource.error}`} onRetry={refresh} /> : null}
 
-      {tickets.length === 0 ? (
-        <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center" role="status">
-          <Lucide.CheckCircle2 size={22} className="text-ink-muted" aria-hidden="true" />
-          <p className="text-body font-semibold text-ink">No open repairs</p>
-        </div>
-      ) : null}
+      <SummaryStrip
+        label="Repairs summary"
+        columns="md:grid-cols-4"
+        items={[
+          { label: 'Open repairs', value: String(tickets.length), hint: 'not yet resolved', icon: Lucide.Wrench, tone: 'primary' },
+          { label: 'Started', value: String(started), hint: 'someone is on it', icon: Lucide.Hammer, tone: 'info' },
+          { label: 'Rooms out', value: String(blocking), hint: 'out of service', icon: Lucide.DoorClosed, tone: blocking > 0 ? 'danger' : 'neutral' },
+          { label: 'Urgent', value: String(urgent), hint: 'do these first', icon: Lucide.AlertTriangle, tone: urgent > 0 ? 'warning' : 'neutral' },
+        ]}
+      />
 
-      <ul className="flex flex-col gap-3">
-        {tickets.map((ticket) => {
-          const busy = busyId === ticket.id;
-          const mayWork = canResolve && (canAssign || ticket.assigneeId === null || ticket.assigneeId === me?.user.id);
-          return (
-            <li key={ticket.id} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-title font-bold text-ink">{ticket.title}</p>
-                  <p className="text-label text-ink-secondary">
-                    {ticket.roomNumber ? `Room ${ticket.roomNumber}` : ticket.location} · reported by {ticket.reportedBy}
-                  </p>
-                </div>
-                <div className="flex flex-none flex-wrap justify-end gap-1.5">
-                  {ticket.blocksRoom ? <span className="rounded-full bg-danger-bg px-2.5 py-1 text-micro font-semibold text-danger-text">Out of service</span> : null}
-                  {ticket.priority === 'HIGH' ? <span className="rounded-full bg-danger-bg px-2.5 py-1 text-micro font-semibold text-danger-text">Urgent</span> : null}
-                  <span className="rounded-full bg-soft px-2.5 py-1 text-micro font-semibold text-ink">{ticket.status === 'IN_PROGRESS' ? 'Started' : 'Open'}</span>
-                </div>
-              </div>
-              {ticket.description ? <p className="text-label text-ink">{ticket.description}</p> : null}
-              {ticket.blocksRoom ? (
-                <p className="text-micro text-ink-secondary">
-                  Out of service from {ticket.blockedFrom}{ticket.blockedTo ? ` to ${ticket.blockedTo}` : ' until it is resolved'}
-                </p>
-              ) : null}
-              <p className="text-micro text-ink-secondary">{ticket.assigneeName ? `Given to ${ticket.assigneeName}` : 'Not given to anyone yet'}</p>
+      <FilterChips label="Progress" options={stages} value={stage} onChange={setStage} />
 
-              {canAssign ? (
-                <SelectField
-                  aria-label={`Give "${ticket.title}" to`}
-                  className="min-h-11"
-                  value={ticket.assigneeId ?? ''}
-                  disabled={busy}
-                  onChange={(event) => {
-                    const value = event.target.value || null;
-                    void act(ticket, () => maintenanceApi.assign(propertyId, ticket.id, value), 'Repair given');
-                  }}
-                >
-                  <option value="">Nobody</option>
-                  {staff.map((person) => (
-                    <option key={person.id} value={person.id}>{person.name}</option>
-                  ))}
-                </SelectField>
-              ) : null}
-
-              <div className="flex flex-wrap gap-2">
-                {mayWork && ticket.status === 'OPEN' ? (
-                  <Button variant="secondary" className="min-h-11 min-w-28 flex-1" disabled={busy} onClick={() => void act(ticket, () => maintenanceApi.start(propertyId, ticket.id), 'Repair started')}>
-                    Start
-                  </Button>
+      {shown.length === 0 ? (
+        <OpsEmpty
+          icon={Lucide.CheckCircle2}
+          title={tickets.length === 0 ? 'No open repairs' : 'No repairs in this view'}
+          hint={tickets.length === 0 ? 'Everything is working. Report an issue when something breaks.' : 'Try another filter.'}
+        />
+      ) : (
+        <CardGrid label="Repairs">
+          {shown.map((ticket) => {
+            const busy = busyId === ticket.id;
+            const mayWork = canResolve && (canAssign || ticket.assigneeId === null || ticket.assigneeId === me?.user.id);
+            return (
+              <WorkCard
+                key={ticket.id}
+                tone={ticket.priority === 'HIGH' || ticket.blocksRoom ? 'danger' : ticket.status === 'IN_PROGRESS' ? 'info' : 'neutral'}
+                title={ticket.title}
+                subtitle={`${ticket.roomNumber ? `Room ${ticket.roomNumber}` : (ticket.location ?? 'No location')} · reported by ${ticket.reportedBy}`}
+                badges={
+                  <>
+                    {ticket.blocksRoom ? <Badge tone="danger" size="sm">Out of service</Badge> : null}
+                    {ticket.priority === 'HIGH' ? <Badge tone="warning" size="sm">Urgent</Badge> : null}
+                    <Badge tone={ticket.status === 'IN_PROGRESS' ? 'info' : 'neutral'} size="sm" dot>{ticket.status === 'IN_PROGRESS' ? 'Started' : 'Open'}</Badge>
+                  </>
+                }
+                footer={
+                  <>
+                    {mayWork && ticket.status === 'OPEN' ? (
+                      <Button className="flex-1" disabled={busy} onClick={() => void act(ticket, () => maintenanceApi.start(propertyId, ticket.id), 'Repair started')}>
+                        Start
+                      </Button>
+                    ) : null}
+                    {mayWork ? (
+                      <Button variant="primary" className="flex-1" icon={<Lucide.Check size={16} aria-hidden="true" />} disabled={busy} onClick={() => void act(ticket, () => maintenanceApi.resolve(propertyId, ticket.id), 'Repair done')}>
+                        Resolved
+                      </Button>
+                    ) : null}
+                    {canAssign ? (
+                      <Button disabled={busy} onClick={() => void act(ticket, () => maintenanceApi.cancel(propertyId, ticket.id), 'Ticket cancelled')}>
+                        Cancel
+                      </Button>
+                    ) : null}
+                  </>
+                }
+              >
+                {ticket.description ? <p className="rounded-lg bg-soft px-3 py-2 text-label text-ink">{ticket.description}</p> : null}
+                {ticket.blocksRoom ? (
+                  <Meta icon={Lucide.CalendarOff}>
+                    Out of service from {ticket.blockedFrom}{ticket.blockedTo ? ` to ${ticket.blockedTo}` : ' until it is resolved'}
+                  </Meta>
                 ) : null}
-                {mayWork ? (
-                  <Button className="min-h-11 min-w-28 flex-1" disabled={busy} onClick={() => void act(ticket, () => maintenanceApi.resolve(propertyId, ticket.id), 'Repair done')}>
-                    <Lucide.Check size={16} aria-hidden="true" /> Resolved
-                  </Button>
-                ) : null}
+                <Meta icon={Lucide.User}>{ticket.assigneeName ? `Given to ${ticket.assigneeName}` : 'Not given to anyone yet'}</Meta>
                 {canAssign ? (
-                  <Button variant="secondary" className="min-h-11" disabled={busy} onClick={() => void act(ticket, () => maintenanceApi.cancel(propertyId, ticket.id), 'Ticket cancelled')}>
-                    Cancel
-                  </Button>
+                  <SelectField
+                    aria-label={`Give "${ticket.title}" to`}
+                    value={ticket.assigneeId ?? ''}
+                    disabled={busy}
+                    onChange={(event) => {
+                      const value = event.target.value || null;
+                      void act(ticket, () => maintenanceApi.assign(propertyId, ticket.id, value), 'Repair given');
+                    }}
+                  >
+                    <option value="">Nobody</option>
+                    {staff.map((person) => (
+                      <option key={person.id} value={person.id}>{person.name}</option>
+                    ))}
+                  </SelectField>
                 ) : null}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+              </WorkCard>
+            );
+          })}
+        </CardGrid>
+      )}
 
       {canReport ? (
         <ReportIssue

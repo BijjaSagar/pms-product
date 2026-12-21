@@ -2,6 +2,9 @@ import { useCallback, useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { Drawer } from '../../../shared/components/ui/overlays';
+import { Badge } from '../../../shared/components/ui/display';
+import { CardGrid, FilterChips, Meta, OpsEmpty, OpsError, OpsHeader, WorkCard, type ChipOption } from '../../../shared/components/ui/ops';
+import { SummaryStrip } from '../../../shared/components/ui/SummaryStrip';
 import { Button, SelectField, TextArea, TextField } from '../../../shared/components/ui/primitives';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
 import { displayError } from '../../../shared/services/errors';
@@ -45,75 +48,83 @@ export function LostFound() {
 
   if (!onServer) {
     return (
-      <div className="flex min-h-52 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center" role="status">
-        <Lucide.PackageSearch size={22} className="text-ink-muted" aria-hidden="true" />
-        <p className="text-body font-semibold text-ink">Lost and found is not available for this property</p>
-        <p className="text-label text-ink-secondary">Items are kept on the server, and this is a demonstration property.</p>
+      <div className="pms-page pms-animate-fade-in">
+        <OpsHeader title="Lost and found" subtitle="Things guests left behind" />
+        <OpsEmpty icon={Lucide.PackageSearch} title="Lost and found is not available for this property" hint="Items are kept on the server, and this is a demonstration property." />
       </div>
     );
   }
   if (resource.initialLoading) return <PageSkeleton />;
 
   const items = resource.data?.items ?? [];
+  const filters: ChipOption<LostItem['status']>[] = FILTERS.map((filter) => ({ id: filter.value, label: filter.label }));
+  const current = FILTERS.find((filter) => filter.value === status)?.label ?? '';
 
   return (
-    <div className="flex flex-col gap-4 pms-animate-fade-in pb-8">
-      {resource.error ? (
-        <div className="flex items-center gap-2 rounded-xl bg-danger-bg p-4 text-body text-danger-text" role="alert">
-          <Lucide.AlertCircle size={18} aria-hidden="true" />
-          <span>Could not load the items: {resource.error}</span>
-        </div>
-      ) : null}
+    <div className="pms-page pms-animate-fade-in">
+      <OpsHeader
+        title="Lost and found"
+        subtitle="Things guests left behind"
+        action={
+          canManage ? (
+            <Button variant="primary" icon={<Lucide.Plus size={16} aria-hidden="true" />} onClick={() => setAdding(true)}>
+              Log an item
+            </Button>
+          ) : null
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <SelectField aria-label="Show" className="min-h-11 w-44" value={status} onChange={(event) => setStatus(event.target.value as LostItem['status'])}>
-          {FILTERS.map((filter) => (
-            <option key={filter.value} value={filter.value}>{filter.label}</option>
-          ))}
-        </SelectField>
-        <span className="tnum text-label text-ink-secondary" aria-live="polite">{items.length} items</span>
-        {canManage ? (
-          <Button className="ml-auto min-h-11" onClick={() => setAdding(true)}>
-            <Lucide.Plus size={16} aria-hidden="true" /> Log an item
-          </Button>
-        ) : null}
-      </div>
+      {resource.error ? <OpsError message={`Could not load the items: ${resource.error}`} onRetry={refresh} /> : null}
+
+      <SummaryStrip
+        label="Lost and found summary"
+        columns="md:grid-cols-2"
+        items={[
+          { label: current, value: String(items.length), hint: 'items in this list', icon: Lucide.PackageSearch, tone: 'primary' },
+          { label: 'Not matched', value: String(items.filter((item) => !item.guestName).length), hint: 'no guest named yet', icon: Lucide.UserX, tone: 'neutral' },
+        ]}
+      />
+
+      <FilterChips label="Show" options={filters} value={status} onChange={setStatus} />
 
       {items.length === 0 ? (
-        <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center" role="status">
-          <Lucide.PackageSearch size={22} className="text-ink-muted" aria-hidden="true" />
-          <p className="text-body font-semibold text-ink">Nothing here</p>
-        </div>
-      ) : null}
-
-      <ul className="flex flex-col gap-3">
-        {items.map((item) => (
-          <li key={item.id} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4">
-            <p className="text-title font-bold text-ink">{item.description}</p>
-            <p className="text-label text-ink-secondary">
-              {item.roomNumber ? `Room ${item.roomNumber}` : item.foundAt} · found {item.foundOn} by {item.foundBy}
-            </p>
-            {item.guestName ? <p className="text-label text-ink">Probably belongs to {item.guestName}</p> : null}
-            {item.storage ? <p className="text-micro text-ink-secondary">Kept: {item.storage}</p> : null}
-            {item.status !== 'KEPT' ? (
-              <p className="text-micro text-ink-secondary">
-                {item.status === 'RETURNED' ? `Handed to ${item.closedTo}` : 'Thrown away'} on {item.closedOn} by {item.closedBy}
-                {item.closingNote ? ` · ${item.closingNote}` : ''}
-              </p>
-            ) : null}
-            {canManage && item.status === 'KEPT' ? (
-              <div className="flex flex-wrap gap-2">
-                <Button className="min-h-11 min-w-28 flex-1" onClick={() => setClosing({ item, mode: 'return' })}>
-                  <Lucide.HandHelping size={16} aria-hidden="true" /> Hand back
-                </Button>
-                <Button variant="secondary" className="min-h-11" onClick={() => setClosing({ item, mode: 'dispose' })}>
-                  Throw away
-                </Button>
-              </div>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+        <OpsEmpty icon={Lucide.PackageSearch} title="Nothing here" hint={status === 'KEPT' ? 'Log an item when staff find something a guest left.' : undefined} />
+      ) : (
+        <CardGrid label="Items">
+          {items.map((item) => (
+            <WorkCard
+              key={item.id}
+              tone={item.status === 'KEPT' ? 'primary' : item.status === 'RETURNED' ? 'success' : 'neutral'}
+              title={item.description}
+              subtitle={`${item.roomNumber ? `Room ${item.roomNumber}` : (item.foundAt ?? 'Unknown place')} · found ${item.foundOn} by ${item.foundBy}`}
+              badges={
+                <Badge tone={item.status === 'KEPT' ? 'info' : item.status === 'RETURNED' ? 'success' : 'neutral'} size="sm" dot>
+                  {FILTERS.find((filter) => filter.value === item.status)?.label}
+                </Badge>
+              }
+              footer={
+                canManage && item.status === 'KEPT' ? (
+                  <>
+                    <Button variant="primary" className="flex-1" icon={<Lucide.HandHelping size={16} aria-hidden="true" />} onClick={() => setClosing({ item, mode: 'return' })}>
+                      Hand back
+                    </Button>
+                    <Button onClick={() => setClosing({ item, mode: 'dispose' })}>Throw away</Button>
+                  </>
+                ) : null
+              }
+            >
+              {item.guestName ? <Meta icon={Lucide.User}>Probably belongs to {item.guestName}</Meta> : null}
+              {item.storage ? <Meta icon={Lucide.Archive}>Kept: {item.storage}</Meta> : null}
+              {item.status !== 'KEPT' ? (
+                <Meta icon={Lucide.History}>
+                  {item.status === 'RETURNED' ? `Handed to ${item.closedTo}` : 'Thrown away'} on {item.closedOn} by {item.closedBy}
+                  {item.closingNote ? ` · ${item.closingNote}` : ''}
+                </Meta>
+              ) : null}
+            </WorkCard>
+          ))}
+        </CardGrid>
+      )}
 
       {canManage ? (
         <LogItem

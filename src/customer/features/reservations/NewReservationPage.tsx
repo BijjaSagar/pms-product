@@ -66,10 +66,13 @@ export function NewReservation({
   go,
   initialDraft,
   editId,
+  viewOnly = false,
 }: {
   go: (t: NavTarget) => void;
   initialDraft?: NavDraft;
   editId?: string;
+  /** Show the booking as it is saved, with nothing to change. */
+  viewOnly?: boolean;
 }) {
   const loadExisting = useCallback(async (): Promise<ExistingReservation | null> => {
     if (!editId) return null;
@@ -95,8 +98,9 @@ export function NewReservation({
   }
   return (
     <ReservationForm
-      key={editId ?? "new"}
+      key={`${editId ?? "new"}${viewOnly ? "-view" : ""}`}
       go={go}
+      viewOnly={viewOnly && Boolean(editId)}
       initialDraft={initialDraft}
       existing={existingResource.data ?? undefined}
       taxRules={taxResource.data}
@@ -109,10 +113,12 @@ function ReservationForm({
   initialDraft,
   existing,
   taxRules,
+  viewOnly,
 }: {
   go: (t: NavTarget) => void;
   initialDraft?: NavDraft;
   existing?: ExistingReservation;
+  viewOnly: boolean;
   taxRules: TaxRules;
 }) {
   const editRow = existing?.row;
@@ -1211,8 +1217,14 @@ function ReservationForm({
           </span>
         </div>
       )}
+      {viewOnly && editRow ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-info-border bg-info-bg px-4 py-3 text-body text-info-text" role="status">
+          <Lucide.Eye size={16} aria-hidden="true" />
+          <span className="min-w-0 flex-1">Viewing booking {editRow.bookingCode}. Nothing here can be changed.</span>
+        </div>
+      ) : null}
       {/* ================= 4-COLUMN MASTER WORKBENCH ================= */}
-      <div className="grid grid-cols-1 gap-4 items-start lg:max-[1279px]:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(240px,3fr)_minmax(0,5fr)_minmax(32px,1fr)_minmax(240px,3fr)]">
+      <div inert={viewOnly} className="grid grid-cols-1 gap-4 items-start lg:max-[1279px]:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(240px,3fr)_minmax(0,5fr)_minmax(32px,1fr)_minmax(240px,3fr)]">
         {/* ================= LEFT COLUMN: LUXURY FOLIO BOARDING TICKET ================= */}
         <div className="flex min-w-0 flex-col rounded-3xl border border-border/90 bg-surface shadow-sm overflow-hidden lg:max-[1279px]:col-start-1 lg:row-start-1 xl:col-start-1 xl:row-start-1 xl:sticky xl:top-6 xl:self-start">
           {/* Top Boarding Pass Header Strip */}
@@ -2461,6 +2473,25 @@ function ReservationForm({
       </div>
 
       {/* ================= FLOATING ACTION DOCK (BOTTOM BAR) ================= */}
+      {viewOnly ? (
+        <div className="sticky bottom-3 z-30 mx-auto w-full max-w-4xl">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/90 bg-surface/95 p-3 shadow-lg backdrop-blur-md md:px-4">
+            <span className="tnum text-label font-bold text-ink-secondary">
+              {requirements.length} room(s) · {nightsCount} night(s) · ₹{totalBill.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+            <div className="ml-auto flex items-center gap-2">
+              <button type="button" onClick={() => go({ view: "reservations" })} className="pms-btn-ghost cursor-pointer">
+                Back to reservations
+              </button>
+              {editRow && ["DRAFT", "CONFIRMED", "CHECKED_IN"].includes(editRow.status) ? (
+                <button type="button" onClick={() => go({ view: "new-reservation", focusId: editRow.id })} className="pms-btn-primary cursor-pointer">
+                  <Lucide.Pencil size={14} aria-hidden="true" /> Edit booking
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : (
       <div className="sticky bottom-3 z-30 mx-auto w-full max-w-4xl">
         <div className="backdrop-blur-md bg-surface/95 rounded-2xl border border-border/90 p-3 md:px-4 shadow-lg flex flex-wrap items-center justify-between gap-2 md:gap-3">
           {/* Center: Live Total Ticker */}
@@ -2513,6 +2544,7 @@ function ReservationForm({
           </div>
         </div>
       </div>
+      )}
 
       {/* ================= PAYMENT COLLECT MODAL ================= */}
       <Modal

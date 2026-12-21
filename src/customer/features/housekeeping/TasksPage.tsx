@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { Drawer } from '../../../shared/components/ui/overlays';
+import { Badge } from '../../../shared/components/ui/display';
+import { CardGrid, FilterChips, Meta, OpsEmpty, OpsError, OpsHeader, WorkCard, type ChipOption } from '../../../shared/components/ui/ops';
+import { SummaryStrip } from '../../../shared/components/ui/SummaryStrip';
 import { Button, SelectField, TextArea } from '../../../shared/components/ui/primitives';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
 import { displayError } from '../../../shared/services/errors';
@@ -20,13 +23,17 @@ interface Jobs {
   rooms: RoomStatusRow[];
 }
 
-/** Cleaning jobs on a phone: one card each with Start and Done. A supervisor also hands jobs out and adds new ones. */
+type Scope = 'all' | 'mine';
+type Stage = 'any' | 'OPEN' | 'IN_PROGRESS';
+
+/** Cleaning jobs: a card each with Start and Done. A supervisor also hands jobs out and adds new ones. */
 export function HousekeepingTasks() {
   const { me, can } = useAuth();
   const propertyId = me?.activePropertyId ?? '';
   const onServer = propertyId !== '' && isServerProperty(propertyId);
   const supervisor = can('housekeeping.assign');
-  const [scope, setScope] = useState<'mine' | 'all'>(supervisor ? 'all' : 'mine');
+  const [scope, setScope] = useState<Scope>(supervisor ? 'all' : 'mine');
+  const [stage, setStage] = useState<Stage>('any');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
@@ -50,12 +57,15 @@ export function HousekeepingTasks() {
     return () => window.clearInterval(timer);
   }, [onServer, refresh]);
 
+  const tasks = resource.data?.tasks ?? [];
+  const staff = resource.data?.staff ?? [];
+  const shown = tasks.filter((task) => stage === 'any' || task.status === stage);
+
   if (!onServer) {
     return (
-      <div className="flex min-h-52 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center" role="status">
-        <Lucide.ClipboardCheck size={22} className="text-ink-muted" aria-hidden="true" />
-        <p className="text-body font-semibold text-ink">Cleaning jobs are not available for this property</p>
-        <p className="text-label text-ink-secondary">Housekeeping is kept on the server, and this is a demonstration property.</p>
+      <div className="pms-page pms-animate-fade-in">
+        <OpsHeader title="Cleaning jobs" subtitle="Rooms waiting to be cleaned" />
+        <OpsEmpty icon={Lucide.ClipboardCheck} title="Cleaning jobs are not available for this property" hint="Housekeeping is kept on the server, and this is a demonstration property." />
       </div>
     );
   }
@@ -74,124 +84,117 @@ export function HousekeepingTasks() {
     }
   }
 
-  const tasks = resource.data?.tasks ?? [];
-  const staff = resource.data?.staff ?? [];
+  const started = tasks.filter((task) => task.status === 'IN_PROGRESS').length;
+  const urgent = tasks.filter((task) => task.priority === 'HIGH').length;
+  const unassigned = tasks.filter((task) => task.assigneeId === null).length;
+  const stages: ChipOption<Stage>[] = [
+    { id: 'any', label: 'All', count: tasks.length },
+    { id: 'OPEN', label: 'To do', count: tasks.length - started },
+    { id: 'IN_PROGRESS', label: 'Started', count: started },
+  ];
+  const scopes: ChipOption<Scope>[] = [
+    { id: 'all', label: 'All jobs' },
+    { id: 'mine', label: 'My jobs' },
+  ];
 
   return (
-    <div className="flex flex-col gap-4 pms-animate-fade-in pb-8">
-      {resource.error ? (
-        <div className="flex items-center gap-2 rounded-xl bg-danger-bg p-4 text-body text-danger-text" role="alert">
-          <Lucide.AlertCircle size={18} aria-hidden="true" />
-          <span>Could not load the jobs: {resource.error}</span>
-        </div>
-      ) : null}
+    <div className="pms-page pms-animate-fade-in">
+      <OpsHeader
+        title="Cleaning jobs"
+        subtitle="Rooms waiting to be cleaned, updated every 30 seconds"
+        action={
+          supervisor ? (
+            <Button variant="primary" icon={<Lucide.Plus size={16} aria-hidden="true" />} onClick={() => setAdding(true)}>
+              Add job
+            </Button>
+          ) : null
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-2">
-        {supervisor ? (
-          <div className="flex gap-2" role="group" aria-label="Which jobs">
-            {(['all', 'mine'] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={scope === value}
-                onClick={() => setScope(value)}
-                className={`min-h-11 cursor-pointer rounded-full border px-4 text-label font-semibold ${scope === value ? 'border-primary bg-soft text-ink' : 'border-border bg-surface text-ink-secondary'}`}
-              >
-                {value === 'all' ? 'All jobs' : 'My jobs'}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <span className="tnum text-label text-ink-secondary" aria-live="polite">{tasks.length} to do</span>
-        {supervisor ? (
-          <Button className="ml-auto min-h-11" onClick={() => setAdding(true)}>
-            <Lucide.Plus size={16} aria-hidden="true" /> Add job
-          </Button>
-        ) : null}
+      {resource.error ? <OpsError message={`Could not load the jobs: ${resource.error}`} onRetry={refresh} /> : null}
+
+      <SummaryStrip
+        label="Cleaning summary"
+        columns="md:grid-cols-4"
+        items={[
+          { label: 'To clean', value: String(tasks.length), hint: 'open jobs', icon: Lucide.SprayCan, tone: 'primary' },
+          { label: 'Started', value: String(started), hint: 'being cleaned now', icon: Lucide.Timer, tone: 'info' },
+          { label: 'Urgent', value: String(urgent), hint: 'do these first', icon: Lucide.AlertTriangle, tone: urgent > 0 ? 'danger' : 'neutral' },
+          { label: 'Not given out', value: String(unassigned), hint: 'nobody has these yet', icon: Lucide.UserX, tone: unassigned > 0 ? 'warning' : 'neutral' },
+        ]}
+      />
+
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        {supervisor ? <FilterChips label="Which jobs" options={scopes} value={scope} onChange={setScope} /> : null}
+        <FilterChips label="Progress" options={stages} value={stage} onChange={setStage} />
       </div>
 
-      {tasks.length === 0 ? (
-        <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center" role="status">
-          <Lucide.CheckCircle2 size={22} className="text-ink-muted" aria-hidden="true" />
-          <p className="text-body font-semibold text-ink">Nothing to clean right now</p>
-          <p className="text-label text-ink-secondary">Rooms appear here when a guest checks out.</p>
-        </div>
-      ) : null}
-
-      <ul className="flex flex-col gap-3">
-        {tasks.map((task) => {
-          const busy = busyId === task.id;
-          const mineToDo = task.assigneeId === null || task.assigneeId === me?.user.id || supervisor;
-          return (
-            <li key={task.id} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="tnum text-title font-bold text-ink">Room {task.roomNumber}</p>
-                  <p className="text-label text-ink-secondary">
-                    {KIND_LABEL[task.kind]}{task.floor !== null ? ` · Floor ${task.floor}` : ''}
-                  </p>
-                </div>
-                <div className="flex flex-none flex-wrap justify-end gap-1.5">
-                  {task.priority === 'HIGH' ? <span className="rounded-full bg-danger-bg px-2.5 py-1 text-micro font-semibold text-danger-text">Urgent</span> : null}
-                  <span className="rounded-full bg-soft px-2.5 py-1 text-micro font-semibold text-ink">{task.status === 'IN_PROGRESS' ? 'Started' : 'To do'}</span>
-                </div>
-              </div>
-              {task.note ? <p className="text-label text-ink">{task.note}</p> : null}
-              <p className="text-micro text-ink-secondary">{task.assigneeName ? `Given to ${task.assigneeName}` : 'Not given to anyone yet'}</p>
-
-              {supervisor ? (
-                <SelectField
-                  aria-label={`Give room ${task.roomNumber} to`}
-                  className="min-h-11"
-                  value={task.assigneeId ?? ''}
-                  disabled={busy}
-                  onChange={(event) => {
-                    const value = event.target.value || null;
-                    void act(task, () => housekeepingTaskApi.assign(propertyId, task.id, value), 'Job given');
-                  }}
-                >
-                  <option value="">Nobody</option>
-                  {staff.map((person) => (
-                    <option key={person.id} value={person.id}>{person.name}</option>
-                  ))}
-                </SelectField>
-              ) : null}
-
-              <div className="flex flex-wrap gap-2">
-                {task.status === 'OPEN' && mineToDo ? (
-                  <Button
-                    variant="secondary"
-                    className="min-h-11 min-w-28 flex-1"
-                    disabled={busy}
-                    onClick={() => void act(task, () => housekeepingTaskApi.start(propertyId, task.id), `Room ${task.roomNumber} started`)}
-                  >
-                    Start
-                  </Button>
-                ) : null}
-                {mineToDo ? (
-                  <Button
-                    className="min-h-11 min-w-28 flex-1"
-                    disabled={busy}
-                    onClick={() => void act(task, () => housekeepingTaskApi.complete(propertyId, task.id), `Room ${task.roomNumber} is clean`)}
-                  >
-                    <Lucide.Check size={16} aria-hidden="true" /> Done
-                  </Button>
-                ) : null}
+      {shown.length === 0 ? (
+        <OpsEmpty
+          icon={Lucide.CheckCircle2}
+          title={tasks.length === 0 ? 'Nothing to clean right now' : 'No jobs in this view'}
+          hint={tasks.length === 0 ? 'Rooms appear here when a guest checks out.' : 'Try another progress filter.'}
+        />
+      ) : (
+        <CardGrid label="Cleaning jobs">
+          {shown.map((task) => {
+            const busy = busyId === task.id;
+            const mineToDo = task.assigneeId === null || task.assigneeId === me?.user.id || supervisor;
+            return (
+              <WorkCard
+                key={task.id}
+                tone={task.priority === 'HIGH' ? 'danger' : task.status === 'IN_PROGRESS' ? 'info' : 'neutral'}
+                title={<span className="tnum">Room {task.roomNumber}</span>}
+                subtitle={`${KIND_LABEL[task.kind]}${task.floor !== null ? ` · Floor ${task.floor}` : ''}`}
+                badges={
+                  <>
+                    {task.priority === 'HIGH' ? <Badge tone="danger" size="sm">Urgent</Badge> : null}
+                    <Badge tone={task.status === 'IN_PROGRESS' ? 'info' : 'neutral'} size="sm" dot>{task.status === 'IN_PROGRESS' ? 'Started' : 'To do'}</Badge>
+                  </>
+                }
+                footer={
+                  <>
+                    {task.status === 'OPEN' && mineToDo ? (
+                      <Button className="flex-1" disabled={busy} onClick={() => void act(task, () => housekeepingTaskApi.start(propertyId, task.id), `Room ${task.roomNumber} started`)}>
+                        Start
+                      </Button>
+                    ) : null}
+                    {mineToDo ? (
+                      <Button variant="primary" className="flex-1" icon={<Lucide.Check size={16} aria-hidden="true" />} disabled={busy} onClick={() => void act(task, () => housekeepingTaskApi.complete(propertyId, task.id), `Room ${task.roomNumber} is clean`)}>
+                        Done
+                      </Button>
+                    ) : null}
+                    {supervisor ? (
+                      <Button disabled={busy} onClick={() => void act(task, () => housekeepingTaskApi.cancel(propertyId, task.id), `Job for room ${task.roomNumber} cancelled`)}>
+                        Cancel job
+                      </Button>
+                    ) : null}
+                  </>
+                }
+              >
+                {task.note ? <p className="rounded-lg bg-soft px-3 py-2 text-label text-ink">{task.note}</p> : null}
+                <Meta icon={Lucide.User}>{task.assigneeName ? `Given to ${task.assigneeName}` : 'Not given to anyone yet'}</Meta>
                 {supervisor ? (
-                  <Button
-                    variant="secondary"
-                    className="min-h-11"
+                  <SelectField
+                    aria-label={`Give room ${task.roomNumber} to`}
+                    value={task.assigneeId ?? ''}
                     disabled={busy}
-                    onClick={() => void act(task, () => housekeepingTaskApi.cancel(propertyId, task.id), `Job for room ${task.roomNumber} cancelled`)}
+                    onChange={(event) => {
+                      const value = event.target.value || null;
+                      void act(task, () => housekeepingTaskApi.assign(propertyId, task.id, value), 'Job given');
+                    }}
                   >
-                    Cancel job
-                  </Button>
+                    <option value="">Nobody</option>
+                    {staff.map((person) => (
+                      <option key={person.id} value={person.id}>{person.name}</option>
+                    ))}
+                  </SelectField>
                 ) : null}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+              </WorkCard>
+            );
+          })}
+        </CardGrid>
+      )}
 
       {supervisor ? (
         <AddJob
