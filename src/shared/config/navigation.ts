@@ -22,6 +22,7 @@ export type ViewId =
   | 'rate-management'
   | 'channel-manager'
   | 'pos-dashboard'
+  | 'support'
   | 'settings';
 
 export interface NavItem {
@@ -107,6 +108,10 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Point of Sale',
     items: [{ id: 'pos-dashboard', label: 'POS Dashboard', hint: "Today's sales by outlet" }],
+  },
+  {
+    title: 'Help',
+    items: [{ id: 'support', label: 'Support', hint: 'Ask for help, follow your tickets' }],
   },
   {
     title: 'Administration',
