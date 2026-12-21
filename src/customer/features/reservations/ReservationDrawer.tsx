@@ -8,6 +8,8 @@ import { Button, SelectField, TextField } from '../../../shared/components/ui/pr
 import { Badge } from '../../../shared/components/ui/display';
 import { formatCurrency } from '../../../shared/utils/currency';
 import { reservationTone } from '../../../shared/utils/status';
+import type { CancellationCharge } from '../../../shared/services/reservationApi';
+import { CancelReservationModal } from './room-calendar/CancelReservationModal';
 import { BUSINESS_DATE } from '../../../shared/mocks/catalog';
 
 /* Reservation status as a badge; the tone comes from the shared status mapping. */
@@ -33,7 +35,7 @@ export function ReservationDrawer({
 }: {
   r: Reservation;
   onClose: () => void;
-  onStatus: (id: string, s: ReservationStatus) => Promise<boolean>;
+  onStatus: (id: string, s: ReservationStatus, cancellation?: { reason: string; charge: CancellationCharge }) => Promise<boolean>;
   onPayment: (id: string, payment: { amount: string; method: string; reference?: string }) => Promise<boolean>;
   onEdit: (id: string, patch: Record<string, unknown>) => Promise<boolean>;
   go: (target: NavTarget) => void;
@@ -316,8 +318,27 @@ export function ReservationDrawer({
         </div>
       </Modal>
 
+      {step === 'cancel' ? (
+        <CancelReservationModal
+          subtitle={`${r.id} · ${r.guest}`}
+          paid={r.paid}
+          currencyCode={r.currencyCode}
+          saving={false}
+          onClose={() => setStep(null)}
+          onConfirm={(reason, charge) => {
+            setStep(null);
+            void onStatus(r.id, 'Cancelled', { reason, charge }).then((ok) => {
+              if (ok) {
+                toast('Reservation cancelled', { detail: `${r.id} · ${charge.free ? 'free of charge' : `charge ${charge.amount.toFixed(2)}`}`, tone: 'warning' });
+                onClose();
+              }
+            });
+          }}
+        />
+      ) : null}
+
       <ConfirmDialog
-        open={copy !== null}
+        open={copy !== null && step !== 'cancel'}
         onClose={() => setStep(null)}
         onConfirm={() => {
           if (!copy) return;

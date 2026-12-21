@@ -336,6 +336,9 @@ export function editableReservation(id: string, version: number | undefined, fro
 }
 
 /** Reservations of the active property. */
+/** Whether a cancellation costs the guest anything, and how much. */
+export type CancellationCharge = { free: true } | { free: false; amount: number };
+
 export const reservationApi = {
   list: async (search = '', status?: string, page = 1, pageSize = 100, filters: ReservationDateFilters = {}): Promise<PageResult<ReservationRow> & { total: number }> => {
     await syncReservations(requireActivePropertyId(), filters);
@@ -420,10 +423,12 @@ export const reservationApi = {
     store.moveRoom(id, roomNumber, roomLineId);
     return saved(id, 'update', `Moved a reservation to room ${roomNumber}`);
   },
-  cancel: async (id: string, reason: string, version?: number) => {
+  /** The charge is kept with the reason, as the booking's note and in the activity log. */
+  cancel: async (id: string, reason: string, version?: number, charge?: CancellationCharge) => {
     editableReservation(id, version, ['DRAFT', 'CONFIRMED']);
-    await saveOnServer(id, { status: 'CANCELLED', internalNotes: reason });
-    store.cancelReservation(id, reason);
+    const note = charge ? `${reason} · ${charge.free ? 'Cancelled free of charge' : `Cancelled with a charge of ${charge.amount.toFixed(2)}`}` : reason;
+    await saveOnServer(id, { status: 'CANCELLED', internalNotes: note });
+    store.cancelReservation(id, note);
     return saved(id, 'cancel', 'Cancelled a reservation');
   },
   confirm: async (id: string, version?: number) => {

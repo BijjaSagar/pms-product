@@ -29,7 +29,7 @@ import { DayEnquiriesModal } from './day-log/DayEnquiriesModal';
 import { dayLogApi, type DayLogSummaryRow } from '../../../shared/services/dayLogApi';
 import { holidayApi } from '../../../shared/services/holidayApi';
 import { todayIso } from '../../../shared/utils/date';
-import { reservationApi, type ReservationRow } from '../../../shared/services/reservationApi';
+import { reservationApi, type CancellationCharge, type ReservationRow } from '../../../shared/services/reservationApi';
 import { roomHoldApi, type RoomHoldRow } from '../../../shared/services/roomHoldApi';
 
 // ================= ROOM CALENDAR: 10-DAY VIEW =================
@@ -222,7 +222,7 @@ function ReservationBar({
           onOpen(e.currentTarget.getBoundingClientRect());
         }
       }}
-      aria-label={`${res.guestName}, ${res.status}, ${res.checkInDate} to ${res.checkOutDate}. Select to edit or cancel.`}
+      aria-label={`${res.guestName}, ${res.status}, ${res.checkInDate} to ${res.checkOutDate}. Select to view, edit or cancel.`}
       title={`${res.guestName} (${res.id}) · ${res.checkInDate} to ${res.checkOutDate} (${res.nights}n) · ₹${res.totalAmount.toLocaleString('en-IN')}`}
       style={{
         left,
@@ -255,9 +255,9 @@ function ReservationBar({
   );
 }
 
-/** What a booking clicked on the calendar offers: editing while it is live, cancelling until the guest arrives. */
+/** What a booking clicked on the calendar offers: viewing always, editing while it is live, cancelling until the guest arrives. */
 function bookingActionsFor(res: CalendarReservation): CellAction[] {
-  const actions: CellAction[] = [];
+  const actions: CellAction[] = ['View'];
   if (['Confirmed', 'Tentative', 'Pending', 'Checked-in'].includes(res.status)) actions.push('Edit');
   if (['Confirmed', 'Tentative', 'Pending'].includes(res.status)) actions.push('Cancel');
   return actions;
@@ -559,12 +559,14 @@ export function RoomCalendar({
   const [bookingAction, setBookingAction] = useState<{ res: CalendarReservation; anchor: DOMRect; step: 'menu' | 'cancel' } | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
   const openReservation = useCallback((res: CalendarReservation, anchor: DOMRect) => {
-    if (bookingActionsFor(res).length === 0) {
-      toast.info(`${res.status} booking`, { detail: `A ${res.status.toLowerCase()} booking can no longer be edited or cancelled.` });
-      return;
-    }
     setBookingAction({ res, anchor, step: 'menu' });
   }, []);
+
+  const viewReservation = (res: CalendarReservation) => {
+    setBookingAction(null);
+    if (go) go({ view: 'new-reservation', focusId: res.recordId ?? res.id, mode: 'view' });
+    else toast.info('View reservation', { detail: 'Open Reservations to view this booking.' });
+  };
 
   const editReservation = (res: CalendarReservation) => {
     setBookingAction(null);
@@ -573,10 +575,10 @@ export function RoomCalendar({
   };
 
   // The calendar reloads after a cancellation, refused ones too, so it shows what the data layer holds.
-  const cancelReservation = async (res: CalendarReservation, reason: string) => {
+  const cancelReservation = async (res: CalendarReservation, reason: string, charge: CancellationCharge) => {
     setIsCancelling(true);
     try {
-      await reservationApi.cancel(res.recordId ?? res.id, reason);
+      await reservationApi.cancel(res.recordId ?? res.id, reason, undefined, charge);
       toast.success('Booking cancelled', { detail: `${res.guestName} · Room ${res.roomNumber} is free again.` });
       setBookingAction(null);
       onReservationUpdated?.();
@@ -592,8 +594,9 @@ export function RoomCalendar({
 
   const handlePointerDown = (e: React.PointerEvent, res: CalendarReservation, dragType: DragType) => {
     if (e.button !== 0) return; // primary button or touch only
+    // A cancelled booking cannot be dragged, but it can still be opened to view.
     if (res.status === 'Cancelled') {
-      toast.info('Cancelled Reservation', { detail: 'Cancelled bookings cannot be adjusted on calendar.' });
+      openReservation(res, new DOMRect(e.clientX, e.clientY, 0, 0));
       return;
     }
 
@@ -1234,7 +1237,8 @@ export function RoomCalendar({
           actions={bookingActionsFor(bookingAction.res)}
           onClose={() => setBookingAction(null)}
           onSelect={(action: CellAction) => {
-            if (action === 'Edit') editReservation(bookingAction.res);
+            if (action === 'View') viewReservation(bookingAction.res);
+            else if (action === 'Edit') editReservation(bookingAction.res);
             else if (action === 'Cancel') setBookingAction({ ...bookingAction, step: 'cancel' });
           }}
         />
@@ -1242,9 +1246,11 @@ export function RoomCalendar({
       {bookingAction?.step === 'cancel' && (
         <CancelReservationModal
           key={bookingAction.res.id}
-          reservation={bookingAction.res}
+          subtitle={`${bookingAction.res.guestName} · Room ${bookingAction.res.roomNumber} · ${bookingAction.res.checkInDate} → ${bookingAction.res.checkOutDate}`}
+          paid={bookingAction.res.amountPaid}
+          currencyCode={bookingAction.res.currencyCode}
           saving={isCancelling}
-          onConfirm={(reason) => void cancelReservation(bookingAction.res, reason)}
+          onConfirm={(reason, charge) => void cancelReservation(bookingAction.res, reason, charge)}
           onClose={() => setBookingAction(null)}
         />
       )}

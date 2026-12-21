@@ -6,7 +6,7 @@ import { Avatar } from '../../../shared/components/ui/display';
 import { toast } from '../../../shared/utils/toast';
 import type { NavTarget } from '../../../shared/config/navigation';
 import { frontDeskApi } from '../../../shared/services/frontDeskApi';
-import { reservationApi, type ReservationRow } from '../../../shared/services/reservationApi';
+import { reservationApi, type CancellationCharge, type ReservationRow } from '../../../shared/services/reservationApi';
 import { reservationFromApi } from '../../../shared/services/adapters';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { displayError } from '../../../shared/services/errors';
@@ -122,7 +122,7 @@ export function Reservations({
   );
   const openRow = detailResource.data ?? openListRow;
 
-  const setRowStatus = async (id: string, s: ReservationStatus): Promise<boolean> => {
+  const setRowStatus = async (id: string, s: ReservationStatus, cancellation?: { reason: string; charge: CancellationCharge }): Promise<boolean> => {
     const row = rows.find((item) => item.id === id);
     if (!row?.recordId) return false;
     // The open reservation was read most recently, so its version is the one to send.
@@ -134,7 +134,7 @@ export function Reservations({
       else if (s === 'Checked-out') await frontDeskApi.checkOut(row.recordId, version);
       else if (s === 'No-show') await reservationApi.noShow(row.recordId, version);
       else if (s === 'Cancelled')
-        await reservationApi.cancel(row.recordId, 'Cancelled from reservation screen', version);
+        await reservationApi.cancel(row.recordId, cancellation?.reason ?? 'Cancelled from reservation screen', version, cancellation?.charge);
       else {
         toast('That status cannot be set from here', { detail: s, tone: 'warning' });
         return false;

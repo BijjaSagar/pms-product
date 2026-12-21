@@ -4,9 +4,9 @@ export type ViewId =
   | 'room-calendar'
   | 'new-reservation'
   | 'guests'
+  | 'cancelled-bookings'
   | 'room-overview'
   | 'room-types'
-  | 'status-board'
   | 'hk-tasks'
   | 'maintenance'
   | 'lost-found'
@@ -50,6 +50,8 @@ export interface NavTarget {
   query?: string;
   focusId?: string;
   draft?: NavDraft;
+  /** Open the booking form read-only. */
+  mode?: 'view';
 }
 
 export const NAV_SECTIONS: NavSection[] = [
@@ -62,6 +64,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { id: 'reservations', label: 'Reservations', hint: 'Bookings & calendar' },
       { id: 'guests', label: 'Guest Directory', hint: 'Profiles & loyalty' },
+      { id: 'cancelled-bookings', label: 'Cancelled Bookings', hint: 'Cancelled, with reasons' },
     ],
   },
   {
@@ -74,7 +77,6 @@ export const NAV_SECTIONS: NavSection[] = [
     title: 'Housekeeping',
     items: [
       { id: 'hk-tasks', label: 'Cleaning Jobs', hint: 'Rooms to clean' },
-      { id: 'status-board', label: 'Room Board', hint: 'Clean, dirty & inspected' },
       { id: 'maintenance', label: 'Maintenance', hint: 'Repairs & rooms out of service' },
       { id: 'lost-found', label: 'Lost & Found', hint: 'Items guests left behind' },
     ],
@@ -133,9 +135,9 @@ const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
   'rate-management': 'rate.read',
   'channel-manager': 'rate.read',
   guests: 'guest.read',
+  'cancelled-bookings': 'reservation.read',
   'room-overview': 'room.read',
   'room-types': 'room.read',
-  'status-board': 'housekeeping.read',
   'hk-tasks': 'housekeeping.read',
   maintenance: 'maintenance.read',
   'lost-found': 'lostfound.read',

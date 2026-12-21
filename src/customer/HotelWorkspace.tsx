@@ -19,9 +19,9 @@ const Reservations = lazy(() => import('./features/reservations/ReservationsPage
 const NewReservation = lazy(() => import('./features/reservations/NewReservationPage').then((m) => ({ default: m.NewReservation })));
 const RateManagement = lazy(() => import('./features/distribution/RateManagementPage').then((m) => ({ default: m.RateManagement })));
 const ChannelManager = lazy(() => import('./features/distribution/ChannelManagerPage').then((m) => ({ default: m.ChannelManager })));
+const CancelledBookings = lazy(() => import('./features/reservations/CancelledBookingsPage').then((m) => ({ default: m.CancelledBookings })));
 const Guests = lazy(() => import('./features/guests/GuestsPage').then((m) => ({ default: m.Guests })));
 const Rooms = lazy(() => import('./features/rooms/RoomsPage').then((m) => ({ default: m.Rooms })));
-const RoomBoard = lazy(() => import('./features/housekeeping/RoomBoardPage').then((m) => ({ default: m.RoomBoard })));
 const LostFound = lazy(() => import('./features/housekeeping/LostFoundPage').then((m) => ({ default: m.LostFound })));
 const Maintenance = lazy(() => import('./features/housekeeping/MaintenancePage').then((m) => ({ default: m.Maintenance })));
 const HousekeepingTasks = lazy(() => import('./features/housekeeping/TasksPage').then((m) => ({ default: m.HousekeepingTasks })));
@@ -82,13 +82,15 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
       case 'room-calendar':
         return <Reservations initialViewMode="calendar" initialQuery={target.query} focusId={target.focusId} go={go} />;
       case 'new-reservation':
-        return <NewReservation go={go} initialDraft={target.draft} editId={target.focusId} />;
+        return <NewReservation go={go} initialDraft={target.draft} editId={target.focusId} viewOnly={target.mode === 'view'} />;
       case 'rate-management':
         return <RateManagement />;
       case 'channel-manager':
         return <ChannelManager />;
       case 'guests':
         return <Guests initialQuery={target.query} focusId={target.focusId} go={go} />;
+      case 'cancelled-bookings':
+        return <CancelledBookings />;
       case 'room-overview':
         return <Rooms focusId={target.focusId} />;
       case 'room-types':
@@ -99,8 +101,6 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
         return <Maintenance />;
       case 'hk-tasks':
         return <HousekeepingTasks />;
-      case 'status-board':
-        return <RoomBoard />;
       case 'folios':
         // A server property's folios come from the database; a demo property keeps the sample screen.
         return me?.activePropertyId && isServerProperty(me.activePropertyId) ? <ServerFolios propertyId={me.activePropertyId} /> : <Billing />;
@@ -127,7 +127,7 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
       default:
         return <NotFoundPage onGo={go} />;
     }
-  }, [view, target.query, target.focusId, target.draft, go, canOpen, home, me, posDashboard]);
+  }, [view, target.query, target.focusId, target.draft, target.mode, go, canOpen, home, me, posDashboard]);
 
   return (
     <div className="pms-app-shell flex h-dvh min-h-0 bg-page text-ink">
