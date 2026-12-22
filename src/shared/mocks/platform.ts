@@ -1,4 +1,3 @@
-import type { ActivityEntry } from '../services/activityApi';
 import type { UserRoleKey } from '../services/authApi';
 import type { PropertyDetails } from '../services/propertyApi';
 
@@ -40,6 +39,3 @@ export const properties: PropertyDetails[] = [];
 export const propertyCreatedAt = new Map<string, string>();
 
 export const accounts: Account[] = [];
-
-/** The changes made in this session, newest first; the activity log reads it. */
-export const activityLog: ActivityEntry[] = [];

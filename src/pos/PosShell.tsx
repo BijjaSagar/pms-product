@@ -6,6 +6,7 @@ import { Toaster } from '../shared/components/feedback/Toaster';
 import { ProfileMenu } from '../shared/components/layout/ProfileMenu';
 import { PageTabs } from '../shared/components/ui/PageTabs';
 import { useAuth } from '../shared/features/auth/AuthContext';
+import { ActivityLogPage } from '../shared/features/activity-log/ActivityLogPage';
 import { ChangePasswordDialog } from '../shared/features/auth/ChangePasswordDialog';
 import { ThemeSwatcher } from '../shared/theme/ThemeSwatcher';
 import { todayIso } from '../shared/utils/date';
@@ -33,6 +34,7 @@ const ICONS: Record<PosView, Lucide.LucideIcon> = {
   reports: Lucide.ChartColumn,
   team: Lucide.Users,
   settings: Lucide.Settings,
+  activity: Lucide.History,
 };
 
 /**
@@ -87,6 +89,7 @@ export function PosShell() {
     bills: <PosBillingPage focusId={target.focusId} />,
     shifts: <PosApprovalsPage />,
     reports: <PosReportsPage />,
+    activity: <ActivityLogPage propertyId={me?.activePropertyId ?? undefined} />,
     team: (
       <PosPage icon={Lucide.Users} title="POS Team" subtitle="POS roles and the people in them">
         <PosTeamPage />

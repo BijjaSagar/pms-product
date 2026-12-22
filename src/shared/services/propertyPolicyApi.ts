@@ -2,7 +2,6 @@ import { request } from './http';
 import { settingsFor } from './propertyAccess';
 import type { SmokingPolicyKey } from './roomListingApi';
 import { isServerProperty } from './serverProperty';
-import { recordActivity } from './session';
 
 /** The guest-facing policies and arrival checks of one property. */
 export interface PropertyPolicyDetails {
@@ -33,7 +32,6 @@ export const propertyPolicyApi = {
       ? await request<PropertyPolicyDetails>(path(propertyId), body, 'PATCH')
       : { ...body, updatedAt: new Date().toISOString() };
     const policy = Object.assign(settingsFor(propertyId).policy, saved);
-    recordActivity('policies', 'update', 'Saved the policies', { propertyId });
     return { ...policy };
   },
 };

@@ -1,6 +1,5 @@
 import type { RoomImageRecord } from '../mocks/propertySettings';
 import { settingsFor } from './propertyAccess';
-import { recordActivity } from './session';
 
 /** A photo of a room; the bytes come from `roomImageApi.file`. */
 export interface RoomImageDetails {
@@ -38,7 +37,6 @@ export const roomImageApi = {
       file,
     };
     settingsFor(propertyId).images.push(image);
-    recordActivity('room-listings', 'update', 'Uploaded a room image', { propertyId, resourceId: roomId });
     return toDetails(image);
   },
   /** Send null or blank to clear the caption. */
@@ -47,10 +45,9 @@ export const roomImageApi = {
     image.caption = caption?.trim() || null;
     return toDetails(image);
   },
-  remove: async (propertyId: string, roomId: string, id: string) => {
+  remove: async (propertyId: string, _roomId: string, id: string) => {
     const settings = settingsFor(propertyId);
     settings.images.splice(settings.images.indexOf(requireImage(propertyId, id)), 1);
-    recordActivity('room-listings', 'update', 'Deleted a room image', { propertyId, resourceId: roomId });
   },
   file: async (propertyId: string, _roomId: string, id: string): Promise<Blob> => requireImage(propertyId, id).file,
 };

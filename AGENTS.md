@@ -44,7 +44,7 @@ src/
   console/                the console for the Super Super Admin, Relationship Managers and owners
     ConsoleShell.tsx
     layout/               console sidebar, header, per-role navigation (consoleNav.ts)
-    features/             dashboard, users, owners, properties, audit, ota-channels, activity-log
+    features/             dashboard, users, owners, properties, ota-channels
   customer/               the hotel workspace (property staff)
     HotelWorkspace.tsx
     layout/               hotel sidebar, header and their menus
@@ -53,7 +53,7 @@ src/
   pos/                    the point-of-sale interface (own title bar); only POS accounts use it, signing in on the same page as everyone
   shared/                 used by all sides
     components/           brand, feedback, layout (account menu), ui
-    features/             auth (one sign-in for everyone), property-setup (setup wizard), staff (team and roles)
+    features/             activity-log (one screen for every role), auth (one sign-in for everyone), property-setup (setup wizard), staff (team and roles)
     config/               hotel views, sections, permissions
     services/             one <domain>Api.ts per domain, over the in-memory store
     mocks/                all dummy data and the in-memory store

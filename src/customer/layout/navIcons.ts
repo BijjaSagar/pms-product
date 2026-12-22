@@ -26,6 +26,7 @@ export const NAV_ICONS: Record<ViewId, Lucide.LucideIcon> = {
   'arrivals-departures': Lucide.ArrowLeftRight,
   'pos-dashboard': Lucide.Store,
   support: Lucide.LifeBuoy,
+  'activity-log': Lucide.History,
   settings: Lucide.Settings,
 };
 

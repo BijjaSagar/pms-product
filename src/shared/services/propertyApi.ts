@@ -1,7 +1,7 @@
 import { blankProperty, properties, propertyCreatedAt } from '../mocks/platform';
 import { requireProperty } from './propertyAccess';
 import { loadPropertyDetails, savePropertyDetails } from './serverProperty';
-import { propertiesOf, recordActivity, requireAccount, requirePropertyAdmin, requireSuperAdmin } from './session';
+import { propertiesOf, requireAccount, requirePropertyAdmin, requireSuperAdmin } from './session';
 
 export interface PropertyRow {
   id: string; name: string; slug: string; timezone: string; currencyCode: string; countryCode?: string;
@@ -84,7 +84,6 @@ export const propertyApi = {
     const property = blankProperty({ ...body, id: globalThis.crypto.randomUUID(), state: body.state ?? null });
     properties.push(property);
     propertyCreatedAt.set(property.id, new Date().toISOString());
-    recordActivity('properties', 'create', `Created the property ${property.name}`, { propertyId: property.id, resourceId: property.id });
     return structuredClone(property);
   },
   update: async (id: string, body: PropertyUpdate) => {
@@ -95,7 +94,6 @@ export const propertyApi = {
       if (body.code && codeTaken(body.code, id)) throw new Error('Another property already uses this abbreviation.');
       Object.assign(property, body);
     }
-    recordActivity('properties', 'update', `Updated ${property.name}`, { propertyId: id, resourceId: id, details: { ...body } });
     return structuredClone(property);
   },
 };

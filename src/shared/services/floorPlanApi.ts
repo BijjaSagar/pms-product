@@ -1,5 +1,4 @@
 import { settingsFor } from './propertyAccess';
-import { recordActivity } from './session';
 import { roomNumber } from '../utils/floorPlan';
 
 /** A property's floor plan: floors that have rooms, with their boxes. */
@@ -37,7 +36,6 @@ export const floorPlanApi = {
   save: async (propertyId: string, body: FloorPlanInput) => {
     const settings = settingsFor(propertyId);
     settings.floorPlan = structuredClone({ ...body, floors: body.floors.filter((floor) => floor.roomCount > 0) });
-    recordActivity('floor-plan', 'update', 'Saved the floor plan', { propertyId });
     return read(propertyId);
   },
 };

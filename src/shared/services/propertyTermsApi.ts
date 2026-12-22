@@ -1,7 +1,6 @@
 import { request } from './http';
 import { settingsFor } from './propertyAccess';
 import { isServerProperty } from './serverProperty';
-import { recordActivity } from './session';
 
 /** The general terms and conditions of one property. */
 export interface PropertyTermsDetails {
@@ -30,7 +29,6 @@ export const propertyTermsApi = {
       ? await request<PropertyTermsDetails>(path(propertyId), body, 'PATCH')
       : { ...body, updatedAt: new Date().toISOString() };
     const terms = Object.assign(settingsFor(propertyId).terms, saved);
-    recordActivity('terms-inclusions', 'update', 'Saved the terms and inclusions', { propertyId });
     return { ...terms };
   },
 };

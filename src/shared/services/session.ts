@@ -1,4 +1,4 @@
-import { accounts, activityLog, properties, type Account } from '../mocks/platform';
+import { accounts, properties, type Account } from '../mocks/platform';
 
 /**
  * Who is signed in. Only the account id is kept, in sessionStorage, so a reload stays signed in and
@@ -39,30 +39,3 @@ export function requirePropertyAdmin(propertyId: string): Account {
 /** The properties the account can open: every one for a SUPER_ADMIN, the assigned ones for STAFF. */
 export const propertiesOf = (account: Account) =>
   account.role === 'SUPER_ADMIN' ? properties : properties.filter((p) => account.propertyIds.includes(p.id));
-
-/** Adds a change to the platform's activity log, attributed to the signed-in account. */
-export function recordActivity(
-  resource: string,
-  verb: string,
-  summary: string,
-  options: { propertyId?: string; resourceId?: string; details?: Record<string, unknown> } = {},
-): void {
-  const actor = accounts.find((item) => item.id === sessionStorage.getItem(SESSION_KEY));
-  const property = properties.find((item) => item.id === options.propertyId);
-  activityLog.unshift({
-    id: globalThis.crypto.randomUUID(),
-    createdAt: new Date().toISOString(),
-    property: property ? { id: property.id, name: property.name, code: property.code } : null,
-    actor: { id: actor?.id ?? null, name: actor?.name ?? null, email: actor?.email ?? null, role: actor?.role ?? null },
-    action: `${resource}.${verb}`,
-    resource,
-    resourceId: options.resourceId ?? null,
-    summary,
-    method: verb === 'create' ? 'POST' : verb === 'delete' ? 'DELETE' : 'PATCH',
-    path: options.resourceId ? `/${resource}/${options.resourceId}` : `/${resource}`,
-    statusCode: verb === 'create' ? 201 : 200,
-    details: options.details ?? null,
-    ipAddress: null,
-    userAgent: globalThis.navigator?.userAgent ?? null,
-  });
-}

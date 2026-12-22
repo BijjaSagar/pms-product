@@ -1,5 +1,4 @@
 import { settingsFor } from './propertyAccess';
-import { recordActivity } from './session';
 
 /** Reservation numbering, guest ages and booking rules. */
 export interface ReservationSettingsDetails {
@@ -25,7 +24,6 @@ export const reservationSettingsApi = {
   /** Only the fields sent change; null clears the prefix. */
   update: async (propertyId: string, body: Partial<ReservationSettingsDetails>) => {
     const settings = Object.assign(settingsFor(propertyId).reservationSettings, body);
-    recordActivity('reservation-settings', 'update', 'Changed the reservation settings', { propertyId });
     return { ...settings };
   },
 };

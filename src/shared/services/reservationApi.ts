@@ -2,7 +2,6 @@ import { store } from '../mocks/store';
 import { request } from './http';
 import { requireActivePropertyId, settingsFor } from './propertyAccess';
 import { isServerProperty } from './serverProperty';
-import { recordActivity } from './session';
 import type { PageResult } from '../types/index';
 
 export interface ReservationRoomRow {
@@ -313,10 +312,9 @@ function requireReservation(id: string): ReservationRow {
   return reservation;
 }
 
-/** Records the change and returns the reservation as it now stands. */
-function saved(id: string, verb: string, summary: string): ReservationRow {
+/** Marks the reservation as changed and returns it as it now stands. */
+function saved(id: string): ReservationRow {
   store.touchReservation(id);
-  recordActivity('reservations', verb, summary, { propertyId: requireActivePropertyId(), resourceId: id });
   return requireReservation(id);
 }
 
@@ -382,7 +380,7 @@ export const reservationApi = {
     const { id } = store.createReservation(server ? { ...body, id: server.id, bookingCode: server.bookingCode } : body);
     if (server) store.refreshReservation(fromServerReservation(server));
     if (idempotencyKey) booked.set(idempotencyKey, id);
-    return saved(id, 'create', 'Created a reservation');
+    return saved(id);
   },
   /**
    * New dates re-check the rooms; the other details are edited in place.
@@ -399,7 +397,7 @@ export const reservationApi = {
         const row = await request<ServerReservation>(reservationPath(propertyId, id), changes, 'PATCH');
         store.refreshReservation(fromServerReservation(row));
       }
-      return saved(id, 'update', 'Updated a reservation');
+      return saved(id);
     }
     if (typeof patch.checkInDate === 'string' && typeof patch.checkOutDate === 'string') {
       store.changeStay(id, patch.checkInDate, patch.checkOutDate);
@@ -409,7 +407,7 @@ export const reservationApi = {
     const amended = Object.fromEntries(AMEND_FIELDS.filter((key) => patch[key] !== undefined).map((key) => [key, patch[key]]));
     if (Object.keys(amended).length > 0) store.amendReservation(id, amended as Partial<ReservationRow>);
     if (patch.status === 'CONFIRMED') store.setReservationStatus(id, 'CONFIRMED');
-    return saved(id, 'update', 'Updated a reservation');
+    return saved(id);
   },
   /** Moves one room line to another physical room, named by its room number. */
   assignRoom: async (id: string, roomNumber: string, roomLineId: string, version?: number) => {
@@ -421,7 +419,7 @@ export const reservationApi = {
       await request<ServerReservation>(`${reservationPath(propertyId, id)}/rooms/${lineId}`, { roomNumber }, 'PUT');
     }
     store.moveRoom(id, roomNumber, roomLineId);
-    return saved(id, 'update', `Moved a reservation to room ${roomNumber}`);
+    return saved(id);
   },
   /** The charge is kept with the reason, as the booking's note and in the activity log. */
   cancel: async (id: string, reason: string, version?: number, charge?: CancellationCharge) => {
@@ -429,19 +427,19 @@ export const reservationApi = {
     const note = charge ? `${reason} · ${charge.free ? 'Cancelled free of charge' : `Cancelled with a charge of ${charge.amount.toFixed(2)}`}` : reason;
     await saveOnServer(id, { status: 'CANCELLED', internalNotes: note });
     store.cancelReservation(id, note);
-    return saved(id, 'cancel', 'Cancelled a reservation');
+    return saved(id);
   },
   confirm: async (id: string, version?: number) => {
     editableReservation(id, version, ['DRAFT']);
     await saveOnServer(id, { status: 'CONFIRMED' });
     store.setReservationStatus(id, 'CONFIRMED');
-    return saved(id, 'update', 'Confirmed a reservation');
+    return saved(id);
   },
   noShow: async (id: string, version?: number) => {
     editableReservation(id, version, ['CONFIRMED']);
     await saveOnServer(id, { status: 'NO_SHOW' });
     store.setReservationStatus(id, 'NO_SHOW');
-    return saved(id, 'update', 'Marked a reservation as a no-show');
+    return saved(id);
   },
   addPayment: async (id: string, payment: { amount: string; method: string; reference?: string }, version?: number) => {
     editableReservation(id, version);
@@ -457,6 +455,6 @@ export const reservationApi = {
       });
     }
     store.addReservationPayment(id, payment);
-    return saved(id, 'update', 'Recorded a reservation payment');
+    return saved(id);
   },
 };

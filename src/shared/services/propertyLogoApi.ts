@@ -2,7 +2,6 @@ import { request, requestBlob, uploadFile } from './http';
 import type { PropertyDetails } from './propertyApi';
 import { settingsFor } from './propertyAccess';
 import { isServerProperty } from './serverProperty';
-import { recordActivity } from './session';
 
 /** Whether a property has a logo, and a value that changes with it so a cached picture refreshes. */
 export interface LogoStatus {
@@ -11,8 +10,6 @@ export interface LogoStatus {
 }
 
 const path = (propertyId: string) => `/properties/${propertyId}/logo`;
-
-const changed = (propertyId: string, summary: string) => recordActivity('property-logo', 'update', summary, { propertyId });
 
 /**
  * What this session last saw for a server property's logo. The property record the screen loaded does not change
@@ -38,7 +35,6 @@ export const propertyLogoApi = {
     }
     const logo = { file, updatedAt: new Date().toISOString() };
     settingsFor(propertyId).logo = logo;
-    changed(propertyId, 'Uploaded a logo');
     return { hasLogo: true, logoUpdatedAt: logo.updatedAt };
   },
   remove: async (propertyId: string): Promise<void> => {
@@ -48,7 +44,6 @@ export const propertyLogoApi = {
       return;
     }
     settingsFor(propertyId).logo = null;
-    changed(propertyId, 'Deleted the logo');
   },
   image: async (propertyId: string): Promise<Blob> => {
     if (isServerProperty(propertyId)) return requestBlob(path(propertyId));
