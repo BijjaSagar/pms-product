@@ -9,7 +9,7 @@ import { blankOrder, usePosOrders, type Running } from './usePosOrders';
 
 const TENDER = { Cash: 'CASH', Card: 'CARD', UPI: 'UPI', Room: 'ROOM' } as const;
 
-const NOTHING: PosLists = { outlets: [], stations: [], printers: [], tables: [], menu: [] };
+const NOTHING: PosLists = { outlets: [], stations: [], printers: [], tables: [], categories: [], menu: [] };
 /** How often the set-up and menu are asked for again, so a change made on another device shows. */
 const REFRESH_MS = 15_000;
 
@@ -38,6 +38,7 @@ export function PosProvider({ children }: { children: ReactNode }) {
         stations: catalog.stations,
         printers: catalog.printers,
         tables: catalog.tables.map((table) => ({ ...table, lines: [], billAsked: false, discount: 0 })),
+        categories: catalog.categories,
         menu: catalog.items.map(({ price, taxRate, ...item }) => ({
           ...item,
           price: Number(price),
@@ -125,6 +126,8 @@ export function PosProvider({ children }: { children: ReactNode }) {
     closedShifts: billing.closedShifts,
     loaded: loaded && running.loaded,
     addSetup: (list, body) => change(() => posApi.setup.add(propertyId, list, body)),
+    renameSetup: (list, id, name) => change(() => posApi.setup.rename(propertyId, list, id, name)),
+    updateTable: (id, body) => change(() => posApi.setup.updateTable(propertyId, id, body)),
     removeSetup: (list, id) => change(() => posApi.setup.remove(propertyId, list, id)),
     saveItem: ({ id, tax, ...item }) => {
       const body = { ...item, taxRate: taxOf(tax).rate };

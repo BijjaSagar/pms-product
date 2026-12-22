@@ -19,7 +19,7 @@ import { PosMenu } from './PosMenu';
 import { PosOrder } from './PosOrder';
 import { PosPage } from './PosPage';
 import { PosReportsPage } from './PosReports';
-import { PosSetupPage } from './PosSetup';
+import { PosSettingsPage } from './PosSettings';
 import { PosTeamPage } from './PosTeamPage';
 import { PosTerminal } from './PosTerminal';
 
@@ -28,11 +28,11 @@ const ICONS: Record<PosView, Lucide.LucideIcon> = {
   terminal: Lucide.Armchair,
   kitchen: Lucide.ChefHat,
   menu: Lucide.UtensilsCrossed,
-  setup: Lucide.Wrench,
   bills: Lucide.ReceiptIndianRupee,
   shifts: Lucide.BadgeCheck,
   reports: Lucide.ChartColumn,
   team: Lucide.Users,
+  settings: Lucide.Settings,
 };
 
 /**
@@ -43,7 +43,8 @@ export function PosShell() {
   const { me, can, logout } = useAuth();
   const { tables, takeaways } = usePos();
   const views = posViews(can);
-  const [target, setTarget] = useState<{ view: PosView; tableId?: string }>(() => ({ view: posHome(can) }));
+  /** The screen on show, and the table it was opened for. */
+  const [target, setTarget] = useState<{ view: PosView; focusId?: string }>(() => ({ view: posHome(can) }));
   const [themes, setThemes] = useState(false);
   const [password, setPassword] = useState(false);
   const [profile, setProfile] = useState(false);
@@ -63,11 +64,11 @@ export function PosShell() {
   }, [profile]);
   // A role changed while signed in may have lost the screen on show.
   const view = views.some((entry) => entry.id === target.view) ? target.view : posHome(can);
-  const go = (next: PosView, tableId?: string) => setTarget({ view: next, tableId });
+  const go = (next: PosView, focusId?: string) => setTarget({ view: next, focusId });
   const membership = me?.user.propertyMemberships.find((m) => m.propertyId === me.activePropertyId);
 
   // An open order takes the whole width: its own menu categories replace the side rail.
-  const order = view === 'terminal' ? [...tables, ...takeaways].find((table) => table.id === target.tableId) : undefined;
+  const order = view === 'terminal' ? [...tables, ...takeaways].find((table) => table.id === target.focusId) : undefined;
 
   const page = {
     home: <PosHome go={go} />,
@@ -82,8 +83,8 @@ export function PosShell() {
       </PosPage>
     ),
     menu: <PosMenu />,
-    setup: <PosSetupPage />,
-    bills: <PosBillingPage focusId={target.tableId} />,
+    settings: <PosSettingsPage />,
+    bills: <PosBillingPage focusId={target.focusId} />,
     shifts: <PosApprovalsPage />,
     reports: <PosReportsPage />,
     team: (

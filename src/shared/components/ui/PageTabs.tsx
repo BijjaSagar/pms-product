@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import { useEffect, type KeyboardEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface PageTab<T extends string> {
@@ -28,6 +28,11 @@ export function PageTabs<T extends string>({
   idPrefix: string;
   panelId: string;
 }) {
+  // On a narrow screen the active tab may be outside the visible part of the bar.
+  useEffect(() => {
+    document.getElementById(`${idPrefix}-tab-${active}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [active, idPrefix]);
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const at = tabs.findIndex((t) => t.id === active);
     let next = -1;

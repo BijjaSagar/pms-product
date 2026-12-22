@@ -29,11 +29,11 @@ const unsentOf = (lines: OrderLine[]) => lines.filter((line) => line.qty > line.
 /** The order screen: menu categories on the left, dishes in the middle, the order on the right. */
 export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: () => void; onBill: (tableId: string) => void }) {
   const { me, can } = useAuth();
-  const { outlets, menu, approvals, openShifts, changeTable, saveOrder, send, discount, settle, voidOne, voidSent, askVoid } = usePos();
+  const { outlets, menu, categories: listed, approvals, openShifts, changeTable, saveOrder, send, discount, settle, voidOne, voidSent, askVoid } = usePos();
   /** A sent line waiting for a reason, and maybe a PIN, before it is voided. */
   const [voiding, setVoiding] = useState<OrderLine | null>(null);
   const [comping, setComping] = useState(false);
-  const categories = [...new Set(menu.map((item) => item.category))];
+  const categories = listed.map(({ name }) => name).filter((name) => menu.some((item) => item.category === name));
   const [picked, setPicked] = useState('');
   const [search, setSearch] = useState('');
   const [code, setCode] = useState('');

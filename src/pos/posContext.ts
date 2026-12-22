@@ -23,6 +23,8 @@ export interface PosLists {
   stations: Named[];
   printers: Printer[];
   tables: PosTable[];
+  /** What a menu item's category is picked from. */
+  categories: Named[];
   menu: MenuItem[];
 }
 
@@ -44,6 +46,8 @@ export interface PosStore extends PosLists {
   loaded: boolean;
   /** Set-up and menu changes are saved on the server; each resolves to false, having said why, when refused. */
   addSetup: (list: PosSetupList, body: { name: string; stationId?: string; outletId?: string; seats?: number }) => Promise<boolean>;
+  renameSetup: (list: 'outlets' | 'categories', id: string, name: string) => Promise<boolean>;
+  updateTable: (id: string, body: { name: string; seats: number }) => Promise<boolean>;
   removeSetup: (list: PosSetupList, id: string) => Promise<boolean>;
   saveItem: (item: ItemDraft) => Promise<boolean>;
   setAvailable: (itemId: string, available: boolean) => Promise<boolean>;

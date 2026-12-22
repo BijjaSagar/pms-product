@@ -42,6 +42,7 @@ export interface PosCatalog {
   stations: { id: string; name: string }[];
   printers: { id: string; name: string; stationId: string }[];
   tables: { id: string; name: string; outletId: string; seats: number }[];
+  categories: { id: string; name: string }[];
   items: PosCatalogItem[];
 }
 
@@ -53,7 +54,7 @@ export interface PosItemInput {
   stationId: string;
 }
 
-export type PosSetupList = 'outlets' | 'stations' | 'printers' | 'tables';
+export type PosSetupList = 'outlets' | 'stations' | 'printers' | 'tables' | 'categories';
 
 type OrderTypeCode = 'DINE_IN' | 'DELIVERY' | 'PICK_UP';
 
@@ -275,6 +276,10 @@ export const posApi = {
   setup: {
     add: (propertyId: string, list: PosSetupList, body: { name: string; stationId?: string; outletId?: string; seats?: number }) =>
       request<{ id: string }>(`${base(propertyId)}/${list}`, body),
+    rename: (propertyId: string, list: 'outlets' | 'categories', id: string, name: string) =>
+      request<{ id: string }>(`${base(propertyId)}/${list}/${id}`, { name }, 'PATCH'),
+    updateTable: (propertyId: string, id: string, body: { name: string; seats: number }) =>
+      request<{ id: string }>(`${base(propertyId)}/tables/${id}`, body, 'PATCH'),
     remove: (propertyId: string, list: PosSetupList, id: string) => request<void>(`${base(propertyId)}/${list}/${id}`, undefined, 'DELETE'),
   },
   items: {
