@@ -28,6 +28,7 @@ const SEARCH_KEYWORDS: Record<ViewId, string[]> = {
   'new-reservation': ['create booking', 'add reservation', 'new booking', 'book room', 'reservation create', 'make reservation', 'folio reservation', 'quick reservation', 'booking console'],
   'rate-management': ['rate', 'rates', 'pricing', 'seasonal pricing', 'restrictions', 'minimum stay', 'stop sell', 'cta', 'ctd', 'rate plan', 'bar', 'rate calendar', 'rate management'],
   'channel-manager': ['channel', 'channels', 'ota', 'otas', 'booking.com', 'airbnb', 'expedia', 'agoda', 'makemytrip', 'goibibo', 'rate sync', 'inventory sync', 'distribution', 'channel manager'],
+  support: ['support', 'help', 'ticket', 'tickets', 'contact', 'problem', 'issue with the system', 'raise a ticket'],
   'cancelled-bookings': ['cancelled', 'cancellation', 'cancel', 'refund', 'no refund', 'cancelled booking', 'cancellation charge'],
   guests: ['guest list', 'profiles', 'directory', 'customers', 'clients', 'loyalty', 'history', 'vip', 'guest history'],
   'room-overview': ['rooms', 'beds', 'room matrix', 'floor plan', 'available rooms', 'room status', 'grid', 'inventory', 'room list', 'room numbers'],

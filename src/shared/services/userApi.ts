@@ -31,17 +31,19 @@ export interface UserRow {
 /** The password is shown once, to whoever created the account; the person replaces it at first sign-in. */
 export type NewUser = UserRow & { temporaryPassword: string };
 
-export type AssignableRole = Extract<UserRoleKey, 'RM' | 'OWNER'>;
+export type AssignableRole = Extract<UserRoleKey, 'RM' | 'OWNER' | 'SUPPORT'>;
 
 /** Roles the Super Super Admin can give a user here. Property staff are added by the property's own team. */
 export const ASSIGNABLE_ROLES: ReadonlyArray<{ role: AssignableRole; label: string }> = [
   { role: 'RM', label: 'Relationship Manager' },
   { role: 'OWNER', label: 'Owner' },
+  { role: 'SUPPORT', label: 'Support' },
 ];
 
 /** What a new user needs: an RM a limit, an Owner a company (an existing one, or the name of a new one under an optional manager). */
 export type NewUserInput =
   | { name: string; email: string; role: 'RM'; maxOwners: number }
+  | { name: string; email: string; role: 'SUPPORT' }
   | { name: string; email: string; role: 'OWNER'; ownerId: string }
   | { name: string; email: string; role: 'OWNER'; companyName: string; rmId: string | null };
 

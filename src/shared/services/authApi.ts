@@ -8,7 +8,7 @@ import { properties } from '../mocks/platform';
  * The chain of responsibility, top to bottom: SUPER_ADMIN (Super Super Admin), RM (Relationship Manager),
  * OWNER (a person of an owner company) and STAFF (a person who works at one property).
  */
-export type UserRoleKey = 'SUPER_ADMIN' | 'RM' | 'OWNER' | 'STAFF' | 'POS';
+export type UserRoleKey = 'SUPER_ADMIN' | 'RM' | 'OWNER' | 'STAFF' | 'POS' | 'SUPPORT';
 
 export interface PropertyMembership {
   id: string;

@@ -18,6 +18,10 @@ import { OwnersPage } from './features/owners/OwnersPage';
 import { CompanyUsersPage } from './features/owners/CompanyUsersPage';
 import { PropertiesPage } from './features/properties/PropertiesPage';
 import { UsersPage } from './features/users/UsersPage';
+import { RmTasksPage } from './features/tasks/RmTasksPage';
+import { TicketWorkspace } from '../shared/features/support/TicketWorkspace';
+import { rmTaskApi } from '../shared/services/rmTaskApi';
+import { ticketApi } from '../shared/services/ticketApi';
 import { ConsoleHeader } from './layout/ConsoleHeader';
 import { ConsoleSidebar } from './layout/ConsoleSidebar';
 import { CONSOLE_NAMES, consoleTitle } from './layout/consoleNav';
@@ -30,10 +34,10 @@ import type { ConsoleView } from './layout/consoleNav';
  */
 export function ConsoleShell() {
   const { me, logout, reload } = useAuth();
-  const role = me?.user.role === 'RM' || me?.user.role === 'OWNER' ? me.user.role : 'SUPER_ADMIN';
+  const role = me?.user.role === 'RM' || me?.user.role === 'OWNER' || me?.user.role === 'SUPPORT' ? me.user.role : 'SUPER_ADMIN';
   // An owner with no property yet (one who has just signed up) starts in Add a property rather than an empty dashboard.
   const startInSetup = role === 'OWNER' && !!me?.user.ownerId && me.user.propertyMemberships.length === 0;
-  const [view, setView] = useState<ConsoleView>(startInSetup ? 'new-property' : 'overview');
+  const [view, setView] = useState<ConsoleView>(startInSetup ? 'new-property' : role === 'SUPPORT' ? 'tickets' : 'overview');
   // The owner company a property is being added to, while the wizard is open.
   const [newPropertyOwner, setNewPropertyOwner] = useState<string | null>(startInSetup ? (me?.user.ownerId ?? null) : null);
   const [navOpen, setNavOpen] = useState(false);
@@ -41,6 +45,16 @@ export function ConsoleShell() {
   const scrollRef = useRef<HTMLDivElement>(null);
   // The platform owner sees how many properties are waiting for review next to Approvals; it is read again on every screen change.
   const waiting = useApiResource(() => (role === 'SUPER_ADMIN' ? platformApi.overview() : Promise.resolve(null)), [role, view]);
+
+  // What needs attention: tickets nobody has taken (the desk and managers), or answered and waiting to be closed (owners).
+  const ticketCount = useApiResource(
+    () => (role === 'SUPER_ADMIN' ? Promise.resolve(null) : ticketApi.list()),
+    [role, view],
+  );
+  const taskCount = useApiResource(() => (role === 'RM' ? rmTaskApi.list() : Promise.resolve(null)), [role, view]);
+  const openTasks = (taskCount.data ?? []).filter((t) => t.status === 'OPEN').length;
+  const tickets = ticketCount.data ?? [];
+  const attention = role === 'OWNER' ? tickets.filter((t) => t.status === 'RESOLVED').length : tickets.filter((t) => t.status === 'OPEN' || t.status === 'ESCALATED').length;
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
@@ -102,7 +116,7 @@ export function ConsoleShell() {
         open={navOpen}
         onClose={closeNav}
         onOpenThemes={() => setSwatcherOpen(true)}
-        badges={{ approvals: waiting.data?.pendingApprovals ?? 0 }}
+        badges={{ approvals: waiting.data?.pendingApprovals ?? 0, tickets: attention, support: attention, tasks: openTasks }}
       />
       <div className="pms-app-column flex min-h-0 min-w-0 flex-1 flex-col bg-page">
         <ConsoleHeader role={role} title={consoleTitle(role, view)} onMenu={() => setNavOpen(true)} onOpenThemes={() => setSwatcherOpen(true)} />
@@ -122,6 +136,10 @@ export function ConsoleShell() {
             {view === 'approvals' && role === 'SUPER_ADMIN' ? <ApprovalsPage /> : null}
             {view === 'keys' && role === 'SUPER_ADMIN' ? <ActivationKeysPage /> : null}
             {view === 'company-users' && role === 'OWNER' ? <CompanyUsersPage /> : null}
+            {view === 'tickets' && role !== 'OWNER' ? <TicketWorkspace mode="desk" onChanged={ticketCount.refresh} /> : null}
+            {view === 'support' && role === 'OWNER' ? <TicketWorkspace mode="raiser" onChanged={ticketCount.refresh} /> : null}
+            {view === 'tasks' && role === 'RM' ? <RmTasksPage mode="rm" onChanged={taskCount.refresh} /> : null}
+            {view === 'updates' && role === 'OWNER' ? <RmTasksPage mode="owner" /> : null}
             {view === 'audit' ? <AuditPage /> : null}
             {view === 'otas' && role === 'SUPER_ADMIN' ? <OtaChannelsAdmin /> : null}
             {view === 'activity' && role === 'SUPER_ADMIN' ? <ActivityLogPage /> : null}

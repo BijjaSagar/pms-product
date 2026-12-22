@@ -32,6 +32,7 @@ const Invoices = lazy(() => import('./features/finance/InvoicesPage').then((m) =
 const NightAudit = lazy(() => import('./features/finance/NightAuditPage').then((m) => ({ default: m.NightAudit })));
 const PettyCash = lazy(() => import('./features/petty-cash/PettyCashPage').then((m) => ({ default: m.PettyCash })));
 const Reports = lazy(() => import('./features/analytics/ReportsPage').then((m) => ({ default: m.Reports })));
+const TicketWorkspace = lazy(() => import('../shared/features/support/TicketWorkspace').then((m) => ({ default: m.TicketWorkspace })));
 const Settings = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.Settings })));
 
 /** Screens the server does not back yet: what is shown or typed there is not kept. */
@@ -122,6 +123,8 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
         return <Reports initialTab="movements" go={go} />;
       case 'pos-dashboard':
         return posDashboard;
+      case 'support':
+        return <TicketWorkspace mode="raiser" />;
       case 'settings':
         return <Settings />;
       default:

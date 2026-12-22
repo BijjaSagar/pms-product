@@ -28,6 +28,7 @@ const ROLE_FILTERS: ReadonlyArray<{ value: UserRoleKey | typeof ALL_ROLES; label
   { value: 'SUPER_ADMIN', label: 'Super Super Admin' },
   { value: 'RM', label: 'Relationship Managers' },
   { value: 'OWNER', label: 'Owners' },
+  { value: 'SUPPORT', label: 'Support' },
   { value: 'STAFF', label: 'Property staff' },
   { value: 'POS', label: 'POS' },
 ];
@@ -36,9 +37,10 @@ const ROLE_FILTERS: ReadonlyArray<{ value: UserRoleKey | typeof ALL_ROLES; label
 const MANAGED_IN: Partial<Record<UserRoleKey, string>> = {
   STAFF: "Managed in the property's team",
   SUPER_ADMIN: 'Platform owner',
+  SUPPORT: 'Works the support tickets',
 };
 
-const roleTone = (role: UserRoleKey) => (role === 'RM' ? 'info' : role === 'SUPER_ADMIN' ? 'success' : 'neutral');
+const roleTone = (role: UserRoleKey) => (role === 'RM' || role === 'SUPPORT' ? 'info' : role === 'SUPER_ADMIN' ? 'success' : 'neutral');
 
 /** Adds a user with a role, or edits one: a Relationship Manager's limit, or an Owner's manager. */
 function UserDialog({ user, onClose, onSaved }: { user: UserRow | null; onClose: () => void; onSaved: (credentials?: Credentials) => void }) {
@@ -56,6 +58,7 @@ function UserDialog({ user, onClose, onSaved }: { user: UserRow | null; onClose:
   const effectiveRole = user?.role ?? role;
   const isManager = effectiveRole === 'RM';
   const isOwner = effectiveRole === 'OWNER';
+  const isSupport = effectiveRole === 'SUPPORT';
   const joiningCompany = isOwner && !user && company !== NEW_COMPANY;
   // Only a new company is given its manager here; an existing one keeps the manager it has.
   const companies = useApiResource(() => (user ? Promise.resolve<OwnerRow[]>([]) : ownerApi.list()), []);
@@ -84,11 +87,13 @@ function UserDialog({ user, onClose, onSaved }: { user: UserRow | null; onClose:
         onSaved();
       } else {
         const person = { name: name.trim(), email: email.trim() };
-        const input: NewUserInput = isManager
-          ? { ...person, role: 'RM', maxOwners: max }
-          : joiningCompany
-            ? { ...person, role: 'OWNER', ownerId: company }
-            : { ...person, role: 'OWNER', companyName: companyName.trim(), rmId: rmId || null };
+        const input: NewUserInput = isSupport
+          ? { ...person, role: 'SUPPORT' }
+          : isManager
+            ? { ...person, role: 'RM', maxOwners: max }
+            : joiningCompany
+              ? { ...person, role: 'OWNER', ownerId: company }
+              : { ...person, role: 'OWNER', companyName: companyName.trim(), rmId: rmId || null };
         const created = await userApi.create(input);
         onSaved({ name: created.name, email: created.email, password: created.temporaryPassword });
       }
@@ -301,7 +306,7 @@ export function UsersPage() {
               </thead>
               <tbody>
                 {list.map((user) => {
-                  const changeable = user.role === 'RM' || user.role === 'OWNER';
+                  const changeable = user.role === 'RM' || user.role === 'OWNER' || user.role === 'SUPPORT';
                   return (
                     <tr key={user.id}>
                       <td>
