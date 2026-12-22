@@ -11,18 +11,18 @@ import { TAX_CATEGORIES, taxOf, type MenuItem, type TaxId } from './posData';
 import { PosPage } from './PosPage';
 
 function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => void }) {
-  const { menu, stations, saveItem } = usePos();
+  const { categories, stations, saveItem } = usePos();
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState(item?.name ?? '');
-  const [category, setCategory] = useState(item?.category ?? '');
+  const [category, setCategory] = useState(item?.category ?? categories[0]?.name ?? '');
   const [price, setPrice] = useState(item ? String(item.price) : '');
   const [tax, setTax] = useState<TaxId>(item?.tax ?? 'gst5');
   const [stationId, setStationId] = useState(item?.stationId ?? stations[0]?.id ?? '');
-  const valid = name.trim() && category.trim() && Number(price) > 0 && stationId;
+  const valid = name.trim() && category && Number(price) > 0 && stationId;
 
   const save = async () => {
     setSaving(true);
-    const done = await saveItem({ id: item?.id, name: name.trim(), category: category.trim(), price: Number(price), tax, stationId });
+    const done = await saveItem({ id: item?.id, name: name.trim(), category, price: Number(price), tax, stationId });
     setSaving(false);
     if (!done) return;
     toast(item ? 'Item updated' : 'Item added', { detail: name.trim(), tone: 'success' });
@@ -45,18 +45,20 @@ function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => v
         </>
       }
     >
-      {stations.length === 0 && <p className="text-label text-ink-muted">Add a kitchen station in Outlets and Tables first.</p>}
+      {categories.length === 0 && <p className="text-label text-ink-muted">Add a category in POS Settings first.</p>}
+      {stations.length === 0 && <p className="text-label text-ink-muted">Add a kitchen station in POS Settings first.</p>}
       <div className="grid grid-cols-1 gap-3.5 py-2 sm:grid-cols-2">
         <Field label="Item name" required>
           <TextField autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
         </Field>
         <Field label="Category" required>
-          <TextField value={category} maxLength={40} list="pos-categories" onChange={(e) => setCategory(e.target.value)} />
-          <datalist id="pos-categories">
-            {[...new Set(menu.map((entry) => entry.category))].map((entry) => (
-              <option key={entry} value={entry} />
+          <SelectField value={category} onChange={(e) => setCategory(e.target.value)}>
+            {categories.map((entry) => (
+              <option key={entry.id} value={entry.name}>
+                {entry.name}
+              </option>
             ))}
-          </datalist>
+          </SelectField>
         </Field>
         <Field label="Price before tax" required>
           <TextField type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
@@ -85,7 +87,7 @@ function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => v
 }
 
 export function PosMenu() {
-  const { menu, stations, loaded, setAvailable } = usePos();
+  const { menu, categories, stations, loaded, setAvailable } = usePos();
   // undefined: closed; null: a new item.
   const [editing, setEditing] = useState<MenuItem | null | undefined>(undefined);
 
@@ -102,7 +104,7 @@ export function PosMenu() {
     >
       {menu.length === 0 && <p className="py-8 text-center text-label text-ink-muted">{loaded ? 'No items yet.' : 'Loading the menu…'}</p>}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {[...new Set(menu.map((item) => item.category))].map((category) => (
+        {categories.map(({ name }) => name).filter((name) => menu.some((item) => item.category === name)).map((category) => (
           <Card key={category}>
             <CardTitle title={category} icon={Lucide.UtensilsCrossed} />
             <ul className="mt-3 divide-y divide-divider">

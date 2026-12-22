@@ -1,4 +1,4 @@
-export type PosView = 'home' | 'terminal' | 'kitchen' | 'menu' | 'setup' | 'bills' | 'shifts' | 'reports' | 'team';
+export type PosView = 'home' | 'terminal' | 'kitchen' | 'menu' | 'bills' | 'shifts' | 'reports' | 'team' | 'settings';
 
 /** Who sees each entry: holding any one of the permissions is enough. */
 export const POS_VIEWS: { id: PosView; label: string; needs: string[] }[] = [
@@ -6,11 +6,11 @@ export const POS_VIEWS: { id: PosView; label: string; needs: string[] }[] = [
   { id: 'terminal', label: 'Terminal', needs: ['pos.manage', 'pos.settle'] },
   { id: 'kitchen', label: 'Kitchen', needs: ['kitchen.read'] },
   { id: 'menu', label: 'Menu', needs: ['pos.menu'] },
-  { id: 'setup', label: 'Outlets and Tables', needs: ['pos.setup'] },
   { id: 'bills', label: 'Bills and Shift', needs: ['pos.settle', 'pos.shift'] },
   { id: 'shifts', label: 'Approvals and Day Close', needs: ['pos.approve'] },
   { id: 'reports', label: 'POS Reports', needs: ['report.read.operations'] },
   { id: 'team', label: 'POS Team', needs: ['pos.admin'] },
+  { id: 'settings', label: 'POS Settings', needs: ['pos.setup', 'pos.menu'] },
 ];
 
 export const posViews = (can: (permission: string) => boolean) => POS_VIEWS.filter((view) => view.needs.some(can));
