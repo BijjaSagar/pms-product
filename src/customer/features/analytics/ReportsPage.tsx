@@ -39,22 +39,7 @@ function shiftDate(dateStr: string, deltaDays: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-const OCCUPANCY_CHART_DATA = [
-  { day: '14 Oct', occ: 88, adr: 4600 },
-  { day: '15 Oct', occ: 62, adr: 4200 },
-  { day: '16 Oct', occ: 40, adr: 5100 },
-  { day: '17 Oct', occ: 92, adr: 5400 },
-  { day: '18 Oct', occ: 70, adr: 4800 },
-  { day: '19 Oct', occ: 60, adr: 5900 },
-  { day: '20 Oct', occ: 78, adr: 6200 },
-  { day: '21 Oct', occ: 55, adr: 5200 },
-  { day: '22 Oct', occ: 68, adr: 5500 },
-  { day: '23 Oct', occ: 74, adr: 5800 },
-  { day: '24 Oct', occ: 95, adr: 6500 },
-  { day: '25 Oct', occ: 88, adr: 6400 },
-  { day: '26 Oct', occ: 72, adr: 5700 },
-  { day: '27 Oct', occ: 58, adr: 5300 },
-];
+const FORECAST_NIGHTS = 14;
 
 export type AnalyticsTab = 'overview' | 'occupancy' | 'revenue' | 'movements' | 'audits';
 
@@ -86,18 +71,6 @@ export function Reports({
   const currencyCode =
     me?.user.propertyMemberships.find((m) => m.propertyId === me.activePropertyId)?.property.currencyCode ?? 'INR';
 
-  // SVG trend curve points for 14-day projection in Executive Overview
-  const adrPoints = useMemo(() => {
-    const minAdr = 3500;
-    const maxAdr = 7000;
-    return OCCUPANCY_CHART_DATA.map((item, idx) => {
-      const x = 40 + (idx / (OCCUPANCY_CHART_DATA.length - 1)) * 920;
-      const norm = Math.max(0, Math.min(1, (item.adr - minAdr) / (maxAdr - minAdr)));
-      const y = 120 - norm * 85;
-      return { x: Math.round(x), y: Math.round(y) };
-    });
-  }, []);
-
   // Primary Data Loader
   const load = useCallback(async () => {
     const flash = await reportsApi.dailyFlash();
@@ -105,19 +78,31 @@ export function Reports({
     const occFrom = subtractDays(date, daysFor(occRange) - 1);
     const revFrom = subtractDays(date, daysFor(revRange) - 1);
 
-    const [rangeOccupancy, revenue, movements, audit, housekeeping] = await Promise.all([
+    const [rangeOccupancy, revenue, movements, audit, housekeeping, nights] = await Promise.all([
       reportsApi.occupancy(occFrom, date),
       can('report.read.financial') ? reportsApi.revenue(revFrom, date) : Promise.resolve(null),
       reportsApi.movement(movementDay, movementDay),
       can('audit-log.read') ? auditApi.list(15) : Promise.resolve(null),
       reportsApi.housekeeping(subtractDays(date, daysFor(hkRange) - 1), date),
+      reportsApi.bookedNights(date, FORECAST_NIGHTS),
     ]);
 
-    return { flash, rangeOccupancy, revenue, movements, audit, housekeeping };
+    return { flash, rangeOccupancy, revenue, movements, audit, housekeeping, nights };
   }, [can, occRange, revRange, hkRange, movementDay]);
 
   const resource = useApiResource(load, [occRange, revRange, hkRange, movementDay]);
   const data = resource.data;
+
+  // The coming nights: a bar per night, and a rate point on the nights that have a booking.
+  const showRates = can('report.read.financial');
+  const forecast = (data?.nights ?? []).map((night) => {
+    const [day, month] = new Date(`${night.date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).split(' ');
+    return { ...night, day, month, adr: showRates ? night.adr : null };
+  });
+  // The rate axis has five steps above zero, so its top is a round multiple of five.
+  const rateStep = Math.max(1000, Math.ceil(Math.max(0, ...forecast.map((n) => n.adr ?? 0)) / 5000) * 1000);
+  const adrPoints = forecast.flatMap((n, i) => (n.adr === null ? [] : [{ x: Math.round(((i + 0.5) / forecast.length) * 1000), y: Math.round(140 - (n.adr / (rateStep * 5)) * 140) }]));
+  const peak = forecast.reduce<(typeof forecast)[number] | null>((best, n) => (n.occupancyPct > (best?.occupancyPct ?? 0) ? n : best), null);
 
   // The room status ring: each status takes its share of the rooms, in order round the ring.
   const roomSlices = (() => {
@@ -281,7 +266,7 @@ export function Reports({
               </div>
               <div className="mt-2">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-disp3 font-black text-ink tnum">{occupancy ? `${occupancy.occupancyPct}%` : "—"}</span>
+                  <span className="text-disp3 font-black text-ink tnum">{data?.flash.rooms.total ? `${Math.round((data.flash.rooms.occupied / data.flash.rooms.total) * 100)}%` : "—"}</span>
                 </div>
                 <p className="text-label text-ink-muted mt-0.5">
                   {data?.flash.rooms.ready ?? "—"} rooms available tonight
@@ -334,9 +319,6 @@ export function Reports({
                   <span className="text-disp3 font-black text-ink tnum">
                     {revenue ? formatCurrency(Number(revenue.adr), currencyCode) : <Skeleton className="h-6 w-28" />}
                   </span>
-                  <span className="text-micro font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded-md">
-                    Target: ₹4,500
-                  </span>
                 </div>
                 <p className="text-label text-ink-muted mt-0.5">
                   RevPAR: {revenue ? formatCurrency(Number(revenue.revpar), currencyCode) : <Skeleton className="!inline-block h-3 w-16 align-middle" />}
@@ -388,8 +370,8 @@ export function Reports({
                       <Lucide.BarChart3 size={18} strokeWidth={2.4} />
                     </div>
                     <div>
-                      <h2 className="text-title font-bold text-ink tracking-tight">Occupancy & ADR Demand Forecast (14 Days)</h2>
-                      <p className="text-label text-ink-muted">Demand forecast and projected Average Daily Rate</p>
+                      <h2 className="text-title font-bold text-ink tracking-tight">Booked Occupancy & Rate (Next 14 Nights)</h2>
+                      <p className="text-label text-ink-muted">Bookings held now, and the average rate they were booked at</p>
                     </div>
                   </div>
 
@@ -400,10 +382,12 @@ export function Reports({
                         <span className="h-2.5 w-2.5 rounded-xs bg-[var(--color-primary)]" />
                         <span>Occupancy %</span>
                       </span>
-                      <span className="flex items-center gap-1.5 font-medium">
-                        <span className="h-2 w-2 rounded-full border-2 border-info-text bg-surface" />
-                        <span>ADR (₹)</span>
-                      </span>
+                      {showRates && (
+                        <span className="flex items-center gap-1.5 font-medium">
+                          <span className="h-2 w-2 rounded-full border-2 border-dark-accent bg-soft" />
+                          <span>ADR</span>
+                        </span>
+                      )}
                     </div>
 
                     <Button variant="secondary"
@@ -431,35 +415,30 @@ export function Reports({
 
                   {/* Y-axis right labels */}
                   <div className="absolute right-0 inset-y-0 flex flex-col justify-between text-micro text-ink-muted pointer-events-none select-none text-right">
-                    <div>₹7K</div>
-                    <div>₹6K</div>
-                    <div>₹5K</div>
-                    <div>₹4K</div>
-                    <div>₹3K</div>
-                    <div>₹0</div>
+                    {showRates && [5, 4, 3, 2, 1, 0].map((n) => <div key={n}>{(n * rateStep) / 1000}K</div>)}
                   </div>
 
                   {/* 14 Day Bars */}
                   <div className="relative z-10 w-full pl-7 pr-8 flex items-end justify-between h-40">
-                    {OCCUPANCY_CHART_DATA.map((item, idx) => (
-                      <div key={idx} className="flex flex-col items-center flex-1 h-full justify-end group relative">
+                    {forecast.map((item) => (
+                      <div key={item.date} className="flex flex-col items-center flex-1 h-full justify-end group relative">
                         {/* Tooltip on hover */}
                         <div className="hidden group-hover:block absolute -top-5 text-micro font-bold bg-ink text-white rounded-md px-1.5 py-0.5 pointer-events-none z-30 whitespace-nowrap shadow-md">
-                          {item.day}: {item.occ}% · ₹{item.adr}
+                          {item.day} {item.month}: {item.occupancyPct}%{item.adr === null ? '' : ` · ${formatCurrency(item.adr, currencyCode)}`}
                         </div>
                         {/* The bar */}
                         <div
                           className="w-3.5 sm:w-5 md:w-6 rounded-t bg-[var(--color-primary)] group-hover:bg-[var(--color-primary-hover)] transition-all cursor-pointer shadow-2xs"
-                          style={{ height: `${item.occ}%` }}
+                          style={{ height: `${item.occupancyPct}%` }}
                         />
                         <span className="text-micro text-ink-secondary mt-2 leading-tight text-center font-medium">
-                          {item.day.split(' ')[0]}<br />
-                          <span className="text-ink-muted text-micro">{item.day.split(' ')[1]}</span>
+                          {item.day}<br />
+                          <span className="text-ink-muted text-micro">{item.month}</span>
                         </span>
                       </div>
                     ))}
 
-                    {/* Simulated ADR Trend Line (SVG Overlay) */}
+                    {/* Booked rate line */}
                     <svg className="absolute inset-0 h-40 w-full pointer-events-none overflow-visible pl-7 pr-8" viewBox="0 0 1000 140" preserveAspectRatio="none">
                       <polyline
                         fill="none"
@@ -478,7 +457,7 @@ export function Reports({
               </div>
 
               <div className="pt-3 mt-3 border-t border-divider flex items-center justify-between text-label text-ink-secondary">
-                <span className="text-label text-ink-muted">Peak demand: 24 Oct (95% Occupancy · ₹6,500 ADR)</span>
+                <span className="text-label text-ink-muted">{peak ? `Busiest night: ${peak.day} ${peak.month} (${peak.occupancyPct}% booked${peak.adr === null ? '' : ` · ${formatCurrency(peak.adr, currencyCode)} ADR`})` : 'No bookings in the next 14 nights'}</span>
                 <Button variant="link"
                   type="button"
                   onClick={() => setActiveTab('occupancy')}
@@ -703,7 +682,7 @@ export function Reports({
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 [&>*]:min-w-0">
             {[
               { label: 'Occupancy Rate', value: occupancy ? `${occupancy.occupancyPct}%` : '—', icon: Lucide.TrendingUp, color: 'text-[var(--color-primary)]', bg: 'bg-primary/10' },
-              { label: 'Total Room Nights', value: occupancy?.nights ?? '—', icon: Lucide.Moon, color: 'text-ink', bg: 'bg-muted-surface' },
+              { label: 'Total Room Nights', value: occupancy?.availableRoomNights ?? '—', icon: Lucide.Moon, color: 'text-ink', bg: 'bg-muted-surface' },
               { label: 'Sold Room Nights', value: occupancy?.soldRoomNights ?? '—', icon: Lucide.CalendarCheck, color: 'text-success-text', bg: 'bg-success-bg' },
               { label: 'Available Tonight', value: data?.flash.rooms.ready ?? '—', icon: Lucide.BedDouble, color: 'text-info-text', bg: 'bg-info-bg' },
             ].map((item) => (

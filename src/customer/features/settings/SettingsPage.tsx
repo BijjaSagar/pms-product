@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import { PanelLoadState } from '../../../shared/components/feedback/Skeleton';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
 import { propertyApi } from '../../../shared/services/propertyApi';
+import { isServerProperty } from '../../../shared/services/serverProperty';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { CancellationTab } from './tabs/CancellationTab';
 import { CategoryAmenitiesTab } from './tabs/CategoryAmenitiesTab';
@@ -15,7 +16,7 @@ import { PropertyDetailsTab } from './tabs/PropertyDetailsTab';
 import { ReservationSettingsTab } from './tabs/ReservationSettingsTab';
 import { RoomSetup2Tab } from './tabs/RoomSetup2Tab';
 import { StaffTab } from './tabs/StaffTab';
-import { ComingSoon, NoPropertyState } from './components/SettingsKit';
+import { ComingSoon, NoPropertyState, NotStoredNote } from './components/SettingsKit';
 import { SectionNav } from '../../../shared/components/ui/SectionNav';
 import { SettingsBreadcrumb } from '../../../shared/components/layout/SettingsLayout';
 import { settingsNavGroups } from './settingsNav';
@@ -27,6 +28,9 @@ import { TermsInclusionsTab } from './tabs/TermsInclusionsTab';
 
 /** Tabs that have no screen yet; they show a placeholder card. */
 const PLACEHOLDER_TABS: SettingsTab[] = ['payment-terms'];
+
+/** Screens the server does not keep yet: what is changed there is gone after a reload. */
+const UNSAVED_TABS: SettingsTab[] = ['reservation-settings', 'post-master-settings', 'tax-category', 'tax-rule', 'general-tax-setting'];
 
 /** Screens that only need the active property and whether the user may change it. */
 const PROPERTY_SCREENS: Partial<Record<SettingsTab, ComponentType<{ propertyId: string; canEdit: boolean }>>> = {
@@ -115,6 +119,7 @@ export function Settings({
 
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           <SettingsBreadcrumb group={activeGroup?.title} item={activeItem?.label} />
+          {UNSAVED_TABS.includes(activeTab) && activePropertyId && isServerProperty(activePropertyId) && <NotStoredNote />}
           {renderScreen()}
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { store } from '../mocks/store';
-import { todayIso } from '../utils/date';
+import { shiftDate, todayIso } from '../utils/date';
 import { housekeepingReportApi, type HousekeepingWorkload } from './housekeepingReportApi';
 import { requireActivePropertyId } from './propertyAccess';
 import { syncReservations } from './reservationApi';
@@ -15,6 +15,7 @@ export interface OccupancyReportRow {
   from: string; to: string; nights: number; rooms: number; availableRoomNights: number; soldRoomNights: number;
   unsoldRoomNights: number; occupancyPct: string; reconciliation: { overlappingReservations: number; reservationRoomLines: number; expectedRoomNights: number; claimedRoomNights: number; matches: boolean };
 }
+export interface BookedNightRow { date: string; occupancyPct: number; adr: number | null }
 export interface RevenueReportRow {
   from: string; to: string; nights: number; currencyCode: string; roomRevenue: string; otherRevenue: string; taxTotal: string;
   grossRevenue: string; paymentsCollected: string; paymentsRefunded: string; paymentsNetCollected: string;
@@ -40,8 +41,19 @@ export const reportsApi = {
       maintenance: { open: now.maintenance.open, urgent: now.maintenance.urgent },
     };
   },
-  occupancy: async (from: string, to: string) => store.occupancyReport(from, to),
-  revenue: async (from: string, to: string) => store.revenueReport(from, to),
+  occupancy: async (from: string, to: string) => {
+    await syncReservations(requireActivePropertyId(), { checkInTo: to, checkOutFrom: from });
+    return store.occupancyReport(from, to);
+  },
+  /** The coming nights as they are booked now. */
+  bookedNights: async (from: string, days: number) => {
+    await syncReservations(requireActivePropertyId(), { checkInTo: shiftDate(from, days - 1), checkOutFrom: from });
+    return store.bookedNights(from, days);
+  },
+  revenue: async (from: string, to: string) => {
+    await syncReservations(requireActivePropertyId(), { checkInTo: to, checkOutFrom: from });
+    return store.revenueReport(from, to);
+  },
   movement: async (from: string, to: string) => store.movementReport(from, to),
   /** Null when the property keeps no housekeeping on the server, or the person may not read it. */
   housekeeping: async (from: string, to: string): Promise<HousekeepingWorkload | null> => {

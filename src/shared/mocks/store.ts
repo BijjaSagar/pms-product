@@ -24,6 +24,7 @@ import type { AvailabilityResult, RoomInventory, RoomRow, RoomTypeRow } from '..
 import type { NightAuditRow } from '../services/nightAuditApi';
 import type { PropertyRow } from '../services/propertyApi';
 import type {
+  BookedNightRow,
   DailyFlashRow,
   MovementReportRow,
   OccupancyReportRow,
@@ -165,18 +166,24 @@ function partyLabel(adults: number, children: number): string {
   return `${adultText} · ${children} Child${children === 1 ? '' : 'ren'}`;
 }
 
-/** Reservations occupying the night that starts on `date`. */
+/** The tax on an amount: at the rate the server priced it with, or the demonstration rate. */
+const taxOn = (amount: number, ratePercent?: number | null): number => round2(amount * (ratePercent == null ? TAX_RATE : ratePercent / 100));
+
+const isStayOnNight = (r: ReservationRow, date: string): boolean =>
+  (r.status === 'CONFIRMED' || r.status === 'CHECKED_IN' || r.status === 'CHECKED_OUT') && r.checkInDate <= date && date < r.checkOutDate;
+
+/** Rooms taken on the night that starts on `date`. */
 function staysOnNight(date: string): number {
-  return reservations.filter(
-    (r) =>
-      (r.status === 'CONFIRMED' || r.status === 'CHECKED_IN' || r.status === 'CHECKED_OUT') &&
-      r.checkInDate <= date &&
-      date < r.checkOutDate,
-  ).length;
+  return reservations
+    .filter((r) => isStayOnNight(r, date))
+    .reduce((rooms, r) => rooms + Math.max(1, r.roomLines?.length ?? 0), 0);
 }
 
+/** The nights of a report's days, first and last included. */
+const reportNights = (from: string, to: string): number => Math.max(1, diffDays(from, to) + 1);
+
 function soldRoomNights(from: string, to: string): number {
-  const nights = Math.max(1, diffDays(from, to));
+  const nights = reportNights(from, to);
   let sold = 0;
   for (let i = 0; i < nights; i += 1) sold += staysOnNight(addDays(from, i));
   return sold;
@@ -217,7 +224,7 @@ function dailyFlash(date: string): DailyFlashRow {
 }
 
 function occupancyReport(from: string, to: string): OccupancyReportRow {
-  const nights = Math.max(1, diffDays(from, to));
+  const nights = reportNights(from, to);
   const totalRooms = rooms.filter((r) => r.isActive).length;
   const availableRoomNights = totalRooms * nights;
   const sold = soldRoomNights(from, to);
@@ -247,11 +254,26 @@ function occupancyReport(from: string, to: string): OccupancyReportRow {
   };
 }
 
+/** What is booked for each night from `from`: rooms taken, and the average rate they were booked at (null when none). */
+function bookedNights(from: string, days: number): BookedNightRow[] {
+  const totalRooms = rooms.filter((r) => r.isActive).length;
+  return Array.from({ length: days }, (_, i) => {
+    const date = addDays(from, i);
+    const booked = staysOnNight(date);
+    const value = reservations
+      .filter((r) => isStayOnNight(r, date))
+      .flatMap((r) => (r.roomLines?.length ? r.roomLines.map((line) => num(line.nightlyRate)) : [num(r.nightlyRate)]))
+      .reduce((sum, rate) => sum + rate, 0);
+    return { date, occupancyPct: totalRooms ? Math.min(100, Math.round((booked / totalRooms) * 100)) : 0, adr: booked ? round2(value / booked) : null };
+  });
+}
+
 function revenueReport(from: string, to: string): RevenueReportRow {
-  const nights = Math.max(1, diffDays(from, to));
+  const nights = reportNights(from, to);
   const totalRooms = rooms.filter((r) => r.isActive).length;
   const availableRoomNights = totalRooms * nights;
-  const sold = soldRoomNights(from, to);
+  // Room nights that earned the revenue below. A booking not yet checked in has no folio, so it counts in neither.
+  let sold = 0;
 
   let roomRevenue = 0;
   let otherRevenue = 0;
@@ -260,20 +282,22 @@ function revenueReport(from: string, to: string): RevenueReportRow {
   folios.forEach((folio) => {
     const reservation = reservations.find((r) => r.id === folio.reservationId);
     if (!reservation) return;
-    if (!overlaps(reservation.checkInDate, reservation.checkOutDate, from, addDays(to, 1))) return;
-    const overlapNights = Math.max(
-      0,
-      Math.min(diffDays(from, reservation.checkOutDate), diffDays(reservation.checkInDate, addDays(to, 1))),
-    );
-    const rate = Number(reservation.nightlyRate ?? 0);
+    if (reservation.status === 'CANCELLED' || reservation.status === 'NO_SHOW') return;
+    // Only the nights inside the report's days, however long the stay runs either side of them.
+    const first = reservation.checkInDate > from ? reservation.checkInDate : from;
+    const afterLast = reservation.checkOutDate < addDays(to, 1) ? reservation.checkOutDate : addDays(to, 1);
+    const nightsInside = Math.max(0, diffDays(first, afterLast));
     folio.items
       .filter((i) => !i.isVoided)
       .forEach((item) => {
         if (item.type === 'ROOM') {
-          const revenue = round2(rate * overlapNights);
-          roomRevenue += revenue;
-          taxTotal += round2(revenue * TAX_RATE);
+          const share = Number(item.quantity) > 0 ? nightsInside / Number(item.quantity) : 0;
+          sold += nightsInside;
+          roomRevenue += Number(item.totalAmount) * share;
+          taxTotal += Number(item.taxAmount) * share;
         } else if (item.type !== 'TAX' && item.type !== 'REVERSAL') {
+          const day = item.createdAt.slice(0, 10);
+          if (day < from || day > to) return;
           otherRevenue += Number(item.totalAmount);
           taxTotal += Number(item.taxAmount);
         }
@@ -289,6 +313,7 @@ function revenueReport(from: string, to: string): RevenueReportRow {
   const paymentsRefunded = round2(
     allPayments().reduce((sum, p) => sum + Number(p.refundedAmount ?? 0), 0),
   );
+  taxTotal = round2(taxTotal);
   const grossRevenue = round2(roomRevenue + otherRevenue + taxTotal);
   return {
     from,
@@ -596,6 +621,7 @@ function ensureFolio(id: string): void {
       nightlyRate: reservation.nightlyRate ?? '0',
       mealPlanName: null,
       billingRoute: reservation.billingPreferences?.roomBillTo ?? 'To Guest',
+      taxRate: null,
     }];
     const items: FolioItemRow[] = lines.map((line) => {
       const subtotal = round2(num(line.nightlyRate) * nights);
@@ -605,7 +631,7 @@ function ensureFolio(id: string): void {
         description: `Room charge · ${line.roomTypeName ?? 'Room'}${line.roomNumber ? ` ${line.roomNumber}` : ''}${line.mealPlanName && line.mealPlanName !== 'EP' ? ` · ${line.mealPlanName}` : ''}`,
         quantity: String(nights),
         unitAmount: line.nightlyRate,
-        taxAmount: money(round2(subtotal * TAX_RATE)),
+        taxAmount: money(taxOn(subtotal, line.taxRate)),
         totalAmount: money(subtotal),
         isVoided: false,
         createdAt: stamp(reservation.checkInDate, 14, 10),
@@ -621,7 +647,7 @@ function ensureFolio(id: string): void {
         description: `${charge.outletName} · ${charge.description}${assignedRoomNumber ? ` · Room ${assignedRoomNumber}` : ''}`,
         quantity: charge.quantity,
         unitAmount: charge.unitAmount,
-        taxAmount: charge.taxAmount,
+        taxAmount: charge.taxRate == null ? charge.taxAmount : money(taxOn(num(charge.totalAmount), charge.taxRate)),
         totalAmount: charge.totalAmount,
         isVoided: false,
         createdAt: stamp(reservation.checkInDate, 14, 15),
@@ -638,7 +664,7 @@ function ensureFolio(id: string): void {
         description: 'Reservation discount',
         quantity: '1',
         unitAmount: money(-discount),
-        taxAmount: money(-round2(discount * TAX_RATE)),
+        taxAmount: money(-taxOn(discount, roomLines[0]?.taxRate)),
         totalAmount: money(-discount),
         isVoided: false,
         createdAt: stamp(reservation.checkInDate, 14, 20),
@@ -712,7 +738,7 @@ function extend(id: string, newCheckOutDate: string): void {
         const lineSubtotal = round2(num(line.nightlyRate) * reservation.nights);
         roomItem.quantity = String(reservation.nights);
         roomItem.totalAmount = money(lineSubtotal);
-        roomItem.taxAmount = money(round2(lineSubtotal * TAX_RATE));
+        roomItem.taxAmount = money(taxOn(lineSubtotal, line.taxRate));
       }
     }
   }
@@ -1104,6 +1130,8 @@ export const store = {
       const existing = byId.get(row.id);
       if (existing) {
         Object.assign(existing, clone(row), { version: existing.version });
+        // Checked in from another screen since the last read: its folio is what the reports count.
+        if (row.status === 'CHECKED_IN' || row.status === 'CHECKED_OUT') ensureFolio(row.id);
         continue;
       }
       reservations.push(clone(row));
@@ -1345,6 +1373,7 @@ export const store = {
   /* reports */
   dailyFlash: (date?: string): DailyFlashRow => dailyFlash(date ?? todayIso()),
   occupancyReport,
+  bookedNights,
   revenueReport,
   movementReport,
   exportCsv,
