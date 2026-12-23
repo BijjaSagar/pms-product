@@ -8,7 +8,7 @@ import {
 } from '../../../../shared/services/rateManagementApi';
 import { useApiResource } from '../../../../shared/services/useApiResource';
 import { useMealPlans } from '../../../../shared/services/useMealPlans';
-import { Button, Checkbox, IconButton } from '../../../../shared/components/ui/primitives';
+import { Button, Checkbox, IconButton, NumberInput } from '../../../../shared/components/ui/primitives';
 import { PageTabs } from '../../../../shared/components/ui/PageTabs';
 import { inputClass } from '../../../../shared/utils/styling';
 import { SALES_CHANNELS, WEEK_DAYS } from './data';
@@ -70,11 +70,11 @@ export function PlanRateEditor({ plan, onBack, onEditPlan, onSaved }: Props) {
   const channelPrefix = `${channel}|`;
   const dirty = Object.keys(edits).some((key) => key.startsWith(channelPrefix));
 
-  const setRate = (cellKey: string, column: 'All Days' | RateWeekDay, value: string) => {
+  const setRate = (cellKey: string, column: 'All Days' | RateWeekDay, value: number) => {
     setEdits((previous) => {
       const next = { ...previous };
       if (column === 'All Days') DAYS.forEach((day) => delete next[`${cellKey}|${day}`]);
-      next[`${cellKey}|${column}`] = Math.max(0, Number(value));
+      next[`${cellKey}|${column}`] = value;
       return next;
     });
     setSaveError(null);
@@ -173,13 +173,11 @@ export function PlanRateEditor({ plan, onBack, onEditPlan, onSaved }: Props) {
                           <td className={`${CELL} whitespace-nowrap`}>{rate.occupancy}</td>
                           {columns.map((column) => (
                             <td key={column} className={CELL}>
-                              <input
-                                type="number"
-                                min={0}
+                              <NumberInput
                                 aria-label={[category.categoryName, meal.mealPlan, rate.occupancy, column].filter(Boolean).join(' ')}
-                                value={column === 'All Days' ? (varies ? '' : allDays) : (dayValue(column) ?? allDays)}
+                                value={column === 'All Days' ? (varies ? null : allDays) : (dayValue(column) ?? allDays)}
                                 placeholder={column === 'All Days' && varies ? 'Varies' : undefined}
-                                onChange={(event) => setRate(cellKey, column, event.target.value)}
+                                onChange={(value) => setRate(cellKey, column, value)}
                                 className={RATE_INPUT}
                               />
                             </td>

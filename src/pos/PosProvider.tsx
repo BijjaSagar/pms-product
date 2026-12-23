@@ -67,6 +67,16 @@ export function PosProvider({ children }: { children: ReactNode }) {
     };
   }, [load]);
 
+  // An order that opened, moved or closed may have merged or freed tables, here or on another device.
+  const openOrders = Object.entries(running.orders)
+    .map(([key, order]) => `${key}:${order.orderId ?? ''}`)
+    .sort()
+    .join();
+  useEffect(() => {
+    const soon = setTimeout(() => void load(), 0);
+    return () => clearTimeout(soon);
+  }, [openOrders, load]);
+
   const change = async (work: () => Promise<unknown>): Promise<boolean> => {
     try {
       await work();
@@ -88,16 +98,20 @@ export function PosProvider({ children }: { children: ReactNode }) {
     seats: place.seats,
     takeaway: place.takeaway,
   });
-  const tables = lists.tables.map((table) => shown(table, running.orders[table.id]));
+  const tables = lists.tables.map((table) => ({
+    ...shown(table, running.orders[table.id]),
+    joinedTo: table.joinedTo,
+    joined: lists.tables.filter((other) => other.joinedTo === table.id).map(({ id, name, seats }) => ({ id, name, seats })),
+  }));
   const takeaways = Object.entries(running.orders)
     .filter(([, order]) => !order.atTable)
     .map(([id, order]) =>
-      shown({ id, name: `${order.orderType} ${order.number ? `#${order.number}` : '(new)'}`, outletId: order.outletId, seats: 0, takeaway: true }, order),
+      shown({ id, name: order.room ?? `${order.orderType} ${order.number ? `#${order.number}` : '(new)'}`, outletId: order.outletId, seats: 0, takeaway: true }, order),
     );
   const find = (id: string) => [...tables, ...takeaways].find((entry) => entry.id === id);
 
   const changeTable: PosStore['changeTable'] = (next) => {
-    const { id, name: _name, seats: _seats, takeaway, ...order } = next;
+    const { id, name: _name, seats: _seats, joinedTo: _joinedTo, joined: _joined, takeaway, ...order } = next;
     const before = running.orders[id] ?? blankOrder(next.outletId, !takeaway, 'Dine In');
     running.put(id, { ...before, ...order, openedAt: order.openedAt ?? (order.lines.length ? Date.now() : undefined) });
   };
@@ -134,14 +148,26 @@ export function PosProvider({ children }: { children: ReactNode }) {
       return change(() => (id ? posApi.items.update(propertyId, id, body) : posApi.items.create(propertyId, body)));
     },
     setAvailable: (itemId, available) => change(() => posApi.items.setAvailable(propertyId, itemId, available)),
-    startOrder: (orderType, outletId) => {
+    roomsInHouse: () => posApi.rooms(propertyId),
+    startOrder: (orderType, outletId, stay) => {
       // Its id is what the server is given, so it keeps this id on every device.
-      const order = blankOrder(outletId, false, orderType);
+      const order = { ...blankOrder(outletId, false, orderType), ...(stay ? { reservationId: stay.reservationId, room: `Room ${stay.room}` } : {}) };
       running.put(order.idem, order);
       return order.idem;
     },
     changeTable,
     saveOrder: running.flush,
+    mergeTable: async (tableId, otherId) => {
+      const done = await running.merge(tableId, otherId);
+      await load();
+      return done;
+    },
+    moveTable: async (tableId, toIds) => {
+      const done = await running.move(tableId, toIds);
+      await load();
+      return done;
+    },
+    separateTable: (tableId) => change(() => posApi.orders.separate(propertyId, tableId)),
     voidOne,
     voidSent: async (tableId, lineKey, reason, approval) => {
       const done = await running.voidSent(tableId, lineKey, reason, approval);

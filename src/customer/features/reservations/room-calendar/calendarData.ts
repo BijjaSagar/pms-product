@@ -164,6 +164,7 @@ export function toCalendarReservations(data: ReservationRow[], rooms: CalendarRo
         return [{
           id: isGroup ? `${r.id}::${line.id}` : r.id,
           recordId: r.id,
+          bookingCode: r.bookingCode,
           version: r.version,
           roomLineId: line.id.startsWith('legacy-') ? undefined : line.id,
           guestName,
@@ -178,6 +179,7 @@ export function toCalendarReservations(data: ReservationRow[], rooms: CalendarRo
             r.source === 'OTA' ? 'Booking.com' : r.source === 'CORPORATE' ? 'Corporate' : 'Direct',
           nightlyRate,
           totalAmount,
+          bookingTotal: Number(r.totalAmount ?? 0),
           amountPaid: paid,
           currencyCode: r.currencyCode,
           paymentStatus:

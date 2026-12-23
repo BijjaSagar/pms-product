@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type {
   ButtonHTMLAttributes,
   Ref,
@@ -67,9 +68,94 @@ export function FieldLabel({ className = '', ...rest }: LabelHTMLAttributes<HTML
 /* Full width unless the caller sets its own width class. */
 const fieldWidth = (className: string) => (/(^|\s)w-/.test(className) ? '' : 'w-full');
 
+type InputProps = InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> };
+
+/**
+ * An input without styling of its own. In a number field a lone 0 never gets in the way:
+ * it is selected on focus, and a digit typed after it replaces it, so "0" then "5" is 5 and not 05.
+ */
+export function PlainInput({ onFocus, onChange, ...rest }: InputProps) {
+  const numeric = rest.type === 'number' || (rest.type !== 'password' && (rest.inputMode === 'numeric' || rest.inputMode === 'decimal'));
+  if (!numeric) return <input onFocus={onFocus} onChange={onChange} {...rest} />;
+  return (
+    <input
+      {...rest}
+      onFocus={(event) => {
+        if (/^0(\.0*)?$/.test(event.currentTarget.value)) event.currentTarget.select();
+        onFocus?.(event);
+      }}
+      onChange={(event) => {
+        const field = event.currentTarget;
+        if (String(rest.value) === '0' && /^0\d$/.test(field.value)) field.value = field.value.slice(1);
+        onChange?.(event);
+      }}
+    />
+  );
+}
+
 /** Single-line text input. */
-export function TextField({ className = '', ...rest }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
-  return <input className={`pms-input ${fieldWidth(className)} ${className}`} {...rest} />;
+export function TextField({ className = '', ...rest }: InputProps) {
+  return <PlainInput className={`pms-input ${fieldWidth(className)} ${className}`} {...rest} />;
+}
+
+/**
+ * A number field for a value kept as a number. It can be emptied while typing; the limits are applied
+ * to what the page receives, and the field shows the resulting number once it is left.
+ */
+export function NumberInput({
+  value,
+  onChange,
+  min = 0,
+  max = Infinity,
+  whole = false,
+  blankZero = false,
+  onBlur,
+  onKeyDown,
+  ...rest
+}: Omit<InputProps, 'value' | 'onChange' | 'min' | 'max' | 'type'> & {
+  /** null shows an empty field. */
+  value: number | null;
+  onChange: (next: number) => void;
+  min?: number;
+  max?: number;
+  /** Drops decimals. */
+  whole?: boolean;
+  /** Shows 0 as an empty field, for use with a placeholder. */
+  blankZero?: boolean;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const read = (text: string) => (whole ? Math.floor(Number(text)) : Number(text)) || 0;
+  const commit = () => {
+    if (draft === null) return;
+    const next = Math.min(max, Math.max(min, read(draft)));
+    if (next !== value) onChange(next);
+    setDraft(null);
+  };
+  return (
+    <PlainInput
+      inputMode={whole ? 'numeric' : 'decimal'}
+      {...rest}
+      type="number"
+      min={min}
+      max={Number.isFinite(max) ? max : undefined}
+      value={draft ?? (value === null || (blankZero && value === 0) ? '' : value)}
+      onChange={(event) => {
+        const text = event.currentTarget.value;
+        setDraft(text);
+        // Below the minimum the entry is empty or half typed ("1" on the way to "12"); it waits until the field is left.
+        const next = read(text);
+        if (next >= min) onChange(Math.min(max, next));
+      }}
+      onBlur={(event) => {
+        commit();
+        onBlur?.(event);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') commit();
+        onKeyDown?.(event);
+      }}
+    />
+  );
 }
 
 /** Dropdown with the same sizing as TextField. */

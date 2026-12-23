@@ -10,7 +10,7 @@ import type { CashKind, PosGuestRow } from '../shared/services/posApi';
 import { toast } from '../shared/utils/toast';
 import { ApprovalDialog } from './PosApprovalDialog';
 import { usePos } from './posContext';
-import { DISCOUNT_LIMIT, billOf, saleTotal, type Named, type PayMethod, type Payment, type PosTable, type Sale, type Shift } from './posData';
+import { DISCOUNT_LIMIT, billOf, placeOf, saleTotal, type Named, type PayMethod, type Payment, type PosTable, type Sale, type Shift } from './posData';
 import { Empty, PosPage } from './PosPage';
 
 const METHODS: PayMethod[] = ['Cash', 'Card', 'UPI'];
@@ -170,7 +170,7 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
   const [guests, setGuests] = useState<PosGuestRow[] | null>(null);
   const [stayId, setStayId] = useState('');
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [method, setMethod] = useState<PayMethod>('Cash');
+  const [method, setMethod] = useState<PayMethod>(table.reservationId ? 'Room' : 'Cash');
   const [amount, setAmount] = useState('');
   const [discount, setDiscount] = useState('');
   const [reason, setReason] = useState('');
@@ -196,12 +196,17 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
   const toRoom = method === 'Room' && payments.length === 0;
   const chooseMethod = (next: PayMethod) => {
     setMethod(next);
-    if (next !== 'Room') return;
+    // A room order already knows whose room it is.
+    if (next !== 'Room' || table.reservationId) return;
     setGuests(null);
     setStayId('');
     void inHouse().then(setGuests, (error: Error) => toast('Guests could not be loaded', { detail: error.message, tone: 'danger' }));
   };
   const chargeRoom = () => {
+    if (table.reservationId) {
+      setPayments([{ method: 'Room', amount: due, reservationId: table.reservationId, room: table.room }]);
+      return;
+    }
     const guest = guests?.find((entry) => entry.reservationId === stayId);
     if (!guest) return;
     setPayments([{ method: 'Room', amount: due, reservationId: guest.reservationId, room: `Room ${guest.rooms} · ${guest.guestName}` }]);
@@ -234,7 +239,7 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
 
   return (
     <Card>
-      <CardTitle title={`Bill for ${table.name}`} icon={Lucide.ReceiptText} />
+      <CardTitle title={`Bill for ${placeOf(table)}`} icon={Lucide.ReceiptText} />
       <ul className="mt-3 divide-y divide-divider text-label">
         {table.lines.map((line) => (
           <li key={line.key} className="flex justify-between py-1.5 text-ink">
@@ -288,7 +293,11 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
                 </option>
               ))}
             </SelectField>
-            {toRoom ? (
+            {toRoom && table.reservationId ? (
+              <Button variant="secondary" onClick={chargeRoom}>
+                Charge to {table.room}
+              </Button>
+            ) : toRoom ? (
               <>
                 <SelectField aria-label="Guest to charge" value={stayId} onChange={(e) => setStayId(e.target.value)}>
                   <option value="">{guests === null ? 'Loading guests…' : guests.length ? 'Choose the guest' : 'No one is checked in'}</option>
@@ -447,7 +456,7 @@ export function PosBillingPage({ focusId }: { focusId?: string }) {
                       onClick={() => setTableId(entry.id)}
                       className={`flex w-full cursor-pointer items-center justify-between rounded-xl border p-3 text-label ${entry.id === tableId ? 'border-primary bg-primary/10' : 'border-border bg-surface'}`}
                     >
-                      <span className="font-bold text-ink">{entry.name}</span>
+                      <span className="font-bold text-ink">{placeOf(entry)}</span>
                       {entry.billAsked && <Badge size="sm" tone="warning">Bill asked</Badge>}
                       <span className="tnum font-bold text-ink">{formatCurrency(billOf(entry.lines, entry.discount).total)}</span>
                     </button>

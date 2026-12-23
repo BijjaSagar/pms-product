@@ -47,11 +47,16 @@ export interface OrderLine {
   note: string;
 }
 
-export type OrderType = 'Dine In' | 'Delivery' | 'Pick Up';
+/** 'Order' names the ones left from when the POS took other kinds; none can be started now. */
+export type OrderType = 'Dine In' | 'Delivery' | 'Room' | 'Order';
 
 export interface PosTable extends Named {
   outletId: string;
   seats: number;
+  /** The main table this one is merged with, which holds the order. */
+  joinedTo?: string | null;
+  /** The tables merged with this one. */
+  joined?: { id: string; name: string; seats: number }[];
   lines: OrderLine[];
   /** When the running order was opened; absent on a free table. */
   openedAt?: number;
@@ -67,12 +72,20 @@ export interface PosTable extends Named {
   waiter?: string;
   /** For the whole order; each line also has its own. */
   note?: string;
-  /** A delivery or pick-up order: it has no table. */
+  /** For a room order: the stay it is billed to, and "Room 101". */
+  reservationId?: string;
+  room?: string;
+  /** A delivery or room order: it has no table. */
   takeaway?: boolean;
 }
 
+/** "T1 + T2" for merged tables. */
+export const placeOf = (table: PosTable): string => [table.name, ...(table.joined ?? []).map(({ name }) => name)].join(' + ');
+
+export const seatsOf = (table: PosTable): number => (table.joined ?? []).reduce((sum, { seats }) => sum + seats, table.seats);
+
 /** How an order is named on screen. */
-export const titleOf = (table: PosTable): string => (table.takeaway ? table.name : `Table ${table.name}`);
+export const titleOf = (table: PosTable): string => (table.takeaway ? table.name : `Table ${placeOf(table)}`);
 
 export type TicketStatus = 'new' | 'preparing' | 'ready';
 

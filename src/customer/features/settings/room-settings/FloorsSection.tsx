@@ -2,7 +2,7 @@ import { useState } from 'react';
 import * as Lucide from 'lucide-react';
 import type { RoomDetails } from '../../../../shared/services/roomListingApi';
 import { toast } from '../../../../shared/utils/toast';
-import { Button, IconButton, TextField } from '../../../../shared/components/ui/primitives';
+import { Button, IconButton, TextField, NumberInput } from '../../../../shared/components/ui/primitives';
 import { Modal } from '../../../../shared/components/ui/overlays';
 import { CardSkeleton } from '../../../../shared/components/feedback/Skeleton';
 import { Badge, Card, CardTitle } from '../../../../shared/components/ui/display';
@@ -63,17 +63,17 @@ function Stepper({
       >
         <Lucide.Minus size={14} />
       </IconButton>
-      <TextField
-        type="number"
-        inputMode="numeric"
+      <NumberInput
+        whole
+        blankZero
         min={min}
         max={max}
-        value={value === 0 && min === 0 ? '' : value || ''}
+        value={value}
         placeholder="0"
         aria-label={label}
         disabled={disabled}
-        onChange={(e) => onChange(clamp(Math.floor(Number(e.target.value)) || 0, min, max))}
-        className="tnum !w-14 text-center"
+        onChange={onChange}
+        className="pms-input tnum !w-14 text-center"
       />
       <IconButton
         title={`More: ${label}`}

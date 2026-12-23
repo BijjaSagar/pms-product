@@ -41,7 +41,8 @@ export interface PosCatalog {
   outlets: { id: string; name: string }[];
   stations: { id: string; name: string }[];
   printers: { id: string; name: string; stationId: string }[];
-  tables: { id: string; name: string; outletId: string; seats: number }[];
+  /** `joinedTo` is the main table of one merged with it. */
+  tables: { id: string; name: string; outletId: string; seats: number; joinedTo: string | null }[];
   categories: { id: string; name: string }[];
   items: PosCatalogItem[];
 }
@@ -56,7 +57,7 @@ export interface PosItemInput {
 
 export type PosSetupList = 'outlets' | 'stations' | 'printers' | 'tables' | 'categories';
 
-type OrderTypeCode = 'DINE_IN' | 'DELIVERY' | 'PICK_UP';
+type OrderTypeCode = 'DINE_IN' | 'DELIVERY' | 'ROOM' | 'PICK_UP';
 
 /** A running order as the server holds it. */
 export interface PosOrderRow {
@@ -66,6 +67,9 @@ export interface PosOrderRow {
   number: number;
   outletId: string;
   tableId: string | null;
+  /** For a room order: the stay it is billed to, and "Room 101". */
+  reservationId: string | null;
+  room: string | null;
   orderType: OrderTypeCode;
   version: number;
   billAsked: boolean;
@@ -256,13 +260,20 @@ export const posApi = {
     close: (propertyId: string, shiftId: string, counted: number) =>
       request<PosShiftRow>(`${base(propertyId)}/shifts/${shiftId}/close`, { counted }),
   },
+  /** Occupied rooms an order can be billed to. */
+  rooms: (propertyId: string) => request<{ reservationId: string; room: string }[]>(`${base(propertyId)}/rooms`),
   orders: {
     open: (propertyId: string) => request<PosOrderRow[]>(`${base(propertyId)}/orders`),
-    create: (propertyId: string, key: string, body: PosOrderDraft & { outletId: string; tableId?: string }) =>
+    create: (propertyId: string, key: string, body: PosOrderDraft & { outletId: string; tableId?: string; reservationId?: string; room?: string }) =>
       request<{ order: PosOrderRow }>(`${base(propertyId)}/orders`, body, 'POST', { 'Idempotency-Key': key }),
     /** `order` is null when nothing was left on it. */
     save: (propertyId: string, id: string, body: PosOrderDraft & { version: number }) =>
       request<{ order: PosOrderRow | null }>(`${base(propertyId)}/orders/${id}`, body, 'PUT'),
+    /** `otherId` joins `tableId`, and an order on it moves over. */
+    merge: (propertyId: string, tableId: string, otherId: string) => request<void>(`${base(propertyId)}/tables/${tableId}/merge`, { tableId: otherId }),
+    /** `tableIds` is every table the guests will sit at; the first holds the order. */
+    move: (propertyId: string, tableId: string, tableIds: string[]) => request<void>(`${base(propertyId)}/tables/${tableId}/move`, { tableIds }),
+    separate: (propertyId: string, tableId: string) => request<void>(`${base(propertyId)}/tables/${tableId}/separate`, {}),
     send: (propertyId: string, id: string) => request<{ order: PosOrderRow; stations: string[] }>(`${base(propertyId)}/orders/${id}/send`, {}),
     voidOne: (propertyId: string, id: string, lineId: string, body: { reason: string; approval?: PosApproval }) =>
       request<{ order: PosOrderRow | null }>(`${base(propertyId)}/orders/${id}/lines/${lineId}/void`, body),

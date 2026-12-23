@@ -29,7 +29,7 @@ export interface PosLists {
 }
 
 export interface PosStore extends PosLists {
-  /** Delivery and pick-up orders, which have no table. */
+  /** Delivery and room orders, which have no table. */
   takeaways: PosTable[];
   tickets: KitchenTicket[];
   sales: Sale[];
@@ -52,12 +52,20 @@ export interface PosStore extends PosLists {
   saveItem: (item: ItemDraft) => Promise<boolean>;
   setAvailable: (itemId: string, available: boolean) => Promise<boolean>;
   /** Starts an order without a table and returns its id. */
-  startOrder: (orderType: OrderType, outletId: string) => string;
+  startOrder: (orderType: OrderType, outletId: string, stay?: { reservationId: string; room: string }) => string;
+  /** Occupied rooms an order can be billed to. */
+  roomsInHouse: () => Promise<{ reservationId: string; room: string }[]>;
   changeTable: (table: PosTable) => void;
   /** Saves what is waiting on this order now; false, having said why, when refused. */
   saveOrder: (tableId: string) => Promise<boolean>;
   /** Saves, then sends the new items to the kitchen. */
   send: (table: PosTable) => Promise<boolean>;
+  /** The other table joins this one and its order moves over; false, having said why, when refused. */
+  mergeTable: (tableId: string, otherId: string) => Promise<boolean>;
+  /** Seats the guests at `toIds`, the first holding the order; false, having said why, when refused. */
+  moveTable: (tableId: string, toIds: string[]) => Promise<boolean>;
+  /** Takes a merged table out again; what was ordered stays with the main table. */
+  separateTable: (tableId: string) => Promise<boolean>;
   /** Takes one of a line off the bill, including one already sent. */
   voidOne: (tableId: string, lineKey: string) => void;
   /** Voids one of a sent line, with a manager's PIN where needed. */

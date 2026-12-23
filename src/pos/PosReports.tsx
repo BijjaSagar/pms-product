@@ -17,7 +17,7 @@ type Table = { title: string; icon: Lucide.LucideIcon; head: string[]; rows: (st
 const TABLE_CLASS = 'pms-table w-full [&_th]:px-3 [&_th]:py-2.5 [&_td]:px-3 [&_td]:py-2.5';
 const TENDER = { CASH: 'Cash', CARD: 'Card', UPI: 'UPI', ROOM: 'Room' } as const;
 const KIND = { VOID: 'Void', DISCOUNT: 'Discount', REFUND: 'Refund' } as const;
-const TYPE: Record<string, string> = { DINE_IN: 'Dine in', DELIVERY: 'Delivery', PICK_UP: 'Pick up' };
+const TYPE: Record<string, string> = { DINE_IN: 'Dine in', DELIVERY: 'Delivery', ROOM: 'Room', PICK_UP: 'Other' };
 
 const money = (value: string) => formatCurrency(Number(value));
 const when = (at: number) => `${new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} ${clock(at)}`;

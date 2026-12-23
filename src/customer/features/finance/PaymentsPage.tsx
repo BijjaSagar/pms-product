@@ -15,7 +15,7 @@ import { paymentFromApi } from '../../../shared/services/adapters';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { displayError } from '../../../shared/services/errors';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
-import { Button, TextField } from '../../../shared/components/ui/primitives';
+import { Button, TextField, PlainInput } from '../../../shared/components/ui/primitives';
 
 const PAGE_SIZE = 8;
 
@@ -308,7 +308,7 @@ export function Payments() {
               label="Refund Amount"
               hint={`Max available: ${formatCurrency(refundModal.payment.amount, refundModal.payment.currencyCode)}`}
             >
-              <input
+              <PlainInput
                 type="number"
                 step="0.01"
                 min="0.01"

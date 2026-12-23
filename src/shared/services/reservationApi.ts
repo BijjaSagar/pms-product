@@ -32,7 +32,7 @@ export interface ReservationRow {
   id: string; bookingCode: string; externalReferenceId?: string | null; status: string; source?: string; checkInDate: string; checkOutDate: string;
   nights?: number; adults: number; children: number; infants?: number; currencyCode?: string; totalAmount?: string; primaryGuestId?: string;
   nightlyRate?: string; internalNotes?: string | null;
-  subtotal?: string; taxTotal?: string; specialRequests?: string | null; guest?: { id: string; name?: string; firstName?: string; lastName?: string } | null;
+  subtotal?: string; taxTotal?: string; folioCharges?: string; specialRequests?: string | null; guest?: { id: string; name?: string; firstName?: string; lastName?: string } | null;
   guestName?: string | null; roomNumber?: string | null; roomSummary?: string | null; roomTypeName?: string | null; roomTypeId?: string;
   roomLines?: ReservationRoomRow[]; pendingCharges?: ReservationChargeRow[]; pendingPayments?: ReservationPendingPaymentRow[]; billingPreferences?: ReservationBillingPreferencesRow;
   discountAmount?: string; paid?: number; paidAmount?: string;
@@ -68,6 +68,8 @@ interface ServerReservation {
   adults: number; children: number; infants: number; roomTotal: string; extrasTotal: string; discountAmount: string;
   /** Rooms + extras - discount, before tax; `totalAmount` is that plus `taxTotal`. */
   subtotal: string; taxTotal: string;
+  /** The part of `totalAmount` entered on the folio, restaurant bills included. */
+  folioCharges?: string;
   totalAmount: string; roomBillTo: string; extrasBillTo: string; billToCompany: boolean; noPost: boolean;
   companyName: string | null; companyGst: string | null; specialRequests: string | null; internalNotes: string | null;
   advancePayments: Array<{ amount: number; method: string; reference: string | null; recordedAt?: string }>; createdAt: string;
@@ -133,6 +135,7 @@ function fromServerReservation(row: ServerReservation): ReservationRow {
     totalAmount: row.totalAmount,
     subtotal: row.subtotal,
     taxTotal: row.taxTotal,
+    folioCharges: row.folioCharges,
     primaryGuestId: row.guestId,
     nightlyRate: lines[0]?.nightlyRate,
     internalNotes: row.internalNotes,
