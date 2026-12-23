@@ -2,7 +2,7 @@ import { request } from './http';
 import type { NewStaff, StaffRole, StaffRow } from './staffApi';
 
 export type PosPermission =
-  | 'pos.read' | 'pos.manage' | 'pos.settle' | 'pos.shift' | 'pos.discount' | 'pos.void' | 'pos.approve' | 'pos.menu' | 'pos.setup'
+  | 'pos.read' | 'pos.manage' | 'pos.settle' | 'pos.shift' | 'pos.discount' | 'pos.void' | 'pos.approve' | 'pos.menu' | 'pos.setup' | 'pos.stock' | 'pos.sop'
   | 'kitchen.read' | 'kitchen.manage';
 
 /** A role of the point of sale, e.g. "POS Waiter". */
@@ -34,6 +34,8 @@ export interface PosCatalogItem {
   taxRate: number;
   stationId: string;
   available: boolean;
+  /** By outlet, how many more its stock allows. An outlet that keeps none of the ingredients is not listed. */
+  left: Record<string, number>;
 }
 
 /** What a property sells with: its set-up and menu. */
@@ -106,7 +108,7 @@ export interface PosTicketRow {
   status: 'NEW' | 'PREPARING' | 'READY';
   note: string;
   at: number;
-  items: { name: string; qty: number; note: string }[];
+  items: { itemId: string; name: string; qty: number; note: string }[];
 }
 
 export type Tender = 'CASH' | 'CARD' | 'UPI' | 'ROOM';

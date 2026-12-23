@@ -22,6 +22,8 @@ const ACCESS: { permission: PosPermission; label: string; needs?: PosPermission 
   { permission: 'pos.approve', label: 'Approve voids, discounts and refunds; close the day', needs: 'pos.read' },
   { permission: 'pos.menu', label: 'Change the menu, its categories and prices', needs: 'pos.read' },
   { permission: 'pos.setup', label: 'Set up outlets, stations, printers and tables', needs: 'pos.read' },
+  { permission: 'pos.stock', label: 'Keep the inventory: counts, purchases, transfers and wastage', needs: 'pos.read' },
+  { permission: 'pos.sop', label: 'Write dish SOPs and checklists', needs: 'pos.read' },
   { permission: 'kitchen.read', label: 'Open the kitchen' },
   { permission: 'kitchen.manage', label: 'Manage kitchen orders', needs: 'kitchen.read' },
 ];

@@ -1,4 +1,4 @@
-export type PosView = 'home' | 'terminal' | 'kitchen' | 'menu' | 'bills' | 'shifts' | 'reports' | 'team' | 'settings' | 'activity';
+export type PosView = 'home' | 'terminal' | 'kitchen' | 'menu' | 'sop' | 'inventory' | 'bills' | 'shifts' | 'reports' | 'team' | 'settings' | 'activity';
 
 /** Who sees each entry: holding any one of the permissions is enough, and an entry that needs none is everyone's. */
 export const POS_VIEWS: { id: PosView; label: string; needs: string[] }[] = [
@@ -6,6 +6,8 @@ export const POS_VIEWS: { id: PosView; label: string; needs: string[] }[] = [
   { id: 'terminal', label: 'Terminal', needs: ['pos.manage', 'pos.settle'] },
   { id: 'kitchen', label: 'Kitchen', needs: ['kitchen.read'] },
   { id: 'menu', label: 'Menu', needs: ['pos.menu'] },
+  { id: 'sop', label: 'SOPs and Checklists', needs: ['pos.read', 'kitchen.read'] },
+  { id: 'inventory', label: 'Inventory', needs: ['pos.stock'] },
   { id: 'bills', label: 'Bills and Shift', needs: ['pos.settle', 'pos.shift'] },
   { id: 'shifts', label: 'Approvals and Day Close', needs: ['pos.approve'] },
   { id: 'reports', label: 'POS Reports', needs: ['report.read.operations'] },

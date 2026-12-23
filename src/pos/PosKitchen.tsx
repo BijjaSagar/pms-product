@@ -4,6 +4,9 @@ import { Button } from '../shared/components/ui/primitives';
 import { useAuth } from '../shared/features/auth/AuthContext';
 import { usePos } from './posContext';
 import { minutesSince, type TicketStatus } from './posData';
+import { posSopApi } from '../shared/services/posSopApi';
+import { SopDialog } from './sop/SopView';
+import { useServer } from './useServer';
 
 const COLUMNS: { status: TicketStatus; title: string; action: string }[] = [
   { status: 'new', title: 'New', action: 'Start' },
@@ -17,7 +20,12 @@ const ageTone = (minutes: number) =>
 
 /** The kitchen board (K1): tickets by station. No prices and no payments. */
 export function PosKitchenPage() {
-  const { can } = useAuth();
+  const { can, me } = useAuth();
+  const propertyId = me?.activePropertyId ?? '';
+  // The board works without the SOPs, so a failure to load them only leaves out their buttons.
+  const { data: sops } = useServer(`sops:${propertyId}`, () => posSopApi.dishes(propertyId), 300_000);
+  const [reading, setReading] = useState<{ itemId: string; name: string } | null>(null);
+  const sop = sops?.find((entry) => entry.itemId === reading?.itemId);
   const { tickets, stations, advance } = usePos();
   const [stationId, setStationId] = useState('all');
   const [, tick] = useState(0);
@@ -59,7 +67,14 @@ export function PosKitchenPage() {
                         <ul className="my-2 text-body text-ink">
                           {ticket.items.map((item, index) => (
                             <li key={`${item.name}-${index}`}>
-                              <span className="tnum font-bold">{item.qty} ×</span> {item.name}
+                              <span className="tnum font-bold">{item.qty} ×</span>{' '}
+                              {sops?.some((entry) => entry.itemId === item.itemId) ? (
+                                <button type="button" className="min-h-9 cursor-pointer text-left underline decoration-dotted underline-offset-4" aria-label={`How to make ${item.name}`} onClick={() => setReading(item)}>
+                                  {item.name}
+                                </button>
+                              ) : (
+                                item.name
+                              )}
                               {item.note && <span className="block text-label text-warning-text">{item.note}</span>}
                             </li>
                           ))}
@@ -79,6 +94,7 @@ export function PosKitchenPage() {
           );
         })}
       </div>
+      {reading && sop && <SopDialog name={reading.name} sop={sop} onClose={() => setReading(null)} />}
     </div>
   );
 }

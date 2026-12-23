@@ -10,7 +10,7 @@ import { ApprovalDialog } from './PosApprovalDialog';
 import { MergeTablesDialog } from './PosMergeDialog';
 import { MoveTableDialog } from './PosMoveDialog';
 import { usePos } from './posContext';
-import { billOf, lineFor, placeOf, titleOf, type MenuItem, type OrderLine, type OrderType, type PosTable } from './posData';
+import { billOf, lineFor, onSale, placeOf, titleOf, type MenuItem, type OrderLine, type OrderType, type PosTable } from './posData';
 
 const ORDER_TYPES: { id: OrderType; icon: Lucide.LucideIcon }[] = [
   { id: 'Dine In', icon: Lucide.Armchair },
@@ -27,6 +27,9 @@ const METHODS: { id: Method; label: string; icon: Lucide.LucideIcon }[] = [
   { id: 'UPI', label: 'UPI', icon: Lucide.QrCode },
   { id: 'Room', label: 'Room', icon: Lucide.BedDouble },
 ];
+
+/** From here down the waiter is told how many of a dish are left. */
+const FEW_LEFT = 10;
 
 const unsentOf = (lines: OrderLine[]) => lines.filter((line) => line.qty > line.sent).map((line) => ({ ...line, qty: line.qty - line.sent }));
 
@@ -78,7 +81,7 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
 
   const addByCode = () => {
     const item = menu.find((entry) => entry.code === Number(code));
-    if (!item || !item.available) {
+    if (!item || !onSale(item, table.outletId)) {
       toast(item ? 'Out of stock' : 'No dish with that code', { detail: item?.name ?? code, tone: 'info' });
       return;
     }
@@ -93,7 +96,7 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
       return;
     }
     const item = menu.find((entry) => entry.id === line.itemId);
-    if (item?.available) add(item);
+    if (item && onSale(item, table.outletId)) add(item);
     else toast('Out of stock', { detail: line.name, tone: 'info' });
   };
 
@@ -235,14 +238,17 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
               <li key={item.id}>
                 <button
                   type="button"
-                  disabled={!canOrder || !item.available}
+                  disabled={!canOrder || !onSale(item, table.outletId)}
                   onClick={() => add(item)}
                   className="flex min-h-[72px] w-full cursor-pointer flex-col justify-center gap-1 rounded-md border border-l-4 border-border border-l-primary bg-surface px-3 py-2 text-left transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <span className="text-body font-semibold text-ink">{item.name}</span>
                   <span className="tnum text-micro text-ink-muted">
-                    {item.available ? formatCurrency(item.price) : 'Out of stock'} · {item.code}
+                    {onSale(item, table.outletId) ? formatCurrency(item.price) : 'Out of stock'} · {item.code}
                   </span>
+                  {item.available && item.left[table.outletId] > 0 && item.left[table.outletId] <= FEW_LEFT && (
+                    <span className="tnum text-micro font-semibold text-warning-text">Only {item.left[table.outletId]} left</span>
+                  )}
                 </button>
               </li>
             ))}

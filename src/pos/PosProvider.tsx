@@ -67,9 +67,10 @@ export function PosProvider({ children }: { children: ReactNode }) {
     };
   }, [load]);
 
-  // An order that opened, moved or closed may have merged or freed tables, here or on another device.
+  // An order that opened, moved or closed may have merged or freed tables, here or on another device, and any change to
+  // one leaves more or less of a dish.
   const openOrders = Object.entries(running.orders)
-    .map(([key, order]) => `${key}:${order.orderId ?? ''}`)
+    .map(([key, order]) => `${key}:${order.orderId ?? ''}:${order.version}`)
     .sort()
     .join();
   useEffect(() => {

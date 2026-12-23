@@ -16,11 +16,13 @@ import { posHome, posViews, type PosView } from './posAccess';
 import { PosApprovalsPage } from './PosApprovals';
 import { PosBillingPage } from './PosBilling';
 import { PosKitchenPage } from './PosKitchen';
+import { PosInventoryPage } from './inventory/PosInventory';
 import { PosMenu } from './PosMenu';
 import { PosOrder } from './PosOrder';
 import { PosPage } from './PosPage';
 import { PosReportsPage } from './PosReports';
 import { PosSettingsPage } from './PosSettings';
+import { PosSopPage } from './sop/PosSop';
 import { PosTeamPage } from './PosTeamPage';
 import { PosTerminal } from './PosTerminal';
 
@@ -29,6 +31,8 @@ const ICONS: Record<PosView, Lucide.LucideIcon> = {
   terminal: Lucide.Armchair,
   kitchen: Lucide.ChefHat,
   menu: Lucide.UtensilsCrossed,
+  sop: Lucide.ClipboardCheck,
+  inventory: Lucide.Package,
   bills: Lucide.ReceiptIndianRupee,
   shifts: Lucide.BadgeCheck,
   reports: Lucide.ChartColumn,
@@ -87,6 +91,8 @@ export function PosShell() {
       </PosPage>
     ),
     menu: <PosMenu />,
+    sop: <PosSopPage />,
+    inventory: <PosInventoryPage />,
     settings: <PosSettingsPage />,
     bills: <PosBillingPage focusId={focusId} />,
     shifts: <PosApprovalsPage />,

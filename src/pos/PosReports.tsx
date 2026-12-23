@@ -9,10 +9,11 @@ import { posApi, type PosReport, type PosSalesGroup } from '../shared/services/p
 import { formatCurrency } from '../shared/utils/currency';
 import { todayIso } from '../shared/utils/date';
 import { usePos } from './posContext';
+import { download, type CsvTable } from './posCsv';
 import { clock } from './posData';
 import { Empty, PosPage } from './PosPage';
 
-type Table = { title: string; icon: Lucide.LucideIcon; head: string[]; rows: (string | number)[][] };
+type Table = CsvTable & { icon: Lucide.LucideIcon };
 
 const TABLE_CLASS = 'pms-table w-full [&_th]:px-3 [&_th]:py-2.5 [&_td]:px-3 [&_td]:py-2.5';
 const TENDER = { CASH: 'Cash', CARD: 'Card', UPI: 'UPI', ROOM: 'Room' } as const;
@@ -21,20 +22,6 @@ const TYPE: Record<string, string> = { DINE_IN: 'Dine in', DELIVERY: 'Delivery',
 
 const money = (value: string) => formatCurrency(Number(value));
 const when = (at: number) => `${new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} ${clock(at)}`;
-/** A leading = + - @ would be run as a formula by a spreadsheet, and names and reasons are typed by people. */
-const csvCell = (value: string | number) => `"${String(value).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`;
-
-function download(tables: Table[], name: string) {
-  const text = tables.map((table) => [[table.title], table.head, ...table.rows].map((row) => row.map(csvCell).join(',')).join('\r\n')).join('\r\n\r\n');
-  // The mark at the start tells Excel the file is UTF-8, so the rupee sign survives.
-  const url = URL.createObjectURL(new Blob(['\ufeff', text], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
 const sales = (title: string, icon: Lucide.LucideIcon, head: string, groups: PosSalesGroup[], label = (name: string) => name): Table => ({
   title,
   icon,

@@ -32,7 +32,12 @@ export interface MenuItem extends Named {
   tax: TaxId;
   stationId: string;
   available: boolean;
+  /** By outlet, how many more its stock allows; outlets that do not keep its ingredients are not listed. */
+  left: Record<string, number>;
 }
+
+/** Whether an outlet can sell one more: it is switched on, and its ingredients have not run out there. */
+export const onSale = (item: MenuItem, outletId: string): boolean => item.available && item.left[outletId] !== 0;
 
 export interface OrderLine {
   key: string;
@@ -93,7 +98,7 @@ export interface KitchenTicket {
   id: string;
   table: string;
   stationId: string;
-  items: { name: string; qty: number; note: string }[];
+  items: { itemId: string; name: string; qty: number; note: string }[];
   status: TicketStatus;
   note?: string;
   /** When it reached the kitchen. */
