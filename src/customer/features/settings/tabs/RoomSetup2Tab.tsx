@@ -2,10 +2,12 @@ import { useCallback, useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { propertyApi, type PropertyDetails } from '../../../../shared/services/propertyApi';
 import { roomListingApi, type RoomDetails } from '../../../../shared/services/roomListingApi';
+import { isServerProperty } from '../../../../shared/services/serverProperty';
 import { useApiResource } from '../../../../shared/services/useApiResource';
 import { displayError } from '../../../../shared/services/errors';
 import { toast } from '../../../../shared/utils/toast';
 import { useInventory } from '../../inventory/inventoryContext';
+import { NotStoredNote } from '../components/SettingsKit';
 import { RoomCategoryDialog } from '../components/RoomCategoryDialog';
 import { CategoryOrderList } from '../room-settings/CategoryOrderList';
 import { sortByChartOrder } from '../room-settings/chartOrder';
@@ -131,6 +133,7 @@ export function RoomSetup2Tab({ propertyId, canEdit }: { propertyId: string; can
         onEdit={(room: RoomDetails) => setViewingId(room.id)}
       />
 
+      {isServerProperty(propertyId) && <NotStoredNote />}
       <FloorsSection
         rooms={rooms}
         loading={resource.loading}

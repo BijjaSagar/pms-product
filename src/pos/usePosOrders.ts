@@ -10,7 +10,7 @@ import {
 } from './posData';
 
 /** An order on the floor, keyed by its table; an order without a table is keyed by what it was opened with. */
-export type Running = Omit<PosTable, 'id' | 'name' | 'seats' | 'discount' | 'takeaway'> & {
+export type Running = Omit<PosTable, 'id' | 'name' | 'seats' | 'discount' | 'takeaway' | 'joinedTo' | 'joined'> & {
   discount?: number;
   atTable: boolean;
   /** Absent until the server has it. */
@@ -26,8 +26,8 @@ const REFRESH_MS = 4_000;
 /** Taps and typing are gathered for this long before they are saved. */
 const SAVE_AFTER_MS = 400;
 
-const TYPE_OUT: Record<OrderType, PosOrderDraft['orderType']> = { 'Dine In': 'DINE_IN', Delivery: 'DELIVERY', 'Pick Up': 'PICK_UP' };
-const TYPE_IN: Record<PosOrderRow['orderType'], OrderType> = { DINE_IN: 'Dine In', DELIVERY: 'Delivery', PICK_UP: 'Pick Up' };
+const TYPE_OUT: Record<OrderType, PosOrderDraft['orderType']> = { 'Dine In': 'DINE_IN', Delivery: 'DELIVERY', Room: 'ROOM', Order: 'PICK_UP' };
+const TYPE_IN: Record<PosOrderRow['orderType'], OrderType> = { DINE_IN: 'Dine In', DELIVERY: 'Delivery', ROOM: 'Room', PICK_UP: 'Order' };
 
 const fromRow = (row: PosOrderRow): Running => ({
   atTable: row.tableId !== null,
@@ -36,6 +36,8 @@ const fromRow = (row: PosOrderRow): Running => ({
   version: row.version,
   number: row.number,
   outletId: row.outletId,
+  reservationId: row.reservationId ?? undefined,
+  room: row.room ?? undefined,
   orderType: TYPE_IN[row.orderType],
   billAsked: row.billAsked,
   discount: row.discountPercent,
@@ -203,7 +205,7 @@ export function usePosOrders(propertyId: string, can: { read: boolean; take: boo
     if (!order.orderId && !draft.lines.length) return;
     const { order: row } = order.orderId
       ? await posApi.orders.save(propertyId, order.orderId, { ...draft, version: order.version })
-      : await posApi.orders.create(propertyId, order.idem, { ...draft, outletId: order.outletId, ...(order.atTable ? { tableId: key } : {}) });
+      : await posApi.orders.create(propertyId, order.idem, { ...draft, outletId: order.outletId, ...(order.atTable ? { tableId: key } : {}), ...(order.reservationId ? { reservationId: order.reservationId, room: order.room?.replace(/^Room /, '') } : {}) });
     const mine = current.current[key];
     if (!mine) return;
     if (!row) {
@@ -269,6 +271,26 @@ export function usePosOrders(propertyId: string, can: { read: boolean; take: boo
         }));
       await refresh();
       return ok ? stations : null;
+    },
+    /** Saves both orders, then makes them one on the server. */
+    merge: async (key: string, other: string): Promise<boolean> => {
+      if (!(await flush(key)) || !(await flush(other))) return false;
+      const ok = await queue(key, async () => {
+        await posApi.orders.merge(propertyId, key, other);
+        drop(other);
+      });
+      await refresh();
+      return ok;
+    },
+    /** Saves the order, then puts it on other tables; the first holds it. */
+    move: async (key: string, to: string[]): Promise<boolean> => {
+      if (!(await flush(key))) return false;
+      const ok = await queue(key, async () => {
+        await posApi.orders.move(propertyId, key, to);
+        if (to[0] !== key) drop(key);
+      });
+      await refresh();
+      return ok;
     },
     /** Takes one of a sent line off the order. */
     voidSent: async (key: string, lineKey: string, reason: string, approval?: PosApproval): Promise<boolean> => {

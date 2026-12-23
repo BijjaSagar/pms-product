@@ -6,6 +6,7 @@ import { Toaster } from '../shared/components/feedback/Toaster';
 import { ProfileMenu } from '../shared/components/layout/ProfileMenu';
 import { PageTabs } from '../shared/components/ui/PageTabs';
 import { useAuth } from '../shared/features/auth/AuthContext';
+import { ActivityLogPage } from '../shared/features/activity-log/ActivityLogPage';
 import { ChangePasswordDialog } from '../shared/features/auth/ChangePasswordDialog';
 import { ThemeSwatcher } from '../shared/theme/ThemeSwatcher';
 import { todayIso } from '../shared/utils/date';
@@ -33,6 +34,7 @@ const ICONS: Record<PosView, Lucide.LucideIcon> = {
   reports: Lucide.ChartColumn,
   team: Lucide.Users,
   settings: Lucide.Settings,
+  activity: Lucide.History,
 };
 
 /**
@@ -68,7 +70,9 @@ export function PosShell() {
   const membership = me?.user.propertyMemberships.find((m) => m.propertyId === me.activePropertyId);
 
   // An open order takes the whole width: its own menu categories replace the side rail.
-  const order = view === 'terminal' ? [...tables, ...takeaways].find((table) => table.id === target.focusId) : undefined;
+  // A merged table opens the order of its main one.
+  const focusId = tables.find((table) => table.id === target.focusId)?.joinedTo ?? target.focusId;
+  const order = view === 'terminal' ? [...tables, ...takeaways].find((table) => table.id === focusId) : undefined;
 
   const page = {
     home: <PosHome go={go} />,
@@ -84,9 +88,10 @@ export function PosShell() {
     ),
     menu: <PosMenu />,
     settings: <PosSettingsPage />,
-    bills: <PosBillingPage focusId={target.focusId} />,
+    bills: <PosBillingPage focusId={focusId} />,
     shifts: <PosApprovalsPage />,
     reports: <PosReportsPage />,
+    activity: <ActivityLogPage propertyId={me?.activePropertyId ?? undefined} />,
     team: (
       <PosPage icon={Lucide.Users} title="POS Team" subtitle="POS roles and the people in them">
         <PosTeamPage />
@@ -170,7 +175,7 @@ export function PosShell() {
 
           <main id="pos-panel" className={`min-h-0 flex-1 overflow-y-auto overflow-x-clip ${order ? '' : 'px-3 py-4 sm:px-6 lg:px-8'}`}>
             <ErrorBoundary resetKeys={[view]} fallback={(reset) => <AppCrashFallback reset={reset} />}>
-              {order ? <PosOrder key={order.id} table={order} onBack={() => go('terminal')} onBill={(tableId) => go('bills', tableId)} /> : page}
+              {order ? <PosOrder key={order.id} table={order} onBack={() => go('terminal')} onMoved={(tableId) => go('terminal', tableId)} onBill={(tableId) => go('bills', tableId)} /> : page}
             </ErrorBoundary>
           </main>
         </div>

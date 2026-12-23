@@ -2,7 +2,6 @@ import { store } from '../mocks/store';
 import { request } from './http';
 import { isServerProperty } from './serverProperty';
 import { requireActivePropertyId, requireProperty } from './propertyAccess';
-import { recordActivity } from './session';
 import type { PageResult } from '../types/index';
 
 export interface GuestRow {
@@ -184,7 +183,6 @@ export const guestDirectoryApi = {
       ? await request<ServerGuest>(guestsPath(propertyId), toServerGuest(body))
       : null;
     const guest = store.createGuest({ ...pickGuestFields(body), ...(saved ? { id: saved.id } : {}) });
-    recordActivity('guests', 'create', 'Added a guest', { propertyId, resourceId: guest.id });
     return toDirectoryRow(guest);
   },
   update: async (propertyId: string, id: string, body: Record<string, unknown>) => {
@@ -196,12 +194,10 @@ export const guestDirectoryApi = {
       const saved = await request<ServerGuest>(`${guestsPath(propertyId)}/${id}`, toServerGuest(merged), 'PATCH');
       const next = fromServerGuest(saved);
       const updated = store.updateGuest(id, { ...next }) ?? next;
-      recordActivity('guests', 'update', 'Updated a guest', { propertyId, resourceId: id });
       return toDirectoryRow(updated);
     }
     const guest = store.updateGuest(id, fields);
     if (!guest) throw new Error('This guest no longer exists.');
-    recordActivity('guests', 'update', 'Updated a guest', { propertyId, resourceId: id });
     return toDirectoryRow(guest);
   },
 };

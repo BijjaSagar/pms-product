@@ -1,7 +1,6 @@
 import { request } from './http';
 import { settingsFor } from './propertyAccess';
 import { isServerProperty } from './serverProperty';
-import { recordActivity } from './session';
 
 /** A meal plan of a property, with the property's own names where set. */
 export interface MealPlanDetails {
@@ -25,7 +24,6 @@ export const mealPlanApi = {
     const plan = settingsFor(propertyId).mealPlans.find((item) => item.code === code);
     if (!plan) throw new Error('Unknown meal plan.');
     Object.assign(plan, body);
-    recordActivity('meal-plans', 'update', `Renamed the ${code} meal plan`, { propertyId });
     return structuredClone(plan);
   },
 };

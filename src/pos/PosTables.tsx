@@ -66,13 +66,15 @@ export function PosTablesPage({ outletId, onOutlets }: { outletId?: string; onOu
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <h2 className="min-w-0 truncate text-title font-bold text-ink">{outlet.name}</h2>
               <p className="tnum text-label text-ink-secondary">
-                {own.length} {own.length === 1 ? 'table' : 'tables'} · {own.reduce((sum, table) => sum + table.seats, 0)} seats · {own.filter((table) => stateOf(table) === 'free').length} free
+                {own.length} {own.length === 1 ? 'table' : 'tables'} · {own.reduce((sum, table) => sum + table.seats, 0)} seats · {own.filter((table) => stateOf(table) === 'free' && !table.joinedTo).length} free
               </p>
             </div>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6">
               {own.map((table) => {
-                const state = stateOf(table);
-                const locked = state !== 'free';
+                const main = own.find((other) => other.id === table.joinedTo);
+                const state = stateOf(main ?? table);
+                const merged = Boolean(main) || Boolean(table.joined?.length);
+                const locked = state !== 'free' || merged;
                 return (
                   <li key={table.id} className="pms-card relative flex min-w-0 flex-col gap-2 overflow-hidden p-3 pt-4">
                     <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${STATE_STRIPE[state]}`} />
@@ -83,7 +85,7 @@ export function PosTablesPage({ outletId, onOutlets }: { outletId?: string; onOu
                           <Lucide.Pencil size={14} />
                         </IconButton>
                         <IconButton
-                          title={locked ? 'It has an open order' : `Remove ${table.name}`}
+                          title={merged ? 'It is merged with another table' : locked ? 'It has an open order' : `Remove ${table.name}`}
                           aria-label={`Remove ${table.name}`}
                           disabled={locked}
                           className="disabled:opacity-40"
@@ -96,6 +98,7 @@ export function PosTablesPage({ outletId, onOutlets }: { outletId?: string; onOu
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5">
                       <span className="text-label text-ink-secondary">
                         {table.seats} {table.seats === 1 ? 'seat' : 'seats'}
+                        {main ? ` · with ${main.name}` : ''}
                       </span>
                       <Badge size="sm" tone={STATE_TONE[state]}>
                         {STATE_LABEL[state]}

@@ -45,6 +45,7 @@ export interface CalendarRoom {
 export interface CalendarReservation {
   id: string;
   recordId?: string;
+  bookingCode: string;
   /** The reservation's version, sent with a change so a newer one is not overwritten. */
   version?: number;
   roomLineId?: string;
@@ -59,6 +60,8 @@ export interface CalendarReservation {
   bookingSource: BookingSource;
   nightlyRate: number;
   totalAmount: number;
+  /** What the whole booking costs, every room and folio charge included. */
+  bookingTotal: number;
   /** What the guest has paid on the whole booking, which is what a cancellation refunds from. */
   amountPaid: number;
   currencyCode?: string;

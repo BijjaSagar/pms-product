@@ -21,6 +21,9 @@ import { matchesStatusFilter } from './reservationStatusFilters';
 import { stayOverlapsRange } from './reservationDateRange';
 import { CellActionMenu, type CellAction } from './room-calendar/CellActionMenu';
 import { CellNoteModal, type CellHoldKind } from './room-calendar/CellNoteModal';
+import { useAuth } from '../../../shared/features/auth/AuthContext';
+import { StayStepDialog } from './StayStepControls';
+import { stayStepOf, type StayStep } from './stayStep';
 import { CancelReservationModal } from './room-calendar/CancelReservationModal';
 import { DistributionStatusPopover } from './room-calendar/DistributionStatusPopover';
 import { DayLogButton } from './day-log/DayLogButton';
@@ -255,9 +258,10 @@ function ReservationBar({
   );
 }
 
-/** What a booking clicked on the calendar offers: viewing always, editing while it is live, cancelling until the guest arrives. */
-function bookingActionsFor(res: CalendarReservation): CellAction[] {
-  const actions: CellAction[] = ['View'];
+/** What a booking clicked on the calendar offers: the check-in or check-out it is ready for, viewing always, editing while it is live, cancelling until the guest arrives. */
+function bookingActionsFor(res: CalendarReservation, can: (permission: string) => boolean): CellAction[] {
+  const step = stayStepOf(res.status, can);
+  const actions: CellAction[] = step ? [step, 'View'] : ['View'];
   if (['Confirmed', 'Tentative', 'Pending', 'Checked-in'].includes(res.status)) actions.push('Edit');
   if (['Confirmed', 'Tentative', 'Pending'].includes(res.status)) actions.push('Cancel');
   return actions;
@@ -556,7 +560,8 @@ export function RoomCalendar({
   const menuMark = cellAction && findHold(holds, cellAction.room, cellAction.date);
 
   // Clicking a booking offers Edit and Cancel, for the statuses that allow them
-  const [bookingAction, setBookingAction] = useState<{ res: CalendarReservation; anchor: DOMRect; step: 'menu' | 'cancel' } | null>(null);
+  const [bookingAction, setBookingAction] = useState<{ res: CalendarReservation; anchor: DOMRect; step: 'menu' | 'cancel' | StayStep } | null>(null);
+  const { can } = useAuth();
   const [isCancelling, setIsCancelling] = useState(false);
   const openReservation = useCallback((res: CalendarReservation, anchor: DOMRect) => {
     setBookingAction({ res, anchor, step: 'menu' });
@@ -1234,13 +1239,33 @@ export function RoomCalendar({
         <CellActionMenu
           label={`Booking actions for ${bookingAction.res.guestName}`}
           anchor={bookingAction.anchor}
-          actions={bookingActionsFor(bookingAction.res)}
+          actions={bookingActionsFor(bookingAction.res, can)}
           onClose={() => setBookingAction(null)}
           onSelect={(action: CellAction) => {
             if (action === 'View') viewReservation(bookingAction.res);
             else if (action === 'Edit') editReservation(bookingAction.res);
             else if (action === 'Cancel') setBookingAction({ ...bookingAction, step: 'cancel' });
+            else if (action === 'Check in' || action === 'Check out') setBookingAction({ ...bookingAction, step: action });
           }}
+        />
+      )}
+      {(bookingAction?.step === 'Check in' || bookingAction?.step === 'Check out') && (
+        <StayStepDialog
+          step={bookingAction.step}
+          booking={{
+            recordId: bookingAction.res.recordId ?? bookingAction.res.id,
+            code: bookingAction.res.bookingCode,
+            guest: bookingAction.res.guestName,
+            status: bookingAction.res.status,
+            checkInIso: bookingAction.res.checkInDate,
+            balance: bookingAction.res.bookingTotal - bookingAction.res.amountPaid,
+            currencyCode: bookingAction.res.currencyCode,
+          }}
+          onDone={() => {
+            onReservationUpdated?.();
+            setReservationsVersion((v) => v + 1);
+          }}
+          onClose={() => setBookingAction(null)}
         />
       )}
       {bookingAction?.step === 'cancel' && (

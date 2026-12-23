@@ -2,11 +2,13 @@ import { useCallback, useRef, useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { roomImageApi, type RoomImageDetails } from '../../../../shared/services/roomImageApi';
 import type { RoomDetails } from '../../../../shared/services/roomListingApi';
+import { isServerProperty } from '../../../../shared/services/serverProperty';
 import { useApiResource } from '../../../../shared/services/useApiResource';
 import { displayError } from '../../../../shared/services/errors';
 import { toast } from '../../../../shared/utils/toast';
 import { Button, IconButton } from '../../../../shared/components/ui/primitives';
 import { ConfirmDialog, PromptDialog } from '../../../../shared/components/ui/overlays';
+import { NotStoredNote } from './SettingsKit';
 import { AuthImage } from './AuthImage';
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -79,6 +81,7 @@ export function RoomImages({ propertyId, room, canEdit }: { propertyId: string; 
 
   return (
     <div className="flex flex-col gap-4">
+      {isServerProperty(propertyId) && <NotStoredNote />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-label text-ink-secondary">
           <span className="font-semibold text-ink">{images.length}</span> of {MAX_IMAGES} images · JPEG, PNG or WebP, up to 5 MB each

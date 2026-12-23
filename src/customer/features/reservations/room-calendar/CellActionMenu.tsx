@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as Lucide from 'lucide-react';
 
-export type CellAction = 'Book' | 'Hold' | 'Block' | 'Release' | 'Unblock' | 'View' | 'Edit' | 'Cancel';
+export type CellAction = 'Book' | 'Hold' | 'Block' | 'Release' | 'Unblock' | 'View' | 'Edit' | 'Cancel' | 'Check in' | 'Check out';
 
 const ITEMS: Array<{ action: CellAction; icon: typeof Lucide.Clock }> = [
   { action: 'Book', icon: Lucide.CalendarPlus },
@@ -10,6 +10,8 @@ const ITEMS: Array<{ action: CellAction; icon: typeof Lucide.Clock }> = [
   { action: 'Block', icon: Lucide.Ban },
   { action: 'Release', icon: Lucide.LockOpen },
   { action: 'Unblock', icon: Lucide.CircleCheck },
+  { action: 'Check in', icon: Lucide.LogIn },
+  { action: 'Check out', icon: Lucide.LogOut },
   { action: 'View', icon: Lucide.Eye },
   { action: 'Edit', icon: Lucide.Pencil },
   { action: 'Cancel', icon: Lucide.CircleX },

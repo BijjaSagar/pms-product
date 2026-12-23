@@ -2,7 +2,6 @@ import { ROOM_AMENITIES } from '../mocks/propertySettings';
 import { request } from './http';
 import { settingsFor } from './propertyAccess';
 import { isServerProperty } from './serverProperty';
-import { recordActivity } from './session';
 
 /** The catalog amenities of one room. */
 export interface CategoryAmenitiesDetails {
@@ -41,7 +40,6 @@ export const categoryAmenitiesApi = {
       return { code, isActive };
     }
     roomRecord(propertyId, roomId).active[code] = isActive;
-    recordActivity('amenities', 'update', 'Changed a room amenity', { propertyId, resourceId: roomId });
     return { code, isActive };
   },
 };

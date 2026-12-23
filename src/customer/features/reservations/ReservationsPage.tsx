@@ -18,6 +18,7 @@ import { matchesStatusFilter } from './reservationStatusFilters';
 import { stayOverlapsRange } from './reservationDateRange';
 import { RoomCalendar } from './RoomCalendar';
 import { ReservationDrawer, StatusPill } from './ReservationDrawer';
+import { StayStepButton } from './StayStepControls';
 
 type SortKey = 'checkIn' | 'guest' | 'amount';
 
@@ -405,6 +406,15 @@ export function Reservations({
                         {/* Actions: Open & More */}
                         <td className="whitespace-nowrap px-4 py-3 text-right">
                           <div className="flex items-center justify-end gap-1.5">
+                            {r.recordId && (
+                              <StayStepButton
+                                booking={{ recordId: r.recordId, code: r.id, guest: r.guest, status: r.status, version: r.version, checkInIso: r.checkInIso, balance: r.total - r.paid, currencyCode: r.currencyCode }}
+                                onDone={() => {
+                                  resource.refresh();
+                                  detailResource.refresh();
+                                }}
+                              />
+                            )}
                             <Button variant="secondary"
                               type="button"
                               onClick={() => setOpenId(r.id)}

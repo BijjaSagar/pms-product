@@ -1,3 +1,4 @@
+import { NumberInput } from '../../../../shared/components/ui/primitives';
 import * as Lucide from 'lucide-react';
 import type { AvailabilityRow } from '../../../../shared/services/inventoryApi';
 import { RATE_PLANS } from './data';
@@ -137,14 +138,13 @@ export function RoomRequirementsSection({
           <label htmlFor="room-total" className="shrink-0">Room total</label>
           <label className={`flex min-w-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 ${overridePrice ? 'border-warning-border bg-warning-bg/50' : 'border-border bg-surface'}`}>
             <span className="font-bold text-ink-secondary">₹</span>
-            <input
+            <NumberInput
               id="room-total"
-              type="number"
               min={0}
               step="0.01"
               value={roomCharges}
               readOnly={!overridePrice}
-              onChange={(event) => onOverrideRoomTotalChange(Math.max(0, Number(event.target.value) || 0))}
+              onChange={onOverrideRoomTotalChange}
               aria-label="Room total"
               className="w-32 min-w-0 bg-transparent text-right font-bold font-mono text-ink outline-none read-only:cursor-default"
             />

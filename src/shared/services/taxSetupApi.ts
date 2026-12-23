@@ -1,5 +1,5 @@
 import { requireActivePropertyId, settingsFor } from './propertyAccess';
-import { recordActivity, requirePropertyAdmin } from './session';
+import { requirePropertyAdmin } from './session';
 
 export interface TaxCategoryRow { id: string; name: string; description: string }
 export type TaxComponentCode = 'CGST' | 'SGST';
@@ -28,10 +28,9 @@ export interface TaxGeneralSettings {
 const current = () => settingsFor(requireActivePropertyId());
 
 /** Changing tax setup is for a super admin or the property's ADMIN. */
-function changing(summary: string) {
+function changing() {
   requirePropertyAdmin(requireActivePropertyId());
   const settings = current();
-  recordActivity('tax-setup', 'update', summary, { propertyId: requireActivePropertyId() });
   return settings;
 }
 
@@ -64,15 +63,15 @@ export const taxSetupApi = {
   categories: async () => structuredClone(current().taxCategories),
   createCategory: async (body: { name: string; description: string }) => {
     const category = { ...body, id: globalThis.crypto.randomUUID() };
-    changing('Added a tax category').taxCategories.push(category);
+    changing().taxCategories.push(category);
     return { ...category };
   },
   updateCategory: async (id: string, body: { name: string; description: string }) => {
-    const rows = changing('Updated a tax category').taxCategories;
+    const rows = changing().taxCategories;
     return { ...Object.assign(rows[indexOfId(rows, id)], body) };
   },
   deleteCategory: async (id: string) => {
-    const settings = changing('Deleted a tax category');
+    const settings = changing();
     if (settings.taxRules.some((rule) => rule.categoryId === id)) {
       throw new Error('A tax rule uses this category. Delete the rule first.');
     }
@@ -81,22 +80,22 @@ export const taxSetupApi = {
   rules: async () => structuredClone(current().taxRules),
   createRule: async (body: TaxSetupRuleInput) => {
     const rule = toStoredRule(globalThis.crypto.randomUUID(), body);
-    changing('Added a tax rule').taxRules.push(rule);
+    changing().taxRules.push(rule);
     return structuredClone(rule);
   },
   updateRule: async (id: string, body: TaxSetupRuleInput) => {
-    const rows = changing('Updated a tax rule').taxRules;
+    const rows = changing().taxRules;
     const index = indexOfId(rows, id);
     rows[index] = toStoredRule(id, body);
     return structuredClone(rows[index]);
   },
   deleteRule: async (id: string) => {
-    const rows = changing('Deleted a tax rule').taxRules;
+    const rows = changing().taxRules;
     rows.splice(indexOfId(rows, id), 1);
   },
   generalSettings: async () => ({ ...current().taxSettings }),
   saveGeneralSettings: async (body: TaxGeneralSettings) => {
-    changing('Saved the tax settings').taxSettings = { ...body };
+    changing().taxSettings = { ...body };
     return { ...body };
   },
 };

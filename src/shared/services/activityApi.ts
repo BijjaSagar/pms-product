@@ -1,58 +1,68 @@
-import { activityLog } from '../mocks/platform';
-import type { UserRoleKey } from './authApi';
-import { requireSuperAdmin } from './session';
+import { request, requestBlob } from './http';
 
-/** One change made through the data layer, as the activity log shows it. */
+/** How far the reader's log reaches: the platform, their owners, their company, their property, or only themselves. */
+export type ActivityScope = 'platform' | 'portfolio' | 'company' | 'property' | 'own';
+
+export type ActivityCategory = 'access' | 'people' | 'property' | 'reservations' | 'rates' | 'money' | 'housekeeping' | 'pos' | 'support' | 'platform';
+
+/** One thing somebody did, as the server recorded it. */
 export interface ActivityEntry {
   id: string;
   createdAt: string;
-  /** Null for platform-level changes such as sign-ins and user accounts. */
-  property: { id: string; name: string; code: string } | null;
-  /** Copied when the change was made, so it still reads the same after the account is renamed or removed. */
-  actor: { id: string | null; name: string | null; email: string | null; role: UserRoleKey | null };
-  /** Dotted name, e.g. `reservations.cancel`. */
+  /** Dotted name, e.g. `reservation.cancel`. */
   action: string;
-  resource: string;
-  resourceId: string | null;
+  /** The same as a sentence: "Cancelled a reservation". */
   summary: string;
-  method: string;
-  path: string;
-  statusCode: number;
-  /** The request body, query and file, with secrets removed and long values cut. */
-  details: Record<string, unknown> | null;
+  /** Which one: a guest's name, a booking code, a room. */
+  subject: string | null;
+  result: 'success' | 'failure';
+  /** Name and role as they were at the time. `id` is null when nobody was signed in. */
+  actor: { id: string | null; name: string; role: string };
+  property: { id: string; name: string; code: string } | null;
+  owner: { id: string; name: string } | null;
+  targetType: string | null;
+  targetId: string | null;
+  /** What was recorded about it, without secrets; `before` and `after` hold a changed record in full. */
+  detail: Record<string, unknown> | null;
+  /** Null as well when the reader may not see where this person was. */
   ipAddress: string | null;
   userAgent: string | null;
+  requestId: string | null;
 }
-export interface ActivityPage { data: ActivityEntry[]; total: number; page: number; pageSize: number }
-export interface ActivityQuery {
+
+export interface ActivityPage {
+  scope: ActivityScope;
+  canExport: boolean;
+  data: ActivityEntry[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface ActivityFilter {
   propertyId?: string;
-  /** Only changes that belong to no property. Ignored when `propertyId` is set. */
-  platformOnly?: boolean;
-  actorId?: string;
-  resource?: string;
+  /** Only entries that belong to no property. */
+  noProperty?: boolean;
+  /** Only what the reader did. */
+  mine?: boolean;
+  category?: ActivityCategory;
+  result?: 'success' | 'failure';
   search?: string;
   /** ISO instants. */
   from?: string;
   to?: string;
-  page?: number;
-  pageSize?: number;
 }
 
-/** SUPER_ADMIN only. */
+/** The server puts no more than this many entries in one export, newest first. */
+export const EXPORT_LIMIT = 10_000;
+
+const queryOf = (query: object): string => {
+  const given = Object.entries(query).filter(([, value]) => value !== undefined && value !== '');
+  return given.length > 0 ? `?${new URLSearchParams(given.map(([key, value]) => [key, String(value)]))}` : '';
+};
+
+/** The activity log. The server decides how much of it the reader sees; the filters only narrow it. */
 export const activityApi = {
-  list: async (query: ActivityQuery = {}): Promise<ActivityPage> => {
-    requireSuperAdmin();
-    const { propertyId, platformOnly, actorId, resource, search, from, to, page = 1, pageSize = 25 } = query;
-    const needle = search?.trim().toLowerCase();
-    const rows = activityLog.filter(
-      (e) =>
-        (propertyId ? e.property?.id === propertyId : !platformOnly || e.property === null) &&
-        (!actorId || e.actor.id === actorId) &&
-        (!resource || e.resource === resource) &&
-        (!needle || [e.summary, e.actor.name, e.actor.email, e.action].some((v) => v?.toLowerCase().includes(needle))) &&
-        (!from || e.createdAt >= from) &&
-        (!to || e.createdAt <= to),
-    );
-    return { data: structuredClone(rows.slice((page - 1) * pageSize, page * pageSize)), total: rows.length, page, pageSize };
-  },
+  list: (query: ActivityFilter & { page?: number; pageSize?: number } = {}) => request<ActivityPage>(`/activity-log${queryOf(query)}`),
+  exportCsv: (query: ActivityFilter = {}) => requestBlob(`/activity-log/export.csv${queryOf(query)}`),
 };

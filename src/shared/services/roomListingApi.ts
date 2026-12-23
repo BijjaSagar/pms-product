@@ -2,7 +2,6 @@ import { BED_TYPES, EXTRA_BED_TYPES, newListing, type ListingRecord, type Proper
 import { request } from './http';
 import { settingsFor } from './propertyAccess';
 import { isServerProperty } from './serverProperty';
-import { recordActivity } from './session';
 
 /** A room offering of one property as the data layer stores it. */
 export interface RoomDetails {
@@ -145,7 +144,6 @@ export const roomListingApi = {
     assertNameFree(settings, body.name);
     const listing = newListing(propertyId, { ...structuredClone(body), id: globalThis.crypto.randomUUID() });
     settings.listings.push(listing);
-    recordActivity('room-listings', 'create', `Added the room ${listing.name}`, { propertyId, resourceId: listing.id });
     return toDetails(settings, listing);
   },
   update: async (propertyId: string, id: string, body: Partial<RoomInput>) => {
@@ -161,7 +159,6 @@ export const roomListingApi = {
     } else {
       Object.assign(listing, structuredClone(body));
     }
-    recordActivity('room-listings', 'update', `Updated the room ${listing.name}`, { propertyId, resourceId: id });
     return toDetails(settings, listing);
   },
   remove: async (propertyId: string, id: string) => {
@@ -170,7 +167,6 @@ export const roomListingApi = {
     settings.listings.splice(settings.listings.indexOf(listing), 1);
     for (const floor of settings.floorPlan.floors) floor.assignments = floor.assignments.filter((a) => a.roomId !== id);
     settings.images = settings.images.filter((image) => image.roomId !== id);
-    recordActivity('room-listings', 'delete', `Deleted the room ${listing.name}`, { propertyId, resourceId: id });
   },
   /** `roomIds` must hold every room of the property, first to last. */
   setChartOrder: async (propertyId: string, roomIds: string[]) => {
@@ -178,7 +174,6 @@ export const roomListingApi = {
     roomIds.forEach((id, index) => {
       requireListing(settings, id).chartOrder = index + 1;
     });
-    recordActivity('room-listings', 'update', 'Changed the order of rooms', { propertyId });
     return list(propertyId);
   },
 };

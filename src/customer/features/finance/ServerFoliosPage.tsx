@@ -4,7 +4,7 @@ import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { Badge, Card } from '../../../shared/components/ui/display';
 import { fieldClass, selectClass } from '../../../shared/components/ui/formStyles';
 import { Drawer } from '../../../shared/components/ui/overlays';
-import { Button } from '../../../shared/components/ui/primitives';
+import { Button, PlainInput } from '../../../shared/components/ui/primitives';
 import { SummaryStrip } from '../../../shared/components/ui/SummaryStrip';
 import type { SummaryItem } from '../../../shared/components/ui/SummaryStrip';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
@@ -17,7 +17,7 @@ import { formatCurrency } from '../../../shared/utils/currency';
 import type { BadgeTone } from '../../../shared/utils/status';
 import { toast } from '../../../shared/utils/toast';
 import { PrintableInvoiceModal } from './PrintableInvoiceModal';
-import { buildInvoiceFromServerFolio } from './invoiceUtils';
+import { buildInvoiceFromServerFolio, combineNights, nightsText } from './invoiceUtils';
 
 const STAY: Record<string, { label: string; tone: BadgeTone }> = {
   DRAFT: { label: 'Tentative', tone: 'neutral' },
@@ -324,12 +324,12 @@ function Charges({ title, charges, money, empty, onReverse }: {
       <h3 className="mb-1 font-bold text-ink">{title}</h3>
       {charges.length === 0 ? <p className="text-ink-muted">{empty}</p> : (
         <ul className="divide-y divide-border">
-          {charges.map((charge, index) => (
+          {combineNights(charges).map((charge, index) => (
             <li key={index} className="flex items-start justify-between gap-3 py-2">
               <span className="min-w-0">
                 <span className="block font-semibold text-ink">{charge.description}</span>
                 <span className="block text-ink-muted">
-                  {date(charge.date)} · {money(charge.amount)}
+                  {date(charge.date)} · {charge.nights ? nightsText(charge.nights, (value) => money(String(value))) : money(charge.amount)}
                   {Number(charge.discountAmount) > 0 ? ` − ${money(charge.discountAmount)} discount` : ''} + {money(charge.taxAmount)} tax ({charge.taxRate}%)
                 </span>
                 {onReverse && charge.reversible && charge.id ? (
@@ -410,7 +410,7 @@ function ActionForm({ action, propertyId, folioId, balance, money, onDone, onCan
       {hasAmount ? (
         <label className="flex flex-col gap-1 font-semibold text-ink-secondary">
           {kind === 'charge' ? 'Amount before tax' : 'Amount'}
-          <input className={`${fieldClass} px-3`} type="number" inputMode="decimal" min="0.01" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <PlainInput className={`${fieldClass} px-3`} type="number" inputMode="decimal" min="0.01" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
       ) : null}
       {kind === 'payment' || kind === 'refund' ? (

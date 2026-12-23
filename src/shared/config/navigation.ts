@@ -23,6 +23,7 @@ export type ViewId =
   | 'channel-manager'
   | 'pos-dashboard'
   | 'support'
+  | 'activity-log'
   | 'settings';
 
 export interface NavItem {
@@ -115,7 +116,10 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   {
     title: 'Administration',
-    items: [{ id: 'settings', label: 'Settings', hint: 'Property & appearance' }],
+    items: [
+      { id: 'activity-log', label: 'Activity Log', hint: 'Who did what, and when' },
+      { id: 'settings', label: 'Settings', hint: 'Property & appearance' },
+    ],
   },
 ];
 

@@ -1,7 +1,6 @@
 import { settingsFor } from './propertyAccess';
 import { request } from './http';
 import { isServerProperty } from './serverProperty';
-import { recordActivity } from './session';
 
 export type HousekeepingPermissionKey = 'NONE' | 'CLEAN' | 'DIRTY' | 'TO_BE_INSPECTED' | 'INSPECTED' | 'UNDER_MAINTENANCE';
 /** A housekeeping status of one property. */
@@ -62,14 +61,12 @@ export const housekeepingStatusApi = {
     };
     statuses.push(status);
     claimDefaults(statuses, status);
-    recordActivity('housekeeping-statuses', 'create', `Added the status ${status.name}`, { propertyId, resourceId: status.id });
     return { ...status };
   },
   update: async (propertyId: string, id: string, body: Partial<HousekeepingStatusInput>) => {
     if (isServerProperty(propertyId)) return request<HousekeepingStatusDetails>(`${serverPath(propertyId)}/${id}`, body, 'PATCH');
     const status = Object.assign(requireStatus(propertyId, id), body);
     claimDefaults(settingsFor(propertyId).housekeepingStatuses, status);
-    recordActivity('housekeeping-statuses', 'update', `Updated the status ${status.name}`, { propertyId, resourceId: id });
     return { ...status };
   },
   remove: async (propertyId: string, id: string) => {
@@ -80,6 +77,5 @@ export const housekeepingStatusApi = {
     const statuses = settingsFor(propertyId).housekeepingStatuses;
     const status = requireStatus(propertyId, id);
     statuses.splice(statuses.indexOf(status), 1);
-    recordActivity('housekeeping-statuses', 'delete', `Deleted the status ${status.name}`, { propertyId, resourceId: id });
   },
 };

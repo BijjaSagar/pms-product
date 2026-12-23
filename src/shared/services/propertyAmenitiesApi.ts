@@ -1,7 +1,6 @@
 import { request } from './http';
 import { settingsFor } from './propertyAccess';
 import { isServerProperty } from './serverProperty';
-import { recordActivity } from './session';
 
 /** One catalog amenity and whether the property offers it. */
 export interface PropertyAmenity {
@@ -55,7 +54,6 @@ export const propertyAmenitiesApi = {
   setAmenity: async (propertyId: string, code: string, isActive: boolean) => {
     if (isServerProperty(propertyId)) return saveOnServer(propertyId, code, isActive);
     settingsFor(propertyId).amenities[code] = isActive;
-    recordActivity('property-amenities', 'update', 'Changed a property amenity', { propertyId, details: { code, isActive } });
     return read(propertyId);
   },
 };

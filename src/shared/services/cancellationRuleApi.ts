@@ -1,7 +1,6 @@
 import { request } from './http';
 import { settingsFor } from './propertyAccess';
 import { isServerProperty } from './serverProperty';
-import { recordActivity } from './session';
 
 /** A cancellation rule of one property. */
 export interface CancellationRuleDetails {
@@ -49,7 +48,6 @@ export const cancellationRuleApi = {
       ? await request<CancellationRuleDetails>(path(propertyId), body)
       : ({ ...toStored(body), id: globalThis.crypto.randomUUID(), propertyId } as CancellationRuleDetails);
     settingsFor(propertyId).cancellationRules.push(rule);
-    recordActivity('cancellation-rules', 'create', 'Added a cancellation rule', { propertyId, resourceId: rule.id });
     return { ...rule };
   },
   update: async (propertyId: string, id: string, body: Partial<CancellationRuleInput>) => {
@@ -58,7 +56,6 @@ export const cancellationRuleApi = {
     Object.assign(rule, isServerProperty(propertyId)
       ? await request<CancellationRuleDetails>(`${path(propertyId)}/${id}`, body, 'PATCH')
       : toStored(body));
-    recordActivity('cancellation-rules', 'update', 'Updated a cancellation rule', { propertyId, resourceId: id });
     return { ...rule };
   },
 };

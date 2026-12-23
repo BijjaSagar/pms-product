@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import * as Lucide from 'lucide-react';
 import { Modal } from '../../../../shared/components/ui/overlays';
-import { Button, Checkbox, TextField } from '../../../../shared/components/ui/primitives';
+import { Button, Checkbox, TextField, NumberInput } from '../../../../shared/components/ui/primitives';
 import { requireActivePropertyId } from '../../../../shared/services/propertyAccess';
 import {
   type PackageCategorySelection,
@@ -422,13 +422,13 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
           >
             {conditions.cutOffDays.enabled ? (
               <div className="flex items-center gap-2">
-                <TextField
-                  type="number"
+                <NumberInput
+                  whole
                   min={0}
                   aria-label="Cut Off Days value"
                   value={conditions.cutOffDays.value}
-                  onChange={(e) => setConditions((p) => ({ ...p, cutOffDays: { ...p.cutOffDays, value: Math.max(0, Number(e.target.value)) } }))}
-                  className="w-24"
+                  onChange={(value) => setConditions((p) => ({ ...p, cutOffDays: { ...p.cutOffDays, value } }))}
+                  className="pms-input w-24"
                 />
                 <span>days before check-in</span>
               </div>
@@ -443,13 +443,13 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
           >
             {conditions.lastMinute.enabled ? (
               <div className="flex items-center gap-2">
-                <TextField
-                  type="number"
+                <NumberInput
+                  whole
                   min={0}
                   aria-label="Last Minute value"
                   value={conditions.lastMinute.value}
-                  onChange={(e) => setConditions((p) => ({ ...p, lastMinute: { ...p.lastMinute, value: Math.max(0, Number(e.target.value)) } }))}
-                  className="w-24"
+                  onChange={(value) => setConditions((p) => ({ ...p, lastMinute: { ...p.lastMinute, value } }))}
+                  className="pms-input w-24"
                 />
                 <span>days before check-in</span>
               </div>
@@ -464,13 +464,13 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
           >
             {conditions.maxBookings.enabled ? (
               <div className="flex items-center gap-2">
-                <TextField
-                  type="number"
+                <NumberInput
+                  whole
                   min={1}
                   aria-label="Max package bookings"
                   value={conditions.maxBookings.value}
-                  onChange={(e) => setConditions((p) => ({ ...p, maxBookings: { ...p.maxBookings, value: Math.max(1, Number(e.target.value)) } }))}
-                  className="w-24"
+                  onChange={(value) => setConditions((p) => ({ ...p, maxBookings: { ...p.maxBookings, value } }))}
+                  className="pms-input w-24"
                 />
                 <span>bookings max</span>
               </div>

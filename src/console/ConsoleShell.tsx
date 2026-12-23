@@ -10,8 +10,6 @@ import { platformApi } from '../shared/services/platformApi';
 import { PropertyReviewPage } from './features/onboarding/PropertyReviewPage';
 import { ActivationKeysPage } from './features/approvals/ActivationKeysPage';
 import { ApprovalsPage } from './features/approvals/ApprovalsPage';
-import { ActivityLogPage } from './features/activity-log/ActivityLogPage';
-import { AuditPage } from './features/audit/AuditPage';
 import { ConsoleDashboard } from './features/dashboard/ConsoleDashboard';
 import { OtaChannelsAdmin } from './features/ota-channels/OtaChannelsAdminPage';
 import { OwnersPage } from './features/owners/OwnersPage';
@@ -19,6 +17,7 @@ import { CompanyUsersPage } from './features/owners/CompanyUsersPage';
 import { PropertiesPage } from './features/properties/PropertiesPage';
 import { UsersPage } from './features/users/UsersPage';
 import { RmTasksPage } from './features/tasks/RmTasksPage';
+import { ActivityLogPage } from '../shared/features/activity-log/ActivityLogPage';
 import { TicketWorkspace } from '../shared/features/support/TicketWorkspace';
 import { rmTaskApi } from '../shared/services/rmTaskApi';
 import { ticketApi } from '../shared/services/ticketApi';
@@ -140,9 +139,8 @@ export function ConsoleShell() {
             {view === 'support' && role === 'OWNER' ? <TicketWorkspace mode="raiser" onChanged={ticketCount.refresh} /> : null}
             {view === 'tasks' && role === 'RM' ? <RmTasksPage mode="rm" onChanged={taskCount.refresh} /> : null}
             {view === 'updates' && role === 'OWNER' ? <RmTasksPage mode="owner" /> : null}
-            {view === 'audit' ? <AuditPage /> : null}
             {view === 'otas' && role === 'SUPER_ADMIN' ? <OtaChannelsAdmin /> : null}
-            {view === 'activity' && role === 'SUPER_ADMIN' ? <ActivityLogPage /> : null}
+            {view === 'activity' ? <ActivityLogPage /> : null}
           </main>
           <footer className="border-t border-border bg-surface px-4 py-3.5 lg:px-6">
             <p className="tnum mx-auto w-full max-w-[1600px] text-label font-normal text-ink-secondary 2xl:max-w-[1760px]">

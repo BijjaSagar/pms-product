@@ -7,7 +7,7 @@ const REFRESH_MS = 5_000;
 
 const STATUS = { WAITING: 'waiting', APPROVED: 'approved', REFUSED: 'refused' } as const;
 const METHOD = { CASH: 'Cash', CARD: 'Card', UPI: 'UPI', ROOM: 'Room' } as const;
-const TYPE = { DINE_IN: 'Dine In', DELIVERY: 'Delivery', PICK_UP: 'Pick Up' } as const;
+const TYPE = { DINE_IN: 'Dine In', DELIVERY: 'Delivery', ROOM: 'Room', PICK_UP: 'Order' } as const;
 
 export const saleOf = (row: PosBillRow): Sale => ({
   id: row.id,

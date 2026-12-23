@@ -86,6 +86,15 @@ export function ReadOnlyNotice({ what }: { what: string }) {
   );
 }
 
+/** Said above every control whose changes the server does not keep yet. */
+export function NotStoredNote() {
+  return (
+    <p role="note" className="rounded-control border border-warning-border bg-warning-bg px-3 py-2 text-label font-semibold text-warning-text">
+      Not connected yet: what you change here lasts only until you reload, and other people do not see it.
+    </p>
+  );
+}
+
 export function NoPropertyState() {
   return (
     <div className="pms-card flex flex-col items-center gap-2 p-10 text-center">

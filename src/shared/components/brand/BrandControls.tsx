@@ -1,3 +1,4 @@
+import { NumberInput } from '../ui/primitives';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode, SelectHTMLAttributes } from 'react';
 import * as Lucide from 'lucide-react';
@@ -97,14 +98,13 @@ export function BrandStepper({
       <button type="button" className={button} aria-label={`Fewer: ${label}`} disabled={value <= min} onClick={() => onChange(clamp(value - 1))}>
         <Lucide.Minus size={14} />
       </button>
-      <input
-        type="number"
-        inputMode="numeric"
+      <NumberInput
+        whole
         min={min}
         max={max}
         value={value}
         aria-label={label}
-        onChange={(e) => onChange(clamp(Math.floor(Number(e.target.value)) || min))}
+        onChange={onChange}
         className="tnum min-w-0 flex-1 bg-transparent text-center text-title font-semibold outline-none focus-visible:!shadow-none focus-visible:!outline-none max-md:text-[16px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       <button type="button" className={button} aria-label={`More: ${label}`} disabled={value >= max} onClick={() => onChange(clamp(value + 1))}>

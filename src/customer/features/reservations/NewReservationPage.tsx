@@ -1,3 +1,4 @@
+import { NumberInput, PlainInput } from '../../../shared/components/ui/primitives';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Lucide from "lucide-react";
 import type { NavDraft, NavTarget } from "../../../shared/config/navigation";
@@ -19,7 +20,9 @@ import { useMealPlans } from "../../../shared/services/useMealPlans";
 import { roomListingApi } from "../../../shared/services/roomListingApi";
 import { displayError } from "../../../shared/services/errors";
 import { newIdempotencyKey } from "../../../shared/services/nightAuditApi";
-import { guestFromApi } from "../../../shared/services/adapters";
+import { StatusPill } from "./ReservationDrawer";
+import { StayStepButton } from "./StayStepControls";
+import { guestFromApi, reservationFromApi } from "../../../shared/services/adapters";
 import type { Guest } from "../../../shared/types/index";
 import { taxApi } from "../../../shared/services/taxApi";
 import { priceBooking, type TaxRules } from "../../../shared/utils/tax";
@@ -104,6 +107,7 @@ export function NewReservation({
       initialDraft={initialDraft}
       existing={existingResource.data ?? undefined}
       taxRules={taxResource.data}
+      onChanged={existingResource.refresh}
     />
   );
 }
@@ -114,15 +118,19 @@ function ReservationForm({
   existing,
   taxRules,
   viewOnly,
+  onChanged,
 }: {
   go: (t: NavTarget) => void;
   initialDraft?: NavDraft;
   existing?: ExistingReservation;
   viewOnly: boolean;
   taxRules: TaxRules;
+  /** Reads the booking again after it was changed outside the form. */
+  onChanged: () => void;
 }) {
   const editRow = existing?.row;
   const isEdit = Boolean(editRow);
+  const bookingStatus = editRow ? reservationFromApi(editRow).status : "Confirmed";
   const [activeTab, setActiveTab] = useState<"general" | "outlet">("general");
 
   // Prefill from the room calendar (room + night clicked on the rack).
@@ -635,7 +643,10 @@ function ReservationForm({
   const taxAmount = priced.taxMinor / 100;
   const totalBill = priced.totalMinor / 100;
   const totalPaid = paymentsList.reduce((acc, p) => acc + p.amount, 0);
-  const outstanding = Math.max(0, round2(totalBill - totalPaid));
+  /** Restaurant bills and other charges on the folio, which this form does not list but the guest owes. */
+  const folioCharges = Number(editRow?.folioCharges ?? 0);
+  const amountDue = round2(totalBill + folioCharges);
+  const outstanding = Math.max(0, round2(amountDue - totalPaid));
   const roomTax = priced.charges.reduce((sum, charge) => sum + (charge.kind === "ROOM" ? charge.taxMinor : 0), 0) / 100;
   const taxRatesLabel = [...new Set(priced.charges.map((charge) => charge.taxRate))].sort((a, b) => a - b).map((rate) => `${rate}%`).join(" / ");
 
@@ -1220,13 +1231,14 @@ function ReservationForm({
       {viewOnly && editRow ? (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-info-border bg-info-bg px-4 py-3 text-body text-info-text" role="status">
           <Lucide.Eye size={16} aria-hidden="true" />
-          <span className="min-w-0 flex-1">Viewing booking {editRow.bookingCode}. Nothing here can be changed.</span>
+          <span className="min-w-0 flex-1">Viewing booking {editRow.bookingCode}. Use Edit booking to change its details.</span>
+          <StatusPill status={bookingStatus} />
         </div>
       ) : null}
       {/* ================= 4-COLUMN MASTER WORKBENCH ================= */}
-      <div inert={viewOnly} className="grid grid-cols-1 gap-4 items-start lg:max-[1279px]:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(240px,3fr)_minmax(0,5fr)_minmax(32px,1fr)_minmax(240px,3fr)]">
+      <div className="grid grid-cols-1 gap-4 items-start lg:max-[1279px]:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(240px,3fr)_minmax(0,5fr)_minmax(32px,1fr)_minmax(240px,3fr)]">
         {/* ================= LEFT COLUMN: LUXURY FOLIO BOARDING TICKET ================= */}
-        <div className="flex min-w-0 flex-col rounded-3xl border border-border/90 bg-surface shadow-sm overflow-hidden lg:max-[1279px]:col-start-1 lg:row-start-1 xl:col-start-1 xl:row-start-1 xl:sticky xl:top-6 xl:self-start">
+        <div inert={viewOnly} className="flex min-w-0 flex-col rounded-3xl border border-border/90 bg-surface shadow-sm overflow-hidden lg:max-[1279px]:col-start-1 lg:row-start-1 xl:col-start-1 xl:row-start-1 xl:sticky xl:top-6 xl:self-start">
           {/* Top Boarding Pass Header Strip */}
           <div className="bg-gradient-to-r from-primary via-primary-hover to-dark-accent p-3 md:p-4 text-primary-foreground border-b border-dark-accent lg:sticky lg:top-0 lg:z-10">
             <div className="grid grid-cols-2 gap-2 md:gap-3">
@@ -1384,7 +1396,7 @@ function ReservationForm({
                 <div className="relative inline-flex items-center justify-center p-1 rounded-full border-2 border-dashed border-success-text bg-success-bg/25 rotate-[-12deg]">
                   <div className="flex flex-col h-13 w-13 items-center justify-center rounded-full border-2 border-success-text text-success-text text-center">
                     <Lucide.ShieldCheck size={13} className="text-success-text" />
-                    <span className="font-black text-micro uppercase tracking-wider mt-0.5 leading-none">CONFIRMED</span>
+                    <span className="font-black text-micro uppercase tracking-wider mt-0.5 leading-none">{editRow ? bookingStatus : "Confirmed"}</span>
                     <span className="text-micro font-bold text-success-text/90 font-mono mt-0.5">FRONT DESK</span>
                   </div>
                 </div>
@@ -1401,7 +1413,7 @@ function ReservationForm({
                     Total Bill
                   </span>
                   <span className="mt-1 block text-title font-extrabold font-mono text-ink truncate">
-                    ₹{totalBill.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    ₹{amountDue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="pl-3 min-w-0">
@@ -1493,7 +1505,7 @@ function ReservationForm({
         </div>
 
         {/* ================= CENTER COLUMN: REFINED WORKBENCH & INTAKE CONSOLE ================= */}
-        <div className="@container flex flex-col gap-4 min-w-0 lg:max-[1279px]:col-start-2 lg:row-start-1 lg:max-[1279px]:row-span-2 xl:col-start-2 xl:row-start-1 xl:row-span-1">
+        <div inert={viewOnly} className="@container flex flex-col gap-4 min-w-0 lg:max-[1279px]:col-start-2 lg:row-start-1 lg:max-[1279px]:row-span-2 xl:col-start-2 xl:row-start-1 xl:row-span-1">
           {/* Sub Navigation Segmented Tabs */}
           <div className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto p-1 bg-muted-surface/80 rounded-2xl border border-border/80 md:w-fit">
             <button
@@ -1553,7 +1565,7 @@ function ReservationForm({
                     <span className="text-micro font-bold text-ink-muted uppercase tracking-wider">
                       Status:
                     </span>
-                    <select
+                    {editRow && !["DRAFT", "CONFIRMED"].includes(editRow.status) ? <StatusPill status={bookingStatus} /> : <select
                       value={bookingType}
                       onChange={(e) => setBookingType(e.target.value)}
                       className="pms-input w-auto min-h-[34px] md:min-h-[32px] px-2.5 py-1 text-label font-semibold cursor-pointer"
@@ -1563,7 +1575,7 @@ function ReservationForm({
                       {/* A firm booking cannot go back to tentative */}
                       <option value="Tentative" disabled={isEdit && editRow?.status !== "DRAFT"}>Tentative</option>
                       <option value="Waitlist" disabled={isEdit && editRow?.status !== "DRAFT"}>Waitlist</option>
-                    </select>
+                    </select>}
                   </div>
                 </div>
 
@@ -2325,15 +2337,10 @@ function ReservationForm({
                       <span className="text-ink-muted font-mono text-label">
                         -₹
                       </span>
-                      <input
-                        type="number"
-                        min="0"
-                        value={discountAmount || ""}
-                        onChange={(e) =>
-                          setDiscountAmount(
-                            Math.max(0, Number(e.target.value) || 0),
-                          )
-                        }
+                      <NumberInput
+                        blankZero
+                        value={discountAmount}
+                        onChange={setDiscountAmount}
                         placeholder="0"
                         className="pms-input w-24 min-h-[32px] px-2 py-1 text-right font-mono font-bold text-title"
                       />
@@ -2399,7 +2406,7 @@ function ReservationForm({
         {/* ================= FOURTH COLUMN: TASKS & CHECKLIST ================= */}
         <div className="flex min-w-0 flex-col gap-4 lg:max-[1279px]:col-start-1 lg:max-[1279px]:row-start-2 xl:col-start-4 xl:row-start-1 xl:sticky xl:top-6 xl:self-start">
           {/* Front Desk Tasks Panel */}
-          <div className="min-w-0 bg-surface rounded-3xl border border-border/90 shadow-sm p-3 min-[1440px]:p-5 flex flex-col gap-3.5">
+          <div inert={viewOnly} className="min-w-0 bg-surface rounded-3xl border border-border/90 shadow-sm p-3 min-[1440px]:p-5 flex flex-col gap-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-3">
               <div className="flex min-w-0 items-center gap-2">
                 <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-warning-bg text-warning-text">
@@ -2468,7 +2475,8 @@ function ReservationForm({
             </div>
           </div>
 
-          <GuestActivityLog guestId={primaryGuestId} />
+          {/* Not locked while viewing: it only shows things, and its filter must work. */}
+          <GuestActivityLog guestId={primaryGuestId} booking={editRow ? { id: editRow.id, code: editRow.bookingCode, status: bookingStatus } : undefined} />
         </div>
       </div>
 
@@ -2477,12 +2485,18 @@ function ReservationForm({
         <div className="sticky bottom-3 z-30 mx-auto w-full max-w-4xl">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/90 bg-surface/95 p-3 shadow-lg backdrop-blur-md md:px-4">
             <span className="tnum text-label font-bold text-ink-secondary">
-              {requirements.length} room(s) · {nightsCount} night(s) · ₹{totalBill.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {requirements.length} room(s) · {nightsCount} night(s) · ₹{amountDue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
             <div className="ml-auto flex items-center gap-2">
               <button type="button" onClick={() => go({ view: "reservations" })} className="pms-btn-ghost cursor-pointer">
                 Back to reservations
               </button>
+              {editRow && (
+                <StayStepButton
+                  booking={{ recordId: editRow.id, code: editRow.bookingCode, guest: guestName, status: editRow.status, version: editRow.version, checkInIso: editRow.checkInDate, balance: outstanding }}
+                  onDone={onChanged}
+                />
+              )}
               {editRow && ["DRAFT", "CONFIRMED", "CHECKED_IN"].includes(editRow.status) ? (
                 <button type="button" onClick={() => go({ view: "new-reservation", focusId: editRow.id })} className="pms-btn-primary cursor-pointer">
                   <Lucide.Pencil size={14} aria-hidden="true" /> Edit booking
@@ -2501,7 +2515,7 @@ function ReservationForm({
             </span>
             <span className="h-3 w-[1px] bg-ink-disabled" />
             <span className="font-mono text-ink">
-              ₹{totalBill.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ₹{amountDue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
 
@@ -2572,7 +2586,7 @@ function ReservationForm({
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-ink-muted">
                     ₹
                   </span>
-                  <input id="res-payment-amount"
+                  <PlainInput id="res-payment-amount"
                     type="number"
                     value={collectAmount}
                     onChange={(e) => setCollectAmount(e.target.value)}

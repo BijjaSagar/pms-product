@@ -1,38 +1,44 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import * as Lucide from 'lucide-react';
-import { Button, Checkbox, IconButton, TextArea, TextField } from '../shared/components/ui/primitives';
+import { Button, Checkbox, IconButton, SelectField, TextArea, TextField } from '../shared/components/ui/primitives';
+import type { PosGuestRow } from '../shared/services/posApi';
 import { useAuth } from '../shared/features/auth/AuthContext';
 import { formatCurrency } from '../shared/utils/currency';
 import { toast } from '../shared/utils/toast';
 import { ApprovalDialog } from './PosApprovalDialog';
+import { MergeTablesDialog } from './PosMergeDialog';
+import { MoveTableDialog } from './PosMoveDialog';
 import { usePos } from './posContext';
-import { billOf, lineFor, titleOf, type MenuItem, type OrderLine, type OrderType, type PosTable } from './posData';
+import { billOf, lineFor, placeOf, titleOf, type MenuItem, type OrderLine, type OrderType, type PosTable } from './posData';
 
 const ORDER_TYPES: { id: OrderType; icon: Lucide.LucideIcon }[] = [
   { id: 'Dine In', icon: Lucide.Armchair },
   { id: 'Delivery', icon: Lucide.Bike },
-  { id: 'Pick Up', icon: Lucide.ShoppingBag },
+  { id: 'Room', icon: Lucide.BedDouble },
 ];
 
 type Detail = 'customer' | 'guests' | 'note' | 'waiter';
-type Method = 'Cash' | 'Card' | 'UPI';
+type Method = 'Cash' | 'Card' | 'UPI' | 'Room';
 
 const METHODS: { id: Method; label: string; icon: Lucide.LucideIcon }[] = [
   { id: 'Cash', label: 'Cash', icon: Lucide.Banknote },
   { id: 'Card', label: 'Card', icon: Lucide.CreditCard },
   { id: 'UPI', label: 'UPI', icon: Lucide.QrCode },
+  { id: 'Room', label: 'Room', icon: Lucide.BedDouble },
 ];
 
 const unsentOf = (lines: OrderLine[]) => lines.filter((line) => line.qty > line.sent).map((line) => ({ ...line, qty: line.qty - line.sent }));
 
 /** The order screen: menu categories on the left, dishes in the middle, the order on the right. */
-export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: () => void; onBill: (tableId: string) => void }) {
+export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; onBack: () => void; onMoved: (tableId: string) => void; onBill: (tableId: string) => void }) {
   const { me, can } = useAuth();
-  const { outlets, menu, categories: listed, approvals, openShifts, changeTable, saveOrder, send, discount, settle, voidOne, voidSent, askVoid } = usePos();
+  const { outlets, menu, categories: listed, approvals, openShifts, changeTable, saveOrder, send, discount, settle, inHouse, voidOne, voidSent, askVoid } = usePos();
   /** A sent line waiting for a reason, and maybe a PIN, before it is voided. */
   const [voiding, setVoiding] = useState<OrderLine | null>(null);
   const [comping, setComping] = useState(false);
+  const [merging, setMerging] = useState(false);
+  const [moving, setMoving] = useState(false);
   const categories = listed.map(({ name }) => name).filter((name) => menu.some((item) => item.category === name));
   const [picked, setPicked] = useState('');
   const [search, setSearch] = useState('');
@@ -42,7 +48,10 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
   const [breakdown, setBreakdown] = useState(false);
   const [checking, setChecking] = useState(false);
   const [checked, setChecked] = useState<string[]>([]);
-  const [method, setMethod] = useState<Method>('Cash');
+  const [method, setMethod] = useState<Method>(table.reservationId ? 'Room' : 'Cash');
+  /** Whose room pays for a table's bill; a room order knows already. */
+  const [guests, setGuests] = useState<PosGuestRow[] | null>(null);
+  const [stayId, setStayId] = useState('');
   const [paid, setPaid] = useState(false);
   const [slip, setSlip] = useState<'bill' | 'kot'>('kot');
   const [slipLines, setSlipLines] = useState<OrderLine[]>([]);
@@ -96,6 +105,14 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
     else setVoiding(line);
   };
 
+  const chooseMethod = (next: Method) => {
+    setMethod(next);
+    if (next !== 'Room' || table.reservationId) return;
+    setGuests(null);
+    setStayId('');
+    void inHouse().then(setGuests, (error: Error) => toast('Guests could not be loaded', { detail: error.message, tone: 'danger' }));
+  };
+
   const complimentary = (on: boolean) => {
     if (can('pos.discount')) void discount(table.id, on ? 100 : 0, 'Complimentary');
     else if (on) setComping(true);
@@ -135,8 +152,13 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
           toast('Open a shift first', { detail: 'Payments are taken inside a shift.', tone: 'info' });
           return;
         }
+        const reservationId = method === 'Room' ? (table.reservationId ?? stayId) : undefined;
+        if (method === 'Room' && !reservationId) {
+          toast('Choose the guest to charge', { tone: 'info' });
+          return;
+        }
         if (unsent && !(await send(table))) return;
-        const sale = await settle(table, bill.total > 0 ? [{ method, amount: bill.total }] : []);
+        const sale = await settle(table, bill.total > 0 ? [{ method, amount: bill.total, reservationId }] : []);
         if (!sale) return;
         toast('Bill settled', { detail: `#${sale.number} · ${formatCurrency(bill.total)}`, tone: 'success' });
       } else {
@@ -235,9 +257,8 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
                 key={id}
                 type="button"
                 aria-pressed={orderType === id}
-                disabled={!canOrder || (id === 'Dine In') === Boolean(table.takeaway)}
-                title={table.takeaway || id === 'Dine In' ? undefined : 'Start delivery and pick-up orders from the floor'}
-                onClick={() => changeTable({ ...table, orderType: id })}
+                disabled={!canOrder || orderType !== id}
+                title={orderType === id ? undefined : 'Start another kind of order from the floor'}
                 className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 border-b-2 text-body font-semibold disabled:cursor-not-allowed ${orderType === id ? 'border-primary bg-primary/10 text-primary' : 'border-transparent text-ink'}`}
               >
                 <Icon size={16} aria-hidden="true" />
@@ -247,14 +268,38 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
           </div>
 
           <div className="flex flex-none items-stretch border-b border-border">
-            <button type="button" onClick={onBack} title="Change table" aria-label={`${titleOf(table)}, back to the floor`} className="flex min-h-14 min-w-11 xl:min-w-14 cursor-pointer flex-col items-center justify-center border-r border-border px-2">
+            <button type="button" onClick={onBack} title="Back to the floor" aria-label={`${titleOf(table)}, back to the floor`} className="flex min-h-14 min-w-11 xl:min-w-14 cursor-pointer flex-col items-center justify-center border-r border-border px-2">
               <Lucide.Armchair size={18} aria-hidden="true" />
-              <span className="text-micro font-bold text-primary">{table.name}</span>
+              <span className="text-micro font-bold text-primary">{placeOf(table)}</span>
             </button>
             {icon('customer', 'Customer', Lucide.User, table.customer)}
             {icon('guests', 'Guests', Lucide.Users, table.guests ? String(table.guests) : undefined)}
             {icon('note', 'Order notes', Lucide.MessageSquare, table.note ? 'Added' : undefined)}
             {icon('waiter', 'Waiter', Lucide.UserPlus, table.waiter)}
+            {!table.takeaway && (
+              <button
+                type="button"
+                title={empty ? 'Nothing to move yet' : 'Change table'}
+                aria-label="Change table"
+                disabled={!canOrder || empty || busy}
+                onClick={() => setMoving(true)}
+                className="flex min-h-14 min-w-11 xl:min-w-14 cursor-pointer flex-col items-center justify-center border-r border-border px-2 text-ink disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Lucide.ArrowRightLeft size={18} aria-hidden="true" />
+              </button>
+            )}
+            {!table.takeaway && (
+              <button
+                type="button"
+                title="Merge tables"
+                aria-label="Merge tables"
+                disabled={!canOrder || busy}
+                onClick={() => setMerging(true)}
+                className="flex min-h-14 min-w-11 xl:min-w-14 cursor-pointer flex-col items-center justify-center border-r border-border px-2 text-ink disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Lucide.Combine size={18} aria-hidden="true" />
+              </button>
+            )}
             <span className="ml-auto flex min-w-0 items-center bg-warning-bg px-2 text-label font-bold text-warning-text">
               <span className="truncate">{outlet}</span>
             </span>
@@ -397,13 +442,13 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
 
           {canSettle && (
             <>
-              <div className="grid flex-none grid-cols-3 border-t border-border" role="group" aria-label="Payment method">
+              <div className="grid flex-none grid-cols-4 border-t border-border" role="group" aria-label="Payment method">
                 {METHODS.map(({ id, label, icon: Icon }) => (
                   <button
                     key={id}
                     type="button"
                     aria-pressed={method === id}
-                    onClick={() => setMethod(id)}
+                    onClick={() => chooseMethod(id)}
                     className={`flex min-h-10 cursor-pointer items-center justify-center gap-1 border-r border-border text-label font-semibold last:border-r-0 ${method === id ? 'bg-success-bg text-success-text' : 'text-ink'}`}
                   >
                     <Icon size={15} aria-hidden="true" />
@@ -411,8 +456,20 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
                   </button>
                 ))}
               </div>
+              {method === 'Room' && !table.reservationId && (
+                <div className="flex-none border-t border-border px-3 py-2">
+                  <SelectField aria-label="Guest to charge" value={stayId} onChange={(e) => setStayId(e.target.value)}>
+                    <option value="">{guests === null ? 'Loading guests…' : guests.length ? 'Choose the guest' : 'No one is checked in'}</option>
+                    {guests?.map((guest) => (
+                      <option key={guest.reservationId} value={guest.reservationId}>
+                        {`Room ${guest.rooms} · ${guest.guestName}${guest.billedTo === 'COMPANY' ? ' (company pays)' : ''}`}
+                      </option>
+                    ))}
+                  </SelectField>
+                </div>
+              )}
               <div className="flex flex-none flex-wrap items-center justify-center gap-3 border-t border-border px-3 py-2">
-                <Checkbox label="It's Paid" checked={paid} onChange={(e) => setPaid(e.target.checked)} />
+                <Checkbox label={method === 'Room' ? `Charge to ${table.room ?? 'room'}` : "It's Paid"} checked={paid} onChange={(e) => setPaid(e.target.checked)} />
                 <span title={soon} className="opacity-60">
                   <Checkbox label="Loyalty" disabled checked={false} readOnly />
                 </span>
@@ -478,6 +535,8 @@ export function PosOrder({ table, onBack, onBill }: { table: PosTable; onBack: (
           table.note && <p>Note: {table.note}</p>
         )}
       </div>
+      {moving && <MoveTableDialog table={table} onMoved={onMoved} onClose={() => setMoving(false)} />}
+      {merging && <MergeTablesDialog table={table} onClose={() => setMerging(false)} />}
       {voiding && (
         <ApprovalDialog
           title={`Void 1 × ${voiding.name}`}
