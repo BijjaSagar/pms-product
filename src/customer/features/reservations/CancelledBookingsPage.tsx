@@ -19,6 +19,13 @@ const money = (row: ReservationRow, value: number) => formatCurrency(value, row.
 const paidOf = (row: ReservationRow) => Number(row.paidAmount ?? row.paid ?? 0);
 const totalOf = (row: ReservationRow) => Number(row.totalAmount ?? 0);
 
+/** Why it was cancelled and what it cost; older bookings have both in the staff note. */
+const closedText = (row: ReservationRow): string => {
+  if (!row.closing?.reason) return row.internalNotes ?? '';
+  const charge = Number(row.closing.charge) + Number(row.closing.tax);
+  return `${row.closing.reason} · ${charge > 0 ? `charge ${money(row, charge)} with GST` : 'free of charge'}`;
+};
+
 /** Every booking that was cancelled, with the reason and charge written when it was cancelled. */
 export function CancelledBookings() {
   const [query, setQuery] = useState('');
@@ -37,7 +44,7 @@ export function CancelledBookings() {
 
   const needle = query.trim().toLowerCase();
   const rows = (resource.data ?? []).filter(
-    (row) => !needle || [row.bookingCode, guestOf(row), roomOf(row), row.internalNotes ?? ''].some((value) => value.toLowerCase().includes(needle)),
+    (row) => !needle || [row.bookingCode, guestOf(row), roomOf(row), closedText(row)].some((value) => value.toLowerCase().includes(needle)),
   );
   const all = resource.data ?? [];
   const lost = all.reduce((sum, row) => sum + totalOf(row), 0);
@@ -100,7 +107,7 @@ export function CancelledBookings() {
                       <td className="tnum whitespace-nowrap text-body text-ink-secondary">{row.checkInDate} → {row.checkOutDate}</td>
                       <td className="tnum text-right text-body text-ink">{money(row, totalOf(row))}</td>
                       <td className="tnum text-right text-body text-ink">{money(row, paidOf(row))}</td>
-                      <td className="max-w-xs text-label text-ink-secondary">{row.internalNotes || '—'}</td>
+                      <td className="max-w-xs text-label text-ink-secondary">{closedText(row) || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -116,7 +123,7 @@ export function CancelledBookings() {
                 </div>
                 <p className="text-label text-ink-secondary">Room {roomOf(row)} · {row.checkInDate} → {row.checkOutDate}</p>
                 <p className="tnum text-label text-ink">{money(row, totalOf(row))} total · {money(row, paidOf(row))} paid</p>
-                {row.internalNotes ? <p className="rounded-lg bg-soft px-3 py-2 text-label text-ink">{row.internalNotes}</p> : null}
+                {closedText(row) ? <p className="rounded-lg bg-soft px-3 py-2 text-label text-ink">{closedText(row)}</p> : null}
               </li>
             ))}
           </ul>

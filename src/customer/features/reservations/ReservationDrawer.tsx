@@ -8,9 +8,11 @@ import { Button, SelectField, TextField } from '../../../shared/components/ui/pr
 import { Badge } from '../../../shared/components/ui/display';
 import { formatCurrency } from '../../../shared/utils/currency';
 import { reservationTone } from '../../../shared/utils/status';
-import type { CancellationCharge } from '../../../shared/services/reservationApi';
-import { CancelReservationModal } from './room-calendar/CancelReservationModal';
-import { BUSINESS_DATE } from '../../../shared/mocks/catalog';
+import { newIdempotencyKey } from '../../../shared/services/nightAuditApi';
+import { useAuth } from '../../../shared/features/auth/AuthContext';
+import { CloseBookingDialog } from './CloseBookingDialog';
+import { StayStepButton, UndoStepButton } from './StayStepControls';
+import { PAYMENT_METHODS } from './stayStep';
 
 /* Reservation status as a badge; the tone comes from the shared status mapping. */
 export function StatusPill({ status }: { status: ReservationStatus }) {
@@ -21,22 +23,23 @@ export function StatusPill({ status }: { status: ReservationStatus }) {
   );
 }
 
-const PAYMENT_METHODS = ['Cash', 'UPI / QR', 'Card', 'Bank transfer'];
-
-type Step = 'confirm' | 'check-in' | 'check-out' | 'no-show' | 'cancel';
+type Step = 'confirm' | 'no-show' | 'cancel';
 
 export function ReservationDrawer({
   r,
   onClose,
-  onStatus,
+  onConfirm,
+  onChanged,
   onPayment,
   onEdit,
   go,
 }: {
   r: Reservation;
   onClose: () => void;
-  onStatus: (id: string, s: ReservationStatus, cancellation?: { reason: string; charge: CancellationCharge }) => Promise<boolean>;
-  onPayment: (id: string, payment: { amount: string; method: string; reference?: string }) => Promise<boolean>;
+  onConfirm: (id: string) => Promise<boolean>;
+  /** After a step made here, so the list and this panel show what the server holds. */
+  onChanged: () => void;
+  onPayment: (id: string, payment: { amount: string; method: string; reference?: string; key?: string }) => Promise<boolean>;
   onEdit: (id: string, patch: Record<string, unknown>) => Promise<boolean>;
   go: (target: NavTarget) => void;
 }) {
@@ -49,12 +52,16 @@ export function ReservationDrawer({
   const [payAmount, setPayAmount] = useState('');
   const [payMethod, setPayMethod] = useState(PAYMENT_METHODS[0]);
   const [payReference, setPayReference] = useState('');
+  const [payKey, setPayKey] = useState('');
+  const { can } = useAuth();
   const [isPaying, setIsPaying] = useState(false);
 
   const money = (amount: number) => formatCurrency(amount, r.currencyCode ?? 'INR');
   const tax = r.taxAmount ?? 0;
   const charges = r.total - tax;
-  const balance = Math.max(0, r.total - r.paid);
+  const balance = Math.max(0, r.balance);
+  const booking = { recordId: r.recordId ?? r.id, code: r.id, guest: r.guest, status: r.status, version: r.version, currencyCode: r.currencyCode, undoable: r.undoable };
+  const canClose = (r.status === 'Confirmed' || r.status === 'Pending') && can('reservation.cancel');
   const isLive = r.status === 'Pending' || r.status === 'Confirmed' || r.status === 'Checked-in';
 
   const handleSaveDates = async () => {
@@ -78,6 +85,7 @@ export function ReservationDrawer({
   const openPayment = () => {
     setPayAmount(balance > 0 ? balance.toFixed(2) : '');
     setPayReference('');
+    setPayKey(newIdempotencyKey('payment'));
     setPayOpen(true);
   };
 
@@ -92,49 +100,13 @@ export function ReservationDrawer({
       return;
     }
     setIsPaying(true);
-    const ok = await onPayment(r.id, { amount: amount.toFixed(2), method: payMethod, reference: payReference.trim() || undefined });
+    const ok = await onPayment(r.id, { amount: amount.toFixed(2), method: payMethod, reference: payReference.trim() || undefined, key: payKey });
     setIsPaying(false);
     if (ok) {
       toast('Payment recorded', { detail: `${money(amount)} · ${payMethod}`, tone: 'success' });
       setPayOpen(false);
     }
   };
-
-  /** What the confirmation dialog says for each step; risky steps name the risk. */
-  const stepCopy = (s: Step): { title: string; body: string; label: string; danger?: boolean; status: ReservationStatus; done: string } => {
-    switch (s) {
-      case 'confirm':
-        return { title: 'Confirm reservation?', body: `${r.id} · ${r.guest} will be confirmed.`, label: 'Confirm', status: 'Confirmed', done: 'Reservation confirmed' };
-      case 'check-in': {
-        const early = r.checkInIso && r.checkInIso > BUSINESS_DATE;
-        return {
-          title: 'Check in guest?',
-          body: early
-            ? `${r.guest} is due on ${r.checkIn}, which is not today. Check in anyway?`
-            : `${r.id} · ${r.guest} will be checked in.`,
-          label: 'Check in',
-          status: 'Checked-in',
-          done: 'Guest checked in',
-        };
-      }
-      case 'check-out':
-        return {
-          title: 'Check out guest?',
-          body: balance > 0
-            ? `${r.guest} still owes ${money(balance)}. Check out without settling it?`
-            : `${r.id} · ${r.guest} will be checked out.`,
-          label: 'Check out',
-          danger: balance > 0,
-          status: 'Checked-out',
-          done: 'Guest checked out',
-        };
-      case 'no-show':
-        return { title: 'Mark as no-show?', body: `${r.id} · ${r.guest} did not arrive. The rooms will be released.`, label: 'Mark no-show', danger: true, status: 'No-show', done: 'Marked as no-show' };
-      case 'cancel':
-        return { title: 'Cancel reservation?', body: `${r.id} · ${r.guest} will be marked Cancelled.`, label: 'Yes, cancel', danger: true, status: 'Cancelled', done: 'Reservation cancelled' };
-    }
-  };
-  const copy = step ? stepCopy(step) : null;
 
   return (
     <>
@@ -187,6 +159,17 @@ export function ReservationDrawer({
             <span>Balance Due:</span>
             <span className={balance > 0 ? 'text-warning-text' : 'text-ink'}>{money(balance)}</span>
           </div>
+          {r.balance < 0 ? (
+            <div className="flex justify-between font-semibold text-success-text">
+              <span>To pay back to the guest:</span>
+              <span>{money(-r.balance)}</span>
+            </div>
+          ) : null}
+          {r.closing ? (
+            <p className="border-t border-divider pt-1.5 text-ink-secondary">
+              {r.closing.reason ?? 'No reason was given'} · {Number(r.closing.charge) > 0 ? `charge ${money(Number(r.closing.charge) + Number(r.closing.tax))} with GST` : 'free of charge'}{r.closing.by ? ` · ${r.closing.by}` : ''}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -197,18 +180,8 @@ export function ReservationDrawer({
             <span>Confirm</span>
           </Button>
         )}
-        {r.status === 'Confirmed' && (
-          <Button variant="primary" type="button" className="flex-1 flex items-center justify-center gap-1.5 cursor-pointer" onClick={() => setStep('check-in')}>
-            <Lucide.LogIn size={15} />
-            <span>Check in</span>
-          </Button>
-        )}
-        {r.status === 'Checked-in' && (
-          <Button variant="primary" type="button" className="flex-1 flex items-center justify-center gap-1.5 cursor-pointer" onClick={() => setStep('check-out')}>
-            <Lucide.LogOut size={15} />
-            <span>Check out</span>
-          </Button>
-        )}
+        <StayStepButton booking={booking} onDone={onChanged} className="flex-1 justify-center" />
+        <UndoStepButton booking={booking} onDone={onChanged} className="flex-1 justify-center" />
         {isLive && (
           <Button variant="secondary" type="button" className="flex-1 flex items-center justify-center gap-1.5 cursor-pointer" onClick={openPayment} disabled={balance <= 0}>
             <Lucide.Wallet size={15} />
@@ -227,13 +200,13 @@ export function ReservationDrawer({
             <span>Open Folio</span>
           </Button>
         )}
-        {(r.status === 'Confirmed' || r.status === 'Pending') && (
+        {canClose && (
           <Button variant="danger" type="button" className="flex items-center justify-center gap-1.5 cursor-pointer" onClick={() => setStep('no-show')}>
             <Lucide.UserX size={15} />
             <span>No-show</span>
           </Button>
         )}
-        {(r.status === 'Confirmed' || r.status === 'Pending') && (
+        {canClose && (
           <Button variant="danger" type="button" className="flex items-center justify-center gap-1.5 cursor-pointer" onClick={() => setStep('cancel')}>
             <Lucide.XCircle size={15} />
             <span>Cancel</span>
@@ -318,42 +291,22 @@ export function ReservationDrawer({
         </div>
       </Modal>
 
-      {step === 'cancel' ? (
-        <CancelReservationModal
-          subtitle={`${r.id} · ${r.guest}`}
-          paid={r.paid}
-          currencyCode={r.currencyCode}
-          saving={false}
-          onClose={() => setStep(null)}
-          onConfirm={(reason, charge) => {
-            setStep(null);
-            void onStatus(r.id, 'Cancelled', { reason, charge }).then((ok) => {
-              if (ok) {
-                toast('Reservation cancelled', { detail: `${r.id} · ${charge.free ? 'free of charge' : `charge ${charge.amount.toFixed(2)}`}`, tone: 'warning' });
-                onClose();
-              }
-            });
-          }}
-        />
+      {step === 'cancel' || step === 'no-show' ? (
+        <CloseBookingDialog kind={step} booking={booking} onDone={onChanged} onClose={() => setStep(null)} />
       ) : null}
 
       <ConfirmDialog
-        open={copy !== null && step !== 'cancel'}
+        open={step === 'confirm'}
         onClose={() => setStep(null)}
         onConfirm={() => {
-          if (!copy) return;
-          void onStatus(r.id, copy.status).then((ok) => {
-            if (ok) {
-              toast(copy.done, { detail: r.id, tone: copy.danger ? 'warning' : 'success' });
-              if (step === 'cancel' || step === 'no-show') onClose();
-            }
-          });
           setStep(null);
+          void onConfirm(r.id).then((ok) => {
+            if (ok) toast('Reservation confirmed', { detail: r.id, tone: 'success' });
+          });
         }}
-        title={copy?.title ?? ''}
-        body={copy?.body ?? ''}
-        confirmLabel={copy?.label ?? ''}
-        danger={copy?.danger}
+        title="Confirm reservation?"
+        body={`${r.id} · ${r.guest} will be confirmed.`}
+        confirmLabel="Confirm"
       />
     </>
   );

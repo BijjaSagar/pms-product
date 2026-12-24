@@ -1,12 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import * as Lucide from 'lucide-react';
-import { ConfirmDialog, Drawer } from '../../../shared/components/ui/overlays';
+import { Drawer } from '../../../shared/components/ui/overlays';
 import { Avatar } from '../../../shared/components/ui/display';
 import { toast } from '../../../shared/utils/toast';
 import type { NavTarget } from '../../../shared/config/navigation';
-import { frontDeskApi } from '../../../shared/services/frontDeskApi';
-import { reservationApi, type CancellationCharge, type ReservationRow } from '../../../shared/services/reservationApi';
+import { reservationApi, type ReservationRow } from '../../../shared/services/reservationApi';
 import { reservationFromApi } from '../../../shared/services/adapters';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { displayError } from '../../../shared/services/errors';
@@ -72,8 +71,6 @@ export function Reservations({
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
   const [openId, setOpenId] = useState<string | null>(focusId ?? null);
-  /** A check-in the server held back because the room is not marked ready; the desk may accept it. */
-  const [notReady, setNotReady] = useState<{ recordId: string; version?: number; message: string } | null>(null);
   const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
 
   const filtered = useMemo(() => {
@@ -123,54 +120,30 @@ export function Reservations({
   );
   const openRow = detailResource.data ?? openListRow;
 
-  const setRowStatus = async (id: string, s: ReservationStatus, cancellation?: { reason: string; charge: CancellationCharge }): Promise<boolean> => {
+  const refreshAll = () => {
+    resource.refresh();
+    detailResource.refresh();
+  };
+
+  const confirmReservation = async (id: string): Promise<boolean> => {
     const row = rows.find((item) => item.id === id);
     if (!row?.recordId) return false;
     // The open reservation was read most recently, so its version is the one to send.
     const version = (detailResource.data?.id === id ? detailResource.data.version : undefined) ?? row.version;
     try {
-      // Every step sends the version this screen last saw, so a change made by someone else is refused.
-      if (s === 'Confirmed') await reservationApi.confirm(row.recordId, version);
-      else if (s === 'Checked-in') await frontDeskApi.checkIn(row.recordId, version);
-      else if (s === 'Checked-out') await frontDeskApi.checkOut(row.recordId, version);
-      else if (s === 'No-show') await reservationApi.noShow(row.recordId, version);
-      else if (s === 'Cancelled')
-        await reservationApi.cancel(row.recordId, cancellation?.reason ?? 'Cancelled from reservation screen', version, cancellation?.charge);
-      else {
-        toast('That status cannot be set from here', { detail: s, tone: 'warning' });
-        return false;
-      }
-      resource.refresh();
-      detailResource.refresh();
+      await reservationApi.confirm(row.recordId, version);
+      refreshAll();
       return true;
     } catch (error) {
-      const message = displayError(error);
-      if (s === 'Checked-in' && /not ready for a guest/.test(message)) {
-        setNotReady({ recordId: row.recordId, version, message: message.replace(/ Check in anyway to accept this\.$/, '') });
-        return false;
-      }
-      toast('Reservation action failed', { detail: message, tone: 'danger' });
-      return false;
-    }
-  };
-
-  const checkInAnyway = async () => {
-    if (!notReady) return;
-    try {
-      await frontDeskApi.checkIn(notReady.recordId, notReady.version, true);
-      setNotReady(null);
-      resource.refresh();
-      detailResource.refresh();
-    } catch (error) {
-      setNotReady(null);
       toast('Reservation action failed', { detail: displayError(error), tone: 'danger' });
+      return false;
     }
   };
 
   /** Records an advance payment on a live reservation. */
   const recordPayment = async (
     id: string,
-    payment: { amount: string; method: string; reference?: string },
+    payment: { amount: string; method: string; reference?: string; key?: string },
   ): Promise<boolean> => {
     const row = rows.find((item) => item.id === id);
     if (!row?.recordId) return false;
@@ -408,7 +381,7 @@ export function Reservations({
                           <div className="flex items-center justify-end gap-1.5">
                             {r.recordId && (
                               <StayStepButton
-                                booking={{ recordId: r.recordId, code: r.id, guest: r.guest, status: r.status, version: r.version, checkInIso: r.checkInIso, balance: r.total - r.paid, currencyCode: r.currencyCode }}
+                                booking={{ recordId: r.recordId, code: r.id, guest: r.guest, status: r.status, version: r.version, currencyCode: r.currencyCode }}
                                 onDone={() => {
                                   resource.refresh();
                                   detailResource.refresh();
@@ -536,22 +509,14 @@ export function Reservations({
           <ReservationDrawer
             r={openRow}
             onClose={() => setOpenId(null)}
-            onStatus={setRowStatus}
+            onConfirm={confirmReservation}
+            onChanged={refreshAll}
             onPayment={recordPayment}
             onEdit={amendReservation}
             go={go}
           />
         )}
       </Drawer>
-
-      <ConfirmDialog
-        open={notReady !== null}
-        onClose={() => setNotReady(null)}
-        onConfirm={checkInAnyway}
-        title="Room is not ready"
-        body={`${notReady?.message ?? ''} Check the guest in anyway?`}
-        confirmLabel="Check in anyway"
-      />
 
       {/* ================= 8. THEME SWATCHER MODAL ================= */}
     </div>

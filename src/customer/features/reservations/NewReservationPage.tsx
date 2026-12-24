@@ -18,10 +18,13 @@ import { reservationApi, type ReservationPendingPaymentRow, type ReservationRoom
 import { useApiResource } from "../../../shared/services/useApiResource";
 import { useMealPlans } from "../../../shared/services/useMealPlans";
 import { roomListingApi } from "../../../shared/services/roomListingApi";
+import { useAuth } from "../../../shared/features/auth/AuthContext";
 import { displayError } from "../../../shared/services/errors";
 import { newIdempotencyKey } from "../../../shared/services/nightAuditApi";
 import { StatusPill } from "./ReservationDrawer";
-import { StayStepButton } from "./StayStepControls";
+import { StayStepButton, UndoStepButton } from "./StayStepControls";
+import { AllowWithReasonDialog } from "./StayStepParts";
+import { needsReason, withoutHint } from "./stayStep";
 import { guestFromApi, reservationFromApi } from "../../../shared/services/adapters";
 import type { Guest } from "../../../shared/types/index";
 import { taxApi } from "../../../shared/services/taxApi";
@@ -128,6 +131,7 @@ function ReservationForm({
   /** Reads the booking again after it was changed outside the form. */
   onChanged: () => void;
 }) {
+  const { can } = useAuth();
   const editRow = existing?.row;
   const isEdit = Boolean(editRow);
   const bookingStatus = editRow ? reservationFromApi(editRow).status : "Confirmed";
@@ -824,7 +828,7 @@ function ReservationForm({
         hour: "2-digit",
         minute: "2-digit",
       }),
-      ref: collectRef || `TXN-${Math.floor(100000 + Math.random() * 900000)}`,
+      ref: collectRef.trim(),
     };
     setPaymentsList((prev) => [...prev, newPayment]);
     setCollectModalOpen(false);
@@ -834,7 +838,11 @@ function ReservationForm({
     });
   };
 
-  const handleConfirmReservation = async (withEmail = false) => {
+  // An edited booking keeps its own dates; someone who may allow exceptions can enter a past stay.
+  const earliestDay = editRow || can("stay.override") ? undefined : todayIso();
+  /** A rule this person may go past with a reason, such as a price below the limit. */
+  const [allowing, setAllowing] = useState<{ problem: string; withEmail: boolean } | null>(null);
+  const handleConfirmReservation = async (withEmail = false, overrideReason?: string) => {
     if (!guestName.trim()) {
       toast.error("Guest Name Required", {
         detail: "Please provide guest name before confirming.",
@@ -971,6 +979,7 @@ function ReservationForm({
         const firm = bookingType === "Confirmed" || bookingType === "Guaranteed";
         await reservationApi.update(editRow.id, {
           version: editRow.version,
+          overrideReason,
           ...(datesChanged ? { checkInDate, checkOutDate } : {}),
           ...(editRow.status === "DRAFT" && firm ? { status: "CONFIRMED" } : {}),
           primaryGuestId: guestId,
@@ -1001,11 +1010,12 @@ function ReservationForm({
           },
         });
         // Payments taken on this screen are recorded after the edit, against the new total
-        for (const payment of pendingPayments.slice(existingPayments.length)) {
+        for (const [index, payment] of pendingPayments.slice(existingPayments.length).entries()) {
           await reservationApi.addPayment(editRow.id, {
             amount: payment.amount,
             method: payment.method,
             reference: payment.reference ?? undefined,
+            key: `${idempotencyKey.current}:${index}`,
           });
         }
         rememberSavedBooking({ id: editRow.id, checkIn: checkInDate });
@@ -1016,6 +1026,7 @@ function ReservationForm({
         return;
       }
       const saved = await reservationApi.create({
+        overrideReason,
         externalReferenceId: externalReferenceId.trim() || null,
         status:
           bookingType === "Confirmed" || bookingType === "Guaranteed"
@@ -1079,6 +1090,11 @@ function ReservationForm({
         detail: `${guestName} · Booking ID ${code}${externalReferenceId.trim() ? ` · Ref ${externalReferenceId.trim()}` : ""} ${withEmail ? "· Email was not sent: email delivery is not set up yet" : ""}`,
       });
     } catch (error) {
+      const refusal = displayError(error);
+      if (needsReason(refusal)) {
+        setAllowing({ problem: withoutHint(refusal), withEmail });
+        return;
+      }
       toast.error("Reservation Not Saved", {
         detail:
           error instanceof Error
@@ -1812,6 +1828,7 @@ function ReservationForm({
                       />
                       <input id="res-check-in-date"
                         type="date"
+                        min={earliestDay}
                         value={checkInDate}
                         onChange={(e) => setCheckInDate(e.target.value)}
                         className={`${iconFieldClass} rounded-xl`}
@@ -1829,6 +1846,7 @@ function ReservationForm({
                       />
                       <input id="res-check-out-date"
                         type="date"
+                        min={earliestDay}
                         value={checkOutDate}
                         onChange={(e) => setCheckOutDate(e.target.value)}
                         className={`${iconFieldClass} rounded-xl`}
@@ -2271,7 +2289,7 @@ function ReservationForm({
                               {p.method}
                             </span>
                             <span className="break-words text-micro text-ink-secondary font-mono">
-                              Ref: {p.ref} · {p.time}
+                              {p.ref ? `Ref: ${p.ref} · ` : ""}{p.time}
                             </span>
                           </div>
                         </div>
@@ -2493,7 +2511,13 @@ function ReservationForm({
               </button>
               {editRow && (
                 <StayStepButton
-                  booking={{ recordId: editRow.id, code: editRow.bookingCode, guest: guestName, status: editRow.status, version: editRow.version, checkInIso: editRow.checkInDate, balance: outstanding }}
+                  booking={{ recordId: editRow.id, code: editRow.bookingCode, guest: guestName, status: editRow.status, version: editRow.version }}
+                  onDone={onChanged}
+                />
+              )}
+              {editRow && (
+                <UndoStepButton
+                  booking={{ recordId: editRow.id, code: editRow.bookingCode, guest: guestName, status: editRow.status, version: editRow.version, undoable: editRow.undoable }}
                   onDone={onChanged}
                 />
               )}
@@ -2632,6 +2656,17 @@ function ReservationForm({
               </div>
             </div>
       </Modal>
+
+      {allowing && (
+        <AllowWithReasonDialog
+          problem={allowing.problem}
+          onClose={() => setAllowing(null)}
+          onAllow={(reason) => {
+            setAllowing(null);
+            void handleConfirmReservation(allowing.withEmail, reason);
+          }}
+        />
+      )}
 
       {guestModalOpen && (
         <AddGuestModal

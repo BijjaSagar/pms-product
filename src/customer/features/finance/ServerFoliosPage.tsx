@@ -40,6 +40,7 @@ export function ServerFolios({ propertyId }: { propertyId: string }) {
   const propertyName = membership?.property.name ?? 'Hotel Property';
   const money = (value: string | number) => formatCurrency(Number(value), currency);
   const list = useApiResource(() => serverFolioApi.list(propertyId), [propertyId]);
+  const unpaid = useApiResource(() => serverFolioApi.unpaid(propertyId), [propertyId]);
   const property = useApiResource(() => propertyApi.get(propertyId), [propertyId]);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
@@ -79,10 +80,32 @@ export function ServerFolios({ propertyId }: { propertyId: string }) {
             The bill of every booking. Open one to add charges, take or refund payments and settle it.
           </p>
         </div>
-        <Button variant="secondary" onClick={list.refresh} icon={<Lucide.RefreshCw size={14} />}>Refresh</Button>
+        <Button variant="secondary" onClick={() => { list.refresh(); unpaid.refresh(); }} icon={<Lucide.RefreshCw size={14} />}>Refresh</Button>
       </header>
 
       <SummaryStrip items={items} label="Folio totals" columns="md:grid-cols-4" />
+
+      {unpaid.data?.length ? (
+        <Card>
+          <h2 className="text-body font-semibold text-ink">Left without paying</h2>
+          <p className="pms-helper text-ink-secondary">Guests a manager let go with money still owed. A booking leaves this list once it is paid.</p>
+          <ul className="mt-2 divide-y divide-divider">
+            {unpaid.data.map((stay) => {
+              const folio = list.data?.find((item) => item.reservationId === stay.reservationId && item.payer !== 'COMPANY');
+              return (
+                <li key={stay.reservationId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className="text-body font-semibold text-ink">{stay.guestName} <span className="font-mono text-label text-ink-secondary">{stay.bookingCode}</span></p>
+                    <p className="pms-helper text-ink-secondary">{stay.reason} · allowed by {stay.allowedBy}{stay.dueDate ? ` · promised for ${date(stay.dueDate)}` : ''}</p>
+                  </div>
+                  <span className="font-mono font-bold text-warning-text">{money(stay.balance)}</span>
+                  {folio ? <Button variant="secondary" onClick={() => setOpenId(folio.id)}>Open folio</Button> : null}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      ) : null}
 
       <Card>
         <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_14rem]">

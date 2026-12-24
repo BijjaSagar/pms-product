@@ -10,6 +10,7 @@ import { Field } from '../../../../shared/components/ui/controls';
 import { Modal } from '../../../../shared/components/ui/overlays';
 import { CardSkeleton } from '../../../../shared/components/feedback/Skeleton';
 import { Badge, Card, CardTitle, TableContainer } from '../../../../shared/components/ui/display';
+import { BookingRulesCard } from './BookingRulesCard';
 import { ReadOnlyNotice } from '../components/SettingsKit';
 import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
 
@@ -236,11 +237,13 @@ export function CancellationTab({ propertyId, canEdit }: { propertyId: string; c
       />
       {!canEdit ? <ReadOnlyNotice what="cancellation rules" /> : null}
 
+      <BookingRulesCard propertyId={propertyId} canEdit={canEdit} />
+
       <Card>
         <CardTitle
           icon={Lucide.CalendarX}
           title="Rules"
-          subtitle="Each rule covers a window of check-in dates"
+          subtitle="Each rule covers a window of check-in dates and is used before the booking rules above"
           badge={rules.length > 0 ? <Badge tone="neutral" size="sm">{rules.length}</Badge> : undefined}
         />
 
@@ -256,7 +259,7 @@ export function CancellationTab({ propertyId, canEdit }: { propertyId: string; c
               <Lucide.CalendarX size={28} className="text-ink-muted" aria-hidden="true" />
               <div>
                 <p className="text-body font-semibold text-ink">No cancellation rules yet</p>
-                <p className="mt-0.5 text-label text-ink-secondary">Without a rule, guests can cancel at any time without a charge.</p>
+                <p className="mt-0.5 text-label text-ink-secondary">Without a rule here, the booking rules above decide what a late cancellation costs.</p>
               </div>
               {canEdit ? (
                 <Button variant="primary" onClick={addRule} icon={<Lucide.Plus size={14} />}>

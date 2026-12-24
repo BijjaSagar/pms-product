@@ -24,7 +24,7 @@ import { CellNoteModal, type CellHoldKind } from './room-calendar/CellNoteModal'
 import { useAuth } from '../../../shared/features/auth/AuthContext';
 import { StayStepDialog } from './StayStepControls';
 import { stayStepOf, type StayStep } from './stayStep';
-import { CancelReservationModal } from './room-calendar/CancelReservationModal';
+import { CloseBookingDialog } from './CloseBookingDialog';
 import { DistributionStatusPopover } from './room-calendar/DistributionStatusPopover';
 import { DayLogButton } from './day-log/DayLogButton';
 import { DayNoteModal } from './day-log/DayNoteModal';
@@ -32,7 +32,7 @@ import { DayEnquiriesModal } from './day-log/DayEnquiriesModal';
 import { dayLogApi, type DayLogSummaryRow } from '../../../shared/services/dayLogApi';
 import { holidayApi } from '../../../shared/services/holidayApi';
 import { todayIso } from '../../../shared/utils/date';
-import { reservationApi, type CancellationCharge, type ReservationRow } from '../../../shared/services/reservationApi';
+import { reservationApi, type ReservationRow } from '../../../shared/services/reservationApi';
 import { roomHoldApi, type RoomHoldRow } from '../../../shared/services/roomHoldApi';
 
 // ================= ROOM CALENDAR: 10-DAY VIEW =================
@@ -115,6 +115,17 @@ function barGeometry(
   };
 }
 
+/** Where a stay ends on the calendar: a guest who has not left yet still has the room today. */
+function shownCheckOut(res: CalendarReservation): string {
+  if (res.status !== 'Checked-in') return res.checkOutDate;
+  const today = todayIso();
+  return res.checkOutDate <= today ? addDaysToIso(today, 1) : res.checkOutDate;
+}
+
+const isOverdue = (res: CalendarReservation) => res.status === 'Checked-in' && res.checkOutDate < todayIso();
+/** How much of today's cell a leaving guest takes, so the next arrival fits beside them. */
+const LEAVING_SHARE = 0.45;
+
 /** A room is held on a night when a live booking covers it; cancelled and no-show bookings leave it free. */
 function isRoomBookedOn(room: CalendarRoom, dateStr: string, reservations: CalendarReservation[]): boolean {
   return reservations.some(
@@ -123,7 +134,7 @@ function isRoomBookedOn(room: CalendarRoom, dateStr: string, reservations: Calen
       res.status !== 'Cancelled' &&
       res.status !== 'No-show' &&
       res.checkInDate <= dateStr &&
-      dateStr < res.checkOutDate
+      dateStr < (isOverdue(res) ? shownCheckOut(res) : res.checkOutDate)
   );
 }
 
@@ -197,6 +208,7 @@ function ReservationBar({
   startedBefore,
   endsAfter,
   isDragging,
+  overdue,
   onPointerDown,
   onOpen,
 }: {
@@ -206,12 +218,18 @@ function ReservationBar({
   startedBefore: boolean;
   endsAfter: boolean;
   isDragging: boolean;
+  /** Should have left already, but is still in the room. */
+  overdue: boolean;
   onPointerDown: (e: React.PointerEvent, dragType: DragType) => void;
   onOpen: (anchor: DOMRect) => void;
 }) {
-  const tone = RESERVATION_BAR_TONES[res.status];
+  const tone = overdue
+    ? { background: 'var(--color-danger-bg)', color: 'var(--color-danger-text)', border: 'var(--color-danger-border)', accent: 'var(--color-danger-text)' }
+    : RESERVATION_BAR_TONES[res.status];
   const inactive = res.status === 'Cancelled' || res.status === 'No-show';
   const adjustable = res.status !== 'Cancelled';
+  // A guest who is about to leave, or should have, has a short bar: the name matters most there.
+  const compact = overdue || width < 80;
 
   return (
     <div
@@ -225,8 +243,8 @@ function ReservationBar({
           onOpen(e.currentTarget.getBoundingClientRect());
         }
       }}
-      aria-label={`${res.guestName}, ${res.status}, ${res.checkInDate} to ${res.checkOutDate}. Select to view, edit or cancel.`}
-      title={`${res.guestName} (${res.id}) · ${res.checkInDate} to ${res.checkOutDate} (${res.nights}n) · ₹${res.totalAmount.toLocaleString('en-IN')}`}
+      aria-label={`${res.guestName}, ${overdue ? 'should have left, ' : ''}${res.status}, ${res.checkInDate} to ${res.checkOutDate}. Select to view, edit or cancel.`}
+      title={`${overdue ? 'Should have left · ' : ''}${res.guestName} (${res.id}) · ${res.checkInDate} to ${res.checkOutDate} (${res.nights}n) · ₹${res.totalAmount.toLocaleString('en-IN')}`}
       style={{
         left,
         width,
@@ -242,14 +260,18 @@ function ReservationBar({
       {!startedBefore && adjustable && (
         <ResizeHandle side="start" onPointerDown={(e) => onPointerDown(e, 'resize-start')} />
       )}
-      {startedBefore && <span className="font-mono text-micro opacity-75" aria-hidden="true">‹</span>}
+      {startedBefore && !compact && <span className="font-mono text-micro opacity-75" aria-hidden="true">‹</span>}
       <span className={`min-w-0 truncate ${inactive ? 'line-through' : ''}`}>{res.guestName}</span>
-      <span className="shrink-0 rounded border px-1 text-micro font-semibold" style={{ borderColor: tone.border }}>
-        {res.nights}n
-      </span>
-      <span className="ml-auto shrink-0 pl-1" aria-hidden="true">
-        <StatusGlyph status={res.status} />
-      </span>
+      {!compact && (
+        <span className="shrink-0 rounded border px-1 text-micro font-semibold" style={{ borderColor: tone.border }}>
+          {res.nights}n
+        </span>
+      )}
+      {(!compact || overdue) && (
+        <span className="ml-auto shrink-0 pl-1" aria-hidden="true">
+          {overdue ? <Lucide.AlarmClock size={12} /> : <StatusGlyph status={res.status} />}
+        </span>
+      )}
       {endsAfter && <span className="font-mono text-micro opacity-75" aria-hidden="true">›</span>}
       {!endsAfter && adjustable && (
         <ResizeHandle side="end" onPointerDown={(e) => onPointerDown(e, 'resize-end')} />
@@ -320,6 +342,16 @@ export function RoomCalendar({
         const result = await reservationApi.list('', undefined, page, PAGE_SIZE, range);
         rows.push(...result.data);
         if (!result.hasMore) break;
+      }
+      // Guests who should have left before the first day shown but are still in their rooms.
+      const today = todayIso();
+      if (today >= firstDay && today < horizonEnd) {
+        const known = new Set(rows.map((row) => row.id));
+        for (let page = 1; ; page += 1) {
+          const result = await reservationApi.list('', undefined, page, PAGE_SIZE, { checkOutTo: firstDay, status: 'CHECKED_IN' });
+          rows.push(...result.data.filter((row) => !known.has(row.id)));
+          if (!result.hasMore) break;
+        }
       }
       if (active) setReservations(toCalendarReservations(rows, rooms));
     };
@@ -562,7 +594,6 @@ export function RoomCalendar({
   // Clicking a booking offers Edit and Cancel, for the statuses that allow them
   const [bookingAction, setBookingAction] = useState<{ res: CalendarReservation; anchor: DOMRect; step: 'menu' | 'cancel' | StayStep } | null>(null);
   const { can } = useAuth();
-  const [isCancelling, setIsCancelling] = useState(false);
   const openReservation = useCallback((res: CalendarReservation, anchor: DOMRect) => {
     setBookingAction({ res, anchor, step: 'menu' });
   }, []);
@@ -577,22 +608,6 @@ export function RoomCalendar({
     setBookingAction(null);
     if (go) go({ view: 'new-reservation', focusId: res.recordId ?? res.id });
     else toast.info('Edit reservation', { detail: 'Open Reservations to edit this booking.' });
-  };
-
-  // The calendar reloads after a cancellation, refused ones too, so it shows what the data layer holds.
-  const cancelReservation = async (res: CalendarReservation, reason: string, charge: CancellationCharge) => {
-    setIsCancelling(true);
-    try {
-      await reservationApi.cancel(res.recordId ?? res.id, reason, undefined, charge);
-      toast.success('Booking cancelled', { detail: `${res.guestName} · Room ${res.roomNumber} is free again.` });
-      setBookingAction(null);
-      onReservationUpdated?.();
-    } catch (error) {
-      toast.error('Booking not cancelled', { detail: error instanceof Error ? error.message : 'The change was refused.' });
-    } finally {
-      setIsCancelling(false);
-      setReservationsVersion((v) => v + 1);
-    }
   };
 
   // ================= DRAG & DROP =================
@@ -1135,14 +1150,22 @@ export function RoomCalendar({
                       })}
 
                       {roomReservations.map((res) => {
-                        const geometry = barGeometry(res.checkInDate, res.checkOutDate, firstDay, horizonEnd, dayWidth);
+                        const checkOut = shownCheckOut(res);
+                        const geometry = barGeometry(res.checkInDate, checkOut, firstDay, horizonEnd, dayWidth);
                         if (!geometry) return null;
+                        const stillHere = checkOut !== res.checkOutDate;
+                        const arrival = roomReservations.some((other) => other !== res && other.checkInDate === today && ['Confirmed', 'Pending', 'Tentative'].includes(other.status));
+                        const leaving = res.checkInDate === today && res.status !== 'Checked-in' && res.status !== 'Cancelled' && res.status !== 'No-show'
+                          && roomReservations.some((other) => other !== res && shownCheckOut(other) !== other.checkOutDate);
+                        const shift = leaving ? dayWidth * LEAVING_SHARE : 0;
+                        const trim = stillHere && (!isOverdue(res) || arrival) ? dayWidth * (1 - LEAVING_SHARE) : 0;
                         return (
                           <ReservationBar
                             key={res.id}
                             res={res}
-                            left={geometry.left}
-                            width={geometry.width}
+                            left={geometry.left + shift}
+                            width={Math.max(32, geometry.width - shift - trim)}
+                            overdue={isOverdue(res)}
                             startedBefore={geometry.startedBefore}
                             endsAfter={geometry.endsAfter}
                             isDragging={Boolean(dragState?.isDragging && dragState?.reservationId === res.id)}
@@ -1257,8 +1280,6 @@ export function RoomCalendar({
             code: bookingAction.res.bookingCode,
             guest: bookingAction.res.guestName,
             status: bookingAction.res.status,
-            checkInIso: bookingAction.res.checkInDate,
-            balance: bookingAction.res.bookingTotal - bookingAction.res.amountPaid,
             currencyCode: bookingAction.res.currencyCode,
           }}
           onDone={() => {
@@ -1269,13 +1290,18 @@ export function RoomCalendar({
         />
       )}
       {bookingAction?.step === 'cancel' && (
-        <CancelReservationModal
-          key={bookingAction.res.id}
-          subtitle={`${bookingAction.res.guestName} · Room ${bookingAction.res.roomNumber} · ${bookingAction.res.checkInDate} → ${bookingAction.res.checkOutDate}`}
-          paid={bookingAction.res.amountPaid}
-          currencyCode={bookingAction.res.currencyCode}
-          saving={isCancelling}
-          onConfirm={(reason, charge) => void cancelReservation(bookingAction.res, reason, charge)}
+        <CloseBookingDialog
+          kind="cancel"
+          booking={{
+            recordId: bookingAction.res.recordId ?? bookingAction.res.id,
+            code: bookingAction.res.bookingCode,
+            guest: `${bookingAction.res.guestName} · Room ${bookingAction.res.roomNumber}`,
+            currencyCode: bookingAction.res.currencyCode,
+          }}
+          onDone={() => {
+            onReservationUpdated?.();
+            setReservationsVersion((v) => v + 1);
+          }}
           onClose={() => setBookingAction(null)}
         />
       )}
