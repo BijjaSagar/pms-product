@@ -36,6 +36,8 @@ export interface ReservationRow {
   guestName?: string | null; roomNumber?: string | null; roomSummary?: string | null; roomTypeName?: string | null; roomTypeId?: string;
   roomLines?: ReservationRoomRow[]; pendingCharges?: ReservationChargeRow[]; pendingPayments?: ReservationPendingPaymentRow[]; billingPreferences?: ReservationBillingPreferencesRow;
   discountAmount?: string; paid?: number; paidAmount?: string;
+  /** When a hold or an unguaranteed booking lets go of its room by itself. */
+  releaseAt?: string | null;
   sourceType?: string | null; sourceContactNumber?: string | null; bookingCategory?: string | null;
   checkInTime?: string | null; checkOutTime?: string | null;
   version?: number; createdAt?: string; cancellationPenaltyAmount?: string | null;
@@ -81,7 +83,7 @@ const DETAIL_FIELDS = [
 ] as const;
 
 /** A booking as the reservations table returns it. */
-interface ServerReservation {
+export interface ServerReservation {
   id: string; bookingCode: string; guestId: string; guestName: string; reservationType: string; bookingSource: string;
   bookingMode: string | null; bookingType: string; status: string;
   samePlan: boolean; ratePlan: string | null; mealPlan: string | null; paymentNotes: string | null; referenceId: string | null; sourceContactNumber: string | null;
@@ -93,7 +95,7 @@ interface ServerReservation {
   folioCharges?: string;
   totalAmount: string; roomBillTo: string; extrasBillTo: string; billToCompany: boolean; noPost: boolean;
   companyName: string | null; companyGst: string | null; specialRequests: string | null; internalNotes: string | null;
-  balance?: string; closing?: BookingClosing | null; undoable?: string | null;
+  balance?: string; closing?: BookingClosing | null; undoable?: string | null; releaseAt?: string | null;
   advancePayments: Array<{ amount: number; method: string; reference: string | null; recordedAt?: string }>; createdAt: string;
   extras?: Array<{
     outletId: string | null; outletName: string | null; description: string; quantity: number; unitAmount: number;
@@ -155,6 +157,7 @@ function fromServerReservation(row: ServerReservation): ReservationRow {
     balance: row.balance,
     closing: row.closing,
     undoable: row.undoable,
+    releaseAt: row.releaseAt,
     checkInTime: row.checkInTime,
     checkOutTime: row.checkOutTime,
     totalAmount: row.totalAmount,
@@ -198,6 +201,14 @@ function fromServerReservation(row: ServerReservation): ReservationRow {
     discountAmount: row.discountAmount,
     paid: row.advancePayments.reduce((sum, payment) => sum + Number(payment.amount), 0),
   };
+}
+
+/** Waitlist entries and quotes keep no room: they are on their own screen, not among the bookings. */
+export const NO_ROOM_STATUSES = ['WAITLIST', 'QUOTE'];
+
+/** Puts the server's booking in the session's store, where the check-in, check-out and cancel dialogs look for it. */
+export function rememberBooking(row: ServerReservation): void {
+  store.hydrateReservations([fromServerReservation(row)]);
 }
 
 /** The form's detail fields, named as the reservations table names them. */
@@ -383,7 +394,7 @@ export const reservationApi = {
     const needle = search.trim().toLowerCase();
     const rows = store.reservations().filter(
       (r) =>
-        (!status || r.status === status) &&
+        (status ? r.status === status : !NO_ROOM_STATUSES.includes(r.status)) &&
         (!needle || [r.bookingCode, r.guestName, r.roomNumber].some((v) => v?.toLowerCase().includes(needle))) &&
         within(r.checkInDate, filters.checkInFrom, filters.checkInTo) &&
         within(r.checkOutDate, filters.checkOutFrom, filters.checkOutTo),
@@ -450,13 +461,13 @@ export const reservationApi = {
     return saved(id);
   },
   /** Moves one room line to another physical room, named by its room number. */
-  assignRoom: async (id: string, roomNumber: string, roomLineId: string, version?: number) => {
+  assignRoom: async (id: string, roomNumber: string, roomLineId: string, version?: number, overrideReason?: string) => {
     editableReservation(id, version, ['DRAFT', 'CONFIRMED', 'CHECKED_IN']);
     const propertyId = requireActivePropertyId();
     if (isServerProperty(propertyId)) {
       // The room lines were copied from the table as `rl-<booking id>-<line id>`.
       const lineId = roomLineId.startsWith(`rl-${id}-`) ? roomLineId.slice(`rl-${id}-`.length) : roomLineId;
-      await request<ServerReservation>(`${reservationPath(propertyId, id)}/rooms/${lineId}`, { roomNumber }, 'PUT');
+      await request<ServerReservation>(`${reservationPath(propertyId, id)}/rooms/${lineId}`, { roomNumber, ...(overrideReason ? { overrideReason } : {}) }, 'PUT');
     }
     store.moveRoom(id, roomNumber, roomLineId);
     return saved(id);
@@ -478,7 +489,7 @@ export const reservationApi = {
   },
   /** Cancels the booking and puts the charge, if there is one, on its bill. */
   cancel: async (id: string, closing: CloseBooking, version?: number) => {
-    editableReservation(id, version, ['DRAFT', 'CONFIRMED']);
+    editableReservation(id, version, ['DRAFT', 'CONFIRMED', ...NO_ROOM_STATUSES]);
     const row = await saveOnServer(id, { status: 'CANCELLED', ...closingChanges(closing) });
     store.cancelReservation(id, row?.internalNotes ?? closing.reason);
     keepServerCopy(row);

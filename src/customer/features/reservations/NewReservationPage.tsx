@@ -31,6 +31,7 @@ import { taxApi } from "../../../shared/services/taxApi";
 import { priceBooking, type TaxRules } from "../../../shared/utils/tax";
 import { round2 } from "../../../shared/mocks/model";
 import { todayIso } from "../../../shared/utils/date";
+import { isServerProperty } from "../../../shared/services/serverProperty";
 import { AddGuestModal } from "./new-reservation/AddGuestModal";
 import { GuestActivityLog } from "./new-reservation/GuestActivityLog";
 import { BillingRoutingFields } from "./new-reservation/BillingRoutingFields";
@@ -1022,7 +1023,7 @@ function ReservationForm({
         toast.success("Reservation Updated", {
           detail: `${guestName} · Booking ID ${editRow.bookingCode}`,
         });
-        go({ view: "reservations" });
+        go(isServerProperty(requireActivePropertyId()) ? { view: "booking", focusId: editRow.id } : { view: "reservations" });
         return;
       }
       const saved = await reservationApi.create({
@@ -1213,7 +1214,7 @@ function ReservationForm({
               onClick={() => window.print()}
             >
               <Lucide.Printer size={15} className="text-ink-secondary" />
-              <span>Print Registration Slip</span>
+              <span>Print confirmation</span>
             </button>
             <button
               type="button"
@@ -1467,21 +1468,7 @@ function ReservationForm({
               </div>
             </div>
 
-            {/* Quick Tile Buttons Footer - 4 buttons in 1 compact row */}
-            <div className="grid grid-cols-4 gap-1 md:gap-1.5 pt-2 border-t border-divider text-center">
-              <button
-                type="button"
-                className="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border border-border/80 hover:bg-page text-ink-secondary transition-colors shadow-2xs cursor-pointer group min-w-0"
-                title="Direct Phone Booking"
-              >
-                <Lucide.PhoneCall
-                  size={13}
-                  className="text-ink-secondary group-hover:text-[var(--color-primary)] transition-colors shrink-0"
-                />
-                <span className="text-micro font-bold mt-1 text-ink truncate w-full">
-                  DIRECT
-                </span>
-              </button>
+            <div className="grid grid-cols-1 pt-2 border-t border-divider text-center">
               <button
                 type="button"
                 onClick={() => {
@@ -1494,26 +1481,6 @@ function ReservationForm({
                 <Lucide.Banknote size={13} className="text-warning-text shrink-0" />
                 <span className="text-micro font-bold mt-1 text-ink truncate w-full">
                   ₹ PAY
-                </span>
-              </button>
-              <button
-                type="button"
-                className="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border border-border/80 hover:bg-page text-ink-secondary transition-colors shadow-2xs cursor-pointer group min-w-0"
-                title="Assigned Rooms"
-              >
-                <Lucide.BedDouble size={13} className="text-primary shrink-0" />
-                <span className="text-micro font-bold mt-1 text-ink truncate w-full">
-                  ROOMS
-                </span>
-              </button>
-              <button
-                type="button"
-                className="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border border-border/80 hover:bg-page text-ink-secondary transition-colors shadow-2xs cursor-pointer group min-w-0"
-                title="Guest ID Verification"
-              >
-                <Lucide.CreditCard size={13} className="text-success-text shrink-0" />
-                <span className="text-micro font-bold mt-1 text-ink truncate w-full">
-                  ID / CARD
                 </span>
               </button>
             </div>

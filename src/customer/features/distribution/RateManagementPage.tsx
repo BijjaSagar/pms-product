@@ -97,6 +97,7 @@ export function RateManagement() {
       await rateManagementApi.updatePlan(requireActivePropertyId(), plan.id, {
         name: plan.name,
         color: plan.color,
+        ...(plan.deskOffer !== undefined ? { advanceRule: plan.advanceRule, advancePercent: plan.advancePercent, refundable: plan.refundable, deskOffer: plan.deskOffer } : {}),
       });
       plansResource.refresh();
       setDetailsDialogOpen(false);

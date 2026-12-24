@@ -1,3 +1,4 @@
+import { isServerProperty } from '../../../shared/services/serverProperty';
 import { useCallback, useEffect, useState } from 'react';
 import { PanelLoadState, TableSkeletonRows } from '../../../shared/components/feedback/Skeleton';
 import * as Lucide from 'lucide-react';
@@ -94,6 +95,45 @@ function PaymentsList({ propertyId, guestId }: { propertyId: string; guestId: st
   );
 }
 
+/** The do-not-accept list: everyone at the desk sees the reason, a manager decides. */
+function DoNotAccept({ g, propertyId, onChanged }: { g: GuestDirectoryRow; propertyId: string; onChanged: () => void }) {
+  const { can } = useAuth();
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const manager = can('stay.override') && can('guest.update') && isServerProperty(propertyId);
+  const save = async (value: string | null) => {
+    setBusy(true);
+    try {
+      await guestDirectoryApi.setBlocked(propertyId, g.id, value);
+      toast(value ? 'Guest is on the do-not-accept list' : 'Guest can book again', { detail: g.name, tone: 'success' });
+      onChanged();
+    } catch (error) {
+      toast('Could not change the list', { detail: displayError(error), tone: 'danger' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (g.blockedReason) {
+    return (
+      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-danger-border bg-danger-bg px-3 py-2 text-body text-danger-text">
+        <p className="min-w-0 flex-1"><strong>Do not accept:</strong> {g.blockedReason}</p>
+        {manager ? <Button variant="secondary" disabled={busy} onClick={() => void save(null)}>Accept again</Button> : null}
+      </div>
+    );
+  }
+  if (!manager) return null;
+  return asking ? (
+    <div className="mt-3 flex flex-wrap items-end gap-2">
+      <label className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5"><span className="pms-label">Why does the hotel not accept this guest?</span>
+        <input autoFocus maxLength={450} className={inputClass()} value={reason} onChange={(e) => setReason(e.target.value)} />
+      </label>
+      <Button variant="secondary" disabled={busy} onClick={() => setAsking(false)}>Go back</Button>
+      <Button variant="danger" disabled={busy || reason.trim().length < 3} onClick={() => void save(reason.trim())}>Do not accept</Button>
+    </div>
+  ) : <Button variant="link" className="mt-2" onClick={() => setAsking(true)}>Do not accept this guest</Button>;
+}
+
 function GuestProfile({
   g,
   propertyId,
@@ -101,6 +141,7 @@ function GuestProfile({
   onClose,
   go,
   onSave,
+  onChanged,
 }: {
   g: GuestDirectoryRow;
   propertyId: string;
@@ -108,6 +149,7 @@ function GuestProfile({
   onClose: () => void;
   go: (t: NavTarget) => void;
   onSave: (patch: Record<string, unknown>) => Promise<void>;
+  onChanged: () => void;
 }) {
   const [tab, setTab] = useState<'overview' | 'stays' | 'payments' | 'notes'>('overview');
   const [editing, setEditing] = useState(false);
@@ -125,6 +167,7 @@ function GuestProfile({
         </div>
         <Badge tone={tierTone(g.tier)}>{g.tier}</Badge>
       </div>
+      <DoNotAccept key={g.blockedReason ?? ''} g={g} propertyId={propertyId} onChanged={onChanged} />
       <div className="mt-3 grid grid-cols-1 gap-2 text-center xs:grid-cols-3">
         {[[String(g.stayCount), 'Stays'], [money(g.lifetimeSpend), 'Lifetime'], [money(g.outstandingBalance), 'Balance']].map(([v, k]) => (
           <div key={k} className="min-w-0 rounded-control border p-2.5 sm:p-3 border-border">
@@ -231,7 +274,7 @@ export function Guests({ initialQuery = '', focusId, go }: { initialQuery?: stri
     if (!profile) return <PanelLoadState label="Loading guest profile" />;
     return (
       <Card className="mx-auto w-full max-w-3xl">
-        <GuestProfile g={profile} propertyId={propertyId} currency={currency} onClose={() => setOpenId(null)} go={go} onSave={async (patch) => {
+        <GuestProfile g={profile} propertyId={propertyId} currency={currency} onClose={() => setOpenId(null)} go={go} onChanged={() => { profileResource.refresh(); list.refresh(); }} onSave={async (patch) => {
           try {
             await guestDirectoryApi.update(propertyId, profile.id, patch);
             profileResource.refresh();

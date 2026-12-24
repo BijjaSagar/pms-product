@@ -18,6 +18,8 @@ const EVENTS: Record<string, [label: string, Icon: LucideIcon, tone: BadgeTone]>
   'reservation.update': ['Reservation updated', Lucide.Pencil, 'info'],
   'reservation.room-change': ['Room changed', Lucide.BedDouble, 'info'],
   'reservation.confirm': ['Reservation confirmed', Lucide.CalendarCheck, 'success'],
+  'reservation.hold': ['Hold', Lucide.Hourglass, 'info'],
+  'reservation.release': ['Let go by itself', Lucide.TimerOff, 'warning'],
   'reservation.cancel': ['Reservation cancelled', Lucide.CalendarX, 'danger'],
   'reservation.no-show': ['Marked as no-show', Lucide.UserX, 'danger'],
   'stay.check-in': ['Checked in', Lucide.LogIn, 'success'],

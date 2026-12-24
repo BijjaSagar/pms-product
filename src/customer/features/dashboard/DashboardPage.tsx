@@ -118,7 +118,7 @@ function BalanceCell({ stay }: { stay: Stay }) {
 }
 
 export function Dashboard({ go }: { go: (t: NavTarget) => void }) {
-  const { me, can } = useAuth();
+  const { me, can, canOpen } = useAuth();
   const [timelineTab, setTimelineTab] = useState<TimelineTab>('all');
   const canReadReservations = can('reservation.read');
 
@@ -221,7 +221,7 @@ export function Dashboard({ go }: { go: (t: NavTarget) => void }) {
                   <p className="mt-0.5 text-label text-ink-muted">Arrivals, departures and guests in house</p>
                 </div>
               </div>
-              <Button variant="secondary" type="button" onClick={() => go({ view: 'arrivals-departures' })} className="flex flex-none items-center gap-1">
+              <Button variant="secondary" type="button" onClick={() => go({ view: canOpen('front-desk') ? 'front-desk' : 'arrivals-departures' })} className="flex flex-none items-center gap-1">
                 <span>Front Desk</span>
                 <Lucide.ArrowRight size={13} />
               </Button>
@@ -304,7 +304,7 @@ export function Dashboard({ go }: { go: (t: NavTarget) => void }) {
             <span className="font-medium">
               Showing {Math.min(visibleTimeline.length, VISIBLE_ROWS)} of {visibleTimeline.length} activities
             </span>
-            <Button variant="secondary" type="button" onClick={() => go({ view: 'arrivals-departures' })} className="flex flex-none items-center gap-1">
+            <Button variant="secondary" type="button" onClick={() => go({ view: canOpen('front-desk') ? 'front-desk' : 'arrivals-departures' })} className="flex flex-none items-center gap-1">
               <span>Movement report</span>
               <Lucide.ArrowRight size={12} />
             </Button>

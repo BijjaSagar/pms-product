@@ -3,7 +3,11 @@ import type { ViewId } from '../../shared/config/navigation';
 
 export const NAV_ICONS: Record<ViewId, Lucide.LucideIcon> = {
   dashboard: Lucide.LayoutDashboard,
+  'front-desk': Lucide.ConciergeBell,
   reservations: Lucide.CalendarDays,
+  booking: Lucide.CalendarCheck,
+  holds: Lucide.Hourglass,
+  'arrival-rooms': Lucide.KeyRound,
   'room-calendar': Lucide.CalendarRange,
   'new-reservation': Lucide.CalendarPlus,
   'rate-management': Lucide.SlidersHorizontal,

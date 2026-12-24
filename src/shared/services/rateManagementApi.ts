@@ -15,6 +15,12 @@ export interface RatePlanRecord {
   mealPlan: string;
   cancellationPolicy: string;
   adjustmentPct: number;
+  /** The advance this plan asks for; null follows the booking rules. Kept only on the server. */
+  advanceRule?: 'NONE' | 'FIRST_NIGHT' | 'PERCENT' | 'FULL' | null;
+  advancePercent?: number | null;
+  refundable?: boolean;
+  /** Offered in a new booking beside the price of the day. */
+  deskOffer?: boolean;
 }
 
 export type RatePlanUpdateInput = Partial<Omit<RatePlanRecord, 'id' | 'code' | 'isDefault'>>;

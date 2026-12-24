@@ -1,21 +1,26 @@
 import { useState } from 'react';
 import * as Lucide from 'lucide-react';
-import { bookingRulesApi, type BookingRules } from '../../../../shared/services/bookingRulesApi';
+import { ADVANCE_RULES, bookingRulesApi, type BookingRules } from '../../../../shared/services/bookingRulesApi';
 import { useApiResource } from '../../../../shared/services/useApiResource';
 import { displayError } from '../../../../shared/services/errors';
 import { toast } from '../../../../shared/utils/toast';
-import { Button, TextField } from '../../../../shared/components/ui/primitives';
+import { Button, SelectField, TextField } from '../../../../shared/components/ui/primitives';
 import { Field } from '../../../../shared/components/ui/controls';
 import { Card, CardTitle } from '../../../../shared/components/ui/display';
 
-type NumberKey = 'freeCancelDays' | 'lateCancelPercent' | 'noShowPercent' | 'priceFloorPercent';
-const FIELDS: Array<{ key: NumberKey | 'freeCancelTime' | 'noShowFrom'; label: string; hint: string; max?: number }> = [
-  { key: 'freeCancelDays', label: 'Free cancellation until (days before arrival)', hint: 'Used when no rule below is set', max: 365 },
+type NumberKey = 'freeCancelDays' | 'lateCancelPercent' | 'noShowPercent' | 'priceFloorPercent' | 'holdHours' | 'quoteDays' | 'advancePercent';
+const FIELDS: Array<{ key: NumberKey | 'freeCancelTime' | 'noShowFrom' | 'holdLatestTime' | 'releaseTime'; label: string; hint: string; max?: number; min?: number; whole?: boolean }> = [
+  { key: 'freeCancelDays', label: 'Free cancellation until (days before arrival)', hint: 'Used when no rule below is set', max: 365, whole: true },
   { key: 'freeCancelTime', label: 'Free cancellation until (time)', hint: 'On that day, hotel time' },
   { key: 'lateCancelPercent', label: 'Late cancellation (%)', hint: 'Share of the first night, 0 to 100', max: 100 },
   { key: 'noShowPercent', label: 'No-show (%)', hint: 'Share of the first night, 0 to 100', max: 100 },
   { key: 'noShowFrom', label: 'No-show from', hint: 'Time on the arrival day' },
   { key: 'priceFloorPercent', label: 'Lowest price without a manager (% under the rate)', hint: 'A lower price needs a manager and a reason', max: 100 },
+  { key: 'holdHours', label: 'A hold lasts (hours)', hint: 'Then the room is free again by itself', min: 1, max: 720, whole: true },
+  { key: 'holdLatestTime', label: 'A hold ends at the latest at', hint: 'On the evening before arrival' },
+  { key: 'releaseTime', label: 'Let go without a guarantee at', hint: 'On the arrival day, if the guest has not come' },
+  { key: 'quoteDays', label: 'A quote is good for (days)', hint: 'A quote keeps no room', min: 1, max: 90, whole: true },
+  { key: 'advancePercent', label: 'Share asked in advance (%)', hint: 'Used when the advance is a share of the total', max: 100 },
 ];
 
 /** What a late cancellation, a no-show and a low price cost or need at this hotel. */
@@ -27,19 +32,21 @@ export function BookingRulesCard({ propertyId, canEdit }: { propertyId: string; 
   if (!rules) return resource.error ? <Card><p role="alert" className="text-label text-danger-text">{resource.error}</p></Card> : null;
 
   const valueOf = (key: string) => draft[key] ?? String(rules[key as keyof BookingRules]);
-  const errorOf = (key: string, max?: number) => {
+  const errorOf = ({ key, max, min = 0, whole }: (typeof FIELDS)[number]) => {
     const value = valueOf(key);
     if (max === undefined) return value ? undefined : 'Choose a time.';
     const number = Number(value);
-    const whole = key !== 'freeCancelDays' || Number.isInteger(number);
-    return value.trim() !== '' && number >= 0 && number <= max && whole ? undefined : `Use a ${key === 'freeCancelDays' ? 'whole ' : ''}number from 0 to ${max}.`;
+    return value.trim() !== '' && number >= min && number <= max && (!whole || Number.isInteger(number)) ? undefined : `Use a ${whole ? 'whole ' : ''}number from ${min} to ${max}.`;
   };
-  const wrong = FIELDS.some((field) => errorOf(field.key, field.max));
+  const wrong = FIELDS.some((field) => errorOf(field));
 
   const save = async () => {
     setSaving(true);
     try {
-      await bookingRulesApi.save(propertyId, Object.fromEntries(FIELDS.map(({ key, max }) => [key, max === undefined ? valueOf(key) : Number(valueOf(key))])) as unknown as BookingRules);
+      await bookingRulesApi.save(propertyId, {
+        ...Object.fromEntries(FIELDS.map(({ key, max }) => [key, max === undefined ? valueOf(key) : Number(valueOf(key))])),
+        advanceRule: valueOf('advanceRule'),
+      } as unknown as BookingRules);
       setDraft({});
       resource.refresh();
       toast('Booking rules saved', { tone: 'success' });
@@ -52,12 +59,17 @@ export function BookingRulesCard({ propertyId, canEdit }: { propertyId: string; 
 
   return (
     <Card>
-      <CardTitle icon={Lucide.ShieldCheck} title="Booking rules" subtitle="What a late cancellation or a no-show costs, and how low a price may go" />
+      <CardTitle icon={Lucide.ShieldCheck} title="Booking rules" subtitle="Cancelling and not arriving, holds and quotes, the advance, and how low a price may go" />
       <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-3">
-        {FIELDS.map(({ key, label, hint, max }) => (
-          <Field key={key} label={label} hint={hint} error={errorOf(key, max)}>
+        <Field label="Advance for a guaranteed booking" hint="A rate plan can ask for something else">
+          <SelectField disabled={!canEdit} value={valueOf('advanceRule')} onChange={(e) => setDraft({ ...draft, advanceRule: e.target.value })}>
+            {ADVANCE_RULES.map((rule) => <option key={rule.value} value={rule.value}>{rule.label}</option>)}
+          </SelectField>
+        </Field>
+        {FIELDS.map((field) => ({ ...field, error: errorOf(field) })).map(({ key, label, hint, min = 0, max, error }) => (
+          <Field key={key} label={label} hint={hint} error={error}>
             <TextField
-              type={max === undefined ? 'time' : 'number'} min={max === undefined ? undefined : 0} max={max} disabled={!canEdit}
+              type={max === undefined ? 'time' : 'number'} min={max === undefined ? undefined : min} max={max} disabled={!canEdit}
               value={valueOf(key)} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
             />
           </Field>

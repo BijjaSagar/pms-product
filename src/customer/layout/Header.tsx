@@ -25,6 +25,10 @@ const SEARCH_KEYWORDS: Record<ViewId, string[]> = {
   dashboard: ['home', 'overview', 'summary', 'metrics', 'kpi', 'revenue', 'occupancy', 'analytics'],
   reservations: ['booking', 'bookings', 'calendar', 'room calendar', 'room rack', 'tape chart', 'calendar view', 'schedule', 'stays', 'guest reservation', 'list view', 'table view', 'timeline', 'grid', 'reallocate'],
   'room-calendar': ['room calendar', 'room rack', 'drag and drop', 'timeline', 'grid', 'reservations calendar', 'reallocate', 'tape chart'],
+  'front-desk': ['arrivals today', 'departures today', 'in house', 'check in', 'check out'],
+  booking: ['booking page'],
+  holds: ['tentative', 'waitlist', 'quote', 'option'],
+  'arrival-rooms': ['assign room', 'allocate room', 'room assignment'],
   'new-reservation': ['create booking', 'add reservation', 'new booking', 'book room', 'reservation create', 'make reservation', 'folio reservation', 'quick reservation', 'booking console'],
   'rate-management': ['rate', 'rates', 'pricing', 'seasonal pricing', 'restrictions', 'minimum stay', 'stop sell', 'cta', 'ctd', 'rate plan', 'bar', 'rate calendar', 'rate management'],
   'channel-manager': ['channel', 'channels', 'ota', 'otas', 'booking.com', 'airbnb', 'expedia', 'agoda', 'makemytrip', 'goibibo', 'rate sync', 'inventory sync', 'distribution', 'channel manager'],
@@ -297,6 +301,7 @@ export function Header({
 
   const frontOfficeShortcuts = [
     { id: 'dashboard' as const, label: 'Dashboard', icon: Lucide.LayoutDashboard },
+    { id: 'front-desk' as const, label: 'Front Desk', icon: Lucide.ConciergeBell },
     { id: 'reservations' as const, label: 'Reservations', icon: Lucide.CalendarDays },
     { id: 'new-reservation' as const, label: '+ New Booking', icon: Lucide.CalendarPlus },
     { id: 'guests' as const, label: 'Guest Directory', icon: Lucide.BookUser },

@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
+import { isServerProperty } from '../../../shared/services/serverProperty';
+import { requireActivePropertyId } from '../../../shared/services/propertyAccess';
 import * as Lucide from 'lucide-react';
 import { Drawer } from '../../../shared/components/ui/overlays';
 import { Avatar } from '../../../shared/components/ui/display';
@@ -390,7 +392,7 @@ export function Reservations({
                             )}
                             <Button variant="secondary"
                               type="button"
-                              onClick={() => setOpenId(r.id)}
+                              onClick={() => (r.recordId && isServerProperty(requireActivePropertyId()) ? go({ view: 'booking', focusId: r.recordId }) : setOpenId(r.id))}
                             >
                               Open
                             </Button>

@@ -22,7 +22,11 @@ import { stayOverlapsRange } from './reservationDateRange';
 import { CellActionMenu, type CellAction } from './room-calendar/CellActionMenu';
 import { CellNoteModal, type CellHoldKind } from './room-calendar/CellNoteModal';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
+import { isServerProperty } from '../../../shared/services/serverProperty';
+import { requireActivePropertyId } from '../../../shared/services/propertyAccess';
 import { StayStepDialog } from './StayStepControls';
+import { AllowWithReasonDialog } from './StayStepParts';
+import { needsReason, withoutHint } from './stayStep';
 import { stayStepOf, type StayStep } from './stayStep';
 import { CloseBookingDialog } from './CloseBookingDialog';
 import { DistributionStatusPopover } from './room-calendar/DistributionStatusPopover';
@@ -133,6 +137,8 @@ function isRoomBookedOn(room: CalendarRoom, dateStr: string, reservations: Calen
       (res.roomId === room.id || res.roomNumber === room.number) &&
       res.status !== 'Cancelled' &&
       res.status !== 'No-show' &&
+      // A guest who left early does not keep the room any more.
+      !(res.status === 'Checked-out' && dateStr >= todayIso()) &&
       res.checkInDate <= dateStr &&
       dateStr < (isOverdue(res) ? shownCheckOut(res) : res.checkOutDate)
   );
@@ -600,7 +606,8 @@ export function RoomCalendar({
 
   const viewReservation = (res: CalendarReservation) => {
     setBookingAction(null);
-    if (go) go({ view: 'new-reservation', focusId: res.recordId ?? res.id, mode: 'view' });
+    const focusId = res.recordId ?? res.id;
+    if (go) go(isServerProperty(requireActivePropertyId()) ? { view: 'booking', focusId } : { view: 'new-reservation', focusId, mode: 'view' });
     else toast.info('View reservation', { detail: 'Open Reservations to view this booking.' });
   };
 
@@ -791,6 +798,9 @@ export function RoomCalendar({
     };
   }, [dragState, reservations, holds, visibleRooms, rooms, dayWidth, openReservation]);
 
+  /** A move only a manager may make, waiting for the reason. */
+  const [askReason, setAskReason] = useState<{ problem: string; save: (reason?: string) => Promise<void>; savedSome: () => boolean } | null>(null);
+
   // Save the confirmed change, then reload so the calendar shows what the data layer holds
   const handleConfirmChange = async () => {
     if (!pendingChange) return;
@@ -807,16 +817,17 @@ export function RoomCalendar({
     }
 
     let version = reservation.version;
-    const saveDates = async () => {
+    const saveDates = async (overrideReason?: string) => {
       const saved = await reservationApi.update(recordId, {
         checkInDate: proposedCheckIn,
         checkOutDate: proposedCheckOut,
         version,
+        ...(overrideReason ? { overrideReason } : {}),
       });
       version = saved.version;
     };
-    const saveRoom = async () => {
-      const saved = await reservationApi.assignRoom(recordId, proposedRoom.number, roomLineId!, version);
+    const saveRoom = async (overrideReason?: string) => {
+      const saved = await reservationApi.assignRoom(recordId, proposedRoom.number, roomLineId!, version, overrideReason);
       version = saved.version;
     };
     const steps = [...(datesChanged ? [saveDates] : []), ...(roomChanged ? [saveRoom] : [])];
@@ -831,25 +842,33 @@ export function RoomCalendar({
     );
     if (currentRoomTaken) steps.reverse();
 
-    setIsSavingChange(true);
     let saved = 0;
-    try {
-      for (const step of steps) {
-        await step();
-        saved += 1;
+    const save = async (overrideReason?: string) => {
+      setIsSavingChange(true);
+      try {
+        // A second try, with the reason, goes on from the save that was refused.
+        while (saved < steps.length) {
+          await steps[saved]!(overrideReason);
+          saved += 1;
+        }
+        toast.success('Reservation updated', {
+          detail: `${reservation.guestName}: Room ${proposedRoom.number} (${proposedCheckIn} → ${proposedCheckOut}).`,
+        });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'The change was refused.';
+        if (!overrideReason && needsReason(reason)) {
+          setAskReason({ problem: withoutHint(reason), save, savedSome: () => saved > 0 });
+          return;
+        }
+        toast.error(saved ? 'Only part of the change was saved' : 'Change not saved', { detail: reason });
+      } finally {
+        setIsSavingChange(false);
+        setPendingChange(null);
+        setReservationsVersion((v) => v + 1);
+        if (saved) onReservationUpdated?.();
       }
-      toast.success('Reservation updated', {
-        detail: `${reservation.guestName}: Room ${proposedRoom.number} (${proposedCheckIn} → ${proposedCheckOut}).`,
-      });
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : 'The change was refused.';
-      toast.error(saved ? 'Only part of the change was saved' : 'Change not saved', { detail: reason });
-    } finally {
-      setIsSavingChange(false);
-      setPendingChange(null);
-      setReservationsVersion((v) => v + 1);
-      if (saved) onReservationUpdated?.();
-    }
+    };
+    await save();
   };
 
   const ghost = dragState?.isDragging
@@ -1312,6 +1331,19 @@ export function RoomCalendar({
         onCancel={() => setPendingChange(null)}
         isSaving={isSavingChange}
       />
+      {askReason ? (
+        <AllowWithReasonDialog
+          problem={askReason.problem}
+          onClose={() => {
+            if (askReason.savedSome()) toast.info('Only part of the change was saved');
+            setAskReason(null);
+          }}
+          onAllow={(reason) => {
+            setAskReason(null);
+            void askReason.save(reason);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

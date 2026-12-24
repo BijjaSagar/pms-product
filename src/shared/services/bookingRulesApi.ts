@@ -9,7 +9,22 @@ export interface BookingRules {
   noShowPercent: number;
   noShowFrom: string;
   priceFloorPercent: number;
+  /** How long a hold lasts, and the time on the evening before arrival it never goes past. */
+  holdHours: number;
+  holdLatestTime: string;
+  /** When a booking without a guarantee is let go on the arrival day. */
+  releaseTime: string;
+  quoteDays: number;
+  advanceRule: AdvanceRule;
+  advancePercent: number;
 }
+export type AdvanceRule = 'NONE' | 'FIRST_NIGHT' | 'PERCENT' | 'FULL';
+export const ADVANCE_RULES: Array<{ value: AdvanceRule; label: string }> = [
+  { value: 'FIRST_NIGHT', label: 'The first night' },
+  { value: 'PERCENT', label: 'A share of the total' },
+  { value: 'FULL', label: 'The whole stay' },
+  { value: 'NONE', label: 'No advance' },
+];
 
 const path = (propertyId: string) => `/properties/${propertyId}/booking-rules`;
 

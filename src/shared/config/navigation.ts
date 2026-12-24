@@ -1,6 +1,10 @@
 export type ViewId =
   | 'dashboard'
+  | 'front-desk'
   | 'reservations'
+  | 'booking'
+  | 'holds'
+  | 'arrival-rooms'
   | 'room-calendar'
   | 'new-reservation'
   | 'guests'
@@ -64,7 +68,10 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Front Office',
     items: [
+      { id: 'front-desk', label: 'Front Desk', hint: 'Arrivals, departures & next steps' },
       { id: 'reservations', label: 'Reservations', hint: 'Bookings & calendar' },
+      { id: 'holds', label: 'Holds & Waitlist', hint: 'Holds, waitlist & quotes' },
+      { id: 'arrival-rooms', label: 'Rooms for Arrivals', hint: 'Choose a room for each arrival' },
       { id: 'guests', label: 'Guest Directory', hint: 'Profiles & loyalty' },
       { id: 'cancelled-bookings', label: 'Cancelled Bookings', hint: 'Cancelled, with reasons' },
     ],
@@ -138,7 +145,11 @@ export function sectionOf(view: ViewId): string {
  */
 const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
   dashboard: 'dashboard.read',
+  'front-desk': 'reservation.read',
   reservations: 'reservation.read',
+  booking: 'reservation.read',
+  holds: 'reservation.read',
+  'arrival-rooms': 'reservation.read',
   'room-calendar': 'reservation.read',
   'new-reservation': 'reservation.create',
   'rate-management': 'rate.read',
@@ -162,6 +173,9 @@ const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
   'arrivals-departures': 'report.read.operations',
   settings: 'settings.read',
 };
+
+/** Screens that work only on a hotel kept on the server; a demonstration hotel does not show them. */
+export const SERVER_VIEWS: ReadonlySet<ViewId> = new Set<ViewId>(['front-desk', 'booking', 'holds', 'arrival-rooms']);
 
 export function viewPermission(view: ViewId): string | undefined {
   return VIEW_PERMISSION[view];

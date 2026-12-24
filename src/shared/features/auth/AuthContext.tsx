@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { canOpenView, homeView } from '../../config/navigation';
+import { canOpenView, homeView, SERVER_VIEWS } from '../../config/navigation';
 import type { NavItem, ViewId } from '../../config/navigation';
 import { setActivePropertyId } from '../../services/propertyAccess';
+import { isServerProperty } from '../../services/serverProperty';
 import { hasSession } from '../../services/session';
 import { authApi, type AuthMe } from '../../services/authApi';
 
@@ -149,7 +150,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       (me.user.roleName === 'PROPERTY_ADMIN' || activeMembership?.role.key.toUpperCase() === 'PROPERTY_ADMIN');
     // The POS dashboard is shown only in the Property Admin role alongside all existing hotel views.
     const canOpen = (view: ViewId) =>
-      (view !== 'pos-dashboard' || isPropertyAdmin) && canOpenView(view, can);
+      (view !== 'pos-dashboard' || isPropertyAdmin) &&
+      (!SERVER_VIEWS.has(view) || (me?.activePropertyId != null && isServerProperty(me.activePropertyId))) &&
+      canOpenView(view, can);
     const home = homeView(canOpen);
     return {
       me,
