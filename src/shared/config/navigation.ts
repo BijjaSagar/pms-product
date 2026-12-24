@@ -5,6 +5,7 @@ export type ViewId =
   | 'booking'
   | 'holds'
   | 'arrival-rooms'
+  | 'form-iii'
   | 'room-calendar'
   | 'new-reservation'
   | 'guests'
@@ -72,6 +73,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { id: 'reservations', label: 'Reservations', hint: 'Bookings & calendar' },
       { id: 'holds', label: 'Holds & Waitlist', hint: 'Holds, waitlist & quotes' },
       { id: 'arrival-rooms', label: 'Rooms for Arrivals', hint: 'Choose a room for each arrival' },
+      { id: 'form-iii', label: 'Form III', hint: 'Report guests from abroad' },
       { id: 'guests', label: 'Guest Directory', hint: 'Profiles & loyalty' },
       { id: 'cancelled-bookings', label: 'Cancelled Bookings', hint: 'Cancelled, with reasons' },
     ],
@@ -150,6 +152,7 @@ const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
   booking: 'reservation.read',
   holds: 'reservation.read',
   'arrival-rooms': 'reservation.read',
+  'form-iii': 'stay.check-in',
   'room-calendar': 'reservation.read',
   'new-reservation': 'reservation.create',
   'rate-management': 'rate.read',
@@ -175,7 +178,7 @@ const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
 };
 
 /** Screens that work only on a hotel kept on the server; a demonstration hotel does not show them. */
-export const SERVER_VIEWS: ReadonlySet<ViewId> = new Set<ViewId>(['front-desk', 'booking', 'holds', 'arrival-rooms']);
+export const SERVER_VIEWS: ReadonlySet<ViewId> = new Set<ViewId>(['front-desk', 'booking', 'holds', 'arrival-rooms', 'form-iii']);
 
 export function viewPermission(view: ViewId): string | undefined {
   return VIEW_PERMISSION[view];

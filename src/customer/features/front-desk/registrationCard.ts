@@ -1,16 +1,19 @@
 import type { Booking } from '../../../shared/services/deskApi';
+import type { GuestRecord } from '../../../shared/services/stayApi';
 import { requireActivePropertyId, requireProperty } from '../../../shared/services/propertyAccess';
 import { printHtml } from '../../../shared/utils/printHtml';
 import { day, freeUntil, guestsText, nightsOf, rupees } from './deskText';
 
 const e = (value: unknown): string => String(value ?? '').replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
-/** The card the guest signs at arrival: what the hotel knows is filled in, the ID and the signature are left to write. */
-function registrationCard(row: Booking, hotel: { name: string; address: string }): string {
+/** The card the guest signs at arrival: what the hotel knows is filled in, the rest is left to write. */
+function registrationCard(row: Booking, hotel: { name: string; address: string }, guests: GuestRecord[]): string {
+  const [first, ...more] = guests;
+  const ending = (digits: string | null | undefined) => (digits ? `ending in ${digits}` : '');
   const cell = (label: string, value = '', wide = false) => `<div class="c${wide ? ' w' : ''}"><span>${e(label)}</span><b>${e(value)}</b></div>`;
   const rooms = row.rooms.map((line) => `${line.roomCategory ?? 'Room'}${line.roomNumber && line.roomChosen ? ` ${line.roomNumber}` : ''}`).join(', ');
-  const others = row.rooms.flatMap((line) => line.occupants.map((person) => person.name)).filter((name) => name && name !== row.guestName);
-  const lines = Array.from({ length: Math.max(0, Math.min(6, row.adults + row.children - 1)) }, (_, index) => `<tr><td>${e(others[index])}</td><td></td><td></td><td></td></tr>`).join('');
+  const others = more.length > 0 ? more.map((guest) => guest.fullName) : row.rooms.flatMap((line) => line.occupants.map((person) => person.name)).filter((name) => name && name !== row.guestName);
+  const lines = Array.from({ length: Math.max(0, Math.min(6, row.adults + row.children - 1)) }, (_, index) => `<tr><td>${e(others[index])}</td><td></td><td>${e(more[index]?.nationality)}</td><td>${e(ending(more[index]?.idLast4))}</td></tr>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Registration card ${e(row.bookingCode)}</title><style>
   :root{
     --ink: #111; /* palette-allow */
@@ -25,8 +28,8 @@ function registrationCard(row: Booking, hotel: { name: string; address: string }
   .s{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:56px}.s div{border-top:1px solid var(--ink);padding-top:4px}p{margin:8px 0}
   </style></head><body>
   <header><div><h1>${e(hotel.name)}</h1><div>${e(hotel.address)}</div></div><div style="text-align:right"><b>Guest registration card</b><br>${e(row.bookingCode)}</div></header>
-  <h2>Guest</h2><div class="g">${cell('Full name', row.guestName)}${cell('Mobile', row.guestPhone ?? '')}${cell('Email', row.guestEmail ?? '')}${cell('Nationality', row.guestNationality ?? '')}${cell('Date of birth')}${cell('Reason for the visit', row.visitReason ?? '')}${cell('Home address', '', true)}${cell('Coming from')}${cell('Going to')}${cell('Vehicle number')}</div>
-  <h2>ID shown at check-in</h2><div class="g">${cell('Kind of ID')}${cell('ID number')}${cell('Valid until')}${cell('For guests from abroad: visa number')}${cell('Visa valid until')}${cell('Arrived in India on')}</div>
+  <h2>Guest</h2><div class="g">${cell('Full name', first?.fullName || row.guestName)}${cell('Mobile', first?.phone ?? row.guestPhone ?? '')}${cell('Email', row.guestEmail ?? '')}${cell('Nationality', first?.nationality ?? row.guestNationality ?? '')}${cell('Date of birth', first?.dob ?? '')}${cell('Reason for the visit', row.visitReason ?? '')}${cell('Home address', first?.address ?? '', true)}${cell('Coming from', first?.comingFrom ?? '')}${cell('Going to', first?.goingTo ?? '')}${cell('Vehicle number')}</div>
+  <h2>ID shown at check-in</h2><div class="g">${cell('Kind of ID', first?.idType ?? '')}${cell('ID number', ending(first?.idLast4))}${cell('Valid until', first?.idExpires ?? '')}${cell('For guests from abroad: visa number', ending(first?.visaLast4))}${cell('Visa valid until', first?.visaExpires ?? '')}${cell('Arrived in India on', first?.arrivedIndiaOn ?? '')}</div>
   <h2>Stay</h2><div class="g">${cell('Arrival', `${day(row.checkIn)} ${row.checkInTime ?? ''}`)}${cell('Departure', `${day(row.checkOut)} ${row.checkOutTime ?? ''}`)}${cell('Nights', String(nightsOf(row)))}${cell('Room', rooms)}${cell('Guests', guestsText(row))}${cell('Total with GST', `${rupees(row.totalAmount)}, paid ${rupees(row.paid)}`)}</div>
   ${lines ? `<h2>Other guests</h2><table><tr><th>Name</th><th>Age</th><th>Nationality</th><th>ID number</th></tr>${lines}</table>` : ''}
   ${row.terms ? `<p>Cancellation: ${freeUntil(row.terms) ? `free until ${e(freeUntil(row.terms)!)}, then ` : ''}${e(row.terms.late)} Not arriving: ${e(row.terms.noShow)}</p>` : ''}
@@ -35,8 +38,8 @@ function registrationCard(row: Booking, hotel: { name: string; address: string }
 }
 
 /** Prints the card of a booking, headed with the hotel's own name and address. */
-export function printRegistrationCard(row: Booking): void {
+export function printRegistrationCard(row: Booking, guests: GuestRecord[] = []): void {
   const hotel = requireProperty(requireActivePropertyId());
   const address = [hotel.addressLine1, hotel.addressLine2, hotel.city, hotel.state, hotel.postalCode].filter(Boolean).join(', ');
-  printHtml(registrationCard(row, { name: hotel.name, address }));
+  printHtml(registrationCard(row, { name: hotel.name, address }, guests));
 }

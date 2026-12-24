@@ -14,12 +14,14 @@ import { StayStepButton, UndoStepButton } from '../reservations/StayStepControls
 import { StepNotice } from '../reservations/StayStepParts';
 import { ChooseRoomFor } from './ChooseRoomPanel';
 import { ChangeDatesDialog, ChangeTypeDialog, ComingLateDialog, ConfirmBookingDialog, MoreTimeDialog, NotesDialog, PaymentDialog } from './DeskDialogs';
+import { ChangeStayDialog } from './ChangeStayDialog';
 import { EmptyNote, GuaranteeTag, Line, PageHead, StatusTag } from './DeskParts';
 import { day, freeUntil, guestsText, hotelToday, needsRoom, planText, plural, roomText, rupees, stayBooking, stayText, when } from './deskText';
 import { printRegistrationCard } from './registrationCard';
+import { IdRecords, InvoicesCard } from './StayPapers';
 
 type Tab = 'overview' | 'guests' | 'bill' | 'history';
-type What = 'confirm' | 'time' | 'pay' | 'dates' | 'type' | 'notes' | 'late' | 'room' | 'cancel' | 'no-show';
+type What = 'confirm' | 'time' | 'pay' | 'dates' | 'stay' | 'type' | 'notes' | 'late' | 'room' | 'cancel' | 'no-show';
 
 const PROGRESS = ['Booked', 'Ready for arrival', 'In house', 'Checked out'];
 const progressOf = (row: Booking): number =>
@@ -64,7 +66,8 @@ function Loaded({ row, refresh, go }: { row: Booking; refresh: () => void; go: (
   };
 
   const actions: Array<{ label: string; icon: Lucide.LucideIcon; show: boolean; run: () => void; danger?: boolean }> = [
-    { label: 'Change dates', icon: Lucide.CalendarClock, show: open && edit, run: () => ask('dates') },
+    { label: 'Change the stay', icon: Lucide.CalendarClock, show: row.status === 'CHECKED_IN' && edit, run: () => ask('stay') },
+    { label: 'Change dates', icon: Lucide.CalendarClock, show: before && edit, run: () => ask('dates') },
     { label: 'Change room type', icon: Lucide.Layers, show: before && edit && can('reservation.create'), run: () => ask('type') },
     { label: 'Add a room or guest', icon: Lucide.UserPlus, show: keepsRoom && edit, run: () => go({ view: 'new-reservation', focusId: row.id }) },
     { label: 'Take payment', icon: Lucide.Wallet, show: (keepsRoom || row.status === 'CHECKED_IN') && pay && Number(row.balance) > 0, run: () => ask('pay') },
@@ -103,8 +106,8 @@ function Loaded({ row, refresh, go }: { row: Booking; refresh: () => void; go: (
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div id="booking-panel" role="tabpanel" aria-labelledby={`booking-tab-${tab}`} className="flex min-w-0 flex-col gap-4">
           {tab === 'overview' ? <Overview row={row} edit={edit && open} canChoose={edit && keepsRoom} onNotes={() => ask('notes')} onRoom={(line) => { setLineId(line); ask('room'); }} />
-            : tab === 'guests' ? <Guests row={row} />
-              : tab === 'bill' ? <Bill row={row} go={go} mayOpen={can('folio.read')} />
+            : tab === 'guests' ? <><Guests row={row} />{!early && can('stay.check-in') ? <IdRecords reservationId={row.id} version={row.version} /> : null}</>
+              : tab === 'bill' ? <><Bill row={row} go={go} mayOpen={can('folio.read')} />{can('folio.read') && !early ? <InvoicesCard reservationId={row.id} bookingCode={row.bookingCode} version={row.version} /> : null}</>
                 : can('guest.read') ? <GuestActivityLog guestId={row.guestId} booking={{ id: row.id, code: row.bookingCode, status: `${row.status} ${row.version}` }} /> : <Card><EmptyNote>You may not see the history.</EmptyNote></Card>}
         </div>
         <div className="flex min-w-0 flex-col gap-4">
@@ -126,6 +129,7 @@ function Loaded({ row, refresh, go }: { row: Booking; refresh: () => void; go: (
       {asking === 'time' ? <MoreTimeDialog row={row} onDone={refresh} onClose={close} /> : null}
       {asking === 'pay' ? <PaymentDialog row={row} onDone={refresh} onClose={close} /> : null}
       {asking === 'dates' ? <ChangeDatesDialog row={row} onDone={refresh} onClose={close} /> : null}
+      {asking === 'stay' ? <ChangeStayDialog row={row} onDone={refresh} onClose={close} onPay={pay ? () => ask('pay') : undefined} /> : null}
       {asking === 'type' ? <ChangeTypeDialog row={row} onDone={refresh} onClose={close} /> : null}
       {asking === 'notes' ? <NotesDialog row={row} onDone={refresh} onClose={close} /> : null}
       {asking === 'late' ? <ComingLateDialog row={row} onDone={refresh} onClose={close} /> : null}

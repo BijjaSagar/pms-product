@@ -17,8 +17,8 @@ import { InventoryProvider } from './features/inventory/InventoryProvider';
 
 const Reservations = lazy(() => import('./features/reservations/ReservationsPage').then((m) => ({ default: m.Reservations })));
 const FrontDesk = lazy(() => import('./features/front-desk/FrontDeskPage').then((m) => ({ default: m.FrontDeskPage })));
-const NewBooking = lazy(() => import('./features/front-desk/NewBookingPage').then((m) => ({ default: m.NewBookingPage })));
 const BookingDetails = lazy(() => import('./features/front-desk/BookingPage').then((m) => ({ default: m.BookingPage })));
+const FormThree = lazy(() => import('./features/front-desk/FormThreePage').then((m) => ({ default: m.FormThreePage })));
 const Holds = lazy(() => import('./features/front-desk/HoldsPage').then((m) => ({ default: m.HoldsPage })));
 const ArrivalRooms = lazy(() => import('./features/front-desk/ArrivalRoomsPage').then((m) => ({ default: m.ArrivalRoomsPage })));
 const NewReservation = lazy(() => import('./features/reservations/NewReservationPage').then((m) => ({ default: m.NewReservation })));
@@ -94,11 +94,11 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
         return target.focusId ? <BookingDetails id={target.focusId} go={go} /> : <NotFoundPage onGo={go} />;
       case 'holds':
         return <Holds go={go} />;
+      case 'form-iii':
+        return <FormThree go={go} />;
       case 'arrival-rooms':
         return <ArrivalRooms go={go} />;
       case 'new-reservation':
-        // A hotel on the server books in four steps; the one-page form stays for edits and for demonstration hotels.
-        if (!target.focusId && me?.activePropertyId && isServerProperty(me.activePropertyId)) return <NewBooking go={go} from={target.draft} />;
         return <NewReservation go={go} initialDraft={target.draft} editId={target.focusId} viewOnly={target.mode === 'view'} />;
       case 'rate-management':
         return <RateManagement />;

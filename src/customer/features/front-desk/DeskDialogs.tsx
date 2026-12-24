@@ -144,12 +144,11 @@ export function PaymentDialog({ row, onDone, onClose }: DialogProps) {
 }
 
 export function ChangeDatesDialog({ row, onDone, onClose }: DialogProps) {
-  const inHouse = row.status === 'CHECKED_IN';
   const [checkIn, setCheckIn] = useState(row.checkIn);
   const [checkOut, setCheckOut] = useState(row.checkOut);
   const { busy, error, run, dialog } = useDeskChange();
   const save = () => run(async (overrideReason) => {
-    const saved = await deskApi.change(row, { ...(inHouse ? {} : { checkIn }), checkOut, ...(overrideReason ? { overrideReason } : {}) });
+    const saved = await deskApi.change(row, { checkIn, checkOut, ...(overrideReason ? { overrideReason } : {}) });
     toast.success('Dates changed', { detail: `${stayText(saved)} · ${rupees(saved.totalAmount)}` });
     onClose();
     onDone();
@@ -158,10 +157,10 @@ export function ChangeDatesDialog({ row, onDone, onClose }: DialogProps) {
     <>
       <Frame title="Change dates" row={row} action="Save dates" ready={checkOut > checkIn && (checkIn !== row.checkIn || checkOut !== row.checkOut)} busy={busy} onSave={() => void save()} onClose={onClose}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Arrival" hint={inHouse ? 'The guest is already here' : undefined}><TextField type="date" disabled={inHouse} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} /></Field>
+          <Field label="Arrival"><TextField type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} /></Field>
           <Field label="Departure"><TextField type="date" min={checkIn} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} /></Field>
         </div>
-        <p className="text-label text-ink-secondary">The price of a night stays {rupees(row.rooms[0]?.nightlyRate ?? 0)}. The room is checked again for the new dates.</p>
+        <p className="text-label text-ink-secondary">Nights that stay keep their price. An added night costs what the hotel asks for that date, unless this booking has a price of its own. The room is checked again.</p>
         {error ? <StepNotice tone="danger" text={error} /> : null}
       </Frame>
       {dialog}

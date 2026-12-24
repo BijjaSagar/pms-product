@@ -885,6 +885,8 @@ function ReservationForm({
       return;
     }
     // Rooms left on Auto-assign take the first free room of their category that no other line has taken
+    // The waitlist keeps no room, so it is open when the room type is full.
+    const waits = !isEdit && bookingType === "Waitlist" && isServerProperty(requireActivePropertyId());
     const takenRoomIds = new Set(roomIds);
     const resolvedRequirements: RoomRequirement[] = [];
     for (const room of requirements) {
@@ -895,6 +897,10 @@ function ReservationForm({
       const free = (availableRoomsByType[room.roomTypeId] ?? []).find(
         (option) => !takenRoomIds.has(option.id),
       );
+      if (!free && waits) {
+        resolvedRequirements.push(room);
+        continue;
+      }
       if (!free) {
         toast.error("No Room Available", {
           detail: `No free ${room.category} room is left for Room ${room.roomIndex}. Pick a room number or change its category.`,
@@ -1214,7 +1220,7 @@ function ReservationForm({
               onClick={() => window.print()}
             >
               <Lucide.Printer size={15} className="text-ink-secondary" />
-              <span>Print confirmation</span>
+              <span>Print Registration Slip</span>
             </button>
             <button
               type="button"
@@ -1468,7 +1474,21 @@ function ReservationForm({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 pt-2 border-t border-divider text-center">
+            {/* Quick Tile Buttons Footer - 4 buttons in 1 compact row */}
+            <div className="grid grid-cols-4 gap-1 md:gap-1.5 pt-2 border-t border-divider text-center">
+              <button
+                type="button"
+                className="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border border-border/80 hover:bg-page text-ink-secondary transition-colors shadow-2xs cursor-pointer group min-w-0"
+                title="Direct Phone Booking"
+              >
+                <Lucide.PhoneCall
+                  size={13}
+                  className="text-ink-secondary group-hover:text-[var(--color-primary)] transition-colors shrink-0"
+                />
+                <span className="text-micro font-bold mt-1 text-ink truncate w-full">
+                  DIRECT
+                </span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -1481,6 +1501,26 @@ function ReservationForm({
                 <Lucide.Banknote size={13} className="text-warning-text shrink-0" />
                 <span className="text-micro font-bold mt-1 text-ink truncate w-full">
                   ₹ PAY
+                </span>
+              </button>
+              <button
+                type="button"
+                className="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border border-border/80 hover:bg-page text-ink-secondary transition-colors shadow-2xs cursor-pointer group min-w-0"
+                title="Assigned Rooms"
+              >
+                <Lucide.BedDouble size={13} className="text-primary shrink-0" />
+                <span className="text-micro font-bold mt-1 text-ink truncate w-full">
+                  ROOMS
+                </span>
+              </button>
+              <button
+                type="button"
+                className="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border border-border/80 hover:bg-page text-ink-secondary transition-colors shadow-2xs cursor-pointer group min-w-0"
+                title="Guest ID Verification"
+              >
+                <Lucide.CreditCard size={13} className="text-success-text shrink-0" />
+                <span className="text-micro font-bold mt-1 text-ink truncate w-full">
+                  ID / CARD
                 </span>
               </button>
             </div>

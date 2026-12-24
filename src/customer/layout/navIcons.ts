@@ -8,6 +8,7 @@ export const NAV_ICONS: Record<ViewId, Lucide.LucideIcon> = {
   booking: Lucide.CalendarCheck,
   holds: Lucide.Hourglass,
   'arrival-rooms': Lucide.KeyRound,
+  'form-iii': Lucide.Plane,
   'room-calendar': Lucide.CalendarRange,
   'new-reservation': Lucide.CalendarPlus,
   'rate-management': Lucide.SlidersHorizontal,

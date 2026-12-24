@@ -36,7 +36,7 @@ export function AllowWithReasonDialog({ problem, onAllow, onClose }: { problem: 
     <Modal
       open
       onClose={onClose}
-      title="Allow this booking?"
+      title="Allow this?"
       footer={
         <>
           <Button variant="secondary" type="button" onClick={onClose}>Go back</Button>

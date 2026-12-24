@@ -28,6 +28,7 @@ const SEARCH_KEYWORDS: Record<ViewId, string[]> = {
   'front-desk': ['arrivals today', 'departures today', 'in house', 'check in', 'check out'],
   booking: ['booking page'],
   holds: ['tentative', 'waitlist', 'quote', 'option'],
+  'form-iii': ['form c', 'foreign guests', 'frro', 'passport', 'visa'],
   'arrival-rooms': ['assign room', 'allocate room', 'room assignment'],
   'new-reservation': ['create booking', 'add reservation', 'new booking', 'book room', 'reservation create', 'make reservation', 'folio reservation', 'quick reservation', 'booking console'],
   'rate-management': ['rate', 'rates', 'pricing', 'seasonal pricing', 'restrictions', 'minimum stay', 'stop sell', 'cta', 'ctd', 'rate plan', 'bar', 'rate calendar', 'rate management'],

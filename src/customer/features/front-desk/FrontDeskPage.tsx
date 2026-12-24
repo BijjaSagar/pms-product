@@ -12,7 +12,8 @@ import { useApiResource } from '../../../shared/services/useApiResource';
 import { StayStepButton } from '../reservations/StayStepControls';
 import { StepNotice } from '../reservations/StayStepParts';
 import { ChooseRoomFor } from './ChooseRoomPanel';
-import { ChangeDatesDialog, ConfirmBookingDialog } from './DeskDialogs';
+import { ConfirmBookingDialog } from './DeskDialogs';
+import { ChangeStayDialog } from './ChangeStayDialog';
 import { EmptyNote, GuaranteeTag, PageHead, StatusTag } from './DeskParts';
 import { day as shortDay, longDay, needsRoom, plural, roomText, rupees, stayBooking, when } from './deskText';
 
@@ -88,7 +89,7 @@ export function FrontDeskPage({ go }: { go: (target: NavTarget) => void }) {
         </>
       )}
       {asking?.what === 'room' ? <ChooseRoomFor booking={asking.row} onDone={desk.refresh} onClose={close} /> : null}
-      {asking?.what === 'extend' ? <ChangeDatesDialog row={asking.row} onDone={desk.refresh} onClose={close} /> : null}
+      {asking?.what === 'extend' ? <ChangeStayDialog row={asking.row} onDone={desk.refresh} onClose={close} /> : null}
       {asking?.what === 'confirm' ? <ConfirmBookingDialog row={asking.row} onDone={desk.refresh} onClose={close} /> : null}
     </div>
   );

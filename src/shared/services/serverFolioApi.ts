@@ -1,4 +1,5 @@
 import { request } from './http';
+import type { Invoice } from './stayApi';
 
 export type FolioPayer = 'GUEST' | 'COMPANY';
 
@@ -33,6 +34,8 @@ export interface FolioDetail extends FolioSummary {
   lines: Array<FolioCharge & { id: string; reversible: boolean; postedBy: string; postedAt: string }>;
   pending: FolioCharge[];
   payments: FolioPayment[];
+  /** The numbered invoices of this folio, cancelled ones included. */
+  invoices: Invoice[];
 }
 
 const folioPath = (propertyId: string, folioId: string) => `/properties/${propertyId}/folios/${folioId}`;

@@ -67,16 +67,6 @@ export const GUARANTEE_TAG: Record<Guarantee, { label: string; tone: BadgeTone }
   NONE: { label: 'No guarantee', tone: 'warning' },
 };
 
-export const SOURCES: Array<{ value: string; label: string; modes: string[] }> = [
-  { value: 'Direct', label: 'Direct', modes: ['Phone', 'Walkin', 'Email', 'Whatsapp'] },
-  { value: 'OTA', label: 'Travel site', modes: ['Booking.com', 'Expedia', 'Agoda', 'MakeMyTrip', 'Goibibo', 'Airbnb', 'Other OTA'] },
-  { value: 'Agent', label: 'Travel agent', modes: [] },
-  { value: 'Corp', label: 'Company', modes: [] },
-  { value: 'Booking Engine', label: 'Hotel website', modes: [] },
-  { value: 'GDS', label: 'GDS', modes: [] },
-  { value: 'Meta', label: 'Search ad', modes: ['Google ads', 'Trivago', 'Tripadvisor'] },
-];
-
 /** "Deluxe · 204", "Deluxe, no room yet" or "2 × Deluxe": what the guest gets, as far as it is known. */
 export function roomText(row: Pick<Booking, 'rooms'>): { main: string; type: string } {
   const types = new Map<string, number>();

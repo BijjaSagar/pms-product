@@ -16,6 +16,8 @@ import { useApiResource } from '../../../shared/services/useApiResource';
 import { formatCurrency } from '../../../shared/utils/currency';
 import type { BadgeTone } from '../../../shared/utils/status';
 import { toast } from '../../../shared/utils/toast';
+import { stayApi } from '../../../shared/services/stayApi';
+import { InvoiceList } from '../front-desk/StayPapers';
 import { PrintableInvoiceModal } from './PrintableInvoiceModal';
 import { buildInvoiceFromServerFolio, combineNights, nightsText } from './invoiceUtils';
 
@@ -246,6 +248,22 @@ function FolioDrawer({ propertyId, folioId, property, propertyName, currency, mo
     detail.refresh();
     onChanged();
   };
+  const [issuing, setIssuing] = useState(false);
+  /** The stay is over and something was posted that no invoice covers yet. */
+  const uninvoiced = !!folio && ['CHECKED_OUT', 'CANCELLED', 'NO_SHOW'].includes(folio.reservationStatus)
+    && Number(folio.postedTotal) - folio.invoices.filter((invoice) => !invoice.cancelled).reduce((sum, invoice) => sum + Number(invoice.total), 0) > 0.004;
+  const makeInvoice = async () => {
+    setIssuing(true);
+    try {
+      const invoice = await stayApi.makeInvoice(folioId);
+      toast.success('Invoice made', { detail: invoice.number });
+      changed();
+    } catch (cause) {
+      toast.error('Could not make the invoice', { detail: cause instanceof Error ? cause.message : undefined });
+    } finally {
+      setIssuing(false);
+    }
+  };
   const open = folio?.status === 'OPEN';
   const actions: Array<{ action: Action; label: string; show: boolean }> = !folio ? [] : [
     { action: { kind: 'charge' }, label: 'Add charge', show: open && can('folio.update') },
@@ -282,8 +300,9 @@ function FolioDrawer({ propertyId, folioId, property, propertyName, currency, mo
               {actions.filter((a) => a.show).map((a) => (
                 <Button key={a.label} variant={a.action.kind === 'payment' ? 'primary' : 'secondary'} onClick={() => setForm(a.action)}>{a.label}</Button>
               ))}
+              {can('invoice.issue') && uninvoiced ? <Button variant="secondary" type="button" disabled={issuing} onClick={() => void makeInvoice()}>{issuing ? 'Making…' : 'Make invoice'}</Button> : null}
               <Button variant="secondary" icon={<Lucide.Printer size={14} />} onClick={() => setInvoiceOpen(true)}>
-                Print invoice
+                Print the bill
               </Button>
             </div>
           )}
@@ -315,6 +334,13 @@ function FolioDrawer({ propertyId, folioId, property, propertyName, currency, mo
               </ul>
             )}
           </section>
+
+          {folio.invoices.length > 0 ? (
+            <section>
+              <h3 className="mb-1 font-bold text-ink">Invoices</h3>
+              <InvoiceList invoices={folio.invoices} bookingCode={folio.bookingCode} empty="" />
+            </section>
+          ) : null}
 
           <dl className="space-y-1 border-t border-border pt-3 font-mono">
             <Total label="Charges" value={money(Number(folio.postedTotal) + Number(folio.pendingTotal))} />

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
-import { Drawer } from '../../../shared/components/ui/overlays';
+import { Drawer, Modal } from '../../../shared/components/ui/overlays';
 import { Badge } from '../../../shared/components/ui/display';
 import { CardGrid, FilterChips, Meta, OpsEmpty, OpsError, OpsHeader, WorkCard, type ChipOption } from '../../../shared/components/ui/ops';
 import { SummaryStrip } from '../../../shared/components/ui/SummaryStrip';
@@ -32,6 +32,7 @@ export function HousekeepingTasks() {
   const propertyId = me?.activePropertyId ?? '';
   const onServer = propertyId !== '' && isServerProperty(propertyId);
   const supervisor = can('housekeeping.assign');
+  const inspector = can('housekeeping.inspect');
   const [scope, setScope] = useState<Scope>(supervisor ? 'all' : 'mine');
   const [stage, setStage] = useState<Stage>('any');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -42,10 +43,10 @@ export function HousekeepingTasks() {
     const [tasks, staff, rooms] = await Promise.all([
       housekeepingTaskApi.list(propertyId, scope === 'mine' ? '?mine=true' : ''),
       supervisor ? housekeepingTaskApi.staff(propertyId) : Promise.resolve([]),
-      supervisor ? roomStatusApi.list(propertyId) : Promise.resolve([]),
+      supervisor || inspector ? roomStatusApi.list(propertyId) : Promise.resolve([]),
     ]);
     return { tasks, staff, rooms };
-  }, [onServer, propertyId, scope, supervisor]);
+  }, [onServer, propertyId, scope, supervisor, inspector]);
   const resource = useApiResource(load, [propertyId, scope]);
   const { refresh } = resource;
 
@@ -59,6 +60,7 @@ export function HousekeepingTasks() {
 
   const tasks = resource.data?.tasks ?? [];
   const staff = resource.data?.staff ?? [];
+  const toInspect = inspector ? (resource.data?.rooms ?? []).filter((room) => room.statusKind === 'TO_BE_INSPECTED') : [];
   const shown = tasks.filter((task) => stage === 'any' || task.status === stage);
 
   if (!onServer) {
@@ -123,6 +125,8 @@ export function HousekeepingTasks() {
           { label: 'Not given out', value: String(unassigned), hint: 'nobody has these yet', icon: Lucide.UserX, tone: unassigned > 0 ? 'warning' : 'neutral' },
         ]}
       />
+
+      {toInspect.length > 0 ? <Inspections rooms={toInspect} propertyId={propertyId} onDone={refresh} /> : null}
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {supervisor ? <FilterChips label="Which jobs" options={scopes} value={scope} onChange={setScope} /> : null}
@@ -210,6 +214,67 @@ export function HousekeepingTasks() {
         />
       ) : null}
     </div>
+  );
+}
+
+/** Cleaned rooms that someone has to look at before they are given to a guest. */
+function Inspections({ rooms, propertyId, onDone }: { rooms: RoomStatusRow[]; propertyId: string; onDone: () => void }) {
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [failing, setFailing] = useState<RoomStatusRow | null>(null);
+  const [note, setNote] = useState('');
+  const inspect = async (room: RoomStatusRow, result: 'PASS' | 'FAIL') => {
+    setBusyId(room.roomId);
+    try {
+      await roomStatusApi.inspect(propertyId, room.roomId, result, result === 'FAIL' ? note.trim() : undefined);
+      toast.success(result === 'PASS' ? `Room ${room.roomNumber} is ready` : `Room ${room.roomNumber} is cleaned again`);
+      setFailing(null);
+      setNote('');
+    } catch (cause) {
+      toast.error(displayError(cause));
+    } finally {
+      setBusyId(null);
+      onDone();
+    }
+  };
+  return (
+    <section aria-label="Rooms to inspect" className="flex flex-col gap-3">
+      <h2 className="text-title font-bold text-ink">To inspect</h2>
+      <CardGrid label="Rooms to inspect">
+        {rooms.map((room) => (
+          <WorkCard
+            key={room.roomId}
+            tone="warning"
+            title={<span className="tnum">Room {room.roomNumber}</span>}
+            subtitle={`${room.category} · Floor ${room.floor}`}
+            footer={
+              <>
+                <Button className="flex-1" disabled={busyId !== null} onClick={() => setFailing(room)}>Clean again</Button>
+                <Button variant="primary" className="flex-1" icon={<Lucide.Check size={16} aria-hidden="true" />} disabled={busyId !== null} onClick={() => void inspect(room, 'PASS')}>Passed</Button>
+              </>
+            }
+          >
+            <Meta icon={Lucide.SprayCan}>{room.updatedBy ? `Cleaned by ${room.updatedBy}` : 'Cleaned'}</Meta>
+          </WorkCard>
+        ))}
+      </CardGrid>
+      <Modal
+        open={failing !== null}
+        onClose={() => setFailing(null)}
+        title={`Clean room ${failing?.roomNumber ?? ''} again?`}
+        subtitle="An urgent cleaning job is made"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setFailing(null)}>Cancel</Button>
+            <Button variant="primary" disabled={busyId !== null || note.trim() === ''} onClick={() => failing && void inspect(failing, 'FAIL')}>Clean again</Button>
+          </>
+        }
+      >
+        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+          What is not clean?
+          <TextArea rows={2} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} placeholder="The cleaner sees this" />
+        </label>
+      </Modal>
+    </section>
   );
 }
 

@@ -59,11 +59,19 @@ export interface StaySteps {
   checkIn: { problem: string | null } | null;
   cancel: ClosingStep | null;
   noShow: ClosingStep | null;
-  checkOut: { owed: string; overdueNights: number; early: Record<EarlyLeave, { nights: number; total: string; owed: string }> | null } | null;
+  checkOut: {
+    owed: string; overdueNights: number; early: Record<EarlyLeave, { nights: number; total: string; owed: string }> | null;
+    /** The guest's own bill with the stay as booked; a demonstration hotel has none. */
+    bill?: {
+      lines: Array<{ date: string; description: string; amount: string; tax: string; total: string }>;
+      payments: Array<{ at: string; mode: string; reference: string | null; amount: string }>;
+    };
+    openOrders?: number; keysGiven?: number | null; companyName?: string | null; companyGst?: string | null; companyPays?: boolean;
+  } | null;
 }
 export interface Refund { method: string; reference?: string }
 export interface CloseBooking { reason: string; charge?: number; overrideReason?: string; refund?: Refund }
-export interface CheckOutChoice { earlyLeave?: EarlyLeave; unpaidDueDate?: string; overrideReason?: string; refund?: Refund }
+export interface CheckOutChoice { earlyLeave?: EarlyLeave; unpaidDueDate?: string; overrideReason?: string; refund?: Refund; keysReturned?: number; settleBill?: boolean }
 /** The settings a booking depends on. */
 export interface ReservationOptions {
   numbering: { reservationPrefix: string | null };
@@ -428,6 +436,12 @@ export const reservationApi = {
     const server = isServerProperty(propertyId)
       ? await request<ServerReservation>(`/properties/${propertyId}/reservations`, toServerReservation(body, idempotencyKey))
       : null;
+    // A waitlist entry keeps no room, so the store's own room check would refuse a booking that is already saved.
+    if (server && NO_ROOM_STATUSES.includes(server.status)) {
+      rememberBooking(server);
+      if (idempotencyKey) booked.set(idempotencyKey, server.id);
+      return saved(server.id);
+    }
     const { id } = store.createReservation(server ? { ...body, id: server.id, bookingCode: server.bookingCode } : body);
     if (server) store.refreshReservation(fromServerReservation(server));
     if (idempotencyKey) booked.set(idempotencyKey, id);

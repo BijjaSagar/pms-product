@@ -344,15 +344,16 @@ export function buildInvoiceFromServerFolio(
   const paidTotal = Number(Number(folio.paidTotal).toFixed(2));
   const balance = Number(Number(folio.balance).toFixed(2));
 
-  const isTaxInvoice = folio.reservationStatus === 'CHECKED_OUT' || folio.status === 'SETTLED' || (folio.pending.length === 0 && folio.lines.length > 0);
+  // Only an issued invoice has a number. What is on the folio beyond that is a statement of the bill.
+  const issued = folio.invoices.filter((invoice) => !invoice.cancelled);
+  const invoice = issued.length === 1 && folio.pending.length === 0 && Number(issued[0]!.total) === Number(folio.postedTotal) ? issued[0]! : null;
+  const isTaxInvoice = invoice !== null;
   const payerSuffix = folio.payer === 'COMPANY' ? '-CO' : '';
   const cleanCode = (propInfo.code || 'INV').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
   const bookingNum = folio.bookingCode.replace(/^RSV-/i, '');
-  const invoiceNumber = `${isTaxInvoice ? 'INV' : 'PRO'}-${cleanCode}-${bookingNum}${payerSuffix}`;
+  const invoiceNumber = invoice?.number ?? `PRO-${cleanCode}-${bookingNum}${payerSuffix}`;
 
-  // The day the last charge was posted. A room charge carries the date of its night, which is before the bill exists.
-  const lastPostedDate = folio.lines.map((line) => line.postedAt).filter(Boolean).sort().at(-1) ?? null;
-  const invoiceDate = isTaxInvoice ? (lastPostedDate ?? folio.checkOut) : new Date().toISOString().slice(0, 10);
+  const invoiceDate = invoice?.issuedAt ?? new Date().toISOString().slice(0, 10);
 
   return {
     invoiceNumber,
@@ -372,11 +373,12 @@ export function buildInvoiceFromServerFolio(
     bookingSource: folio.bookingSource ?? null,
     mealPlan: folio.mealPlan ?? null,
     ratePlan: folio.ratePlan ?? null,
-    billedToName: folio.payer === 'COMPANY' ? (folio.companyName || 'Company') : folio.guestName,
-    billedToGstin: folio.payer === 'COMPANY' ? (folio.companyGst ?? null) : null,
+    // Two prints with one number must name the same payer, so an issued invoice decides.
+    billedToName: invoice?.billTo.name ?? (folio.payer === 'COMPANY' ? (folio.companyName || 'Company') : folio.guestName),
+    billedToGstin: invoice ? invoice.billTo.gst : folio.payer === 'COMPANY' ? (folio.companyGst ?? null) : null,
     billedToPhone: folio.guestPhone ?? null,
     billedToEmail: folio.guestEmail ?? null,
-    billedToAddress: folio.guestAddress ?? null,
+    billedToAddress: invoice ? invoice.billTo.address : (folio.guestAddress ?? null),
     guestName: folio.guestName,
     property: propInfo,
     lines,

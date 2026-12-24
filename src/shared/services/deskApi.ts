@@ -5,7 +5,6 @@ import { rememberBooking, type ServerReservation } from './reservationApi';
 /** The desk's working screens. They read the server directly: only hotels kept there have them. */
 
 export type Guarantee = 'ADVANCE' | 'COMPANY' | 'CHANNEL' | 'NONE';
-export type BookingKind = 'BOOKING' | 'HOLD' | 'WAITLIST' | 'QUOTE';
 export interface Terms { cancel: string; late: string; noShow: string; freeUntil: string | null }
 export interface Housekeeping { name: string; ready: boolean }
 
@@ -39,7 +38,9 @@ export interface DeskToday {
 
 export interface Offer {
   typeId: string; key: string; planId: string | null; planName: string; mealPlan: string; mealName: string; refundable: boolean;
-  nightly: string; roomTotal: string; tax: string; taxPercent: number; total: string;
+  nightly: string; roomTotal: string; tax: string; taxPercent: number;
+  /** The nights have different prices, and not all fall under the same GST rate. */
+  mixedTax: boolean; nightPrices: Array<{ date: string; price: string }>; total: string;
   advance: string; advanceText: string; advanceRule: string; terms: Terms;
 }
 export interface OfferType {
@@ -67,23 +68,9 @@ export type Arrival = Omit<Booking, 'rooms'> & { rooms: Array<BookingRoom & { ch
 export interface ArrivalRooms { date: string; arrivals: Arrival[] }
 
 export interface DeskPayment { amount: number; method: string; reference?: string; idempotencyKey?: string }
-export interface NewBooking {
-  kind: BookingKind; guestId: string; checkIn: string; checkOut: string;
-  rooms: Array<{ roomCategoryId: string; roomNumber?: string; adults: number; children: number; nightlyRate: number; ratePlan: string; mealPlan: string }>;
-  bookingSource: string; bookingMode?: string; referenceId?: string; checkInTime?: string; ratePlanId?: string | null;
-  guarantee?: Guarantee; holdUntil?: string; termsTold?: boolean; visitReason?: string; bookerName?: string;
-  specialRequests?: string; internalNotes?: string;
-  billing?: { billToCompany: boolean; companyName?: string; companyGst?: string; roomBillTo?: string; extrasBillTo?: string };
-  advancePayments?: DeskPayment[]; overrideReason?: string; idempotencyKey: string;
-}
 export interface ConfirmBooking {
   kind: 'BOOKING' | 'HOLD'; guarantee?: Guarantee; payment?: DeskPayment; holdUntil?: string;
   referenceId?: string; companyName?: string; companyGst?: string; termsTold?: boolean; overrideReason?: string;
-}
-
-export interface DeskGuest {
-  id: string; name: string; email: string | null; phone: string | null; nationality: string | null; companyName: string | null;
-  preferences: string | null; blockedReason: string | null; pastStays: number | null;
 }
 
 const property = () => `/properties/${requireActivePropertyId()}`;
@@ -111,17 +98,13 @@ export const deskApi = {
   arrivalRooms: async (date: string): Promise<ArrivalRooms> => request<ArrivalRooms>(`${property()}/desk/arrival-rooms?date=${date}`),
   chooseAll: (date: string) => request<ArrivalRooms & { chosen: number; changed: number; left: number }>(`${property()}/desk/arrival-rooms?date=${date}`, {}),
   get: async (id: string) => remember(await request<Booking>(booking(id))),
-  create: async (body: NewBooking) => remember(await request<Booking>(`${property()}/reservations`, body)),
   confirm: async (id: string, body: ConfirmBooking) => remember(await request<Booking>(`${booking(id)}/confirm`, body)),
   extendHold: async (id: string, until: string, overrideReason?: string) =>
     remember(await request<Booking>(`${booking(id)}/extend-hold`, { until, ...(overrideReason ? { overrideReason } : {}) })),
   comingLate: async (id: string, arrivalTime: string) => remember(await request<Booking>(`${booking(id)}/coming-late`, { arrivalTime })),
-  chooseRoom: async (id: string, lineId: string, body: { roomNumber: string; lock?: boolean; overrideReason?: string }) =>
+  chooseRoom: async (id: string, lineId: string, body: { roomNumber: string; lock?: boolean; moveReason?: string; overrideReason?: string }) =>
     remember(await request<Booking>(`${booking(id)}/rooms/${lineId}`, body, 'PUT')),
   change: async (row: Pick<Booking, 'id' | 'version'>, changes: Record<string, unknown>) =>
     remember(await request<Booking>(booking(row.id), { ...changes, ifVersion: row.version }, 'PATCH')),
   pay: async (id: string, payment: DeskPayment) => remember(await request<Booking>(`${booking(id)}/payments`, payment)),
-  guests: (search: string) => request<DeskGuest[]>(`${property()}/guests?${new URLSearchParams({ search, limit: '8' })}`),
-  addGuest: (guest: { name: string; phone: string | null; email: string | null; nationality: string | null }) => request<DeskGuest>(`${property()}/guests`, guest),
-  updateGuest: (id: string, changes: Record<string, string | null>) => request<DeskGuest>(`${property()}/guests/${id}`, changes, 'PATCH'),
 };
