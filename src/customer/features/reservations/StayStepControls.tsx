@@ -146,7 +146,7 @@ export function UndoStepButton({ booking, onDone, className }: { booking: StayBo
   return (
     <>
       {booking.undoable && can('stay.undo') ? (
-        <Button variant="secondary" type="button" className={className} icon={<Lucide.Undo2 size={14} aria-hidden="true" />} onClick={() => setAsking(true)}>
+        <Button variant="secondary" type="button" className={className} icon={<Lucide.Undo2 size={16} aria-hidden="true" />} onClick={() => setAsking(true)}>
           Undo {booking.undoable}
         </Button>
       ) : null}
@@ -156,7 +156,7 @@ export function UndoStepButton({ booking, onDone, className }: { booking: StayBo
 }
 
 /** "Check in" on a confirmed booking, "Check out" on one in house, nothing otherwise or for those who may not. */
-export function StayStepButton({ booking, onDone, className }: { booking: StayBooking; onDone: () => void; className?: string }) {
+export function StayStepButton({ booking, onDone, className, inList = false }: { booking: StayBooking; onDone: () => void; className?: string; /** One of many in a list, so it stays quiet. */ inList?: boolean }) {
   const { can } = useAuth();
   const step = stayStepOf(booking.status, can);
   const [asking, setAsking] = useState<StayStep | null>(null);
@@ -164,11 +164,11 @@ export function StayStepButton({ booking, onDone, className }: { booking: StayBo
     <>
       {step && (
         <Button
-          variant={step === 'Check in' ? 'success' : 'warning'}
+          variant={inList ? 'secondary' : 'primary'}
           type="button"
           className={className}
           aria-label={`${step} ${booking.guest}`}
-          icon={step === 'Check in' ? <Lucide.LogIn size={14} className="flex-none" aria-hidden="true" /> : <Lucide.LogOut size={14} className="flex-none" aria-hidden="true" />}
+          icon={step === 'Check in' ? <Lucide.LogIn size={16} className="flex-none" aria-hidden="true" /> : <Lucide.LogOut size={16} className="flex-none" aria-hidden="true" />}
           onClick={() => setAsking(step)}
         >
           {step}

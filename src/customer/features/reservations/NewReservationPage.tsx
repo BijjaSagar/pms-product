@@ -22,6 +22,7 @@ import { useAuth } from "../../../shared/features/auth/AuthContext";
 import { displayError } from "../../../shared/services/errors";
 import { newIdempotencyKey } from "../../../shared/services/nightAuditApi";
 import { StatusPill } from "./ReservationDrawer";
+import { Badge } from "../../../shared/components/ui/display";
 import { StayStepButton, UndoStepButton } from "./StayStepControls";
 import { AllowWithReasonDialog } from "./StayStepParts";
 import { needsReason, withoutHint } from "./stayStep";
@@ -61,7 +62,7 @@ function nextDayIso(iso: string): string {
 }
 
 const iconFieldClass = `${fieldClass} pl-8 pr-3`;
-const textareaClass = "pms-input w-full px-2.5 py-1.5 text-title font-semibold resize-none";
+const textareaClass = "pms-input w-full px-3 py-2 text-title font-medium resize-none";
 
 interface ExistingReservation {
   row: ReservationRow;
@@ -115,6 +116,14 @@ export function NewReservation({
     />
   );
 }
+
+/** What was saved, by the status chosen on the form. */
+const SAVED_AS: Record<string, string> = {
+  Confirmed: "Booking confirmed",
+  Guaranteed: "Booking guaranteed",
+  Tentative: "Rooms held",
+  Waitlist: "Added to the waitlist",
+};
 
 function ReservationForm({
   go,
@@ -723,14 +732,14 @@ function ReservationForm({
       ],
     };
     setRequirements((prev) => [...prev, newReq]);
-    toast.success("Room Added", {
+    toast.success("Room added", {
       detail: `Room ${nextIdx} (${category.name}) added to requirements.`,
     });
   };
 
   const handleRemoveRoom = (id: string) => {
     if (requirements.length <= 1) {
-      toast.warning("Minimum Required", {
+      toast.warning("Minimum required", {
         detail: "At least one room requirement must remain.",
       });
       return;
@@ -746,7 +755,7 @@ function ReservationForm({
           : addon,
       ),
     );
-    toast.info("Room Removed", {
+    toast.info("Room removed", {
       detail: "Room requirement removed from folio.",
     });
   };
@@ -810,13 +819,13 @@ function ReservationForm({
       },
     ]);
     setNewTaskInput("");
-    toast.success("Task Added", { detail: "Front desk task recorded." });
+    toast.success("Task added", { detail: "Front desk task recorded." });
   };
 
   const handleRecordPayment = () => {
     const amt = parseFloat(collectAmount);
     if (!amt || amt <= 0) {
-      toast.error("Invalid Amount", {
+      toast.error("Invalid amount", {
         detail: "Please specify an amount greater than ₹0.",
       });
       return;
@@ -834,7 +843,7 @@ function ReservationForm({
     setPaymentsList((prev) => [...prev, newPayment]);
     setCollectModalOpen(false);
     setCollectRef("");
-    toast.success("Payment Recorded", {
+    toast.success("Payment recorded", {
       detail: `₹${amt.toLocaleString("en-IN")} via ${collectMethod}`,
     });
   };
@@ -845,13 +854,13 @@ function ReservationForm({
   const [allowing, setAllowing] = useState<{ problem: string; withEmail: boolean } | null>(null);
   const handleConfirmReservation = async (withEmail = false, overrideReason?: string) => {
     if (!guestName.trim()) {
-      toast.error("Guest Name Required", {
+      toast.error("Guest name required", {
         detail: "Please provide guest name before confirming.",
       });
       return;
     }
     if (!guestContact.trim()) {
-      toast.error("Guest Phone Required", {
+      toast.error("Guest phone required", {
         detail: "Please provide a contact phone number before confirming.",
       });
       return;
@@ -860,26 +869,26 @@ function ReservationForm({
       new Date(`${checkOutDate}T00:00:00`).getTime() <=
       new Date(`${checkInDate}T00:00:00`).getTime()
     ) {
-      toast.error("Invalid Stay Dates", {
+      toast.error("Invalid stay dates", {
         detail: "Check-out must be after check-in.",
       });
       return;
     }
     if (inventoryResource.loading) {
-      toast.info("Inventory Loading", {
+      toast.info("Inventory loading", {
         detail: "Please wait until room availability has loaded.",
       });
       return;
     }
     if (!isEdit && !(overridePrice && overrideRoomTotal !== null) && requirements.some((room) => room.rate <= 0)) {
-      toast.error("No Room Rate", {
-        detail: "No price is set for this room and these dates. Set it in Rate Management, or use Override Price.",
+      toast.error("No room rate", {
+        detail: "No price is set for this room and these dates. Set it in Rate management, or use Override price.",
       });
       return;
     }
     const roomIds = requirements.map((room) => room.roomId).filter(Boolean);
     if (new Set(roomIds).size !== roomIds.length) {
-      toast.error("Room Assigned Twice", {
+      toast.error("Room assigned twice", {
         detail: "Each reservation room must use a different physical room.",
       });
       return;
@@ -902,7 +911,7 @@ function ReservationForm({
         continue;
       }
       if (!free) {
-        toast.error("No Room Available", {
+        toast.error("No room available", {
           detail: `No free ${room.category} room is left for Room ${room.roomIndex}. Pick a room number or change its category.`,
         });
         return;
@@ -1026,7 +1035,7 @@ function ReservationForm({
           });
         }
         rememberSavedBooking({ id: editRow.id, checkIn: checkInDate });
-        toast.success("Reservation Updated", {
+        toast.success("Reservation updated", {
           detail: `${guestName} · Booking ID ${editRow.bookingCode}`,
         });
         go(isServerProperty(requireActivePropertyId()) ? { view: "booking", focusId: editRow.id } : { view: "reservations" });
@@ -1093,7 +1102,7 @@ function ReservationForm({
         rooms: requirements.length,
         nights: nightsCount,
       });
-      toast.success("Reservation Confirmed", {
+      toast.success(SAVED_AS[bookingType] ?? "Booking saved", {
         detail: `${guestName} · Booking ID ${code}${externalReferenceId.trim() ? ` · Ref ${externalReferenceId.trim()}` : ""} ${withEmail ? "· Email was not sent: email delivery is not set up yet" : ""}`,
       });
     } catch (error) {
@@ -1102,7 +1111,7 @@ function ReservationForm({
         setAllowing({ problem: withoutHint(refusal), withEmail });
         return;
       }
-      toast.error("Reservation Not Saved", {
+      toast.error("Booking not saved", {
         detail:
           error instanceof Error
             ? error.message
@@ -1125,78 +1134,66 @@ function ReservationForm({
   if (confirmedBooking) {
     return (
       <div className="max-w-4xl mx-auto py-8 px-4 text-ink font-sans">
-        <div className="bg-surface rounded-3xl border border-border/90 shadow-md p-6 md:p-10 text-center relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-success-text via-[var(--color-primary)] to-success-border" />
-
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-success-bg text-success-text shadow-sm border border-success-border mb-5">
-            <Lucide.CheckCircle2 size={44} />
-          </div>
-
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-success-bg border border-success-border text-success-text text-label font-bold mb-3 uppercase tracking-wider">
-            <Lucide.ShieldCheck size={14} />
-            Folio Verified & Confirmed
-          </div>
-
-          <h2 className="text-disp2 font-extrabold tracking-tight text-ink">
-            Booking ID #{confirmedBooking.code}
-          </h2>
+        <div className="pms-card p-6 md:p-10 text-center">
+          <Lucide.Check size={20} className="mx-auto mb-3 text-success-text" aria-hidden="true" />
+          <h2 className="text-disp2 font-semibold text-ink">{SAVED_AS[bookingType] ?? "Booking saved"}</h2>
+          <p className="tnum mt-1 text-body text-ink-secondary">Booking {confirmedBooking.code}</p>
           {confirmedBooking.referenceId && (
             <p className="mt-1 text-label text-ink-secondary">
               Reference ID:{" "}
-              <span className="font-mono font-semibold text-ink">
+              <span className="font-medium text-ink">
                 {confirmedBooking.referenceId}
               </span>
             </p>
           )}
           <p className="max-w-lg mx-auto text-label text-ink-secondary mt-2">
-            Reservation successfully saved for{" "}
-            <strong className="text-ink">{confirmedBooking.guest}</strong>. Room
-            lines, billing routes, add-ons, and payments are saved to the PMS.
+            Saved for{" "}
+            <strong className="text-ink">{confirmedBooking.guest}</strong>
           </p>
 
           {/* Quick Summary Grid */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-2xl mx-auto mt-6 text-left">
-            <div className="p-3.5 rounded-xl border border-divider bg-page/70">
-              <span className="block text-micro font-bold text-ink-muted uppercase">
+            <div className="p-4 rounded-xl border border-divider bg-page/70">
+              <span className="block text-micro font-semibold text-ink-secondary ">
                 Check-in
               </span>
-              <span className="text-label font-bold text-ink mt-0.5 block">
+              <span className="text-label font-semibold text-ink mt-0.5 block">
                 {checkInDate}
               </span>
               <span className="text-micro text-ink-secondary">
                 {checkInTime} hrs
               </span>
             </div>
-            <div className="p-3.5 rounded-xl border border-divider bg-page/70">
-              <span className="block text-micro font-bold text-ink-muted uppercase">
+            <div className="p-4 rounded-xl border border-divider bg-page/70">
+              <span className="block text-micro font-semibold text-ink-secondary ">
                 Check-out
               </span>
-              <span className="text-label font-bold text-ink mt-0.5 block">
+              <span className="text-label font-semibold text-ink mt-0.5 block">
                 {checkOutDate}
               </span>
               <span className="text-micro text-ink-secondary">
                 {checkOutTime} hrs
               </span>
             </div>
-            <div className="p-3.5 rounded-xl border border-divider bg-page/70">
-              <span className="block text-micro font-bold text-ink-muted uppercase">
+            <div className="p-4 rounded-xl border border-divider bg-page/70">
+              <span className="block text-micro font-semibold text-ink-secondary ">
                 Allotment
               </span>
-              <span className="text-label font-bold text-ink mt-0.5 block">
+              <span className="text-label font-semibold text-ink mt-0.5 block">
                 {confirmedBooking.rooms} Room(s)
               </span>
               <span className="text-micro text-ink-secondary">
                 {confirmedBooking.nights} Night(s)
               </span>
             </div>
-            <div className="p-3.5 rounded-xl border border-divider bg-page/70">
-              <span className="block text-micro font-bold text-ink-muted uppercase">
-                Total Bill
+            <div className="p-4 rounded-xl border border-divider bg-page/70">
+              <span className="block text-micro font-semibold text-ink-secondary ">
+                Total bill
               </span>
-              <span className="text-label font-bold text-success-text font-mono mt-0.5 block">
+              <span className="text-label font-semibold text-success-text mt-0.5 block">
                 ₹{confirmedBooking.total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
-              <span className="text-micro text-ink-secondary font-semibold">
+              <span className="text-micro text-ink-secondary font-medium">
                 {outstanding === 0
                   ? "Fully Settled"
                   : `₹${outstanding.toLocaleString("en-IN")} Due`}
@@ -1208,23 +1205,23 @@ function ReservationForm({
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold bg-[var(--color-primary)] hover:opacity-95 text-white shadow-sm transition-all text-label cursor-pointer"
+              className="pms-btn-primary cursor-pointer"
               onClick={() => go({ view: "reservations" })}
             >
-              <Lucide.CalendarDays size={15} />
-              <span>View All Reservations</span>
+              <Lucide.CalendarDays size={16} />
+              <span>View all reservations</span>
             </button>
             <button
               type="button"
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold border border-border bg-surface hover:bg-page text-ink shadow-xs transition-colors text-label cursor-pointer"
+              className="pms-btn-ghost cursor-pointer"
               onClick={() => window.print()}
             >
-              <Lucide.Printer size={15} className="text-ink-secondary" />
-              <span>Print Registration Slip</span>
+              <Lucide.Printer size={16} className="text-ink-secondary" />
+              <span>Print registration slip</span>
             </button>
             <button
               type="button"
-              className="px-4 py-2.5 rounded-xl font-semibold border border-border bg-surface hover:bg-page text-ink shadow-xs transition-colors text-label cursor-pointer"
+              className="pms-btn-ghost cursor-pointer"
               onClick={() => {
                 setConfirmedBooking(null);
                 setBookingId("");
@@ -1232,7 +1229,7 @@ function ReservationForm({
                 setSourceContactNumber("");
               }}
             >
-              Create Another Booking
+              Create another booking
             </button>
           </div>
         </div>
@@ -1261,17 +1258,17 @@ function ReservationForm({
       {/* ================= 4-COLUMN MASTER WORKBENCH ================= */}
       <div className="grid grid-cols-1 gap-4 items-start lg:max-[1279px]:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(240px,3fr)_minmax(0,5fr)_minmax(32px,1fr)_minmax(240px,3fr)]">
         {/* ================= LEFT COLUMN: LUXURY FOLIO BOARDING TICKET ================= */}
-        <div inert={viewOnly} className="flex min-w-0 flex-col rounded-3xl border border-border/90 bg-surface shadow-sm overflow-hidden lg:max-[1279px]:col-start-1 lg:row-start-1 xl:col-start-1 xl:row-start-1 xl:sticky xl:top-6 xl:self-start">
+        <div inert={viewOnly} className="flex min-w-0 flex-col pms-card !p-0 overflow-hidden lg:max-[1279px]:col-start-1 lg:row-start-1 xl:col-start-1 xl:row-start-1 xl:sticky xl:top-6 xl:self-start">
           {/* Top Boarding Pass Header Strip */}
-          <div className="bg-gradient-to-r from-primary via-primary-hover to-dark-accent p-3 md:p-4 text-primary-foreground border-b border-dark-accent lg:sticky lg:top-0 lg:z-10">
+          <div className="border-b border-hairline bg-surface p-4 text-ink lg:sticky lg:top-0 lg:z-10">
             <div className="grid grid-cols-2 gap-2 md:gap-3">
-              <div className="min-w-0 border-r border-primary-foreground/25 pr-2 md:pr-3">
-                <span className="block text-micro font-bold tracking-wider text-primary-foreground/75 uppercase">
-                  BOOKING ID
+              <div className="min-w-0 border-r border-hairline pr-2 md:pr-3">
+                <span className="block text-micro font-semibold text-ink-secondary ">
+                  Booking ID
                 </span>
                 <div className="mt-0.5 md:mt-1 flex min-w-0 items-center justify-between gap-1">
                   <span
-                    className="min-w-0 truncate text-label font-bold font-mono"
+                    className="min-w-0 truncate text-label font-semibold"
                     title={bookingId || "Auto on save"}
                   >
                     {bookingId || "Auto on save"}
@@ -1280,27 +1277,27 @@ function ReservationForm({
                     type="button"
                     onClick={handleCopyCode}
                     disabled={!bookingId}
-                    className="flex-none text-primary-foreground/70 transition-colors hover:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40 p-0.5"
-                    title="Copy Booking ID"
-                    aria-label="Copy Booking ID"
+                    className="flex-none text-ink-secondary transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 p-0.5"
+                    title="Copy booking ID"
+                    aria-label="Copy booking ID"
                   >
                     {copiedCode ? (
                       <Lucide.Check
-                        size={12}
-                        className="text-success-foreground shrink-0"
+                        size={14}
+                        className="text-success-text shrink-0"
                       />
                     ) : (
-                      <Lucide.Copy size={12} className="shrink-0" />
+                      <Lucide.Copy size={14} className="shrink-0" />
                     )}
                   </button>
                 </div>
               </div>
               <div className="min-w-0 pl-1 md:pl-0">
-                <span className="block text-micro font-bold tracking-wider text-primary-foreground/75 uppercase">
-                  REFERENCE ID
+                <span className="block text-micro font-semibold text-ink-secondary ">
+                  Reference ID
                 </span>
                 <span
-                  className="mt-0.5 md:mt-1 block truncate text-label font-bold font-mono"
+                  className="mt-0.5 md:mt-1 block truncate text-label font-semibold"
                   title={externalReferenceId || "No external reference"}
                 >
                   {externalReferenceId || "—"}
@@ -1310,62 +1307,62 @@ function ReservationForm({
           </div>
 
           {/* Ticket Body with Notched Perforations */}
-          <div className="relative flex flex-col gap-3.5 md:gap-4 p-3 md:p-4 min-[1440px]:p-5">
+          <div className="relative flex flex-col gap-4 md:gap-4 p-3 md:p-4 min-[1440px]:p-5">
             {/* Elegant Calendar Journey Tile */}
-            <div className="bg-gradient-to-b from-page to-surface rounded-2xl border border-border/80 p-2.5 md:p-3 min-[1440px]:p-4 shadow-2xs">
+            <div className="border-b border-hairline pb-4">
               <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-center">
                 {/* Check In */}
                 <div className="text-left min-w-0">
-                  <span className="text-micro font-bold text-ink-muted uppercase tracking-wider whitespace-nowrap block">
-                    CHECK-IN
+                  <span className="text-micro font-semibold text-ink-secondary whitespace-nowrap block">
+                    Check-in
                   </span>
                   <div className="flex items-baseline gap-1 mt-0.5">
-                    <span className="text-disp2 font-black text-ink leading-none">
+                    <span className="text-disp2 font-semibold text-ink leading-none">
                       {inDate.day}
                     </span>
-                    <span className="text-micro font-bold text-ink-secondary uppercase">
+                    <span className="text-micro font-semibold text-ink-secondary ">
                       {inDate.month}
                     </span>
                   </div>
-                  <span className="text-micro font-semibold text-ink-muted mt-1 block truncate">
+                  <span className="text-micro font-medium text-ink-secondary mt-1 block truncate">
                     {inDate.weekday} · {checkInTime}
                   </span>
                 </div>
 
                 {/* Duration Badge with line */}
                 <div className="flex min-w-[72px] flex-col items-center px-1">
-                  <div className="flex items-center gap-1 whitespace-nowrap rounded-full border border-border bg-surface px-1.5 md:px-2 py-0.5 md:py-1 text-micro font-bold text-ink shadow-2xs">
-                    <Lucide.Moon size={10} className="text-primary shrink-0" />
+                  <div className="flex items-center gap-1 whitespace-nowrap text-micro font-medium text-ink">
+                    <Lucide.Moon size={10} className="text-ink-secondary shrink-0" />
                     <span className="truncate">
                       {nightsCount} {nightsCount === 1 ? "Night" : "Nights"}
                     </span>
                   </div>
-                  <div className="w-full relative flex items-center justify-center my-1 md:my-1.5">
+                  <div className="w-full relative flex items-center justify-center my-1 md:my-2">
                     <div className="w-full border-t border-dashed border-ink-disabled" />
                     <Lucide.BedDouble
-                      size={12}
-                      className="text-ink-muted absolute bg-surface px-0.5"
+                      size={14}
+                      className="text-ink-secondary absolute bg-surface px-0.5"
                     />
                   </div>
-                  <span className="text-micro text-ink-muted font-medium">
+                  <span className="text-micro text-ink-secondary font-medium">
                     Allotment
                   </span>
                 </div>
 
                 {/* Check Out */}
                 <div className="text-right min-w-0">
-                  <span className="text-micro font-bold text-ink-muted uppercase tracking-wider whitespace-nowrap block">
-                    CHECK-OUT
+                  <span className="text-micro font-semibold text-ink-secondary whitespace-nowrap block">
+                    Check-out
                   </span>
                   <div className="flex items-baseline justify-end gap-1 mt-0.5">
-                    <span className="text-disp2 font-black text-ink leading-none">
+                    <span className="text-disp2 font-semibold text-ink leading-none">
                       {outDate.day}
                     </span>
-                    <span className="text-micro font-bold text-ink-secondary uppercase">
+                    <span className="text-micro font-semibold text-ink-secondary ">
                       {outDate.month}
                     </span>
                   </div>
-                  <span className="text-micro font-semibold text-ink-muted mt-1 block truncate">
+                  <span className="text-micro font-medium text-ink-secondary mt-1 block truncate">
                     {outDate.weekday} · {checkOutTime}
                   </span>
                 </div>
@@ -1373,7 +1370,7 @@ function ReservationForm({
             </div>
 
             <p
-              className="break-words text-label font-semibold tracking-wide text-ink-secondary"
+              className="break-words text-label font-medium text-ink-secondary"
               aria-label="Room summary"
             >
               {requirements.length}-
@@ -1385,16 +1382,16 @@ function ReservationForm({
               × {nightsCount}
             </p>
 
-            {/* Guest Profile Chip with Confirmed Stamp Overlay */}
+            {/* Guest, with the status the booking has or will be saved with */}
             {guestName.trim() && (
-            <div className="relative flex items-center justify-between gap-2 rounded-xl border border-divider bg-surface p-2.5 md:p-3 shadow-2xs">
-              <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-2.5 relative z-10">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-primary)] text-white font-bold text-label shrink-0 shadow-2xs">
+            <div className="relative flex items-center justify-between gap-2 border-b border-hairline pb-4">
+              <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-2 relative z-10">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-subtle text-ink font-semibold text-label shrink-0">
                   {guestName.trim().charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="truncate text-label font-bold text-ink" title={guestName}>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="truncate text-label font-semibold text-ink" title={guestName}>
                       {guestName}
                     </span>
                   </div>
@@ -1406,46 +1403,34 @@ function ReservationForm({
               <a
                 href={`tel:${guestContact}`}
                 className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border text-ink-secondary hover:bg-page transition-colors"
-                title="Call Guest"
+                title="Call guest"
               >
-                <Lucide.Phone size={13} />
+                <Lucide.Phone size={16} />
               </a>
 
-              {/* Confirmed front desk stamp: sits half inside and half over the top edge of the guest chip */}
-              <div
-                className="pointer-events-none absolute -top-3 right-8 md:right-10 flex items-center justify-center select-none z-20 opacity-60"
-                aria-hidden="true"
-              >
-                <div className="relative inline-flex items-center justify-center p-1 rounded-full border-2 border-dashed border-success-text bg-success-bg/25 rotate-[-12deg]">
-                  <div className="flex flex-col h-13 w-13 items-center justify-center rounded-full border-2 border-success-text text-success-text text-center">
-                    <Lucide.ShieldCheck size={13} className="text-success-text" />
-                    <span className="font-black text-micro uppercase tracking-wider mt-0.5 leading-none">{editRow ? bookingStatus : "Confirmed"}</span>
-                    <span className="text-micro font-bold text-success-text/90 font-mono mt-0.5">FRONT DESK</span>
-                  </div>
-                </div>
-              </div>
+              <span className="flex-none">{editRow ? <StatusPill status={bookingStatus} /> : <Badge size="sm" tone={bookingType === "Tentative" || bookingType === "Waitlist" ? "warning" : "success"}>{bookingType}</Badge>}</span>
 
             </div>
             )}
 
                         {/* Receipt-style bill summary */}
-            <div className="border-y border-divider py-2.5 md:py-3">
+            <div className="pb-1">
               <div className="grid grid-cols-2 divide-x divide-divider">
                 <div className="pr-3 min-w-0">
-                  <span className="block text-micro font-bold uppercase tracking-wider text-ink-muted">
-                    Total Bill
+                  <span className="block text-micro font-semibold text-ink-secondary">
+                    Total bill
                   </span>
-                  <span className="mt-1 block text-title font-extrabold font-mono text-ink truncate">
+                  <span className="mt-1 block text-title font-semibold text-ink truncate">
                     ₹{amountDue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="pl-3 min-w-0">
-                  <span className="block text-micro font-bold uppercase tracking-wider text-ink-muted">
+                  <span className="block text-micro font-semibold text-ink-secondary">
                     Outstanding
                   </span>
-                  <div className="mt-1 flex items-center gap-1.5 min-w-0">
+                  <div className="mt-1 flex items-center gap-2 min-w-0">
                     <span
-                      className={`text-title font-extrabold font-mono truncate ${outstanding > 0 ? "text-warning-text" : "text-success-text"}`}
+                      className={`text-title font-semibold truncate ${outstanding > 0 ? "text-warning-text" : "text-success-text"}`}
                     >
                       ₹{outstanding.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
@@ -1460,11 +1445,11 @@ function ReservationForm({
                         title="e-Collect payment"
                         aria-label="e-Collect payment"
                       >
-                        <Lucide.Banknote size={14} />
+                        <Lucide.Banknote size={16} />
                       </button>
                     ) : (
                       <Lucide.Check
-                        size={14}
+                        size={16}
                         className="text-success-text shrink-0"
                         aria-label="Paid in full"
                       />
@@ -1475,18 +1460,18 @@ function ReservationForm({
             </div>
 
             {/* Quick Tile Buttons Footer - 4 buttons in 1 compact row */}
-            <div className="grid grid-cols-4 gap-1 md:gap-1.5 pt-2 border-t border-divider text-center">
+            <div className="grid grid-cols-4 gap-1 md:gap-2 pt-2 border-t border-divider text-center">
               <button
                 type="button"
-                className="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border border-border/80 hover:bg-page text-ink-secondary transition-colors shadow-2xs cursor-pointer group min-w-0"
-                title="Direct Phone Booking"
+                className="flex flex-col items-center justify-center py-2 px-0.5 rounded-lg border border-hairline hover:bg-subtle text-ink-secondary transition-colors cursor-pointer min-w-0"
+                title="Direct phone booking"
               >
                 <Lucide.PhoneCall
-                  size={13}
-                  className="text-ink-secondary group-hover:text-[var(--color-primary)] transition-colors shrink-0"
+                  size={16}
+                  className="text-ink-secondary shrink-0"
                 />
-                <span className="text-micro font-bold mt-1 text-ink truncate w-full">
-                  DIRECT
+                <span className="text-micro font-semibold mt-1 text-ink truncate w-full">
+                  Direct
                 </span>
               </button>
               <button
@@ -1495,32 +1480,32 @@ function ReservationForm({
                   setCollectAmount(String(outstanding));
                   setCollectModalOpen(true);
                 }}
-                className="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border border-border/80 hover:bg-page text-ink-secondary transition-colors shadow-2xs cursor-pointer group min-w-0"
-                title="Collect Payment"
+                className="flex flex-col items-center justify-center py-2 px-0.5 rounded-lg border border-hairline hover:bg-subtle text-ink-secondary transition-colors cursor-pointer min-w-0"
+                title="Collect payment"
               >
-                <Lucide.Banknote size={13} className="text-warning-text shrink-0" />
-                <span className="text-micro font-bold mt-1 text-ink truncate w-full">
-                  ₹ PAY
+                <Lucide.Banknote size={16} className="shrink-0" />
+                <span className="text-micro font-semibold mt-1 text-ink truncate w-full">
+                  Pay
                 </span>
               </button>
               <button
                 type="button"
-                className="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border border-border/80 hover:bg-page text-ink-secondary transition-colors shadow-2xs cursor-pointer group min-w-0"
-                title="Assigned Rooms"
+                className="flex flex-col items-center justify-center py-2 px-0.5 rounded-lg border border-hairline hover:bg-subtle text-ink-secondary transition-colors cursor-pointer min-w-0"
+                title="Assigned rooms"
               >
-                <Lucide.BedDouble size={13} className="text-primary shrink-0" />
-                <span className="text-micro font-bold mt-1 text-ink truncate w-full">
-                  ROOMS
+                <Lucide.BedDouble size={16} className="shrink-0" />
+                <span className="text-micro font-semibold mt-1 text-ink truncate w-full">
+                  Rooms
                 </span>
               </button>
               <button
                 type="button"
-                className="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border border-border/80 hover:bg-page text-ink-secondary transition-colors shadow-2xs cursor-pointer group min-w-0"
-                title="Guest ID Verification"
+                className="flex flex-col items-center justify-center py-2 px-0.5 rounded-lg border border-hairline hover:bg-subtle text-ink-secondary transition-colors cursor-pointer min-w-0"
+                title="Guest ID verification"
               >
-                <Lucide.CreditCard size={13} className="text-success-text shrink-0" />
-                <span className="text-micro font-bold mt-1 text-ink truncate w-full">
-                  ID / CARD
+                <Lucide.CreditCard size={16} className="shrink-0" />
+                <span className="text-micro font-semibold mt-1 text-ink truncate w-full">
+                  ID / card
                 </span>
               </button>
             </div>
@@ -1530,39 +1515,39 @@ function ReservationForm({
         {/* ================= CENTER COLUMN: REFINED WORKBENCH & INTAKE CONSOLE ================= */}
         <div inert={viewOnly} className="@container flex flex-col gap-4 min-w-0 lg:max-[1279px]:col-start-2 lg:row-start-1 lg:max-[1279px]:row-span-2 xl:col-start-2 xl:row-start-1 xl:row-span-1">
           {/* Sub Navigation Segmented Tabs */}
-          <div className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto p-1 bg-muted-surface/80 rounded-2xl border border-border/80 md:w-fit">
+          <div className="flex w-full max-w-full items-center gap-2 overflow-x-auto p-1 bg-subtle rounded-xl md:w-fit">
             <button
               type="button"
               onClick={() => setActiveTab("general")}
-              className={`flex flex-1 md:flex-none min-h-[40px] items-center justify-center gap-1.5 whitespace-normal md:whitespace-nowrap text-center leading-tight px-3 md:px-4 py-2 text-label font-bold rounded-xl transition-all cursor-pointer ${activeTab === "general"
-                ? "bg-surface text-ink shadow-sm border border-border/60"
+              className={`flex flex-1 md:flex-none min-h-[40px] items-center justify-center gap-2 whitespace-normal md:whitespace-nowrap text-center leading-tight px-3 md:px-4 py-2 text-label font-medium rounded-lg transition-colors cursor-pointer ${activeTab === "general"
+                ? "bg-surface text-ink shadow-xs"
                 : "text-ink-secondary hover:text-ink"
                 }`}
             >
               <Lucide.FileText
-                size={13}
+                size={16}
                 className={
                   activeTab === "general"
                     ? "text-[var(--color-primary)]"
-                    : "text-ink-muted"
+                    : "text-ink-secondary"
                 }
               />
-              <span>General Reservation</span>
+              <span>General reservation</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("outlet")}
-              className={`flex flex-1 md:flex-none min-h-[40px] items-center justify-center gap-1.5 whitespace-normal md:whitespace-nowrap text-center leading-tight px-3 md:px-4 py-2 text-label font-bold rounded-xl transition-all cursor-pointer ${activeTab === "outlet"
-                ? "bg-surface text-ink shadow-sm border border-border/60"
+              className={`flex flex-1 md:flex-none min-h-[40px] items-center justify-center gap-2 whitespace-normal md:whitespace-nowrap text-center leading-tight px-3 md:px-4 py-2 text-label font-medium rounded-lg transition-colors cursor-pointer ${activeTab === "outlet"
+                ? "bg-surface text-ink shadow-xs"
                 : "text-ink-secondary hover:text-ink"
                 }`}
             >
               <Lucide.Receipt
-                size={13}
+                size={16}
                 className={
                   activeTab === "outlet"
                     ? "text-[var(--color-primary)]"
-                    : "text-ink-muted"
+                    : "text-ink-secondary"
                 }
               />
               <span>+ Outlet / POS Addons</span>
@@ -1572,26 +1557,26 @@ function ReservationForm({
           {activeTab === "general" && (
             <div className="flex flex-col gap-4">
               {/* SECTION 1: BOOKING PARAMETERS & DETAILS */}
-              <section className="min-w-0 bg-surface rounded-2xl md:rounded-3xl border border-border/80 p-4 md:p-5 min-[1440px]:p-6 shadow-xs flex flex-col gap-4">
+              <section className="min-w-0 pms-card !p-4 md:!p-5 flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-white font-bold text-label shadow-xs shadow-primary/20">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="tnum w-4 text-title font-medium text-ink-secondary">
                       1
                     </span>
                     <div>
-                      <h2 className="text-title font-bold text-ink-secondary tracking-tight">
-                        Booking Details & Rate Plan
+                      <h2 className="text-title font-semibold text-ink">
+                        Booking details & rate plan
                       </h2>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-micro font-bold text-ink-muted uppercase tracking-wider">
+                  <div className="flex items-center gap-2">
+                    <span className="text-micro font-semibold text-ink-secondary ">
                       Status:
                     </span>
                     {editRow && !["DRAFT", "CONFIRMED"].includes(editRow.status) ? <StatusPill status={bookingStatus} /> : <select
                       value={bookingType}
                       onChange={(e) => setBookingType(e.target.value)}
-                      className="pms-input w-auto min-h-[34px] md:min-h-[32px] px-2.5 py-1 text-label font-semibold cursor-pointer"
+                      className="pms-input w-auto min-h-[34px] md:min-h-[32px] px-3 py-1 text-label font-medium cursor-pointer"
                     >
                       <option value="Confirmed">Confirmed</option>
                       <option value="Guaranteed">Guaranteed</option>
@@ -1606,7 +1591,7 @@ function ReservationForm({
                 <div className="grid grid-cols-1 gap-3 @md:grid-cols-3">
                   <div>
                     <label htmlFor="res-booking-source" className={labelClass}>
-                      Booking Source
+                      Booking source
                     </label>
                     <select id="res-booking-source"
                       value={bookingSource}
@@ -1650,7 +1635,7 @@ function ReservationForm({
                     {bookingSource === "Direct" ? (
                       <>
                         <label htmlFor="res-booking-type" className={labelClass}>
-                          Booking Type
+                          Booking type
                         </label>
                         <select id="res-booking-type"
                           value={sourceType}
@@ -1666,7 +1651,7 @@ function ReservationForm({
                     ) : bookingSource === "OTA" ? (
                       <>
                         <label htmlFor="res-ota-channel" className={labelClass}>
-                          OTA Channel
+                          OTA channel
                         </label>
                         <select id="res-ota-channel"
                           value={sourceType}
@@ -1685,17 +1670,17 @@ function ReservationForm({
                     ) : bookingSource === "Agent" ? (
                       <>
                         <label htmlFor="res-agency-name" className={labelClass}>
-                          Agency Name
+                          Agency name
                         </label>
                         <input id="res-agency-name"
                           type="text"
                           value={sourceType}
                           onChange={(e) => setSourceType(e.target.value)}
-                          placeholder="Enter Agency Name"
+                          placeholder="Enter agency name"
                           className={fieldClass}
                         />
                         <label className={`${labelClass} mt-2`}>
-                          Contact Number
+                          Contact number
                         </label>
                         <input
                           type="text"
@@ -1703,24 +1688,24 @@ function ReservationForm({
                           onChange={(e) =>
                             setSourceContactNumber(e.target.value)
                           }
-                          placeholder="Enter Contact Number"
+                          placeholder="Enter contact number"
                           className={fieldClass}
                         />
                       </>
                     ) : bookingSource === "GDS" ? (
                       <>
                         <label htmlFor="res-gds-name" className={labelClass}>
-                          GDS Name
+                          GDS name
                         </label>
                         <input id="res-gds-name"
                           type="text"
                           value={sourceType}
                           onChange={(e) => setSourceType(e.target.value)}
-                          placeholder="Enter GDS Name"
+                          placeholder="Enter GDS name"
                           className={fieldClass}
                         />
                         <label className={`${labelClass} mt-2`}>
-                          Contact Number
+                          Contact number
                         </label>
                         <input
                           type="text"
@@ -1728,7 +1713,7 @@ function ReservationForm({
                           onChange={(e) =>
                             setSourceContactNumber(e.target.value)
                           }
-                          placeholder="Enter Contact Number"
+                          placeholder="Enter contact number"
                           className={fieldClass}
                         />
                       </>
@@ -1736,17 +1721,17 @@ function ReservationForm({
                       bookingSource === "Corporate" ? (
                       <>
                         <label htmlFor="res-company-name" className={labelClass}>
-                          Company Name
+                          Company name
                         </label>
                         <input id="res-company-name"
                           type="text"
                           value={sourceType}
                           onChange={(e) => setSourceType(e.target.value)}
-                          placeholder="Enter Company Name"
+                          placeholder="Enter company name"
                           className={fieldClass}
                         />
                         <label className={`${labelClass} mt-2`}>
-                          Contact Number
+                          Contact number
                         </label>
                         <input
                           type="text"
@@ -1754,14 +1739,14 @@ function ReservationForm({
                           onChange={(e) =>
                             setSourceContactNumber(e.target.value)
                           }
-                          placeholder="Enter Contact Number"
+                          placeholder="Enter contact number"
                           className={fieldClass}
                         />
                       </>
                     ) : bookingSource === "Booking Engine" ? (
                       <>
                         <label htmlFor="res-booking-engine" className={labelClass}>
-                          Booking Engine
+                          Booking engine
                         </label>
                         <select id="res-booking-engine"
                           value={sourceType}
@@ -1775,7 +1760,7 @@ function ReservationForm({
                     ) : bookingSource === "Meta" ? (
                       <>
                         <label htmlFor="res-meta-source" className={labelClass}>
-                          Meta Source
+                          Meta source
                         </label>
                         <select id="res-meta-source"
                           value={sourceType}
@@ -1790,7 +1775,7 @@ function ReservationForm({
                     ) : (
                       <>
                         <label htmlFor="res-booking-type-mode" className={labelClass}>
-                          Booking Type / Mode
+                          Booking type / mode
                         </label>
                         <select id="res-booking-type-mode"
                           value={sourceType}
@@ -1826,12 +1811,12 @@ function ReservationForm({
                 <div className="grid grid-cols-1 @md:grid-cols-3 gap-3">
                   <div>
                     <label htmlFor="res-check-in-date" className={labelClass}>
-                      Check-in Date
+                      Check-in date
                     </label>
                     <div className="relative">
                       <Lucide.Calendar
-                        size={14}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+                        size={16}
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-secondary pointer-events-none"
                       />
                       <input id="res-check-in-date"
                         type="date"
@@ -1844,12 +1829,12 @@ function ReservationForm({
                   </div>
                   <div>
                     <label htmlFor="res-check-out-date" className={labelClass}>
-                      Check-out Date
+                      Check-out date
                     </label>
                     <div className="relative">
                       <Lucide.Calendar
-                        size={14}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+                        size={16}
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-secondary pointer-events-none"
                       />
                       <input id="res-check-out-date"
                         type="date"
@@ -1862,7 +1847,7 @@ function ReservationForm({
                   </div>
                   <div>
                     <label htmlFor="res-booking-type-2" className={labelClass}>
-                      Booking Type
+                      Booking type
                     </label>
                     <select id="res-booking-type-2"
                       value={bookingCategory}
@@ -1872,7 +1857,7 @@ function ReservationForm({
                       <option value="FIT">FIT</option>
                       <option value="Group">Group</option>
                       <option value="MICE">MICE</option>
-                      <option value="SERIES">SERIES</option>
+                      <option value="SERIES">Series</option>
                     </select>
                   </div>
                 </div>
@@ -1880,12 +1865,12 @@ function ReservationForm({
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>
                     <label htmlFor="res-check-in-time" className={labelClass}>
-                      Check-in Time
+                      Check-in time
                     </label>
                     <div className="relative">
                       <Lucide.Clock
-                        size={14}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+                        size={16}
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-secondary pointer-events-none"
                       />
                       <input id="res-check-in-time"
                         type="time"
@@ -1897,12 +1882,12 @@ function ReservationForm({
                   </div>
                   <div>
                     <label htmlFor="res-check-out-time" className={labelClass}>
-                      Check-out Time
+                      Check-out time
                     </label>
                     <div className="relative">
                       <Lucide.Clock
-                        size={14}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+                        size={16}
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-secondary pointer-events-none"
                       />
                       <input id="res-check-out-time"
                         type="time"
@@ -1934,8 +1919,8 @@ function ReservationForm({
                       }}
                       className="w-4 h-4 rounded border-border text-[var(--color-primary)] focus:ring-[var(--color-primary)]/20"
                     />
-                    <span className="text-label font-semibold text-ink">
-                      Same Plan for All Rooms
+                    <span className="text-label font-medium text-ink">
+                      Same plan for all rooms
                     </span>
                   </label>
                 </div>
@@ -1944,7 +1929,7 @@ function ReservationForm({
                 {samePlanAllRooms && (
                   <div className="min-w-0">
                     <label htmlFor="res-rate-plan" className={labelClass}>
-                      Rate Plan
+                      Rate plan
                     </label>
                     <select id="res-rate-plan"
                       value={ratePlan}
@@ -2007,7 +1992,7 @@ function ReservationForm({
                   {samePlanAllRooms && sharedMealPlans.length > 0 && (
                     <div>
                       <label htmlFor="res-meal-plan" className={labelClass}>
-                        Meal Plan
+                        Meal plan
                       </label>
                       <select id="res-meal-plan"
                         value={bookingMealPlan}
@@ -2032,7 +2017,7 @@ function ReservationForm({
                   )}
                   <div>
                     <label htmlFor="res-no-of-rooms" className={labelClass}>
-                      No of Rooms
+                      No of rooms
                     </label>
                     <select id="res-no-of-rooms"
                       value={requirements.length}
@@ -2089,28 +2074,28 @@ function ReservationForm({
 
 
               {/* SECTION 3: GUEST DETAILS & PROFILE SEARCH */}
-              <section className="min-w-0 bg-surface rounded-2xl md:rounded-3xl border border-border/80 p-4 md:p-5 min-[1440px]:p-6 shadow-xs flex flex-col gap-4">
+              <section className="min-w-0 pms-card !p-4 md:!p-5 flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-white font-bold text-label shadow-xs shadow-primary/20">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="tnum w-4 text-title font-medium text-ink-secondary">
                       3
                     </span>
                     <div>
-                      <h2 className="text-title font-bold text-ink-secondary tracking-tight">
-                        Guest Reservation Card
+                      <h2 className="text-title font-semibold text-ink">
+                        Guest reservation card
                       </h2>
                     </div>
                   </div>
 
-                  <span className="text-label font-bold text-ink-secondary bg-page border border-border/80 px-2.5 py-1 rounded-lg">
-                    Primary Resident
+                  <span className="text-label font-semibold text-ink-secondary bg-page border border-border/80 px-3 py-1 rounded-lg">
+                    Primary resident
                   </span>
                 </div>
 
                 {primaryGuestId && (
                   <div className="flex items-center gap-2">
-                    <div className="min-w-0 flex-1 rounded-xl border border-border/80 bg-surface px-3 py-2.5">
-                      <p className="truncate text-label font-bold text-ink">{guestName}</p>
+                    <div className="min-w-0 flex-1 rounded-xl border border-border/80 bg-surface px-3 py-2">
+                      <p className="truncate text-label font-semibold text-ink">{guestName}</p>
                       <p className="tnum truncate text-label text-ink-secondary">
                         {[guestContact, guestEmail].filter(Boolean).join(" · ") || "No contact details"}
                       </p>
@@ -2118,11 +2103,11 @@ function ReservationForm({
                     <button
                       type="button"
                       onClick={clearGuest}
-                      aria-label="Remove Guest"
-                      title="Remove Guest"
+                      aria-label="Remove guest"
+                      title="Remove guest"
                       className="flex h-9 w-9 flex-none items-center justify-center rounded-xl border border-border text-ink-secondary hover:bg-surface cursor-pointer"
                     >
-                      <Lucide.X size={13} />
+                      <Lucide.X size={16} />
                     </button>
                     <button
                       type="button"
@@ -2132,15 +2117,15 @@ function ReservationForm({
                       title="Add more Guest"
                       className="flex h-9 w-9 flex-none items-center justify-center rounded-xl border border-dashed border-[var(--color-primary)]/50 text-[var(--color-primary)] hover:bg-[var(--color-primary)]/5 cursor-pointer"
                     >
-                      <Lucide.Plus size={14} />
+                      <Lucide.Plus size={16} />
                     </button>
                   </div>
                 )}
 
                 {additionalGuests.map((guest) => (
                   <div key={guest.id} className="flex items-center gap-2">
-                    <div className="min-w-0 flex-1 rounded-xl border border-border/80 bg-surface px-3 py-2.5">
-                      <p className="truncate text-label font-bold text-ink">{guest.name}</p>
+                    <div className="min-w-0 flex-1 rounded-xl border border-border/80 bg-surface px-3 py-2">
+                      <p className="truncate text-label font-semibold text-ink">{guest.name}</p>
                       <p className="tnum truncate text-label text-ink-secondary">
                         {[guest.phone, guest.email].filter(Boolean).join(" · ") || "No contact details"}
                       </p>
@@ -2149,10 +2134,10 @@ function ReservationForm({
                       type="button"
                       onClick={() => removeAdditionalGuest(guest.id)}
                       aria-label={`Remove ${guest.name}`}
-                      title="Remove Guest"
+                      title="Remove guest"
                       className="flex h-9 w-9 flex-none items-center justify-center rounded-xl border border-border text-ink-secondary hover:bg-surface cursor-pointer"
                     >
-                      <Lucide.X size={13} />
+                      <Lucide.X size={16} />
                     </button>
                   </div>
                 ))}
@@ -2160,7 +2145,7 @@ function ReservationForm({
                 {(!primaryGuestId || guestSearchOpen) && (
                   <div className="flex flex-col gap-2">
                     <label htmlFor="res-guest-search" className={labelClass}>
-                      Find Guest
+                      Find guest
                     </label>
                     <div className="flex items-center gap-2">
                       <div className="relative min-w-0 flex-1">
@@ -2168,12 +2153,12 @@ function ReservationForm({
                           type="search"
                           value={guestQuery}
                           onChange={(e) => setGuestQuery(e.target.value)}
-                          placeholder="Type a Guest's name or phone number"
+                          placeholder="Type a guest's name or phone number"
                           className={iconFieldClass}
                         />
                         <Lucide.Search
-                          size={13}
-                          className="text-ink-muted absolute left-3 top-1/2 -translate-y-1/2"
+                          size={16}
+                          className="text-ink-secondary absolute left-3 top-1/2 -translate-y-1/2"
                         />
                       </div>
                     </div>
@@ -2193,7 +2178,7 @@ function ReservationForm({
                                 className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-page cursor-pointer"
                               >
                                 <span className="min-w-0">
-                                  <span className="block truncate text-body font-semibold text-ink">{guest.name}</span>
+                                  <span className="block truncate text-body font-medium text-ink">{guest.name}</span>
                                   <span className="block truncate text-label text-ink-secondary">
                                     {[guest.phone, guest.email].filter(Boolean).join(" · ") || "No contact details"}
                                   </span>
@@ -2211,9 +2196,9 @@ function ReservationForm({
                             <button
                               type="button"
                               onClick={() => setGuestModalOpen(true)}
-                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-label font-semibold text-[var(--color-primary)] hover:bg-page cursor-pointer"
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-label font-medium text-[var(--color-primary)] hover:bg-page cursor-pointer"
                             >
-                              <Lucide.UserPlus size={13} />
+                              <Lucide.UserPlus size={16} />
                               Add "{trimmedGuestQuery}" as a new Guest
                             </button>
                           </li>
@@ -2226,7 +2211,7 @@ function ReservationForm({
                 {/* Special Requests */}
                 <div>
                   <label htmlFor="res-front-desk-stay" className={labelClass}>
-                    Front Desk & Stay Notes
+                    Front desk & stay notes
                   </label>
                   <textarea id="res-front-desk-stay"
                     rows={2}
@@ -2239,15 +2224,15 @@ function ReservationForm({
               </section>
 
               {/* SECTION 4: PAYMENTS & SUMMARY BREAKDOWN */}
-              <section className="min-w-0 bg-surface rounded-2xl md:rounded-3xl border border-border/80 p-4 md:p-5 min-[1440px]:p-6 shadow-xs flex flex-col gap-4">
+              <section className="min-w-0 pms-card !p-4 md:!p-5 flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-white font-bold text-label shadow-xs shadow-primary/20">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="tnum w-4 text-title font-medium text-ink-secondary">
                       4
                     </span>
                     <div>
-                      <h2 className="text-title font-bold text-ink-secondary tracking-tight">
-                        Payments & Master Folio Summary
+                      <h2 className="text-title font-semibold text-ink">
+                        Payments & master folio summary
                       </h2>
                     </div>
                   </div>
@@ -2258,10 +2243,10 @@ function ReservationForm({
                       setCollectAmount(String(outstanding));
                       setCollectModalOpen(true);
                     }}
-                    className="flex flex-none items-center gap-1.5 rounded-xl bg-warning-text px-3 py-1.5 text-label font-bold text-white shadow-xs transition-all hover:bg-warning-text cursor-pointer"
+                    className="pms-btn-ghost flex-none cursor-pointer"
                   >
-                    <Lucide.Banknote size={13} />
-                    <span>Collect Payment</span>
+                    <Lucide.Banknote size={16} />
+                    <span>Collect payment</span>
                   </button>
                 </div>
 
@@ -2279,28 +2264,26 @@ function ReservationForm({
                 {/* Payments Recorded List */}
                 {paymentsList.length > 0 ? (
                   <div className="flex flex-col gap-2">
-                    <span className="text-micro font-bold text-ink-muted uppercase tracking-wider">
-                      Recorded Transactions
+                    <span className="text-micro font-semibold text-ink-secondary ">
+                      Recorded transactions
                     </span>
                     {paymentsList.map((p) => (
                       <div
                         key={p.id}
                         className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/80 bg-page/60 p-3 text-label"
                       >
-                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-success-bg text-success-text">
-                            <Lucide.Check size={14} />
-                          </div>
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <Lucide.Check size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
                           <div>
-                            <span className="font-bold text-ink block">
+                            <span className="font-semibold text-ink block">
                               {p.method}
                             </span>
-                            <span className="break-words text-micro text-ink-secondary font-mono">
+                            <span className="break-words text-micro text-ink-secondary">
                               {p.ref ? `Ref: ${p.ref} · ` : ""}{p.time}
                             </span>
                           </div>
                         </div>
-                        <span className="ml-auto flex-none font-extrabold font-mono text-success-text">
+                        <span className="ml-auto flex-none font-semibold text-success-text">
                           ₹{p.amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       </div>
@@ -2313,7 +2296,7 @@ function ReservationForm({
                     type="checkbox"
                     className="w-4 h-4 rounded border-border text-[var(--color-primary)] focus:ring-[var(--color-primary)]/20"
                   />
-                  <span className="text-label font-semibold text-ink">
+                  <span className="text-label font-medium text-ink">
                     Pay at Hotel
                   </span>
                 </label>
@@ -2321,7 +2304,7 @@ function ReservationForm({
                 {/* Payment Notes */}
                 <div>
                   <label htmlFor="res-payment-accounting-notes" className={labelClass}>
-                    Payment & Accounting Notes
+                    Payment & accounting notes
                   </label>
                   <input id="res-payment-accounting-notes"
                     type="text"
@@ -2333,33 +2316,33 @@ function ReservationForm({
                 </div>
 
                 {/* Itemized Bill Summary Table */}
-                <div className="rounded-2xl border border-border/90 bg-surface p-3 md:p-4 flex flex-col gap-2 text-label">
+                <div className="rounded-xl border border-hairline bg-surface p-4 flex flex-col gap-2 text-label">
                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-ink-secondary">
                     <span className="min-w-0 flex-1">
-                      Room Charges ({requirements.length} room(s), {nightsCount}{" "}
+                      Room charges ({requirements.length} room(s), {nightsCount}{" "}
                       night(s))
                     </span>
-                    <span className="shrink-0 text-right font-semibold font-mono text-ink">
+                    <span className="shrink-0 text-right font-medium text-ink">
                       ₹{roomCharges.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-ink-secondary">
                     <span className="min-w-0 flex-1">Outlet / POS add-ons ({posAddons.length})</span>
-                    <span className="shrink-0 text-right font-semibold font-mono text-ink">
+                    <span className="shrink-0 text-right font-medium text-ink">
                       ₹{addonSubtotal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-ink-secondary">
-                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                      <span>Discount Applied</span>
-                      <span className="text-micro text-ink-muted font-medium">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                      <span>Discount applied</span>
+                      <span className="text-micro text-ink-secondary font-medium">
                         (Editable)
                       </span>
                     </div>
                     <div className="flex flex-none items-center gap-1">
-                      <span className="text-ink-muted font-mono text-label">
+                      <span className="text-ink-secondary text-label">
                         -₹
                       </span>
                       <NumberInput
@@ -2367,39 +2350,39 @@ function ReservationForm({
                         value={discountAmount}
                         onChange={setDiscountAmount}
                         placeholder="0"
-                        className="pms-input w-24 min-h-[32px] px-2 py-1 text-right font-mono font-bold text-title"
+                        className="pms-input w-24 min-h-[32px] px-2 py-1 text-right font-semibold text-title"
                       />
                     </div>
                   </div>
 
-                  <div className="h-[1px] bg-muted-surface my-0.5" />
+                  <div className="h-[1px] bg-subtle my-0.5" />
 
-                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 font-bold text-ink">
-                    <span className="min-w-0 flex-1">Sub-Total</span>
-                    <span className="shrink-0 text-right font-mono text-ink">
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 font-semibold text-ink">
+                    <span className="min-w-0 flex-1">Sub-total</span>
+                    <span className="shrink-0 text-right text-ink">
                       ₹{subTotal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-ink-secondary">
-                    <span className="min-w-0 flex-1">Goods & Services Tax (GST {taxRatesLabel})</span>
-                    <span className="shrink-0 text-right font-semibold font-mono text-ink">
+                    <span className="min-w-0 flex-1">Goods & services tax (GST {taxRatesLabel})</span>
+                    <span className="shrink-0 text-right font-medium text-ink">
                       ₹{taxAmount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-success-text font-bold">
-                    <span className="min-w-0 flex-1">Payments Received</span>
-                    <span className="shrink-0 text-right font-mono">
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-success-text font-semibold">
+                    <span className="min-w-0 flex-1">Payments received</span>
+                    <span className="shrink-0 text-right">
                       ₹{totalPaid.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
                   <div className="h-[1px] bg-border my-1" />
 
-                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 pt-0.5 text-title font-extrabold text-ink">
-                    <span className="min-w-0 flex-1">Net Payable at Hotel</span>
-                    <span className="shrink-0 text-right font-mono text-title text-[var(--color-primary)]">
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 pt-0.5 text-title font-semibold text-ink">
+                    <span className="min-w-0 flex-1">Net payable at Hotel</span>
+                    <span className="shrink-0 text-right text-title text-[var(--color-primary)]">
                       ₹{outstanding.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
@@ -2431,17 +2414,15 @@ function ReservationForm({
         {/* ================= FOURTH COLUMN: TASKS & CHECKLIST ================= */}
         <div className="flex min-w-0 flex-col gap-4 lg:max-[1279px]:col-start-1 lg:max-[1279px]:row-start-2 xl:col-start-4 xl:row-start-1 xl:sticky xl:top-6 xl:self-start">
           {/* Front Desk Tasks Panel */}
-          <div inert={viewOnly} className="min-w-0 bg-surface rounded-3xl border border-border/90 shadow-sm p-3 min-[1440px]:p-5 flex flex-col gap-3.5">
+          <div inert={viewOnly} className="min-w-0 pms-card !p-4 md:!p-5 flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-3">
               <div className="flex min-w-0 items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-warning-bg text-warning-text">
-                  <Lucide.CheckSquare size={15} />
-                </div>
-                <h3 className="min-w-0 flex-1 text-title font-bold text-ink uppercase tracking-wider">
-                  Checklist & Tasks
+                <Lucide.CheckSquare size={16} className="text-ink-secondary" aria-hidden="true" />
+                <h3 className="min-w-0 flex-1 text-title font-semibold text-ink ">
+                  Checklist & tasks
                 </h3>
               </div>
-              <span className="flex-none text-micro font-bold px-2 py-0.5 rounded-full bg-muted-surface text-ink">
+              <span className="flex-none tnum text-label text-ink-secondary">
                 {tasks.filter((t) => t.done).length}/{tasks.length} Done
               </span>
             </div>
@@ -2452,9 +2433,9 @@ function ReservationForm({
                 <div
                   key={task.id}
                   onClick={() => handleToggleTask(task.id)}
-                  className={`flex items-start gap-2.5 p-2.5 rounded-xl border transition-all cursor-pointer ${task.done
+                  className={`flex items-start gap-2 p-3 rounded-xl border transition-colors cursor-pointer ${task.done
                     ? "bg-page border-border/60 opacity-60"
-                    : "bg-surface border-border hover:border-ink-disabled shadow-2xs"
+                    : "bg-surface border-border hover:border-ink-disabled"
                     }`}
                 >
                   <button
@@ -2464,12 +2445,12 @@ function ReservationForm({
                       : "border-ink-disabled bg-surface"
                       }`}
                   >
-                    {task.done && <Lucide.Check size={11} />}
+                    {task.done && <Lucide.Check size={14} />}
                   </button>
                   <span
                     className={`min-w-0 flex-1 break-words text-label ${task.done
-                      ? "line-through text-ink-muted font-normal"
-                      : "font-semibold text-ink"
+                      ? "line-through text-ink-secondary font-normal"
+                      : "font-medium text-ink"
                       }`}
                   >
                     {task.text}
@@ -2479,7 +2460,7 @@ function ReservationForm({
             </div>
 
             {/* Quick Add Task Input */}
-            <div className="flex items-center gap-1.5 pt-1">
+            <div className="flex items-center gap-2 pt-1">
               <input
                 type="text"
                 value={newTaskInput}
@@ -2493,9 +2474,9 @@ function ReservationForm({
                 aria-label="Add front desk task"
                 title="Add front desk task"
                 onClick={handleAddTask}
-                className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-surface hover:bg-ink transition-colors cursor-pointer shrink-0"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-ink hover:bg-subtle transition-colors cursor-pointer shrink-0"
               >
-                <Lucide.Plus size={14} />
+                <Lucide.Plus size={16} />
               </button>
             </div>
           </div>
@@ -2508,8 +2489,8 @@ function ReservationForm({
       {/* ================= FLOATING ACTION DOCK (BOTTOM BAR) ================= */}
       {viewOnly ? (
         <div className="sticky bottom-3 z-30 mx-auto w-full max-w-4xl">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/90 bg-surface/95 p-3 shadow-lg backdrop-blur-md md:px-4">
-            <span className="tnum text-label font-bold text-ink-secondary">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3 shadow-md md:px-4">
+            <span className="tnum text-label font-semibold text-ink-secondary">
               {requirements.length} room(s) · {nightsCount} night(s) · ₹{amountDue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
             <div className="ml-auto flex items-center gap-2">
@@ -2530,7 +2511,7 @@ function ReservationForm({
               )}
               {editRow && ["DRAFT", "CONFIRMED", "CHECKED_IN"].includes(editRow.status) ? (
                 <button type="button" onClick={() => go({ view: "new-reservation", focusId: editRow.id })} className="pms-btn-primary cursor-pointer">
-                  <Lucide.Pencil size={14} aria-hidden="true" /> Edit booking
+                  <Lucide.Pencil size={16} aria-hidden="true" /> Edit booking
                 </button>
               ) : null}
             </div>
@@ -2538,24 +2519,24 @@ function ReservationForm({
         </div>
       ) : (
       <div className="sticky bottom-3 z-30 mx-auto w-full max-w-4xl">
-        <div className="backdrop-blur-md bg-surface/95 rounded-2xl border border-border/90 p-3 md:px-4 shadow-lg flex flex-wrap items-center justify-between gap-2 md:gap-3">
+        <div className="rounded-xl border border-border bg-surface p-3 md:px-4 shadow-md flex flex-wrap items-center justify-between gap-2 md:gap-3">
           {/* Center: Live Total Ticker */}
-          <div className="hidden md:flex items-center gap-2 text-label font-bold px-3 py-1.5 rounded-xl bg-page border border-border/60">
+          <div className="hidden md:flex items-center gap-2 text-label font-semibold px-1">
             <span className="text-ink-secondary">
               {requirements.length} Room(s) · {nightsCount} Night(s)
             </span>
             <span className="h-3 w-[1px] bg-ink-disabled" />
-            <span className="font-mono text-ink">
+            <span className="text-ink">
               ₹{amountDue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
 
           {/* Right: Actions */}
-          <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-1.5 md:w-auto md:gap-2">
+          <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-2 md:w-auto md:gap-2">
             <button
               type="button"
               onClick={() => go({ view: "reservations" })}
-              className="rounded-xl border border-border bg-surface px-2.5 min-h-[34px] md:min-h-[32px] py-1 text-label font-bold text-ink transition-colors hover:bg-page cursor-pointer md:px-3.5"
+              className="pms-btn-ghost cursor-pointer"
             >
               Cancel
             </button>
@@ -2566,22 +2547,22 @@ function ReservationForm({
                   setCollectAmount(String(outstanding));
                   setCollectModalOpen(true);
                 }}
-                className="flex items-center gap-1.5 rounded-xl bg-warning-text px-3 min-h-[34px] md:min-h-[32px] py-1 text-label font-bold text-white shadow-xs transition-all hover:bg-warning-text active:bg-warning-text cursor-pointer md:px-4"
+                className="pms-btn-ghost cursor-pointer"
               >
-                <Lucide.Banknote size={14} />
-                <span>Save & Pay</span>
+                <Lucide.Banknote size={16} />
+                <span>Save & pay</span>
               </button>
             )}
             <button
               type="button"
               disabled={savingReservation}
               onClick={() => void handleConfirmReservation(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3 min-h-[34px] md:min-h-[32px] py-1 text-label font-bold text-white shadow-md shadow-[var(--color-primary)]/20 transition-all hover:opacity-95 cursor-pointer md:px-5"
+              className="pms-btn-primary cursor-pointer"
             >
               {savingReservation ? (
-                <Lucide.LoaderCircle size={14} className="animate-spin" />
+                <Lucide.LoaderCircle size={16} className="animate-spin" />
               ) : (
-                <Lucide.CheckCircle2 size={14} />
+                <Lucide.CheckCircle2 size={16} />
               )}
               <span className="md:hidden">{savingReservation ? "Saving…" : isEdit ? "Save" : "Confirm"}</span>
               <span className="hidden md:inline">{savingReservation ? "Saving…" : isEdit ? "Save changes" : "Confirm & Email"}</span>
@@ -2595,7 +2576,7 @@ function ReservationForm({
       <Modal
         open={collectModalOpen}
         onClose={() => setCollectModalOpen(false)}
-        title="Collect Folio Payment"
+        title="Collect folio payment"
         subtitle="Record advance or settle the outstanding bill"
         footer={
           <>
@@ -2603,7 +2584,7 @@ function ReservationForm({
               Cancel
             </button>
             <button type="button" onClick={handleRecordPayment} className="pms-btn-primary">
-              Confirm Payment
+              Confirm payment
             </button>
           </>
         }
@@ -2611,10 +2592,10 @@ function ReservationForm({
         <div className="flex flex-col gap-3">
               <div>
                 <label htmlFor="res-payment-amount" className={labelClass}>
-                  Payment Amount (₹)
+                  Payment amount (₹)
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-ink-muted">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-semibold text-ink-secondary">
                     ₹
                   </span>
                   <PlainInput id="res-payment-amount"
@@ -2628,7 +2609,7 @@ function ReservationForm({
 
               <div>
                 <label className={labelClass}>
-                  Payment Mode
+                  Payment mode
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {(
@@ -2638,7 +2619,7 @@ function ReservationForm({
                       key={method}
                       type="button"
                       onClick={() => setCollectMethod(method)}
-                      className={`py-2 px-3 rounded-xl border text-label font-bold transition-all cursor-pointer ${collectMethod === method
+                      className={`py-2 px-3 rounded-xl border text-label font-semibold transition-colors cursor-pointer ${collectMethod === method
                         ? "bg-[var(--color-primary)] text-white border-transparent shadow-xs"
                         : "bg-surface border-border text-ink hover:bg-page"
                         }`}
@@ -2651,7 +2632,7 @@ function ReservationForm({
 
               <div>
                 <label htmlFor="res-transaction-slip-reference" className={labelClass}>
-                  Transaction / Slip Reference
+                  Transaction / slip reference
                 </label>
                 <input id="res-transaction-slip-reference"
                   type="text"

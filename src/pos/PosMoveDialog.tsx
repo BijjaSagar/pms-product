@@ -64,16 +64,16 @@ export function MoveTableDialog({ table, onMoved, onClose }: { table: PosTable; 
                   onClick={() => setPicked((all) => (on ? all.filter((id) => id !== entry.id) : [...all, entry.id]))}
                   className={`flex h-full w-full cursor-pointer flex-col items-center gap-1 rounded-lg border p-3 text-label ${on ? 'border-primary bg-primary/10' : 'border-border hover:border-primary'}`}
                 >
-                  <span className="max-w-full break-words text-title font-bold text-ink">{entry.name}</span>
+                  <span className="max-w-full break-words text-title font-semibold text-ink">{entry.name}</span>
                   <span className="text-ink-secondary">{entry.seats} seats</span>
-                  {isOurs(entry) && <span className="font-semibold text-ink-secondary">Sitting here now</span>}
+                  {isOurs(entry) && <span className="font-medium text-ink-secondary">Sitting here now</span>}
                 </button>
               </li>
             );
           })}
         </ul>
         {chosen.length > 0 && (
-          <p className="text-label font-semibold text-ink">
+          <p className="text-label font-medium text-ink">
             {same ? 'The guests are already at these tables.' : `${placeOf(table)} (${seatsOf(table)} seats) → ${names} (${seats} seats)`}
           </p>
         )}

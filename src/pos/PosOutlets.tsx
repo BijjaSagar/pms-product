@@ -20,7 +20,7 @@ export function PosOutletsPage({ onTables }: { onTables: (outletId: string) => v
       title="Outlets"
       subtitle="The restaurants, bars and cafes that sell at this property"
       action={
-        <Button variant="primary" icon={<Lucide.Plus size={14} />} onClick={() => setAdding(true)}>
+        <Button variant="primary" icon={<Lucide.Plus size={16} />} onClick={() => setAdding(true)}>
           Add outlet
         </Button>
       }
@@ -29,7 +29,7 @@ export function PosOutletsPage({ onTables }: { onTables: (outletId: string) => v
         (loaded ? (
           <Empty icon={Lucide.Store} title="No outlets yet" hint="Add the first one, then give it tables on the Tables page." />
         ) : (
-          <p className="py-8 text-center text-label text-ink-muted">Loading the outlets…</p>
+          <p className="py-8 text-center text-label text-ink-secondary">Loading the outlets…</p>
         ))}
       <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {outlets.map((outlet) => {
@@ -56,22 +56,22 @@ export function PosOutletsPage({ onTables }: { onTables: (outletId: string) => v
                     ['Seats', own.reduce((sum, table) => sum + table.seats, 0)],
                     ['Open orders', running],
                   ].map(([label, value]) => (
-                    <div key={label} className="flex min-w-0 flex-col-reverse rounded-xl bg-muted-surface/60 px-1 py-2.5">
+                    <div key={label} className="flex min-w-0 flex-col-reverse rounded-xl bg-subtle px-1 py-2">
                       <dt className="text-micro font-medium text-ink-secondary">{label}</dt>
-                      <dd className="tnum text-disp2 font-bold text-ink">{value}</dd>
+                      <dd className="tnum text-disp2 font-semibold text-ink">{value}</dd>
                     </div>
                   ))}
                 </dl>
                 <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-                  <Button icon={<Lucide.Grid2x2 size={14} />} onClick={() => onTables(outlet.id)}>
+                  <Button icon={<Lucide.Grid2x2 size={16} />} onClick={() => onTables(outlet.id)}>
                     {own.length ? 'View tables' : 'Set up tables'}
                   </Button>
-                  <span className="flex gap-1.5">
+                  <span className="flex gap-2">
                     <IconButton title={fixed ?? `Rename ${outlet.name}`} aria-label={`Rename ${outlet.name}`} disabled={Boolean(fixed)} className="disabled:opacity-40" onClick={() => setRenaming(outlet)}>
-                      <Lucide.Pencil size={14} />
+                      <Lucide.Pencil size={16} />
                     </IconButton>
                     <IconButton title={locked ?? `Remove ${outlet.name}`} aria-label={`Remove ${outlet.name}`} disabled={Boolean(locked)} className="disabled:opacity-40" onClick={() => setRemoving(outlet)}>
-                      <Lucide.Trash2 size={14} />
+                      <Lucide.Trash2 size={16} />
                     </IconButton>
                   </span>
                 </div>

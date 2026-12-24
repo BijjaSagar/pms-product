@@ -49,7 +49,7 @@ function DialogBody({ onClose }: { onClose: () => void }) {
             variant="primary"
             onClick={() => void save()}
             disabled={saving}
-            icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Save size={14} />}
+            icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Save size={16} />}
           >
             {saving ? 'Saving…' : 'Change password'}
           </Button>
@@ -57,7 +57,7 @@ function DialogBody({ onClose }: { onClose: () => void }) {
       }
     >
       <form
-        className="flex flex-col gap-3.5 py-2"
+        className="flex flex-col gap-4 py-2"
         onSubmit={(e) => {
           e.preventDefault();
           void save();

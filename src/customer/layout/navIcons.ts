@@ -37,13 +37,13 @@ export const NAV_ICONS: Record<ViewId, Lucide.LucideIcon> = {
 
 export const SECTION_ICONS: Record<string, Lucide.LucideIcon> = {
   Overview: Lucide.LayoutDashboard,
-  'Front Office': Lucide.CalendarDays,
+  'Front office': Lucide.CalendarDays,
   Rooms: Lucide.BedDouble,
   Housekeeping: Lucide.SprayCan,
   'Rates & Distribution': Lucide.SlidersHorizontal,
   Finance: Lucide.ReceiptText,
   Analytics: Lucide.BarChart3,
-  'Point of Sale': Lucide.Store,
+  'Point of sale': Lucide.Store,
   Help: Lucide.LifeBuoy,
   Administration: Lucide.ShieldCheck,
 };

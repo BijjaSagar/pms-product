@@ -73,7 +73,7 @@ function ConnectionSection({ propertyId, connection, onSaved, aside }: { propert
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
         <Card>
           <CardTitle icon={Lucide.MessageCircle} title="Connection" subtitle="The sender this property's guest messages go out from." />
-          <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
             <Field label="Provider">
               <SelectField value={provider} onChange={(e) => setProvider(e.target.value)} disabled={saving}>
                 {connection.providers.map((item) => (
@@ -137,7 +137,7 @@ function ConnectionSection({ propertyId, connection, onSaved, aside }: { propert
             </Field>
             <div className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-border p-3 sm:col-span-2">
               <span className="min-w-0">
-                <span className="block text-body font-semibold leading-snug text-ink">Send WhatsApp messages</span>
+                <span className="block text-body font-medium leading-snug text-ink">Send WhatsApp messages</span>
                 <span className="mt-0.5 block text-label text-ink-secondary">Needs the business account id, phone number id and access token.</span>
               </span>
               <Switch label="Send WhatsApp messages" checked={enabled} onChange={setEnabled} disabled={saving} />
@@ -173,7 +173,7 @@ function TestCard({ propertyId, connection }: { propertyId: string; connection: 
 
   return (
     <Card>
-      <CardTitle icon={Lucide.Send} title="Test Message" subtitle="Uses the saved connection and WhatsApp's standard hello_world template." />
+      <CardTitle icon={Lucide.Send} title="Test message" subtitle="Uses the saved connection and WhatsApp's standard hello_world template." />
       <div className="flex flex-col gap-3">
         <Field label="Send to" hint="With the country code, like +919800000000.">
           <TextField type="tel" value={to} autoComplete="off" placeholder="+919800000000" onChange={(e) => setTo(e.target.value)} disabled={!ready || sending} />
@@ -183,13 +183,13 @@ function TestCard({ propertyId, connection }: { propertyId: string; connection: 
           className="w-full sm:w-auto sm:self-start"
           onClick={() => void send()}
           disabled={!ready || sending || to.trim() === ''}
-          icon={sending ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Send size={14} />}
+          icon={sending ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Send size={16} />}
         >
           {sending ? 'Sending…' : 'Send Test'}
         </Button>
         {!ready ? (
-          <p role="note" className="flex items-start gap-2.5 rounded-xl border border-info-border bg-info-bg p-3 text-label text-info-text">
-            <Lucide.Info size={15} className="mt-px flex-none" aria-hidden="true" />
+          <p role="note" className="flex items-start gap-2 rounded-xl border border-info-border bg-info-bg p-3 text-label text-info-text">
+            <Lucide.Info size={16} className="mt-px flex-none" aria-hidden="true" />
             <span>Save the phone number id and the access token first.</span>
           </p>
         ) : null}

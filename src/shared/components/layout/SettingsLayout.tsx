@@ -10,12 +10,12 @@ import { Button } from '../ui/primitives';
 /** "Settings › group › section", shown from the large breakpoint up where there is room for it. */
 export function SettingsBreadcrumb({ group, item }: { group?: string; item?: string }) {
   return (
-    <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-label text-ink-muted lg:flex">
+    <nav aria-label="Breadcrumb" className="hidden items-center gap-2 text-label text-ink-secondary lg:flex">
       <span>Settings</span>
-      <Lucide.ChevronRight size={12} aria-hidden="true" />
+      <Lucide.ChevronRight size={14} aria-hidden="true" />
       <span>{group}</span>
-      <Lucide.ChevronRight size={12} aria-hidden="true" />
-      <span className="font-semibold text-ink-secondary" aria-current="page">
+      <Lucide.ChevronRight size={14} aria-hidden="true" />
+      <span className="font-medium text-ink-secondary" aria-current="page">
         {item}
       </span>
     </nav>
@@ -35,7 +35,7 @@ export function SettingsHeader({
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
       <div className="min-w-0">
-        <h1 className="text-disp2 font-bold tracking-tight text-ink">{title}</h1>
+        <h1 className="text-disp2 font-semibold text-ink">{title}</h1>
         {description ? <p className="mt-0.5 text-label text-ink-secondary">{description}</p> : null}
       </div>
       {action ? <div className="flex flex-none flex-wrap items-center gap-2">{action}</div> : null}
@@ -70,7 +70,7 @@ export function UnsavedBar({
       aria-label="Unsaved changes"
       className={`pms-animate-fade-up sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-border bg-surface px-4 py-3 shadow-lg ${className}`}
     >
-      <p className="flex items-center gap-2 text-body font-semibold text-ink">
+      <p className="flex items-center gap-2 text-body font-medium text-ink">
         <span className="h-2 w-2 flex-none rounded-full bg-warning-text" aria-hidden="true" />
         You have unsaved changes
       </p>
@@ -82,7 +82,7 @@ export function UnsavedBar({
           variant="primary"
           onClick={onSave}
           disabled={saving}
-          icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Save size={14} />}
+          icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Save size={16} />}
         >
           {saving ? 'Saving…' : saveLabel}
         </Button>

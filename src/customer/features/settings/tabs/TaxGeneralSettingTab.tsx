@@ -25,10 +25,10 @@ const COMPUTATION_OPTIONS: { value: TaxComputation; label: string }[] = [
 type ToggleKey = 'enableSacCodes' | 'applyRoomSlabOnMeals' | 'applyRoomSlabOnExtraBed' | 'showPropertyGstNo';
 
 const TOGGLES: { key: ToggleKey; label: string }[] = [
-  { key: 'enableSacCodes', label: 'Enable SAC Codes' },
-  { key: 'applyRoomSlabOnMeals', label: 'Apply Room Taxes Slab On Meals' },
-  { key: 'applyRoomSlabOnExtraBed', label: 'Apply Room Taxes Slab On Extra Bed' },
-  { key: 'showPropertyGstNo', label: 'Show Property GST No.' },
+  { key: 'enableSacCodes', label: 'Enable SAC codes' },
+  { key: 'applyRoomSlabOnMeals', label: 'Apply room taxes slab on meals' },
+  { key: 'applyRoomSlabOnExtraBed', label: 'Apply room taxes slab on extra bed' },
+  { key: 'showPropertyGstNo', label: 'Show property GST No.' },
 ];
 
 const SAC_PATTERN = /^\d{6}$/;
@@ -72,13 +72,13 @@ function GeneralTaxForm({
   return (
     <fieldset disabled={!canManage} className="m-0 min-w-0 border-0 p-0">
       <div className="flex flex-col gap-5">
-        <SettingsHeader title="General Tax Setting" description="How tax is worked out on bookings and what is shown with it" />
+        <SettingsHeader title="General tax setting" description="How tax is worked out on bookings and what is shown with it" />
         {!canManage ? <ReadOnlyNotice what="tax settings" /> : null}
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
           <Card className="min-w-0">
-            <CardTitle icon={Lucide.Calculator} title="Tax Calculation" />
-            <div role="radiogroup" aria-label="Tax calculation" className="flex flex-col gap-2.5">
+            <CardTitle icon={Lucide.Calculator} title="Tax calculation" />
+            <div role="radiogroup" aria-label="Tax calculation" className="flex flex-col gap-2">
               {COMPUTATION_OPTIONS.map((option) => (
                 <label
                   key={option.value}
@@ -91,17 +91,17 @@ function GeneralTaxForm({
                     onChange={() => setForm((prev) => ({ ...prev, computation: option.value }))}
                     className="mt-0.5 h-4 w-4 flex-none cursor-pointer accent-[var(--color-primary)]"
                   />
-                  <span className="min-w-0 text-body font-semibold leading-snug text-ink">{option.label}</span>
+                  <span className="min-w-0 text-body font-medium leading-snug text-ink">{option.label}</span>
                 </label>
               ))}
             </div>
           </Card>
 
           <Card className="min-w-0">
-            <CardTitle icon={Lucide.FileText} title="SAC Codes & Display" />
+            <CardTitle icon={Lucide.FileText} title="SAC codes & display" />
             <div className="flex flex-col gap-3">
               <Field
-                label="SAC Room Code"
+                label="SAC room code"
                 error={sacInvalid ? 'Enter a 6-digit code, for example 996311.' : undefined}
               >
                 <TextField
@@ -133,7 +133,7 @@ function GeneralTaxForm({
               variant="primary"
               disabled={!dirty || saving}
               onClick={() => void save()}
-              icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Save size={14} />}
+              icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Save size={16} />}
             >
               {saving ? 'Saving…' : 'Save Changes'}
             </Button>

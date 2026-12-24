@@ -37,7 +37,7 @@ export function FilterToolbar({
                 title="Clear all filters"
                 className="shrink-0 disabled:opacity-40 sm:ml-auto"
               >
-                <Lucide.RotateCcw size={15} aria-hidden="true" />
+                <Lucide.RotateCcw size={16} aria-hidden="true" />
               </IconButton>
             )}
             {view && <div className={`ml-auto shrink-0 ${onClear ? 'sm:ml-0' : 'sm:ml-auto'}`}>{view}</div>}

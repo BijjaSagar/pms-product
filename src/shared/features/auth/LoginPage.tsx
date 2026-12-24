@@ -8,7 +8,7 @@ import { PasswordField } from './PasswordField';
 import { SIGN_IN_BUTTON, SIGN_IN_FIELD } from './authStyles';
 import { Modal } from '../../components/ui/overlays';
 import { Button } from '../../components/ui/primitives';
-import { EYEBROW, HEADING, LABEL } from '../../components/brand/brandStyles';
+import { HEADING, LABEL } from '../../components/brand/brandStyles';
 
 /**
  * The one sign-in for everyone: hotel staff and platform administrators use the same page, and the
@@ -38,9 +38,8 @@ export function LoginPage({ onForgotPassword, onRegister }: { onForgotPassword: 
   return (
     <AuthLayout sectionLabel="Sign in">
       <header>
-        <p className={`${EYEBROW} [@media(max-height:560px)]:hidden`}>Welcome back</p>
-        <h1 className={`mt-3 text-[30px] font-bold leading-tight tracking-[-0.045em] text-ink sm:text-[36px] [@media(max-height:560px)]:mt-0 ${HEADING}`}>
-          Sign in.
+        <h1 className={`mt-3 text-[30px] font-semibold leading-tight text-ink sm:text-[36px] [@media(max-height:560px)]:mt-0 ${HEADING}`}>
+          Sign in
         </h1>
         <p className="mt-2 text-[15px] text-ink-secondary sm:mt-3 sm:text-[16px] [@media(max-height:560px)]:hidden">Sign in to continue to Hotel PMX.</p>
       </header>
@@ -74,20 +73,20 @@ export function LoginPage({ onForgotPassword, onRegister }: { onForgotPassword: 
           autoComplete="current-password"
           placeholder="Enter your password"
         />
-        <button type="button" onClick={onForgotPassword} className="-mt-2 cursor-pointer self-end text-[13px] font-semibold text-primary hover:underline">
+        <button type="button" onClick={onForgotPassword} className="-mt-2 cursor-pointer self-end text-[13px] font-medium text-primary hover:underline">
           Forgot password?
         </button>
 
         {sessionNotice && !error && (
-          <div role="status" className="flex items-start gap-2 rounded-xl border border-border bg-page px-3 py-2.5 text-[13px] font-medium text-ink-secondary">
-            <Lucide.Info size={15} className="mt-px flex-none" aria-hidden="true" />
+          <div role="status" className="flex items-start gap-2 rounded-xl border border-border bg-page px-3 py-2 text-[13px] font-medium text-ink-secondary">
+            <Lucide.Info size={16} className="mt-px flex-none" aria-hidden="true" />
             <span>{sessionNotice}</span>
           </div>
         )}
 
         {error && (
-          <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger-border bg-danger-bg px-3 py-2.5 text-[13px] font-medium text-danger-text">
-            <Lucide.AlertCircle size={15} className="mt-px flex-none" aria-hidden="true" />
+          <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger-border bg-danger-bg px-3 py-2 text-[13px] font-medium text-danger-text">
+            <Lucide.AlertCircle size={16} className="mt-px flex-none" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
@@ -119,7 +118,7 @@ export function LoginPage({ onForgotPassword, onRegister }: { onForgotPassword: 
       >
         <div className="flex items-start gap-3 py-2">
           <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-success-bg text-success-text" aria-hidden="true">
-            <Lucide.CheckCircle2 size={18} />
+            <Lucide.CheckCircle2 size={16} />
           </span>
           <p className="text-body text-ink-secondary">{signOutMessage?.detail}</p>
         </div>
@@ -127,7 +126,7 @@ export function LoginPage({ onForgotPassword, onRegister }: { onForgotPassword: 
 
       <p className="mt-5 text-center text-[14px] text-ink-secondary">
         New to Hotel PMX?{' '}
-        <button type="button" onClick={onRegister} className="cursor-pointer font-semibold text-primary hover:underline">
+        <button type="button" onClick={onRegister} className="cursor-pointer font-medium text-primary hover:underline">
           Create an account
         </button>
       </p>

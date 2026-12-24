@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import * as Lucide from 'lucide-react';
+import { RoomTag } from '../../../shared/components/ui/RoomTag';
 import { PanelLoadState } from '../../../shared/components/feedback/Skeleton';
 import { Badge, Card } from '../../../shared/components/ui/display';
 import { SegmentedControl } from '../../../shared/components/ui/SegmentedControl';
@@ -37,18 +38,18 @@ export function ArrivalRoomsPage({ go }: { go: (target: NavTarget) => void }) {
   });
   const room = (line: Room) => {
     const now = line.choices.find((item) => item.number === line.roomNumber);
-    if (!line.roomChosen || !line.roomNumber) return <span className="font-semibold text-warning-text">No room yet</span>;
+    if (!line.roomChosen || !line.roomNumber) return <span className="font-medium text-warning-text">No room yet</span>;
     return (
       <span className="flex flex-wrap items-center gap-2">
-        <strong className="text-ink">{line.roomNumber}</strong>
-        {line.roomLocked ? <span className="inline-flex items-center gap-1 text-label text-ink-secondary"><Lucide.Lock size={12} aria-hidden="true" />Promised</span> : null}
+        <RoomTag>{line.roomNumber}</RoomTag>
+        {line.roomLocked ? <span className="inline-flex items-center gap-1 text-label text-ink-secondary"><Lucide.Lock size={14} aria-hidden="true" />Promised</span> : null}
         {now ? <Badge size="sm" tone={now.clean ? 'success' : 'warning'}>{now.housekeeping.name}</Badge> : null}
       </span>
     );
   };
   const guest = (arrival: Arrival) => (
     <>
-      <button type="button" className="block cursor-pointer text-left text-body font-semibold text-ink hover:underline" onClick={() => go({ view: 'booking', focusId: arrival.id })}>{arrival.guestName}</button>
+      <button type="button" className="block cursor-pointer text-left text-body font-medium text-ink hover:underline" onClick={() => go({ view: 'booking', focusId: arrival.id })}>{arrival.guestName}</button>
       <p className="flex flex-wrap items-center gap-2 text-label text-ink-secondary">{arrival.bookingCode}{arrival.checkInTime ? ` · about ${arrival.checkInTime}` : ''}{arrival.status === 'DRAFT' ? <StatusTag status="DRAFT" /> : null}</p>
     </>
   );
@@ -57,7 +58,7 @@ export function ArrivalRoomsPage({ go }: { go: (target: NavTarget) => void }) {
   return (
     <div className="pms-page gap-4">
       <PageHead title="Rooms for arrivals" subtitle={rooms.data ? `${longDay(date)} · ${missing === 0 ? 'every arrival has a room' : `${plural(missing, 'room')} to choose`}` : longDay(date)}>
-        {edit ? <Button variant="primary" icon={<Lucide.WandSparkles size={14} />} disabled={busy || lines.length === 0} onClick={() => void chooseAll()}>{busy ? 'Choosing…' : 'Choose rooms for all'}</Button> : null}
+        {edit ? <Button variant="primary" icon={<Lucide.WandSparkles size={16} />} disabled={busy || lines.length === 0} onClick={() => void chooseAll()}>{busy ? 'Choosing…' : 'Choose rooms for all'}</Button> : null}
       </PageHead>
       <div className="flex flex-wrap items-center gap-2">
         <SegmentedControl options={[{ id: today, label: 'Today', Icon: Lucide.CalendarCheck }, { id: tomorrow, label: 'Tomorrow', Icon: Lucide.CalendarPlus }]} value={date} onChange={setDate} label="Day" />
@@ -67,7 +68,7 @@ export function ArrivalRoomsPage({ go }: { go: (target: NavTarget) => void }) {
       {!rooms.data ? (rooms.error ? null : <PanelLoadState label="Reading the arrivals" />) : lines.length === 0 ? <Card><EmptyNote>Nobody arrives on this day.</EmptyNote></Card> : (
         <Card>
           <table className="hidden w-full text-left text-body md:table">
-            <thead className="text-label text-ink-secondary"><tr className="border-b border-divider">{['Arrival', 'Stay', 'Wants', 'Room'].map((name) => <th key={name} scope="col" className="px-2 py-2 font-semibold">{name}</th>)}<th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+            <thead className="text-label text-ink-secondary"><tr className="border-b border-divider">{['Arrival', 'Stay', 'Wants', 'Room'].map((name) => <th key={name} scope="col" className="px-2 py-2 font-medium">{name}</th>)}<th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {lines.map(({ arrival, line }) => (
                 <tr key={line.id} className="border-b border-divider last:border-0">

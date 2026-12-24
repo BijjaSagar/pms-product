@@ -65,7 +65,7 @@ export function BookingRulesCard({ propertyId, canEdit }: { propertyId: string; 
   return (
     <Card>
       <CardTitle icon={Lucide.ShieldCheck} title="Booking rules" subtitle="Cancelling and not arriving, holds and quotes, payment, check-in, and how low a price may go" />
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
         <Field label="Advance for a guaranteed booking" hint="A rate plan can ask for something else">
           <SelectField disabled={!canEdit} value={valueOf('advanceRule')} onChange={(e) => setDraft({ ...draft, advanceRule: e.target.value })}>
             {ADVANCE_RULES.map((rule) => <option key={rule.value} value={rule.value}>{rule.label}</option>)}
@@ -90,7 +90,7 @@ export function BookingRulesCard({ propertyId, canEdit }: { propertyId: string; 
       </div>
       {canEdit ? (
         <div className="mt-4 flex justify-end">
-          <Button variant="primary" onClick={() => void save()} disabled={saving || wrong || Object.keys(draft).length === 0} icon={<Lucide.Save size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving || wrong || Object.keys(draft).length === 0} icon={<Lucide.Save size={16} />}>
             {saving ? 'Saving…' : 'Save rules'}
           </Button>
         </div>

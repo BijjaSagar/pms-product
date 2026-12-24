@@ -50,7 +50,7 @@ export function SignaturePad({ row, guests, busy, onSign, onClose }: { row: Book
       }
     >
       <div className="flex flex-col gap-3">
-        <dl className="flex flex-col gap-1.5">
+        <dl className="flex flex-col gap-2">
           <Line label="Guests">{guests.join(', ')}</Line>
           <Line label="Stay">{stayText(row)}</Line>
           <Line label="Room">{roomText(row).main} · {roomText(row).type}</Line>

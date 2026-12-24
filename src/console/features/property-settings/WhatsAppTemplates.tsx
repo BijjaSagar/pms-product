@@ -54,13 +54,13 @@ function TemplateDialog({ propertyId, propertyName, template, onClose, onSaved }
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Check size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Check size={16} />}>
             {saving ? 'Saving…' : template ? 'Save changes' : 'Add template'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 py-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-4 py-2 sm:grid-cols-2">
         {template ? (
           <p className="text-label text-ink-secondary sm:col-span-2">{template.scope === 'platform' ? 'A platform default: every property starts from it.' : `This property's own template, replacing the default for ${propertyName}.`}</p>
         ) : (
@@ -91,7 +91,7 @@ function TemplateDialog({ propertyId, propertyName, template, onClose, onSaved }
         </Field>
         <Field label="Message text" required hint="Use {{1}}, {{2}} for guest details. It cannot start or end with one." className="sm:col-span-2">
           <TextArea rows={5} value={body} maxLength={2000} onChange={(e) => setBody(e.target.value)} disabled={saving} />
-          <span className="mt-1 block text-right text-micro text-ink-muted">{body.length} / 1024</span>
+          <span className="mt-1 block text-right text-micro text-ink-secondary">{body.length} / 1024</span>
         </Field>
         <Field label="WhatsApp's template id" hint="Once WhatsApp has approved it." className="sm:col-span-2">
           <TextField value={providerTemplateId} maxLength={100} autoComplete="off" onChange={(e) => setProviderTemplateId(e.target.value)} disabled={saving} />
@@ -115,11 +115,11 @@ export function WhatsAppTemplates({ propertyId, propertyName }: { propertyId: st
   return (
     <Card>
       <CardTitle
-        title="Message Templates"
+        title="Message templates"
         subtitle="Each event has a platform default; a property can use its own instead."
         icon={Lucide.FileText}
         action={
-          <Button variant="primary" onClick={() => setDialog({ template: null })} icon={<Lucide.Plus size={14} />}>
+          <Button variant="primary" onClick={() => setDialog({ template: null })} icon={<Lucide.Plus size={16} />}>
             Add template
           </Button>
         }
@@ -129,7 +129,7 @@ export function WhatsAppTemplates({ propertyId, propertyName }: { propertyId: st
       ) : templates.error && !list ? (
         <div role="alert" className="flex flex-col items-start gap-3 py-3 text-body text-danger-text">
           <span>Could not load the templates: {templates.error}</span>
-          <Button variant="secondary" onClick={templates.refresh} icon={<Lucide.RefreshCw size={14} />}>
+          <Button variant="secondary" onClick={templates.refresh} icon={<Lucide.RefreshCw size={16} />}>
             Try again
           </Button>
         </div>
@@ -141,18 +141,18 @@ export function WhatsAppTemplates({ propertyId, propertyName }: { propertyId: st
             <table className="pms-table w-full text-left">
               <thead>
                 <tr>
-                  <th>EVENT</th>
-                  <th>LANGUAGE</th>
-                  <th>APPLIES TO</th>
-                  <th>STATUS</th>
-                  <th className="text-right">ACTION</th>
+                  <th>Event</th>
+                  <th>Language</th>
+                  <th>Applies to</th>
+                  <th>Status</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {list.map((template) => (
                   <tr key={template.id}>
                     <td>
-                      <span className="block text-label font-semibold text-ink">{template.event}</span>
+                      <span className="block text-label font-medium text-ink">{template.event}</span>
                       <span className="block text-micro text-ink-secondary">{template.name}</span>
                     </td>
                     <td className="text-label text-ink-secondary">{template.language}</td>
@@ -168,7 +168,7 @@ export function WhatsAppTemplates({ propertyId, propertyName }: { propertyId: st
                     </td>
                     <td className="text-right">
                       <IconButton title={`Edit ${template.event}`} aria-label={`Edit ${template.event} (${template.language})`} onClick={() => setDialog({ template })}>
-                        <Lucide.Pencil size={14} />
+                        <Lucide.Pencil size={16} />
                       </IconButton>
                     </td>
                   </tr>

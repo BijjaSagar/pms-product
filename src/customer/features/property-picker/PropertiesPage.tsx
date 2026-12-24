@@ -7,7 +7,7 @@ import { roomListingApi } from '../../../shared/services/roomListingApi';
 import type { PropertyDetails } from '../../../shared/services/propertyApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
 
-const CHIP = 'inline-flex items-center gap-1.5 rounded-full bg-muted-surface/70 px-2.5 py-1 text-[12px] font-medium text-ink-secondary';
+const CHIP = 'inline-flex items-center gap-2 rounded-md bg-subtle px-3 py-1 text-[12px] font-medium text-ink-secondary';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -25,23 +25,23 @@ function PropertyCard({ property, onOpen }: { property: PropertyDetails; onOpen:
     <button
       type="button"
       onClick={onOpen}
-      className={`${CARD} group relative flex h-full w-full cursor-pointer flex-col overflow-hidden p-5 text-left transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg ${property.isActive ? '' : 'opacity-70'}`}
+      className={`${CARD} group relative flex h-full w-full cursor-pointer flex-col overflow-hidden p-5 text-left transition-colors hover:border-primary/30 hover:shadow-lg ${property.isActive ? '' : 'opacity-70'}`}
     >
       <span className="absolute -right-8 -top-8 flex h-24 w-24 items-end justify-start rounded-full bg-primary/10 p-6 text-primary/70 transition-colors group-hover:bg-primary/15" aria-hidden="true">
-        <Lucide.ArrowUpRight size={15} />
+        <Lucide.ArrowUpRight size={16} />
       </span>
-      <span className="flex h-10 w-fit items-center rounded-xl bg-primary/10 px-3 text-[12px] font-bold tracking-wide text-primary">{property.code}</span>
-      <span className={`mt-5 block text-[18px] font-semibold leading-snug tracking-[-0.02em] text-ink ${HEADING}`}>{property.name}</span>
-      <span className="mt-1 flex items-center gap-1.5 text-[12px] text-ink-secondary">
-        <Lucide.MapPin size={12} className="flex-none" aria-hidden="true" />
+      <span className="flex h-10 w-fit items-center rounded-xl bg-primary/10 px-3 text-[12px] font-semibold text-primary">{property.code}</span>
+      <span className={`mt-5 block text-[18px] font-medium leading-snug text-ink ${HEADING}`}>{property.name}</span>
+      <span className="mt-1 flex items-center gap-2 text-[12px] text-ink-secondary">
+        <Lucide.MapPin size={14} className="flex-none" aria-hidden="true" />
         <span className="truncate">{place}</span>
       </span>
-      <span className="mt-4 flex flex-wrap gap-1.5">
+      <span className="mt-4 flex flex-wrap gap-2">
         <span className={CHIP}>
-          <Lucide.Layers size={12} aria-hidden="true" /> {plural(property.numberOfFloors ?? 0, 'floor')}
+          <Lucide.Layers size={14} aria-hidden="true" /> {plural(property.numberOfFloors ?? 0, 'floor')}
         </span>
         <span className={CHIP}>
-          <Lucide.BedDouble size={12} aria-hidden="true" /> {plural(property.totalRooms ?? 0, 'room')}
+          <Lucide.BedDouble size={14} aria-hidden="true" /> {plural(property.totalRooms ?? 0, 'room')}
         </span>
         {rooms.data && <span className={CHIP}>{plural(rooms.data.length, 'category', 'categories')}</span>}
         {!property.isActive && <span className={`${CHIP} !bg-warning-bg !text-warning-text`}>Inactive</span>}
@@ -71,17 +71,17 @@ export function PropertiesPage({ properties, onOpen, onSignOut }: PropertiesPage
       <div className="flex flex-none flex-wrap items-end justify-between gap-4">
         <div>
           <p className={EYEBROW}>Your properties</p>
-          <h1 className={`mt-3 text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-tight tracking-[-0.045em] text-ink ${HEADING}`}>Choose a property</h1>
+          <h1 className={`mt-3 text-[clamp(1.875rem,3.2vw,2.5rem)] font-semibold leading-tight text-ink ${HEADING}`}>Choose a property</h1>
           <p className="mt-2 text-[15px] text-ink-secondary">Pick where you&apos;d like to work today.</p>
         </div>
-        <Button variant="ghost" icon={<Lucide.LogOut size={14} />} onClick={onSignOut}>
+        <Button variant="ghost" icon={<Lucide.LogOut size={16} />} onClick={onSignOut}>
           Sign out
         </Button>
       </div>
 
       {properties.length >= SEARCH_FROM && (
         <div className="relative mt-5 max-w-sm flex-none">
-          <Lucide.Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+          <Lucide.Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-secondary" />
           <input
             type="search"
             value={query}

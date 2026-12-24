@@ -83,42 +83,42 @@ export function EntriesPanel({
             <table className="pms-table w-full text-left">
               <thead>
                 <tr>
-                  <th>SR</th>
-                  <th>DATE / TIME</th>
-                  <th className="text-right">AMOUNT</th>
-                  <th>TRANSACTION TYPE</th>
-                  <th>CATEGORY</th>
-                  <th>VOUCHER ID</th>
-                  <th>DESCRIPTION</th>
-                  <th>USER</th>
+                  <th>Sr</th>
+                  <th>Date / time</th>
+                  <th className="text-right">Amount</th>
+                  <th>Transaction type</th>
+                  <th>Category</th>
+                  <th>Voucher ID</th>
+                  <th>Description</th>
+                  <th>User</th>
                   {canVoid ? <th className="text-right"><span className="sr-only">Action</span></th> : null}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((e, index) => {
-                  const struck = e.voided ? 'line-through text-ink-muted' : '';
+                  const struck = e.voided ? 'line-through text-ink-secondary' : '';
                   const incoming = e.kind === 'CASH_IN';
                   return (
                     <tr key={e.id}>
-                      <td className="tnum text-label text-ink-muted">{index + 1}</td>
+                      <td className="tnum text-label text-ink-secondary">{index + 1}</td>
                       <td className={`whitespace-nowrap text-label ${struck || 'text-ink'}`}>
                         <span className="block">{day(e.date)}</span>
-                        <span className="block text-micro text-ink-muted">{time(e.createdAt)}</span>
+                        <span className="block text-micro text-ink-secondary">{time(e.createdAt)}</span>
                       </td>
-                      <td className={`tnum whitespace-nowrap text-right text-label font-semibold ${struck || (incoming ? 'text-success-text' : 'text-danger-text')}`}>
+                      <td className={`tnum whitespace-nowrap text-right text-label font-medium ${struck || (incoming ? 'text-success-text' : 'text-danger-text')}`}>
                         {incoming ? '+' : '−'}{money(e.amount, currency)}
                       </td>
                       <td>
-                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex flex-wrap items-center gap-2">
                           <Badge tone={e.voided ? 'neutral' : TYPE_TONE[e.kind]} size="sm">{KIND[e.kind].label}</Badge>
                           {e.voided ? <Badge tone="neutral" size="sm">Voided</Badge> : null}
                         </span>
                       </td>
                       <td className={`text-label ${struck || 'text-ink'}`}>{counterparty(e)}</td>
-                      <td className={`tnum whitespace-nowrap text-label font-semibold ${struck || 'text-ink'}`}>{e.code}</td>
+                      <td className={`tnum whitespace-nowrap text-label font-medium ${struck || 'text-ink'}`}>{e.code}</td>
                       <td className="max-w-[280px] text-label text-ink-secondary">
                         <span className={`block truncate ${struck}`} title={e.description}>{e.description}</span>
-                        {e.voided?.reason ? <span className="block truncate text-micro text-ink-muted">Voided by {e.voided.by}: {e.voided.reason}</span> : null}
+                        {e.voided?.reason ? <span className="block truncate text-micro text-ink-secondary">Voided by {e.voided.by}: {e.voided.reason}</span> : null}
                       </td>
                       <td className="whitespace-nowrap text-label text-ink-secondary">{e.createdBy}</td>
                       {canVoid ? (

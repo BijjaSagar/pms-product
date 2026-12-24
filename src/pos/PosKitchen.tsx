@@ -42,24 +42,24 @@ export function PosKitchenPage() {
           const list = mine.filter((ticket) => ticket.status === column.status);
           return (
             <section key={column.status} className="pms-card p-3" aria-label={column.title}>
-              <h2 className="flex justify-between border-b border-divider pb-2 text-title font-bold tracking-tight text-ink">
-                {column.title} <span className="tnum rounded-full bg-primary/10 px-2 text-label text-primary">{list.length}</span>
+              <h2 className="flex justify-between border-b border-divider pb-2 text-title font-semibold text-ink">
+                {column.title} <span className="tnum rounded-md bg-primary/10 px-2 text-label text-primary">{list.length}</span>
               </h2>
               <ul className="mt-3 flex flex-col gap-3">
                 {list.map((ticket) => {
                   const minutes = minutesSince(ticket.at);
                   return (
                     <li key={ticket.id} className="overflow-hidden rounded-xl border border-border bg-surface">
-                      <p className={`flex justify-between border-b px-3 py-2 text-title font-bold ${ageTone(minutes)}`}>
+                      <p className={`flex justify-between border-b px-3 py-2 text-title font-semibold ${ageTone(minutes)}`}>
                         {ticket.table} <span className="tnum text-label">{minutes} min</span>
                       </p>
                       <div className="p-3">
-                        <p className="text-micro font-bold text-ink-muted">{stations.find((station) => station.id === ticket.stationId)?.name}</p>
-                        {ticket.note && <p className="mt-1 text-label font-semibold text-warning-text">{ticket.note}</p>}
+                        <p className="text-micro font-semibold text-ink-secondary">{stations.find((station) => station.id === ticket.stationId)?.name}</p>
+                        {ticket.note && <p className="mt-1 text-label font-medium text-warning-text">{ticket.note}</p>}
                         <ul className="my-2 text-body text-ink">
                           {ticket.items.map((item, index) => (
                             <li key={`${item.name}-${index}`}>
-                              <span className="tnum font-bold">{item.qty} ×</span> {item.name}
+                              <span className="tnum font-semibold">{item.qty} ×</span> {item.name}
                               {item.note && <span className="block text-label text-warning-text">{item.note}</span>}
                             </li>
                           ))}
@@ -73,7 +73,7 @@ export function PosKitchenPage() {
                     </li>
                   );
                 })}
-                {list.length === 0 && <li className="py-4 text-center text-label text-ink-muted">Nothing here.</li>}
+                {list.length === 0 && <li className="py-4 text-center text-label text-ink-secondary">Nothing here.</li>}
               </ul>
             </section>
           );

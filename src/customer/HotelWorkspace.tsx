@@ -152,7 +152,7 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
 
   return (
     <div className="pms-app-shell flex h-dvh min-h-0 bg-page text-ink">
-      <a href="#pms-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[70] focus:rounded-control focus:border focus:px-4 focus:py-2 focus:text-body focus:font-semibold bg-surface border-border text-ink">
+      <a href="#pms-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[70] focus:rounded-control focus:border focus:px-4 focus:py-2 focus:text-body focus:font-medium bg-surface border-border text-ink">
         Skip to main content
       </a>
       <Sidebar
@@ -176,14 +176,14 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
         >
           <main id="pms-main" tabIndex={-1} key={`${me?.activePropertyId ?? ''}-${view}-${target.focusId ?? ''}-${target.query ?? ''}-${target.draft?.roomNumber ?? ''}-${target.draft?.checkIn ?? ''}`} className={"pms-animate-fade-in mx-auto w-full flex-1 px-4 py-4 lg:px-6 lg:py-6 max-w-[1600px] 2xl:max-w-[1760px] bg-page"}>
             {PREVIEW_VIEWS.has(view) && canOpen(view) && !(view === 'folios' && me?.activePropertyId && isServerProperty(me.activePropertyId)) && (
-              <p role="note" className="mb-3 rounded-control border border-warning-border bg-warning-bg px-3 py-2 text-label font-semibold text-warning-text">
+              <p role="note" className="mb-3 rounded-control border border-warning-border bg-warning-bg px-3 py-2 text-label font-medium text-warning-text">
                 Preview screen: the figures here may be sample data, and nothing you change on it is saved.
               </p>
             )}
             <Suspense fallback={<PageSkeleton />}>{page}</Suspense>
           </main>
           <footer
-            className="border-t px-4 py-3.5 lg:px-6 border-border bg-surface"
+            className="border-t px-4 py-4 lg:px-6 border-border bg-surface"
           >
             <p className="tnum mx-auto w-full max-w-[1600px] text-label font-normal 2xl:max-w-[1760px] text-ink-secondary">
               Hotel PMX · {THEME_PRESETS[preset]?.name ?? 'Default'} theme

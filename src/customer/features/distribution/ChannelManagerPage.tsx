@@ -290,11 +290,9 @@ export function ChannelManager() {
       {/* Title and the actions, from most to least used */}
       <header className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="mt-0.5 flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-primary-foreground shadow-xs shadow-primary/20">
-            <Lucide.Globe size={20} strokeWidth={2.4} aria-hidden="true" />
-          </span>
+          <Lucide.Globe size={20} className="mt-0.5 flex-none text-ink-secondary" aria-hidden="true" />
           <div className="min-w-0">
-            <h1 className="text-disp3 font-bold leading-tight tracking-tight text-ink">Channel Manager</h1>
+            <h1 className="text-disp3 font-semibold leading-tight text-ink">Channel manager</h1>
             <p className="mt-0.5 text-label text-ink-secondary">OTA connections, inventory distribution and booking performance.</p>
           </div>
         </div>
@@ -304,22 +302,22 @@ export function ChannelManager() {
             {hasUnpublishedChanges ? <Badge tone="warning" dot>Unpublished changes</Badge> : <Badge tone="success" dot>Up to date</Badge>}
           </span>
           <label className="flex min-h-[34px] cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3 md:min-h-[32px]">
-            <span className="text-label font-semibold text-ink-secondary">Auto-sync</span>
+            <span className="text-label font-medium text-ink-secondary">Auto-sync</span>
             <Switch label="Auto-sync" checked={settings.autoSync} onChange={(next) => handleSettingsChange('autoSync', next)} />
           </label>
           <IconButton title="Sync settings" aria-label="Sync settings" onClick={() => handleTabChange('restrictions')}>
-            <Lucide.Settings2 size={15} />
+            <Lucide.Settings2 size={16} />
           </IconButton>
           <IconButton title="Sync logs" aria-label="Sync logs" onClick={() => setShowLogs(true)}>
-            <Lucide.ScrollText size={15} />
+            <Lucide.ScrollText size={16} />
           </IconButton>
-          <Button variant="secondary" onClick={handlePublishChanges} disabled={!hasUnpublishedChanges} icon={<Lucide.Upload size={14} />}>
+          <Button variant="secondary" onClick={handlePublishChanges} disabled={!hasUnpublishedChanges} icon={<Lucide.Upload size={16} />}>
             Publish
           </Button>
-          <Button variant="secondary" onClick={handleGlobalSync} disabled={isSyncing || connectedCount === 0} icon={<Lucide.RefreshCw size={14} className={isSyncing ? 'animate-spin' : ''} />}>
+          <Button variant="secondary" onClick={handleGlobalSync} disabled={isSyncing || connectedCount === 0} icon={<Lucide.RefreshCw size={16} className={isSyncing ? 'animate-spin' : ''} />}>
             {isSyncing ? 'Syncing' : 'Sync now'}
           </Button>
-          <Button variant="primary" onClick={() => setShowAddChannel(true)} icon={<Lucide.Plus size={15} />}>
+          <Button variant="primary" onClick={() => setShowAddChannel(true)} icon={<Lucide.Plus size={16} />}>
             Add channel
           </Button>
         </div>
@@ -328,9 +326,9 @@ export function ChannelManager() {
       {issueCount > 0 && (
         <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-danger-border bg-danger-bg p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <Lucide.AlertCircle size={18} className="mt-0.5 flex-none text-danger-text" aria-hidden="true" />
+            <Lucide.AlertCircle size={16} className="mt-0.5 flex-none text-danger-text" aria-hidden="true" />
             <div>
-              <p className="text-body font-bold text-danger-text">
+              <p className="text-body font-semibold text-danger-text">
                 {issueCount} channel connection{issueCount === 1 ? '' : 's'} need{issueCount === 1 ? 's' : ''} attention
               </p>
               <p className="mt-0.5 text-label text-danger-text">
@@ -338,7 +336,7 @@ export function ChannelManager() {
               </p>
             </div>
           </div>
-          <Button variant="danger" onClick={() => channelsWithErrors.forEach(handleReconnect)} icon={<Lucide.Link2 size={14} />} className="flex-none">
+          <Button variant="danger" onClick={() => channelsWithErrors.forEach(handleReconnect)} icon={<Lucide.Link2 size={16} />} className="flex-none">
             Reconnect {issueCount === 1 ? 'channel' : 'all'}
           </Button>
         </div>
@@ -355,20 +353,20 @@ export function ChannelManager() {
               <div className="flex min-w-0 items-center gap-3">
                 <ChannelLogo channel={selectedChannel} size="lg" />
                 <div className="min-w-0">
-                  <h2 id="channel-detail-title" className="truncate text-title font-bold text-ink">{selectedChannel.name}</h2>
+                  <h2 id="channel-detail-title" className="truncate text-title font-semibold text-ink">{selectedChannel.name}</h2>
                   <div className="mt-1">
                     <Badge tone={selectedStatus.tone} size="sm" dot>{selectedStatus.label}</Badge>
                   </div>
                 </div>
               </div>
               <IconButton title="Open channel logs" aria-label="Open channel logs" onClick={() => setShowLogs(true)}>
-                <Lucide.Ellipsis size={17} />
+                <Lucide.Ellipsis size={16} />
               </IconButton>
             </div>
 
             {selectedChannel.status === 'error' && (
               <div className="mt-4 rounded-xl border border-danger-border bg-danger-bg p-3 text-label leading-relaxed text-danger-text">
-                <span className="font-bold">Connection error</span>
+                <span className="font-semibold">Connection error</span>
                 <br />
                 {selectedChannel.errorDetail}
               </div>
@@ -380,19 +378,19 @@ export function ChannelManager() {
                 ['Bookings MTD', String(selectedChannel.bookingsMtd)],
                 ['Sync health', `${selectedChannel.syncSuccess}%`],
               ].map(([label, value]) => (
-                <div key={label} className="rounded-xl bg-muted-surface px-2 py-2.5 text-center">
-                  <dt className="truncate text-micro font-bold uppercase tracking-[0.1em] text-ink-muted">{label}</dt>
-                  <dd className="tnum mt-1 text-title font-bold text-ink">{value}</dd>
+                <div key={label} className="rounded-xl bg-subtle px-2 py-2 text-center">
+                  <dt className="truncate text-micro font-semibold text-ink-secondary">{label}</dt>
+                  <dd className="tnum mt-1 text-title font-semibold text-ink">{value}</dd>
                 </div>
               ))}
             </dl>
 
             <div className="mt-4 flex items-center justify-between gap-2 text-label">
-              <span className="text-ink-muted">Last sync</span>
-              <span className={`font-semibold ${selectedChannel.status === 'error' ? 'text-danger-text' : 'text-ink-secondary'}`}>{selectedChannel.lastSync}</span>
+              <span className="text-ink-secondary">Last sync</span>
+              <span className={`font-medium ${selectedChannel.status === 'error' ? 'text-danger-text' : 'text-ink-secondary'}`}>{selectedChannel.lastSync}</span>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-label">
-              <span className="text-ink-muted">Rate mappings</span>
+              <span className="text-ink-secondary">Rate mappings</span>
               <Button variant="link" onClick={() => handleTabChange('mapping')} className="hover:underline">
                 {mappedCount} mapped · Review
               </Button>
@@ -400,11 +398,11 @@ export function ChannelManager() {
 
             <div className="mt-auto flex gap-2 pt-5">
               {selectedChannel.status === 'error' ? (
-                <Button variant="primary" onClick={() => handleReconnect(selectedChannel)} icon={<Lucide.Link2 size={14} />} className="flex-1">
+                <Button variant="primary" onClick={() => handleReconnect(selectedChannel)} icon={<Lucide.Link2 size={16} />} className="flex-1">
                   Reconnect
                 </Button>
               ) : (
-                <Button variant="primary" onClick={() => handleChannelSync(selectedChannel)} disabled={selectedChannel.status === 'paused'} icon={<Lucide.RefreshCw size={14} />} className="flex-1">
+                <Button variant="primary" onClick={() => handleChannelSync(selectedChannel)} disabled={selectedChannel.status === 'paused'} icon={<Lucide.RefreshCw size={16} />} className="flex-1">
                   Sync channel
                 </Button>
               )}
@@ -432,22 +430,22 @@ export function ChannelManager() {
 
       {showLogs && (
         <Modal open onClose={() => setShowLogs(false)} title="Channel synchronization logs" subtitle={`Most recent activity · last global sync ${lastGlobalSync}`} wide footer={<Button variant="primary" onClick={() => setShowLogs(false)}>Done</Button>}>
-          <ul className="flex flex-col gap-2.5">
+          <ul className="flex flex-col gap-2">
             {logs.map((log) => {
               const failed = log.status === 'Failed';
               const running = log.status === 'Running';
               return (
                 <li
                   key={log.id}
-                  className={`flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-start sm:justify-between ${failed ? 'border-danger-border bg-danger-bg' : 'border-border bg-muted-surface'}`}
+                  className={`flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-start sm:justify-between ${failed ? 'border-danger-border bg-danger-bg' : 'border-border bg-subtle'}`}
                 >
-                  <div className="flex min-w-0 items-start gap-2.5">
-                    <span className={`mt-1.5 h-2 w-2 flex-none rounded-full ${failed ? 'bg-danger-text' : running ? 'animate-pulse bg-warning-text' : 'bg-success-text'}`} aria-hidden="true" />
+                  <div className="flex min-w-0 items-start gap-2">
+                    <span className={`mt-2 h-2 w-2 flex-none rounded-full ${failed ? 'bg-danger-text' : running ? ' bg-warning-text' : 'bg-success-text'}`} aria-hidden="true" />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="text-label font-bold text-ink">{channelNames.get(log.channelId) ?? (log.channelId === 'system' ? 'Channel Manager' : log.channelId)}</span>
-                        <span className="font-mono text-micro text-ink-muted">{log.time}</span>
-                        <span className="rounded bg-primary/10 px-1.5 py-0.5 text-micro font-semibold text-primary">{log.event}</span>
+                        <span className="text-label font-semibold text-ink">{channelNames.get(log.channelId) ?? (log.channelId === 'system' ? 'Channel Manager' : log.channelId)}</span>
+                        <span className="font-mono text-micro text-ink-secondary">{log.time}</span>
+                        <span className="rounded bg-primary/10 px-2 py-0.5 text-micro font-medium text-primary">{log.event}</span>
                       </div>
                       <p className="mt-1 text-label leading-relaxed text-ink-secondary">{log.detail}</p>
                     </div>
@@ -472,7 +470,7 @@ export function ChannelManager() {
                   <tr key={booking.id}>
                     <td>{channelNames.get(booking.channelId) ?? booking.channelId}</td>
                     <td className="font-mono text-label">{booking.id}</td>
-                    <td className="font-semibold">{booking.guestName}</td>
+                    <td className="font-medium">{booking.guestName}</td>
                     <td>{booking.roomType}</td>
                     <td>{booking.checkIn} – {booking.checkOut}</td>
                     <td>{booking.status}</td>

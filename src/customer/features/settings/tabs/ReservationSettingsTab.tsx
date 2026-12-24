@@ -134,16 +134,16 @@ function ReservationSettingsForm({
   return (
     <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
       <div className="flex flex-col gap-5">
-        <SettingsHeader title="Reservation Settings" description="Numbering, guest ages and booking rules" />
+        <SettingsHeader title="Reservation settings" description="Numbering, guest ages and booking rules" />
         {!canEdit ? <ReadOnlyNotice what="reservation settings" /> : null}
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
-          <FormSection icon={Lucide.Hash} title="Reservation Numbering" subtitle="How booking numbers are issued">
+          <FormSection icon={Lucide.Hash} title="Reservation numbering" subtitle="How booking numbers are issued">
             {text('reservationPrefix', 'Reservation prefix', { maxLength: 20 })}
             {text('maxReservationNumber', 'Max reservation number', { number: true })}
           </FormSection>
 
-          <FormSection icon={Lucide.Baby} title="Guest Ages" subtitle="Whole years, 0 to 17">
+          <FormSection icon={Lucide.Baby} title="Guest ages" subtitle="Whole years, 0 to 17">
             {text('infantCount', 'Infant count', { number: true })}
             {text('infantDisplayText', 'Infant display text', { maxLength: 20 })}
             {text('infantMinAge', 'Minimum age of infant', { number: true })}
@@ -152,9 +152,9 @@ function ReservationSettingsForm({
             {text('chargeableChildMaxAge', 'Maximum age of chargeable child', { number: true })}
           </FormSection>
 
-          <FormSection icon={Lucide.CalendarCheck} title="Stay & Booking Rules" subtitle="How bookings and rooms are treated">
+          <FormSection icon={Lucide.CalendarCheck} title="Stay & booking rules" subtitle="How bookings and rooms are treated">
             {text('daysBetweenCheckInCheckOut', 'Days between check-in and check-out', { number: true, hint: '1 to 365 days' })}
-            <div className="flex flex-col gap-2.5 sm:col-span-2">
+            <div className="flex flex-col gap-2 sm:col-span-2">
               {FLAGS.map(({ key, label }) => (
                 <ToggleRow
                   key={key}

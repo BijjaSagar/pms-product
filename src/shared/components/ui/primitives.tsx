@@ -26,9 +26,9 @@ const BUTTON_VARIANT: Record<ButtonVariant, string> = {
   danger: 'pms-btn-danger',
   warning: 'pms-btn-primary !bg-warning-text hover:!bg-warning-text md:!px-4',
   success: 'pms-btn-primary !bg-success-text hover:!bg-success-text md:!px-4',
-  link: 'inline-flex items-center text-label font-semibold text-[var(--color-primary)] hover:underline bg-transparent border-0 shadow-none min-h-0 p-0',
+  link: 'inline-flex items-center text-label font-medium text-[var(--color-primary)] hover:underline bg-transparent border-0 shadow-none min-h-0 p-0',
   /* Text action with no colour of its own: the caller sets the colour. */
-  text: 'inline-flex items-center text-label font-semibold bg-transparent border-0 shadow-none min-h-0 p-0',
+  text: 'inline-flex items-center text-label font-medium bg-transparent border-0 shadow-none min-h-0 p-0',
 };
 
 /** Action button. `icon` is any lucide element, rendered before the label. */
@@ -46,7 +46,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`${BUTTON_VARIANT[variant]} gap-1.5 whitespace-nowrap cursor-pointer ${className}`}
+      className={`${BUTTON_VARIANT[variant]} gap-2 whitespace-nowrap cursor-pointer ${className}`}
       {...rest}
     >
       {icon}
@@ -59,7 +59,7 @@ export function Button({
 export function FieldLabel({ className = '', ...rest }: LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label
-      className={`block pms-label font-bold text-ink tracking-wide mb-1.5 ${className}`}
+      className={`block pms-label font-semibold text-ink mb-2 ${className}`}
       {...rest}
     />
   );
@@ -169,7 +169,7 @@ export function SelectField({ className = '', children, ...rest }: SelectHTMLAtt
 
 /** Multi-line text input. */
 export function TextArea({ className = '', ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={`pms-input ${fieldWidth(className)} resize-none py-1.5 ${className}`} {...rest} />;
+  return <textarea className={`pms-input ${fieldWidth(className)} resize-none py-2 ${className}`} {...rest} />;
 }
 
 /** Icon-only action at the reference control height (34px phone, 32px tablet and up). */
@@ -215,7 +215,7 @@ export function Checkbox({
   return (
     <label className="flex items-center gap-2 cursor-pointer">
       {box}
-      <span className="pms-label font-semibold text-ink">{label}</span>
+      <span className="pms-label font-medium text-ink">{label}</span>
     </label>
   );
 }

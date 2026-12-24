@@ -60,7 +60,7 @@ function RejectDialog({ review, onClose, onDone }: { review: ApprovalReview; onC
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={() => void send()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Undo2 size={14} />}>
+          <Button variant="danger" onClick={() => void send()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Undo2 size={16} />}>
             {saving ? 'Sending…' : 'Send back'}
           </Button>
         </>
@@ -143,20 +143,20 @@ function ReviewDrawer({ propertyId, onClose, onChanged }: { propertyId: string; 
         footer={
           data && pending ? (
             <>
-              <Button variant="danger" onClick={() => setRejecting(true)} disabled={busy} icon={<Lucide.Undo2 size={14} />}>
+              <Button variant="danger" onClick={() => setRejecting(true)} disabled={busy} icon={<Lucide.Undo2 size={16} />}>
                 Send back
               </Button>
               <Button
                 variant="primary"
                 onClick={() => void approve()}
                 disabled={busy || !chosen}
-                icon={busy ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.KeyRound size={14} />}
+                icon={busy ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.KeyRound size={16} />}
               >
                 {busy ? 'Approving…' : 'Approve and generate key'}
               </Button>
             </>
           ) : data?.status === 'PENDING_ACTIVATION' ? (
-            <Button variant="secondary" onClick={() => void reissue()} disabled={busy} icon={busy ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.RefreshCw size={14} />}>
+            <Button variant="secondary" onClick={() => void reissue()} disabled={busy} icon={busy ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.RefreshCw size={16} />}>
               Issue a new key
             </Button>
           ) : undefined
@@ -177,19 +177,19 @@ function ReviewDrawer({ propertyId, onClose, onChanged }: { propertyId: string; 
 
             {data.status === 'REJECTED' && data.rejectionReason ? (
               <p className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text">
-                <span className="font-semibold">Sent back:</span> {data.rejectionReason}
+                <span className="font-medium">Sent back:</span> {data.rejectionReason}
               </p>
             ) : null}
 
             {data.status === 'PENDING_ACTIVATION' && data.key ? (
               <p className="rounded-xl border border-info-border bg-info-bg p-3 text-label text-info-text">
-                A key ending in <span className="font-mono font-bold">{data.key.last4}</span> was issued and {data.key.expired ? 'has expired' : `works until ${day(data.key.expiresAt)}`}. It cannot be shown again; issue a
+                A key ending in <span className="font-mono font-semibold">{data.key.last4}</span> was issued and {data.key.expired ? 'has expired' : `works until ${day(data.key.expiresAt)}`}. It cannot be shown again; issue a
                 new one if it was lost.
               </p>
             ) : null}
 
             <section aria-label="Property">
-              <h3 className="mb-2 text-body font-semibold text-ink">Property</h3>
+              <h3 className="mb-2 text-body font-medium text-ink">Property</h3>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-label">
                 {[
                   ['Name', data.name],
@@ -200,18 +200,18 @@ function ReviewDrawer({ propertyId, onClose, onChanged }: { propertyId: string; 
                   ['Rooms', String(data.totalRooms)],
                 ].map(([term, value]) => (
                   <div key={term}>
-                    <dt className="text-micro uppercase tracking-wide text-ink-muted">{term}</dt>
-                    <dd className="font-semibold text-ink">{value}</dd>
+                    <dt className="text-micro text-ink-secondary">{term}</dt>
+                    <dd className="font-medium text-ink">{value}</dd>
                   </div>
                 ))}
               </dl>
             </section>
 
             <section aria-label="Owner">
-              <h3 className="mb-2 text-body font-semibold text-ink">Owner</h3>
-              <p className="text-label font-semibold text-ink">{data.owner.name}</p>
+              <h3 className="mb-2 text-body font-medium text-ink">Owner</h3>
+              <p className="text-label font-medium text-ink">{data.owner.name}</p>
               <p className="text-label text-ink-secondary">{data.owner.rmName ? `Looked after by ${data.owner.rmName}` : 'No relationship manager yet'}</p>
-              <ul className="mt-1.5 flex flex-col gap-0.5">
+              <ul className="mt-2 flex flex-col gap-0.5">
                 {data.owner.people.map((person) => (
                   <li key={person.email} className="text-label text-ink-secondary">
                     {person.name} · {person.email}
@@ -222,8 +222,8 @@ function ReviewDrawer({ propertyId, onClose, onChanged }: { propertyId: string; 
             </section>
 
             <section aria-label="Room categories">
-              <h3 className="mb-2 text-body font-semibold text-ink">Room categories ({data.categories.length})</h3>
-              <div className="flex flex-wrap gap-1.5">
+              <h3 className="mb-2 text-body font-medium text-ink">Room categories ({data.categories.length})</h3>
+              <div className="flex flex-wrap gap-2">
                 {data.categories.map((category) => (
                   <Badge key={category.id} tone="neutral" size="sm">
                     {category.name} · {category.roomCount} {category.roomCount === 1 ? 'room' : 'rooms'}
@@ -233,16 +233,16 @@ function ReviewDrawer({ propertyId, onClose, onChanged }: { propertyId: string; 
             </section>
 
             <section aria-label="Floors and rooms">
-              <h3 className="mb-2 text-body font-semibold text-ink">Floors and rooms</h3>
+              <h3 className="mb-2 text-body font-medium text-ink">Floors and rooms</h3>
               <div className="flex flex-col gap-2">
                 {data.floors.map((floor) => (
-                  <div key={floor.floor} className="rounded-xl border border-border p-2.5">
-                    <p className="mb-1.5 text-micro font-semibold uppercase tracking-wide text-ink-muted">
+                  <div key={floor.floor} className="rounded-xl border border-border p-3">
+                    <p className="mb-2 text-micro font-medium text-ink-secondary">
                       Floor {floor.floor} · {floor.rooms.length} {floor.rooms.length === 1 ? 'room' : 'rooms'}
                     </p>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       {floor.rooms.map((room) => (
-                        <span key={room.roomNumber} title={room.category} className="rounded-md border border-border bg-muted-surface px-2 py-1 text-micro font-semibold text-ink">
+                        <span key={room.roomNumber} title={room.category} className="rounded-md border border-border bg-subtle px-2 py-1 text-micro font-medium text-ink">
                           {room.roomNumber} <span className="font-normal text-ink-secondary">{room.category}</span>
                         </span>
                       ))}
@@ -323,7 +323,7 @@ export function ApprovalsPage() {
         subtitle="Review each submitted property, give its owner a manager and issue the activation key."
         icon={Lucide.ClipboardCheck}
         action={
-          <Button variant="secondary" onClick={queue.refresh} icon={<Lucide.RefreshCw size={14} />}>
+          <Button variant="secondary" onClick={queue.refresh} icon={<Lucide.RefreshCw size={16} />}>
             Refresh
           </Button>
         }
@@ -345,8 +345,8 @@ export function ApprovalsPage() {
         </p>
       ) : shown.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-12 text-center">
-          <Lucide.CheckCircle2 size={28} className="text-ink-muted" aria-hidden="true" />
-          <p className="text-body font-semibold text-ink">{filter === 'PENDING_REVIEW' ? 'Nothing is waiting for review' : 'Nothing here'}</p>
+          <Lucide.CheckCircle2 size={28} className="text-ink-secondary" aria-hidden="true" />
+          <p className="text-body font-medium text-ink">{filter === 'PENDING_REVIEW' ? 'Nothing is waiting for review' : 'Nothing here'}</p>
           <p className="text-label text-ink-secondary">Properties appear here when an owner submits them.</p>
         </div>
       ) : (
@@ -355,19 +355,19 @@ export function ApprovalsPage() {
             <table className="pms-table w-full text-left">
               <thead>
                 <tr>
-                  <th>PROPERTY</th>
-                  <th>OWNER</th>
-                  <th>ROOMS</th>
-                  <th>SUBMITTED</th>
-                  <th>STATUS</th>
-                  <th className="text-right">ACTION</th>
+                  <th>Property</th>
+                  <th>Owner</th>
+                  <th>Rooms</th>
+                  <th>Submitted</th>
+                  <th>Status</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map((row) => (
                   <tr key={row.id}>
                     <td>
-                      <span className="block text-label font-semibold text-ink">{row.name}</span>
+                      <span className="block text-label font-medium text-ink">{row.name}</span>
                       <span className="block text-micro text-ink-secondary">{place(row)}</span>
                     </td>
                     <td>
@@ -385,7 +385,7 @@ export function ApprovalsPage() {
                       ) : null}
                     </td>
                     <td className="text-right">
-                      <Button variant={row.status === 'PENDING_REVIEW' ? 'primary' : 'secondary'} onClick={() => setOpen(row.id)} icon={<Lucide.Eye size={13} />}>
+                      <Button variant={row.status === 'PENDING_REVIEW' ? 'primary' : 'secondary'} onClick={() => setOpen(row.id)} icon={<Lucide.Eye size={16} />}>
                         {row.status === 'PENDING_REVIEW' ? 'Review' : 'View'}
                       </Button>
                     </td>

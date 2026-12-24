@@ -50,11 +50,11 @@ export function PlanDetailsDialog({ plan, onClose, onSave }: Props) {
     >
       <form id="plan-details-form" onSubmit={submit} className="flex flex-col gap-4">
         <p className="text-body text-ink-secondary">Please enter new rate plan details here</p>
-        <label className="grid grid-cols-[80px_minmax(0,1fr)] items-center gap-3 text-body font-semibold text-ink">
+        <label className="grid grid-cols-[80px_minmax(0,1fr)] items-center gap-3 text-body font-medium text-ink">
           Name
           <TextField value={name} onChange={(event) => setName(event.target.value)} />
         </label>
-        <div className="grid grid-cols-[80px_minmax(0,1fr)] items-center gap-3 text-body font-semibold text-ink">
+        <div className="grid grid-cols-[80px_minmax(0,1fr)] items-center gap-3 text-body font-medium text-ink">
           <label htmlFor="plan-details-color">Color</label>
           <div className="flex items-center gap-4">
             <input id="plan-details-color" type="color" value={color} onChange={(event) => setColor(event.target.value)} className="h-8 w-10 cursor-pointer rounded border border-border bg-surface p-0.5" />
@@ -65,7 +65,7 @@ export function PlanDetailsDialog({ plan, onClose, onSave }: Props) {
           <div className="flex flex-col gap-3 border-t border-divider pt-4">
             <Checkbox checked={deskOffer} onChange={(event) => setDeskOffer(event.target.checked)} label="Offer in a new booking, beside the price of the day" />
             <Checkbox checked={!refundable} onChange={(event) => setRefundable(!event.target.checked)} label="Not refundable: cancelling costs the whole stay" />
-            <label className="flex flex-col gap-1.5 text-body font-semibold text-ink">
+            <label className="flex flex-col gap-2 text-body font-medium text-ink">
               Advance asked for
               <SelectField value={rule} onChange={(event) => setRule(event.target.value as AdvanceRule | '')}>
                 <option value="">As in the booking rules</option>
@@ -73,7 +73,7 @@ export function PlanDetailsDialog({ plan, onClose, onSave }: Props) {
               </SelectField>
             </label>
             {rule === 'PERCENT' ? (
-              <label className="flex flex-col gap-1.5 text-body font-semibold text-ink">
+              <label className="flex flex-col gap-2 text-body font-medium text-ink">
                 Share of the total (%)
                 <TextField type="number" min={0} max={100} value={percent} onChange={(event) => setPercent(event.target.value)} />
               </label>

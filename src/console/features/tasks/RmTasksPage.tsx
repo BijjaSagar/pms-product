@@ -64,13 +64,13 @@ function TaskDialog({ task, onClose, onSaved }: { task: RmTask | null; onClose: 
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Check size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Check size={16} />}>
             {saving ? 'Saving…' : 'Save task'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 py-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-4 py-2 sm:grid-cols-2">
         <Field label="Owner" required error={attempted ? errors.owner : undefined} className="sm:col-span-2">
           <SelectField value={ownerId} onChange={(e) => setOwnerId(e.target.value)} disabled={!!task}>
             <option value="">{owners.initialLoading ? 'Loading owners…' : 'Choose an owner'}</option>
@@ -135,12 +135,12 @@ export function RmTasksPage({ mode, onChanged }: { mode: 'rm' | 'owner'; /** Cal
       <OpsHeader
         title={mode === 'rm' ? 'Tasks' : 'Updates from your manager'}
         subtitle={mode === 'rm' ? 'Follow-ups for the owners you look after' : 'What your Relationship Manager is working on for you'}
-        action={mode === 'rm' ? <Button variant="primary" icon={<Lucide.Plus size={14} />} onClick={() => setEditing('new')}>Add a task</Button> : undefined}
+        action={mode === 'rm' ? <Button variant="primary" icon={<Lucide.Plus size={16} />} onClick={() => setEditing('new')}>Add a task</Button> : undefined}
       />
       {tasks.error && !tasks.data ? <OpsError message={tasks.error} onRetry={tasks.refresh} /> : null}
       <FilterChips label="Tasks" options={chips} value={tab} onChange={setTab} />
       {late > 0 && tab === 'open' ? (
-        <p className="flex items-center gap-2 rounded-xl border border-warning-border bg-warning-bg px-4 py-2.5 text-label text-warning-text" role="status">
+        <p className="flex items-center gap-2 rounded-xl border border-warning-border bg-warning-bg px-4 py-2 text-label text-warning-text" role="status">
           <Lucide.AlarmClock size={16} aria-hidden="true" />
           {late === 1 ? '1 task is past its due date.' : `${late} tasks are past their due date.`}
         </p>
@@ -166,10 +166,10 @@ export function RmTasksPage({ mode, onChanged }: { mode: 'rm' | 'owner'; /** Cal
               }
               footer={mode === 'rm' ? (
                 <>
-                  <Button variant="secondary" onClick={() => void toggle(t)} disabled={busy === t.id} icon={t.status === 'OPEN' ? <Lucide.Check size={14} /> : <Lucide.RotateCcw size={14} />}>
+                  <Button variant="secondary" onClick={() => void toggle(t)} disabled={busy === t.id} icon={t.status === 'OPEN' ? <Lucide.Check size={16} /> : <Lucide.RotateCcw size={16} />}>
                     {t.status === 'OPEN' ? 'Mark done' : 'Reopen'}
                   </Button>
-                  <Button variant="ghost" onClick={() => setEditing(t)} icon={<Lucide.Pencil size={14} />}>Edit</Button>
+                  <Button variant="ghost" onClick={() => setEditing(t)} icon={<Lucide.Pencil size={16} />}>Edit</Button>
                 </>
               ) : undefined}
             >

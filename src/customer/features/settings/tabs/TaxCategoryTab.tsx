@@ -58,7 +58,7 @@ function CategoryForm({
       }
     >
       <form
-        className="flex flex-col gap-3.5"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -120,12 +120,12 @@ export function TaxCategoryTab({ canManage }: { canManage: boolean }) {
   return (
     <div className="flex flex-col gap-5">
       <SettingsHeader
-        title="Tax Category"
+        title="Tax category"
         description="Group charges so the right tax can be applied to them"
         action={
           canManage ? (
-            <Button variant="primary" icon={<Lucide.Plus size={15} strokeWidth={2.4} />} onClick={() => setEditing(null)}>
-              Add Category
+            <Button variant="primary" icon={<Lucide.Plus size={16} />} onClick={() => setEditing(null)}>
+              Add category
             </Button>
           ) : null
         }
@@ -140,19 +140,19 @@ export function TaxCategoryTab({ canManage }: { canManage: boolean }) {
             <table className="pms-table">
               <thead>
                 <tr>
-                  <th className="text-label font-semibold">NAME</th>
-                  <th className="text-label font-semibold">DESCRIPTION</th>
-                  {canManage ? <th className="w-28 text-right text-label font-semibold">ACTIONS</th> : null}
+                  <th className="text-label font-medium">Name</th>
+                  <th className="text-label font-medium">Description</th>
+                  {canManage ? <th className="w-28 text-right text-label font-medium">Actions</th> : null}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <td className="align-top text-label font-semibold text-ink">{row.name}</td>
+                    <td className="align-top text-label font-medium text-ink">{row.name}</td>
                     <td className="break-words align-top text-label text-ink-secondary">{row.description || '—'}</td>
                     {canManage ? (
                       <td className="align-top text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-2">
                           <TableActionBtn icon={Lucide.Pencil} title={`Edit ${row.name}`} onClick={() => setEditing(row)} />
                           <TableActionBtn icon={Lucide.Trash2} variant="danger" title={`Delete ${row.name}`} onClick={() => setDeleting(row)} />
                         </div>

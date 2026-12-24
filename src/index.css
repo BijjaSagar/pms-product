@@ -33,6 +33,8 @@
   --color-elevated: var(--color-elevated);
   --color-hover-surface: var(--color-hover-surface);
   --color-muted-surface: var(--color-muted-surface);
+  --color-subtle: var(--color-subtle);
+  --color-hairline: var(--color-hairline);
   --color-ink: var(--color-ink);
   --color-ink-secondary: var(--color-ink-secondary);
   --color-ink-muted: var(--color-ink-muted);
@@ -144,10 +146,14 @@ body {
 }
 
 /* Visible keyboard focus everywhere */
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+/* A dialog takes focus when it opens; the ring is for the controls inside it. */
+[role='dialog'] [tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+:where(a, button, input, select, textarea, [tabindex]:not([tabindex='-1'])):focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
-  border-radius: 6px;
   box-shadow: var(--ring-focus);
 }
 
@@ -201,8 +207,8 @@ textarea {
   main h1 {
     color: var(--color-ink);
     font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.9rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
+    font-weight: 600;
+    letter-spacing: -0.02em;
     line-height: 1.2;
   }
 
@@ -214,53 +220,31 @@ textarea {
 
   .pms-card {
     position: relative;
-    background:
-      var(--gradient-card-sheen),
-      var(--color-surface);
-    border: 1px solid color-mix(in srgb, var(--color-border) 92%, transparent);
+    background: var(--color-surface);
+    border: 1px solid var(--color-hairline);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-md);
-    transition:
-      box-shadow var(--transition-base),
-      transform var(--transition-base),
-      border-color var(--transition-fast),
-      background-color var(--transition-base);
+    box-shadow: var(--shadow-xs);
   }
 
   .pms-card-hover {
     transition:
-      background-color var(--transition-base),
-      box-shadow var(--transition-base),
-      transform var(--transition-spring),
+      background-color var(--transition-fast),
       border-color var(--transition-fast);
   }
 
   .pms-card-hover:hover {
-    background:
-      var(--gradient-card-sheen),
-      var(--color-hover-surface);
-    box-shadow: var(--shadow-card-hover);
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--color-primary) 26%, var(--color-border));
+    background: var(--color-hover-surface);
+    border-color: color-mix(in srgb, var(--color-ink) 20%, var(--color-surface));
   }
 
-  .pms-card-hover:active {
-    transform: translateY(0);
-    box-shadow: var(--shadow-sm);
-  }
 
   .pms-card-interactive {
     cursor: pointer;
   }
 
-  .pms-card-interactive:hover {
-    box-shadow: var(--shadow-card-hover);
-    transform: translateY(-2px);
-  }
 
   .pms-card-elevated {
-    box-shadow: var(--shadow-lg);
-    border-color: color-mix(in srgb, var(--color-border) 80%, var(--color-primary) 8%);
+    box-shadow: var(--shadow-sm);
   }
 
   .pms-btn-primary {
@@ -273,38 +257,28 @@ textarea {
     background: var(--color-primary);
     color: var(--color-primary-foreground);
     border: 0;
-    border-radius: var(--radius-xl) !important;
-    font-weight: 700;
+    border-radius: var(--radius-control) !important;
+    font-weight: 600;
     font-size: var(--fs-label);
-    letter-spacing: 0.01em;
-    box-shadow: var(--shadow-xs);
     cursor: pointer;
     transition:
-      box-shadow var(--transition-base),
-      transform var(--transition-fast),
-      filter var(--transition-fast),
       background-color var(--transition-fast),
-      border-color var(--transition-fast);
+      border-color var(--transition-fast),
+      color var(--transition-fast),
+      transform var(--transition-fast);
   }
 
   .pms-btn-primary:hover {
     background: var(--color-primary-hover);
-    box-shadow: var(--shadow-sm);
-    transform: translateY(-1px);
-    filter: brightness(1.04);
   }
 
   .pms-btn-primary:active {
     background: var(--color-primary-active);
-    transform: translateY(0) scale(0.99);
-    box-shadow: none;
-    filter: brightness(0.96);
   }
 
   .pms-btn-primary:disabled {
     opacity: 0.5;
     transform: none;
-    box-shadow: none;
     cursor: not-allowed;
   }
 
@@ -318,28 +292,21 @@ textarea {
     background: var(--color-danger-text);
     color: var(--color-danger-foreground);
     border: 1px solid color-mix(in srgb, var(--color-danger-text) 72%, transparent);
-    border-radius: var(--radius-xl) !important;
-    font-weight: 700;
+    border-radius: var(--radius-control) !important;
+    font-weight: 600;
     font-size: var(--fs-label);
-    letter-spacing: 0.01em;
-    box-shadow: var(--shadow-xs);
     cursor: pointer;
     transition:
-      box-shadow var(--transition-base),
-      transform var(--transition-fast),
-      filter var(--transition-fast);
+      background-color var(--transition-fast),
+      border-color var(--transition-fast),
+      color var(--transition-fast),
+      transform var(--transition-fast);
   }
 
   .pms-btn-danger:hover {
-    filter: brightness(1.06) saturate(1.04);
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-sm);
+    background: color-mix(in srgb, var(--color-danger-text) 88%, var(--color-ink));
   }
 
-  .pms-btn-danger:active {
-    transform: translateY(0) scale(0.99);
-    filter: brightness(0.96);
-  }
 
   .pms-btn-danger:disabled {
     opacity: 0.5;
@@ -357,31 +324,23 @@ textarea {
     background: var(--color-surface);
     color: var(--color-ink-secondary);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-xl) !important;
-    font-weight: 700;
+    border-radius: var(--radius-control) !important;
+    font-weight: 600;
     font-size: var(--fs-label);
-    box-shadow: var(--shadow-xs);
     cursor: pointer;
     transition:
-      color var(--transition-fast),
-      box-shadow var(--transition-base),
-      transform var(--transition-fast),
+      background-color var(--transition-fast),
       border-color var(--transition-fast),
-      background-color var(--transition-fast);
+      color var(--transition-fast),
+      transform var(--transition-fast);
   }
 
   .pms-btn-ghost:hover {
-    background: var(--color-hover-surface);
+    background: var(--color-subtle);
     color: var(--color-ink);
-    box-shadow: var(--shadow-sm);
-    border-color: color-mix(in srgb, var(--color-primary) 32%, var(--color-border));
-    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--color-ink) 22%, var(--color-surface));
   }
 
-  .pms-btn-ghost:active {
-    transform: translateY(0);
-    box-shadow: none;
-  }
 
   .pms-input {
     min-height: 34px;
@@ -391,8 +350,7 @@ textarea {
     border-radius: var(--radius-control) !important;
     color: var(--color-ink);
     font-size: var(--fs-body);
-    font-weight: 600;
-    box-shadow: var(--shadow-xs);
+    font-weight: 500;
     transition:
       border-color var(--transition-fast),
       box-shadow var(--transition-fast),
@@ -426,7 +384,7 @@ textarea {
 
   .pms-input:focus {
     border-color: var(--color-focus);
-    box-shadow: var(--ring-focus), var(--shadow-sm);
+    box-shadow: var(--ring-focus);
     outline: none;
     background: var(--color-elevated);
   }
@@ -435,11 +393,6 @@ textarea {
   .pms-input:disabled {
     opacity: 0.6;
     cursor: not-allowed;
-  }
-
-  select.pms-input,
-  textarea.pms-input {
-    box-shadow: var(--shadow-xs);
   }
 
   .pms-table {
@@ -451,25 +404,23 @@ textarea {
   }
 
   .pms-table thead tr {
-    background: var(--color-muted-surface) !important;
-    border-bottom: 1px solid var(--color-border) !important;
+    background: var(--color-subtle) !important;
+    border-bottom: 1px solid var(--color-hairline) !important;
   }
 
   .pms-table thead th {
     text-align: left;
     font-size: var(--fs-label);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-weight: 500;
     color: var(--color-ink-secondary);
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--color-border);
-    background: var(--color-muted-surface);
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--color-hairline);
+    background: var(--color-subtle);
     white-space: nowrap;
   }
 
   .pms-table tbody td {
-    padding: 13px 16px;
+    padding: 12px 16px;
     border-bottom: 1px solid var(--color-divider);
     color: var(--color-ink);
     vertical-align: middle;
@@ -507,13 +458,12 @@ textarea {
     font-size: var(--fs-label);
     font-weight: 500;
     color: var(--color-ink-secondary);
-    letter-spacing: 0.01em;
   }
 
   .pms-helper {
     font-size: var(--fs-label);
     font-weight: 400;
-    color: var(--color-ink-muted);
+    color: var(--color-ink-secondary);
     line-height: 1.5;
   }
 
@@ -528,8 +478,8 @@ textarea {
 
   .pms-kpi-value {
     font-size: var(--fs-disp3);
-    font-weight: 750;
-    letter-spacing: -0.025em;
+    font-weight: 600;
+    letter-spacing: -0.015em;
     line-height: 1.05;
     font-variant-numeric: tabular-nums;
     color: var(--color-ink);
@@ -632,15 +582,15 @@ textarea {
 }
 
 .pms-animate-pop {
-  animation: pms-pop-in 200ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation: pms-pop-in 200ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 .pms-skeleton {
   background: linear-gradient(
     100deg,
-    var(--color-muted-surface) 25%,
+    var(--color-subtle) 25%,
     color-mix(in srgb, var(--color-surface) 72%, var(--color-border)) 42%,
-    var(--color-muted-surface) 62%
+    var(--color-subtle) 62%
   );
   background-size: 220% 100%;
   animation: pms-shimmer 1.5s ease-in-out infinite;
@@ -661,23 +611,9 @@ textarea {
   }
 
   .pms-card {
-    border-radius: 14px;
-    box-shadow: var(--shadow-sm);
+    border-radius: 12px;
   }
 
-  .pms-card-hover:hover {
-    transform: none;
-  }
-}
-
-@media (hover: none) {
-  .pms-card-hover:hover,
-  .pms-card-interactive:hover,
-  .pms-btn-primary:hover,
-  .pms-btn-danger:hover,
-  .pms-btn-ghost:hover {
-    transform: none;
-  }
 }
 
 /* Low-end performance: cut costly blur/shadow on small screens, keep glass only on capable widths */
@@ -692,11 +628,6 @@ textarea {
   .pms-overlay-backdrop {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-  }
-
-  .pms-btn-primary,
-  .pms-btn-ghost {
-    box-shadow: var(--shadow-xs);
   }
 }
 
@@ -716,25 +647,12 @@ textarea {
     animation: none !important;
   }
 
-  .pms-card-hover:hover,
-  .pms-card-interactive:hover,
-  .pms-btn-primary:hover,
-  .pms-btn-ghost:hover {
-    transform: none !important;
-  }
-
   button:not(:disabled):active:not([class*='active:scale']) {
     transform: none !important;
   }
 
   aside nav svg {
     transition: none !important;
-  }
-}
-
-@media (min-width: 1280px) {
-  .pms-card {
-    box-shadow: var(--shadow-lg);
   }
 }
 
@@ -773,10 +691,9 @@ main {
 /* The outer frame owns border, radius and elevation. The inner scroll viewport
    only handles horizontal overflow so it cannot create a second frame. */
 .pms-table-container {
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-xl);
   background: var(--color-surface);
-  box-shadow: var(--shadow-xs);
 }
 
 /* Table-only scroller: do not apply table overflow behavior to chart, tab, or
@@ -786,7 +703,7 @@ main {
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
-  scrollbar-color: var(--color-border) var(--color-muted-surface);
+  scrollbar-color: var(--color-border) var(--color-subtle);
 }
 
 .pms-table-scroll::-webkit-scrollbar {
@@ -794,14 +711,14 @@ main {
 }
 
 .pms-table-scroll::-webkit-scrollbar-track {
-  background: var(--color-muted-surface);
+  background: var(--color-subtle);
   border-radius: 9999px;
 }
 
 .pms-table-scroll::-webkit-scrollbar-thumb {
   background: var(--color-border);
   border-radius: 9999px;
-  border: 1.5px solid var(--color-muted-surface);
+  border: 1.5px solid var(--color-subtle);
 }
 
 .pms-table-scroll::-webkit-scrollbar-thumb:hover {
@@ -809,16 +726,11 @@ main {
 }
 
 .pms-table-container .pms-table thead th:first-child {
-  border-top-left-radius: 11px;
+  border-top-left-radius: 9px;
 }
 
 .pms-table-container .pms-table thead th:last-child {
-  border-top-right-radius: 11px;
-}
-
-/* Room / list rows used across pages */
-li .rounded-control.border {
-  box-shadow: var(--shadow-xs);
+  border-top-right-radius: 9px;
 }
 
 @media print {
@@ -857,11 +769,7 @@ li .rounded-control.border {
 @keyframes pmsToastEnter {
   0% {
     opacity: 0;
-    transform: translateY(14px) scale(0.95);
-  }
-  60% {
-    opacity: 1;
-    transform: translateY(-2px) scale(1.008);
+    transform: translateY(14px) scale(0.98);
   }
   100% {
     opacity: 1;
@@ -922,4 +830,66 @@ li .rounded-control.border {
   gap: 1rem;
   padding-bottom: 2rem;
   color: var(--color-ink);
+}
+
+/* One line weight for every icon. */
+.lucide {
+  stroke-width: 1.6;
+}
+
+/* A room number, drawn as the tag on its key: the mark of this product, the same on every screen. */
+.pms-room-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  padding: 0 8px 0 6px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 22%, var(--color-surface));
+  border-radius: 11px 5px 5px 11px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pms-room-tag::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: 1.5px solid color-mix(in srgb, var(--color-ink) 45%, var(--color-surface));
+  border-radius: 999px;
+  background: var(--color-page);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--color-primary);
+}
+
+/* A bill set like the printed folio: ruled lines, no box, and a double rule above the total. */
+.pms-folio {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body);
+}
+
+.pms-folio thead tr {
+  border-top: 1px solid var(--color-ink);
+  border-bottom: 1px solid var(--color-ink);
+}
+
+.pms-folio tbody tr {
+  border-bottom: 1px dotted color-mix(in srgb, var(--color-ink) 32%, var(--color-surface));
+}
+
+.pms-folio tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.pms-folio tfoot tr {
+  border-top: 3px double var(--color-ink);
 }

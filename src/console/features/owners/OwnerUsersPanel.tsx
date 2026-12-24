@@ -51,13 +51,13 @@ function AddPersonDialog({ ownerId, onClose, onCreated }: { ownerId: string; onC
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.UserPlus size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.UserPlus size={16} />}>
             {saving ? 'Adding…' : 'Add user'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 py-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-4 py-2 sm:grid-cols-2">
         <Field label="Full name" required error={attempted ? errors.name : undefined}>
           <TextField autoFocus value={name} maxLength={150} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </Field>
@@ -111,7 +111,7 @@ export function OwnerUsersPanel({ ownerId }: { ownerId: string }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-label text-ink-secondary">Everyone here can sign in for the company and sees all of its properties.</p>
-        <Button variant="primary" onClick={() => setAdding(true)} icon={<Lucide.UserPlus size={14} />}>
+        <Button variant="primary" onClick={() => setAdding(true)} icon={<Lucide.UserPlus size={16} />}>
           Add person
         </Button>
       </div>
@@ -127,9 +127,9 @@ export function OwnerUsersPanel({ ownerId }: { ownerId: string }) {
           <table className="pms-table w-full text-left">
             <thead>
               <tr>
-                <th>USER</th>
-                <th>ACTIVE</th>
-                <th className="text-right">ACTION</th>
+                <th>User</th>
+                <th>Active</th>
+                <th className="text-right">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -139,7 +139,7 @@ export function OwnerUsersPanel({ ownerId }: { ownerId: string }) {
                     <span className="flex items-center gap-3">
                       <Avatar name={person.name} size={32} />
                       <span className="min-w-0">
-                        <span className="flex items-center gap-2 text-label font-semibold text-ink">
+                        <span className="flex items-center gap-2 text-label font-medium text-ink">
                           {person.name}
                           {person.mustChangePassword ? (
                             <Badge tone="warning" size="sm">
@@ -156,7 +156,7 @@ export function OwnerUsersPanel({ ownerId }: { ownerId: string }) {
                   </td>
                   <td className="text-right">
                     <IconButton title={`Reset the password of ${person.name}`} aria-label={`Reset the password of ${person.name}`} disabled={busy === person.id} onClick={() => void reset(person)}>
-                      <Lucide.KeyRound size={14} />
+                      <Lucide.KeyRound size={16} />
                     </IconButton>
                   </td>
                 </tr>

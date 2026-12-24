@@ -27,8 +27,8 @@ export function AuthImage({ load, alt, fit = 'cover' }: { load: () => Promise<Bl
 
   if (state && 'url' in state) return <img src={state.url} alt={alt} className={`h-full w-full ${fit === 'contain' ? 'object-contain' : 'object-cover'}`} />;
   return (
-    <div className="flex h-full w-full items-center justify-center text-ink-muted">
-      {state ? <Lucide.ImageOff size={22} /> : <Lucide.Loader2 size={20} className="animate-spin" />}
+    <div className="flex h-full w-full items-center justify-center text-ink-secondary">
+      {state ? <Lucide.ImageOff size={20} /> : <Lucide.Loader2 size={20} className="animate-spin" />}
     </div>
   );
 }

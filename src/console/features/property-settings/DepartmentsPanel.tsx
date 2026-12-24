@@ -40,14 +40,14 @@ function AreaRow({ area, held, locked, onChange }: { area: PermissionArea; held:
   return (
     <li className={`rounded-xl border p-3 ${isOpen ? 'border-primary/40 bg-primary/5' : 'border-border'}`}>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-body font-semibold text-ink">{area.label}</span>
+        <span className="text-body font-medium text-ink">{area.label}</span>
         <span className="flex items-center gap-2 text-label text-ink-secondary">
           {isOpen ? 'Can open' : 'Hidden'}
           <Switch label={`${area.label}: can open`} checked={isOpen} disabled={locked} onChange={toggleOpen} />
         </span>
       </div>
       {area.actions.length > 0 ? (
-        <div className="mt-2.5 grid grid-cols-1 gap-2 border-t border-divider pt-2.5 sm:grid-cols-2">
+        <div className="mt-2 grid grid-cols-1 gap-2 border-t border-divider pt-3 sm:grid-cols-2">
           {area.actions.map((action) => (
             <Checkbox
               key={action.permission}
@@ -123,14 +123,14 @@ function DepartmentDialog({
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Check size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Check size={16} />}>
             {saving ? 'Saving…' : department ? 'Save changes' : 'Add department'}
           </Button>
         </>
       }
     >
-      <div className="flex flex-col gap-3.5 py-2">
-        <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
+      <div className="flex flex-col gap-4 py-2">
+        <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
           <Field label="Department name" required error={attempted ? errors.name : undefined}>
             <TextField autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoComplete="off" placeholder="e.g. Night Desk" />
           </Field>
@@ -140,7 +140,7 @@ function DepartmentDialog({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-body font-bold text-ink">What this department can see and do</h3>
+          <h3 className="text-body font-semibold text-ink">What this department can see and do</h3>
           {!locked ? (
             <span className="flex gap-2">
               <Button variant="ghost" type="button" onClick={() => setHeld(everything())}>
@@ -162,7 +162,7 @@ function DepartmentDialog({
             {errors.access}
           </p>
         ) : null}
-        <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {areas.map((area) => (
             <AreaRow key={area.key} area={area} held={held} locked={locked} onChange={setHeld} />
           ))}
@@ -217,7 +217,7 @@ export function DepartmentsPanel({ propertyId }: { propertyId: string }) {
         subtitle="This property's staff are each placed in one of these, and see only the screens and actions their department allows."
         icon={Lucide.Network}
         action={
-          <Button variant="primary" onClick={() => setDialog({ kind: 'edit', department: null })} icon={<Lucide.Plus size={14} />} disabled={!areas}>
+          <Button variant="primary" onClick={() => setDialog({ kind: 'edit', department: null })} icon={<Lucide.Plus size={16} />} disabled={!areas}>
             Add department
           </Button>
         }
@@ -236,10 +236,10 @@ export function DepartmentsPanel({ propertyId }: { propertyId: string }) {
             const visible = openAreas(areas, held);
             const actions = actionCount(areas, held);
             return (
-              <li key={department.id} className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-border p-4">
+              <li key={department.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-border p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="flex flex-wrap items-center gap-2 text-body font-bold text-ink">
+                    <h3 className="flex flex-wrap items-center gap-2 text-body font-semibold text-ink">
                       {department.name}
                       {department.isSystem ? (
                         <Badge tone="info" size="sm">
@@ -251,11 +251,11 @@ export function DepartmentsPanel({ propertyId }: { propertyId: string }) {
                   </div>
                   <span className="flex flex-none gap-1">
                     <IconButton title={`Edit ${department.name}`} aria-label={`Edit ${department.name}`} onClick={() => setDialog({ kind: 'edit', department })}>
-                      <Lucide.Pencil size={14} />
+                      <Lucide.Pencil size={16} />
                     </IconButton>
                     {!department.isSystem ? (
                       <IconButton title={`Delete ${department.name}`} aria-label={`Delete ${department.name}`} onClick={() => setDialog({ kind: 'delete', department })}>
-                        <Lucide.Trash2 size={14} />
+                        <Lucide.Trash2 size={16} />
                       </IconButton>
                     ) : null}
                   </span>
@@ -265,7 +265,7 @@ export function DepartmentsPanel({ propertyId }: { propertyId: string }) {
                   {actions === 1 ? 'action' : 'actions'}
                 </p>
                 {visible.length > 0 ? (
-                  <ul className="flex flex-wrap gap-1.5" aria-label={`Areas ${department.name} can open`}>
+                  <ul className="flex flex-wrap gap-2" aria-label={`Areas ${department.name} can open`}>
                     {visible.map((area) => (
                       <li key={area.key}>
                         <Badge tone="neutral" size="sm">

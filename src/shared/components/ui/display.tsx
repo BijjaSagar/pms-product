@@ -15,9 +15,9 @@ export function Badge({
   /** md = status pills (reference "Official Records"); sm = room and tag chips. */
   size?: 'md' | 'sm';
 }) {
-  const sizing = size === 'sm' ? 'px-2 py-0.5 text-micro' : 'px-3 py-1 text-label';
+  const sizing = size === 'sm' ? 'px-2 py-0.5 text-micro' : 'px-2 py-0.5 text-label';
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border font-bold whitespace-nowrap ${sizing} ${TONE_CLASSES[tone].badge}`}>
+    <span className={`inline-flex items-center gap-2 rounded-md border font-medium whitespace-nowrap ${sizing} ${TONE_CLASSES[tone].badge}`}>
       {dot ? <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" /> : null}
       {children}
     </span>
@@ -49,30 +49,28 @@ export function CardTitle({
   subtitle,
   action,
   icon: Icon,
-  iconBg = 'bg-gradient-to-tr from-primary to-dark-accent text-primary-foreground shadow-xs shadow-primary/20',
   badge,
 }: {
   title: string;
   subtitle?: string;
   action?: ReactNode;
   icon?: React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
-  iconBg?: string;
   badge?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-3.5 border-b border-divider/80">
-      <div className="flex min-w-0 items-center gap-2.5">
+    <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-hairline pb-3">
+      <div className="flex min-w-0 items-center gap-2">
         {Icon ? (
-          <div className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl text-white shadow-xs ${iconBg}`}>
-            <Icon size={17} strokeWidth={2.4} />
-          </div>
+          <span className="flex w-5 flex-none items-center justify-center text-ink-secondary" aria-hidden="true">
+            <Icon size={18} />
+          </span>
         ) : null}
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-title font-bold text-ink tracking-tight">{title}</h2>
+            <h2 className="text-title font-semibold text-ink ">{title}</h2>
             {badge}
           </div>
-          {subtitle ? <p className="text-label text-ink-muted mt-0.5">{subtitle}</p> : null}
+          {subtitle ? <p className="text-label text-ink-secondary mt-0.5">{subtitle}</p> : null}
         </div>
       </div>
       {action ? <div className="flex flex-none items-center gap-2">{action}</div> : null}
@@ -110,7 +108,7 @@ export function TableActionBtn({
       ? 'text-danger-text hover:text-danger-text bg-danger-bg hover:bg-danger-border'
       : variant === 'primary'
       ? 'text-primary hover:text-primary-active bg-primary/10 hover:bg-primary/15'
-      : 'text-ink-secondary hover:text-ink bg-muted-surface hover:bg-hover-surface';
+      : 'text-ink-secondary hover:text-ink bg-subtle hover:bg-hover-surface';
 
   return (
     <Button variant="secondary"
@@ -120,7 +118,7 @@ export function TableActionBtn({
       aria-label={title}
       className={`w-8 !px-0 inline-flex items-center justify-center transition-colors cursor-pointer ${variantClass}`}
     >
-      <Icon size={15} className="shrink-0" />
+      <Icon size={16} className="shrink-0" />
     </Button>
   );
 }
@@ -157,7 +155,7 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
 
   return (
     <span
-      className="inline-flex flex-none items-center justify-center rounded-full text-label font-bold transition-transform hover:scale-105"
+      className="inline-flex flex-none items-center justify-center rounded-full text-label font-medium"
       style={{
         width: size,
         height: size,

@@ -10,7 +10,7 @@ export interface SummaryItem {
   tone: Tone | 'primary';
 }
 
-/** A row of headline figures: the value first, the label above it and a hint below, with a tinted icon. */
+/** A row of headline figures: the value first, the label above it and a hint below, with a plain icon. */
 export function SummaryStrip({
   items,
   label,
@@ -22,21 +22,15 @@ export function SummaryStrip({
   columns?: string;
 }) {
   return (
-    <ul aria-label={label} className={`grid grid-cols-2 gap-2.5 [&>li:last-child:nth-child(odd)]:col-span-2 xl:[&>li:last-child:nth-child(odd)]:col-span-1 ${columns}`}>
+    <ul aria-label={label} className={`grid grid-cols-2 gap-3 [&>li:last-child:nth-child(odd)]:col-span-2 xl:[&>li:last-child:nth-child(odd)]:col-span-1 ${columns}`}>
       {items.map(({ label: text, value, hint, icon: Icon, tone }) => (
-        <li key={text} className="min-w-0 rounded-xl border border-border bg-surface p-3.5">
+        <li key={text} className="min-w-0 rounded-xl border border-hairline bg-surface p-4">
           <div className="flex items-start justify-between gap-2">
             <p className="truncate text-label font-medium text-ink-secondary">{text}</p>
-            <span
-              className={`flex h-7 w-7 flex-none items-center justify-center rounded-lg ${
-                tone === 'primary' ? 'bg-primary/10 text-primary' : `${TONE_CLASSES[tone].bg} ${TONE_CLASSES[tone].text}`
-              }`}
-            >
-              <Icon size={15} aria-hidden="true" />
-            </span>
+            <Icon size={16} aria-hidden="true" className={`flex-none ${tone === 'warning' || tone === 'danger' ? TONE_CLASSES[tone].text : 'text-ink-secondary'}`} />
           </div>
-          <p className="tnum mt-1.5 truncate text-disp2 font-bold leading-tight text-ink">{value}</p>
-          <p className="mt-0.5 truncate text-micro text-ink-muted">{hint}</p>
+          <p className="tnum mt-2 truncate text-disp2 font-semibold leading-tight text-ink">{value}</p>
+          <p className="mt-0.5 truncate text-label text-ink-secondary">{hint}</p>
         </li>
       ))}
     </ul>

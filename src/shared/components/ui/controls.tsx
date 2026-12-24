@@ -20,7 +20,7 @@ export function Field({
   className?: string;
 }) {
   return (
-    <label className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
+    <label className={`flex min-w-0 flex-col gap-2 ${className}`}>
       <span className="pms-label">
         {label}
         {required ? <span className="ml-0.5 text-danger-text" aria-hidden="true">*</span> : null}
@@ -98,7 +98,7 @@ export function Pagination({
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-body text-ink-secondary">
       <p className="text-body text-ink-secondary font-normal">{summary}</p>
-      <div className="flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5" role="navigation" aria-label="Pagination">
+      <div className="flex max-w-full items-center gap-2 overflow-x-auto pb-0.5" role="navigation" aria-label="Pagination">
         <IconButton variant="ghost"
           type="button"
           disabled={page === 0}
@@ -112,14 +112,14 @@ export function Pagination({
           const showEllipsis = idx > 0 && i - windowPages[idx - 1] > 1;
           const isCurrent = i === page;
           return (
-            <span key={i} className="flex flex-none items-center gap-1.5">
-              {showEllipsis ? <span className="px-1 text-ink-muted">…</span> : null}
+            <span key={i} className="flex flex-none items-center gap-2">
+              {showEllipsis ? <span className="px-1 text-ink-secondary">…</span> : null}
               <IconButton variant="ghost"
                 type="button"
                 onClick={() => onChange(i)}
                 aria-current={isCurrent ? 'page' : undefined}
                 aria-label={`Page ${i + 1}`}
-                className={`flex flex-none items-center justify-center transition-all cursor-pointer ${isCurrent ? 'bg-primary text-primary-foreground shadow-xs' : 'border border-border bg-surface text-ink hover:bg-hover-surface' }`}
+                className={`flex flex-none items-center justify-center transition-colors cursor-pointer ${isCurrent ? 'bg-primary text-primary-foreground shadow-xs' : 'border border-border bg-surface text-ink hover:bg-hover-surface' }`}
                 style={{
                   background: isCurrent ? 'var(--color-primary)' : 'var(--color-surface)',
                   borderColor: isCurrent ? 'var(--color-primary)' : 'var(--color-border)',
@@ -162,13 +162,7 @@ export function FilterChip({
       onClick={onClick}
       aria-pressed={active}
       aria-label={pressedLabel}
-      className="flex-none whitespace-nowrap"
-      style={{
-        borderColor: active ? 'var(--color-primary)' : 'var(--color-border)',
-        background: active ? 'var(--color-primary)' : 'var(--color-surface)',
-        color: active ? 'var(--color-primary-foreground)' : 'var(--color-ink-secondary)',
-        boxShadow: active ? 'var(--shadow-primary)' : 'var(--shadow-xs)',
-      }}
+      className={`flex-none whitespace-nowrap ${active ? '!border-transparent !bg-primary/10 !text-primary' : ''}`}
     >
       {children}
     </Button>
@@ -197,7 +191,7 @@ export function Switch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 flex-none cursor-pointer items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-        checked ? 'border-primary bg-primary' : 'border-border bg-muted-surface'
+        checked ? 'border-primary bg-primary' : 'border-border bg-subtle'
       }`}
     >
       <span

@@ -48,7 +48,7 @@ function ChannelsPanel({ propertyId, summary, onSaved }: { propertyId: string; s
   return (
     <div className="flex flex-col gap-5">
       <SettingsHeader
-        title="OTA Channels"
+        title="OTA channels"
         description="The booking channels this property's owner may connect. Every change you save is kept as a new version."
         action={<VersionBadge version={version} />}
       />
@@ -63,7 +63,7 @@ function ChannelsPanel({ propertyId, summary, onSaved }: { propertyId: string; s
         {master.error && !channels ? (
           <div role="alert" className="flex flex-col items-start gap-3 py-2 text-body text-danger-text">
             <span>Could not load the OTA list: {master.error}</span>
-            <Button variant="secondary" onClick={master.refresh} icon={<Lucide.RefreshCw size={14} />}>
+            <Button variant="secondary" onClick={master.refresh} icon={<Lucide.RefreshCw size={16} />}>
               Try again
             </Button>
           </div>
@@ -72,7 +72,7 @@ function ChannelsPanel({ propertyId, summary, onSaved }: { propertyId: string; s
         ) : channels.length === 0 ? (
           <p className="py-2 text-body text-ink-secondary">The OTA list is empty. Add channels in the console first.</p>
         ) : (
-          <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 2xl:grid-cols-3" aria-label="OTA channels">
+          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-3" aria-label="OTA channels">
             {channels.map((channel) => {
               const on = chosen.includes(channel.code);
               // A channel switched off in the list cannot be newly enabled; one already enabled may be switched off here.
@@ -83,7 +83,7 @@ function ChannelsPanel({ propertyId, summary, onSaved }: { propertyId: string; s
                   className={`flex min-h-[44px] min-w-0 items-center justify-between gap-3 rounded-xl border p-3 transition-colors ${on ? 'border-primary/40 bg-primary/5' : 'border-border bg-surface'} ${blocked ? 'opacity-70' : ''}`}
                 >
                   <span className="min-w-0">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body font-semibold leading-snug text-ink">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body font-medium leading-snug text-ink">
                       <span className="min-w-0 break-words">{channel.name}</span>
                       {!channel.isActive ? <Badge tone="neutral" size="sm">Off in the OTA list</Badge> : null}
                     </span>
@@ -123,7 +123,7 @@ export function AreaPanel({
     return (
       <div role="alert" className="pms-card flex flex-col items-center gap-3 p-8 text-center text-body text-danger-text">
         <span>Could not load the settings: {error}</span>
-        <Button variant="secondary" onClick={onRetry} icon={<Lucide.RefreshCw size={14} />}>
+        <Button variant="secondary" onClick={onRetry} icon={<Lucide.RefreshCw size={16} />}>
           Try again
         </Button>
       </div>

@@ -61,7 +61,7 @@ export function ActivationKeyInput({
             aria-label={`Activation key, group ${index + 1} of ${GROUPS}`}
             aria-invalid={invalid ? true : undefined}
             aria-describedby={describedBy}
-            className="pms-input w-[5.5rem] text-center font-mono font-semibold uppercase tracking-[0.16em]"
+            className="pms-input w-[5.5rem] text-center font-mono font-medium uppercase tracking-[0.16em]"
             value={groupValue(index)}
             onChange={(event) => setGroup(index, event.target.value)}
             onPaste={onPaste}
@@ -74,7 +74,7 @@ export function ActivationKeyInput({
             autoFocus={index === 0}
           />
           {index < GROUPS - 1 ? (
-            <span aria-hidden="true" className="text-ink-muted">
+            <span aria-hidden="true" className="text-ink-secondary">
               –
             </span>
           ) : null}

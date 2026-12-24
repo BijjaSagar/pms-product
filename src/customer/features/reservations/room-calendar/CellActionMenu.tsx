@@ -83,7 +83,7 @@ export function CellActionMenu({
           type="button"
           role="menuitem"
           onClick={() => onSelect(action)}
-          className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-label font-semibold text-ink hover:bg-page focus-visible:bg-page focus-visible:outline-none"
+          className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-label font-medium text-ink hover:bg-page focus-visible:bg-page focus-visible:outline-none"
         >
           <Icon size={14} aria-hidden="true" />
           {action}

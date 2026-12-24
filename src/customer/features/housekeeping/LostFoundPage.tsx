@@ -202,12 +202,12 @@ function LogItem({ open, rooms, propertyId, onClose, onDone }: { open: boolean; 
       }
     >
       <div className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+        <label className="flex flex-col gap-1 text-label font-medium text-ink">
           What is it
           <TextField className="min-h-11" value={description} maxLength={200} onChange={(event) => setDescription(event.target.value)} placeholder="e.g. Silver watch" />
         </label>
         {rooms.length > 0 ? (
-          <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+          <label className="flex flex-col gap-1 text-label font-medium text-ink">
             Room
             <SelectField className="min-h-11" value={roomId} onChange={(event) => setRoomId(event.target.value)}>
               <option value="">Not in a room</option>
@@ -218,16 +218,16 @@ function LogItem({ open, rooms, propertyId, onClose, onDone }: { open: boolean; 
           </label>
         ) : null}
         {!roomId ? (
-          <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+          <label className="flex flex-col gap-1 text-label font-medium text-ink">
             Where it was found
             <TextField className="min-h-11" value={foundAt} maxLength={100} onChange={(event) => setFoundAt(event.target.value)} placeholder="e.g. Restaurant" />
           </label>
         ) : null}
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+        <label className="flex flex-col gap-1 text-label font-medium text-ink">
           Guest it may belong to (optional)
           <TextField className="min-h-11" value={guestName} maxLength={120} onChange={(event) => setGuestName(event.target.value)} />
         </label>
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+        <label className="flex flex-col gap-1 text-label font-medium text-ink">
           Where it is kept (optional)
           <TextField className="min-h-11" value={storage} maxLength={100} onChange={(event) => setStorage(event.target.value)} placeholder="e.g. Front office safe" />
         </label>
@@ -278,12 +278,12 @@ function CloseItem({ closing, propertyId, onClose, onDone }: { closing: Closing 
     >
       <div className="flex flex-col gap-4">
         {handBack ? (
-          <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+          <label className="flex flex-col gap-1 text-label font-medium text-ink">
             Handed to
             <TextField className="min-h-11" value={handedTo} maxLength={120} onChange={(event) => setHandedTo(event.target.value)} placeholder="Name of the guest or courier" />
           </label>
         ) : null}
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+        <label className="flex flex-col gap-1 text-label font-medium text-ink">
           Note (optional)
           <TextArea rows={3} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} placeholder={handBack ? 'e.g. ID checked' : 'e.g. Unclaimed for 90 days'} />
         </label>

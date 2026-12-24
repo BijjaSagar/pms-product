@@ -43,7 +43,7 @@ export function HoldsPage({ go }: { go: (target: NavTarget) => void }) {
       return {
         row,
         state: row.releaseAt
-          ? <><p className="font-semibold text-ink">{when(row.releaseAt)}</p><p className={`text-label ${over ? 'font-semibold text-danger-text' : 'text-ink-secondary'}`}>{Number(row.paid) > 0 ? 'Kept, money was paid' : timeLeft(row.releaseAt, now)}</p></>
+          ? <><p className="font-medium text-ink">{when(row.releaseAt)}</p><p className={`text-label ${over ? 'font-medium text-danger-text' : 'text-ink-secondary'}`}>{Number(row.paid) > 0 ? 'Kept, money was paid' : timeLeft(row.releaseAt, now)}</p></>
           : <Badge size="sm" tone="warning">No end time yet</Badge>,
         needs: due > 0 ? `${rupees(due)} advance` : 'A guarantee',
         actions: <>{edit ? <><Button variant="primary" onClick={() => setAsking({ row, what: 'confirm' })}>{due > 0 ? 'Take advance' : 'Confirm'}</Button><Button variant="secondary" onClick={() => setAsking({ row, what: 'time', latest: row.latestEnd })}>{row.releaseAt ? 'Give more time' : 'Set an end time'}</Button></> : null}{release(row, 'Release')}</>,
@@ -58,14 +58,14 @@ export function HoldsPage({ go }: { go: (target: NavTarget) => void }) {
       }))
       : data.quotes.map((row) => ({
         row,
-        state: <><p className="font-semibold text-ink">{row.releaseAt ? when(row.releaseAt) : 'No last day'}</p>{row.roomFree ? null : <Badge size="sm" tone="danger">No room free now</Badge>}</>,
+        state: <><p className="font-medium text-ink">{row.releaseAt ? when(row.releaseAt) : 'No last day'}</p>{row.roomFree ? null : <Badge size="sm" tone="danger">No room free now</Badge>}</>,
         needs: `${rupees(row.totalAmount)} in all`,
         actions: <>{edit ? <Button variant="primary" disabled={!row.roomFree} onClick={() => setAsking({ row, what: 'confirm' })}>Make booking</Button> : null}{release(row, 'Drop')}</>,
       }));
   const heads = { holds: ['Hold ends', 'To confirm it needs'], waitlist: ['Rooms', 'Asked'], quotes: ['Good until', 'Price'] }[tab];
   const guest = (row: Booking) => (
     <>
-      <button type="button" className="block cursor-pointer text-left text-body font-semibold text-ink hover:underline" onClick={() => go({ view: 'booking', focusId: row.id })}>{row.guestName}</button>
+      <button type="button" className="block cursor-pointer text-left text-body font-medium text-ink hover:underline" onClick={() => go({ view: 'booking', focusId: row.id })}>{row.guestName}</button>
       <p className="text-label text-ink-secondary">{row.bookingCode}{row.guestPhone ? ` · ${row.guestPhone}` : ''}</p>
     </>
   );
@@ -73,8 +73,8 @@ export function HoldsPage({ go }: { go: (target: NavTarget) => void }) {
   return (
     <div className="pms-page gap-4">
       <PageHead title="Holds and waitlist" subtitle="Rooms kept for a while, guests who wait for one, and prices we gave">
-        <Button variant="secondary" icon={<Lucide.RefreshCw size={14} />} onClick={lists.refresh}>Refresh</Button>
-        {can('reservation.create') ? <Button variant="primary" icon={<Lucide.Plus size={15} />} onClick={() => go({ view: 'new-reservation' })}>New booking</Button> : null}
+        <Button variant="secondary" icon={<Lucide.RefreshCw size={16} />} onClick={lists.refresh}>Refresh</Button>
+        {can('reservation.create') ? <Button variant="primary" icon={<Lucide.Plus size={16} />} onClick={() => go({ view: 'new-reservation' })}>New booking</Button> : null}
       </PageHead>
       {lists.error ? <StepNotice tone="danger" text={lists.error} /> : null}
       {!data ? (lists.error ? null : <PanelLoadState label="Reading the lists" />) : (
@@ -88,7 +88,7 @@ export function HoldsPage({ go }: { go: (target: NavTarget) => void }) {
               <>
                 <div className="hidden overflow-x-auto lg:block">
                   <table className="w-full text-left text-body">
-                    <thead className="text-label text-ink-secondary"><tr className="border-b border-divider">{['Guest', 'Stay', 'Room', ...heads].map((name) => <th key={name} scope="col" className="px-2 py-2 font-semibold">{name}</th>)}<th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+                    <thead className="text-label text-ink-secondary"><tr className="border-b border-divider">{['Guest', 'Stay', 'Room', ...heads].map((name) => <th key={name} scope="col" className="px-2 py-2 font-medium">{name}</th>)}<th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
                     <tbody>
                       {rows.map(({ row, state, needs, actions }) => (
                         <tr key={row.id} className="border-b border-divider last:border-0">
@@ -120,7 +120,7 @@ export function HoldsPage({ go }: { go: (target: NavTarget) => void }) {
       )}
       <Card>
         <CardTitle icon={Lucide.Timer} title="What happens by itself" />
-        <ul className="flex flex-col gap-2 text-body text-ink-secondary">{BY_ITSELF.map((text) => <li key={text} className="flex gap-2.5"><Lucide.Circle size={8} className="mt-1.5 flex-none" aria-hidden="true" />{text}</li>)}</ul>
+        <ul className="flex flex-col gap-2 text-body text-ink-secondary">{BY_ITSELF.map((text) => <li key={text} className="flex gap-2"><Lucide.Circle size={8} className="mt-2 flex-none" aria-hidden="true" />{text}</li>)}</ul>
       </Card>
       {asking?.what === 'confirm' ? <ConfirmBookingDialog row={asking.row} onDone={lists.refresh} onClose={close} /> : null}
       {asking?.what === 'time' ? <MoreTimeDialog row={asking.row} latest={asking.latest} onDone={lists.refresh} onClose={close} /> : null}

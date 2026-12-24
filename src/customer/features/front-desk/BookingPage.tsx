@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import * as Lucide from 'lucide-react';
+import { RoomTag } from '../../../shared/components/ui/RoomTag';
 import { PanelLoadState } from '../../../shared/components/feedback/Skeleton';
 import { Badge, Card, CardTitle } from '../../../shared/components/ui/display';
 import { PageTabs } from '../../../shared/components/ui/PageTabs';
@@ -82,17 +83,17 @@ function Loaded({ row, refresh, go }: { row: Booking; refresh: () => void; go: (
   return (
     <div className="pms-page gap-4">
       <PageHead title={row.guestName} subtitle={<span className="flex flex-wrap items-center gap-2"><span>{row.bookingCode}</span><StatusTag status={row.status} /><GuaranteeTag row={row} />{row.releaseAt && !row.closing ? <Badge size="sm" tone="warning">{row.status === 'QUOTE' ? 'Good until' : 'Room kept until'} {when(row.releaseAt)}</Badge> : null}</span>}>
-        <Button variant="secondary" onClick={() => go({ view: 'front-desk' })} icon={<Lucide.ArrowLeft size={14} />}>Front desk</Button>
+        <Button variant="secondary" onClick={() => go({ view: 'front-desk' })} icon={<Lucide.ArrowLeft size={16} />}>Front desk</Button>
         <UndoStepButton booking={stayBooking(row)} onDone={refresh} />
         {nextStep()}
       </PageHead>
 
       {row.closing ? <StepNotice tone="warning" text={`${row.closing.reason ?? 'No reason was given'}. ${Number(row.closing.charge) > 0 ? `Charge ${rupees(Number(row.closing.charge) + Number(row.closing.tax))} with GST` : 'Free of charge'}${row.closing.by ? ` · ${row.closing.by}` : ''} · ${when(row.closing.at)}`} /> : (
-        <ol className="grid grid-cols-4 gap-1.5" aria-label="Progress">
+        <ol className="grid grid-cols-4 gap-2" aria-label="Progress">
           {PROGRESS.map((name, index) => (
             <li key={name} aria-current={index === at ? 'step' : undefined} className="min-w-0">
               <span className={`block h-1.5 rounded-full ${index <= at ? 'bg-primary' : 'bg-divider'}`} />
-              <span className={`mt-1 block text-label ${index === at ? 'font-bold text-ink' : 'text-ink-secondary'}`}>{name}</span>
+              <span className={`mt-1 block text-label ${index === at ? 'font-semibold text-ink' : 'text-ink-secondary'}`}>{name}</span>
             </li>
           ))}
         </ol>
@@ -113,10 +114,10 @@ function Loaded({ row, refresh, go }: { row: Booking; refresh: () => void; go: (
         <div className="flex min-w-0 flex-col gap-4">
           {actions.some((action) => action.show) ? (
             <Card>
-              <h2 className="text-title font-bold text-ink">Change this booking</h2>
+              <h2 className="text-title font-semibold text-ink">Change this booking</h2>
               <div className="mt-3 flex flex-col gap-2">
                 {actions.filter((action) => action.show).map(({ label, icon: Icon, run, danger }) => (
-                  <Button key={label} variant={danger ? 'danger' : 'secondary'} className="w-full !justify-start" icon={<Icon size={15} aria-hidden="true" />} onClick={run}>{label}</Button>
+                  <Button key={label} variant="secondary" className={`w-full !justify-start ${danger ? '!text-danger-text' : ''}`} icon={<Icon size={16} aria-hidden="true" />} onClick={run}>{label}</Button>
                 ))}
               </div>
             </Card>
@@ -148,7 +149,7 @@ function BeforeArrival({ row, advanceOpen }: { row: Booking; advanceOpen: number
   ];
   return (
     <Card>
-      <h2 className="text-title font-bold text-ink">Before arrival</h2>
+      <h2 className="text-title font-semibold text-ink">Before arrival</h2>
       <ul className="mt-3 flex flex-col gap-2">
         {items.map(({ done, text }) => (
           <li key={text} className="flex items-start gap-2 text-body text-ink">
@@ -174,8 +175,8 @@ function Overview({ row, edit, canChoose, onNotes, onRoom }: { row: Booking; edi
         </dl>
         <ul className="mt-3 divide-y divide-divider border-t border-divider">
           {row.rooms.map((line) => (
-            <li key={line.id} className="flex flex-wrap items-center gap-3 py-2.5 text-body">
-              <span className="min-w-0 flex-1 text-ink"><strong>{line.roomNumber && line.roomChosen ? `Room ${line.roomNumber}` : 'No room yet'}</strong> · {line.roomCategory ?? 'Room'} · {guestsText(line)}{line.roomLocked ? <span className="ml-2 inline-flex items-center gap-1 text-label text-ink-secondary"><Lucide.Lock size={12} aria-hidden="true" />Promised</span> : null}</span>
+            <li key={line.id} className="flex flex-wrap items-center gap-3 py-2 text-body">
+              <span className="min-w-0 flex-1 text-ink">{line.roomNumber && line.roomChosen ? <RoomTag>{line.roomNumber}</RoomTag> : <strong>No room yet</strong>} · {line.roomCategory ?? 'Room'} · {guestsText(line)}{line.roomLocked ? <span className="ml-2 inline-flex items-center gap-1 text-label text-ink-secondary"><Lucide.Lock size={14} aria-hidden="true" />Promised</span> : null}</span>
               {canChoose ? <Button variant="secondary" onClick={() => onRoom(line.id)}>{line.roomChosen ? 'Change room' : 'Choose a room'}</Button> : null}
             </li>
           ))}
@@ -199,8 +200,8 @@ function Overview({ row, edit, canChoose, onNotes, onRoom }: { row: Booking; edi
       <Card>
         <CardTitle icon={Lucide.StickyNote} title="Requests and notes" action={edit ? <Button variant="secondary" onClick={onNotes}>Edit</Button> : undefined} />
         <dl className="grid gap-3 sm:grid-cols-2">
-          <div><dt className="text-label font-semibold text-ink-secondary">Guest asks for</dt><dd className="whitespace-pre-wrap break-words text-body text-ink">{row.specialRequests || 'Nothing special'}</dd></div>
-          <div><dt className="text-label font-semibold text-ink-secondary">Staff only</dt><dd className="whitespace-pre-wrap break-words text-body text-ink">{row.internalNotes || 'No note'}</dd></div>
+          <div><dt className="text-label font-medium text-ink-secondary">Guest asks for</dt><dd className="whitespace-pre-wrap break-words text-body text-ink">{row.specialRequests || 'Nothing special'}</dd></div>
+          <div><dt className="text-label font-medium text-ink-secondary">Staff only</dt><dd className="whitespace-pre-wrap break-words text-body text-ink">{row.internalNotes || 'No note'}</dd></div>
         </dl>
       </Card>
     </>
@@ -233,8 +234,8 @@ function Guests({ row }: { row: Booking }) {
       </dl>
       <ul className="mt-3 divide-y divide-divider border-t border-divider">
         {row.rooms.map((line) => (
-          <li key={line.id} className="py-2.5 text-body">
-            <p className="font-semibold text-ink">{line.roomNumber && line.roomChosen ? `Room ${line.roomNumber}` : line.roomCategory ?? 'Room'} · {guestsText(line)}</p>
+          <li key={line.id} className="py-2 text-body">
+            <p className="font-medium text-ink">{line.roomNumber && line.roomChosen ? <RoomTag className="mr-1">{line.roomNumber}</RoomTag> : line.roomCategory ?? 'Room'} · {guestsText(line)}</p>
             <p className="break-words text-label text-ink-secondary">{line.occupants.map((person) => person.name).filter(Boolean).join(', ') || 'No other names yet'}</p>
           </li>
         ))}
@@ -263,9 +264,9 @@ function Bill({ row, go, mayOpen }: { row: Booking; go: (target: NavTarget) => v
         {row.advancePayments.length === 0 ? <EmptyNote>Nothing is paid yet.</EmptyNote> : (
           <ul className="divide-y divide-divider">
             {row.advancePayments.map((payment, index) => (
-              <li key={index} className="flex items-center justify-between gap-3 py-2.5 text-body">
+              <li key={index} className="flex items-center justify-between gap-3 py-2 text-body">
                 <span className="min-w-0 text-ink">{payment.method}{payment.reference ? ` · ${payment.reference}` : ''}<span className="block text-label text-ink-secondary">{payment.recordedAt ? when(payment.recordedAt) : day(row.checkIn)}</span></span>
-                <span className="tnum font-semibold text-ink">{rupees(payment.amount)}</span>
+                <span className="tnum font-medium text-ink">{rupees(payment.amount)}</span>
               </li>
             ))}
           </ul>

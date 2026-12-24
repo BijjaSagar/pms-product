@@ -19,6 +19,7 @@ import { downloadExport } from '../../../shared/services/exportDownload';
 import { toast } from '../../../shared/utils/toast';
 import { PromptDialog } from '../../../shared/components/ui/overlays';
 import { CHART_COLORS } from '../../../shared/theme/tone';
+import { PageTabs } from '../../../shared/components/ui/PageTabs';
 import { Button } from '../../../shared/components/ui/primitives';
 import { BUSINESS_DATE } from '../../../shared/mocks/catalog';
 
@@ -48,7 +49,7 @@ const ANALYTICS_TABS: { id: AnalyticsTab; label: string; icon: Lucide.LucideIcon
   { id: 'occupancy', label: 'Occupancy', icon: Lucide.BedDouble },
   { id: 'revenue', label: 'Revenue & ADR', icon: Lucide.TrendingUp },
   { id: 'movements', label: 'Movements', icon: Lucide.ArrowLeftRight },
-  { id: 'audits', label: 'Audits & Ops', icon: Lucide.ShieldCheck },
+  { id: 'audits', label: 'Audits & ops', icon: Lucide.ShieldCheck },
 ];
 
 export function Reports({
@@ -171,24 +172,15 @@ export function Reports({
       {/* ================= 1. PAGE HEADER ================= */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-white shadow-xs shadow-primary/20 mt-0.5">
-            <Lucide.BarChart3 size={20} strokeWidth={2.4} />
-          </div>
+          <Lucide.BarChart3 size={20} className="flex-none mt-0.5 text-ink-secondary" aria-hidden="true" />
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-disp3 font-bold tracking-tight text-ink leading-tight">
-                Analytics & Reports
+              <h1 className="text-disp3 font-semibold text-ink leading-tight">
+                Analytics & reports
               </h1>
-              <span className="flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-micro font-bold text-success-text border border-success-border/60">
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success-text opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-success-text"></span>
-                </span>
-                Live Intelligence
-              </span>
             </div>
             <p className="text-label text-ink-secondary mt-1">
-              Comprehensive hotel operations, occupancy projections, revenue intelligence, and daily manifests
+              Occupancy, revenue, arrivals and departures, and the audit log
             </p>
           </div>
         </div>
@@ -198,43 +190,17 @@ export function Reports({
           <Button variant="secondary"
             type="button"
             onClick={() => resource.refresh()}
-            className="flex items-center gap-1.5 cursor-pointer"
+            className="flex items-center gap-2 cursor-pointer"
             title="Refresh analytics data"
           >
-            <Lucide.RefreshCw size={13} className={resource.loading ? 'animate-spin' : 'text-ink-secondary'} />
+            <Lucide.RefreshCw size={16} className={resource.loading ? 'animate-spin' : 'text-ink-secondary'} />
             <span>Refresh</span>
           </Button>
         </div>
       </div>
 
       {/* ================= 2. HORIZONTAL TABS BAR ================= */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-border">
-        {ANALYTICS_TABS.map((t) => {
-          const isActive = activeTab === t.id;
-          const Icon = t.icon;
-          return (
-            <Button variant="secondary"
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTab(t.id)}
-              className={`flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
- isActive
- ? 'text-white shadow-sm'
- : 'text-ink-secondary hover:text-ink hover:bg-ink/[0.03]'
- }`}
-              style={{
-                background: isActive ? 'var(--color-primary)' : 'transparent',
-                border: isActive
-                  ? '1px solid var(--color-primary)'
-                  : '1px solid transparent',
-              }}
-            >
-              <Icon size={16} strokeWidth={isActive ? 2.4 : 1.9} />
-              <span>{t.label}</span>
-            </Button>
-          );
-        })}
-      </div>
+      <PageTabs tabs={ANALYTICS_TABS} active={activeTab} onChange={setActiveTab} label="Reports" idPrefix="reports" panelId="reports-panel" />
 
       {resource.error && (
         <div className="flex items-center gap-2 rounded-2xl border border-danger-border bg-danger-bg p-4 text-label text-danger-text">
@@ -256,19 +222,17 @@ export function Reports({
               tabIndex={0}
               onClick={() => setActiveTab('occupancy')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('occupancy'); } }}
-              className="bg-surface rounded-2xl border border-border/80 p-4 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-primary"
+              className="pms-card p-4 hover:shadow-md transition-colors cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-primary"
             >
               <div className="flex items-center justify-between">
-                <span className="text-label font-semibold text-ink-secondary">Current Occupancy</span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-info-bg text-info-text">
-                  <Lucide.BedDouble size={16} />
-                </span>
+                <span className="text-label font-medium text-ink-secondary">Current occupancy</span>
+                <Lucide.BedDouble size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
               </div>
               <div className="mt-2">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-disp3 font-black text-ink tnum">{data?.flash.rooms.total ? `${Math.round((data.flash.rooms.occupied / data.flash.rooms.total) * 100)}%` : "—"}</span>
+                  <span className="text-disp3 font-semibold text-ink tnum">{data?.flash.rooms.total ? `${Math.round((data.flash.rooms.occupied / data.flash.rooms.total) * 100)}%` : "—"}</span>
                 </div>
-                <p className="text-label text-ink-muted mt-0.5">
+                <p className="text-label text-ink-secondary mt-0.5">
                   {data?.flash.rooms.ready ?? "—"} rooms available tonight
                 </p>
               </div>
@@ -280,21 +244,19 @@ export function Reports({
               tabIndex={0}
               onClick={() => setActiveTab('revenue')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('revenue'); } }}
-              className="bg-surface rounded-2xl border border-border/80 p-4 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-primary"
+              className="pms-card p-4 hover:shadow-md transition-colors cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-primary"
             >
               <div className="flex items-center justify-between">
-                <span className="text-label font-semibold text-ink-secondary">Revenue (Period)</span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-success-bg text-success-text">
-                  <Lucide.TrendingUp size={16} />
-                </span>
+                <span className="text-label font-medium text-ink-secondary">Revenue (period)</span>
+                <Lucide.TrendingUp size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
               </div>
               <div className="mt-2">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-disp3 font-black text-ink tnum">
+                  <span className="text-disp3 font-semibold text-ink tnum">
                     {revenue ? formatCurrency(Number(revenue.grossRevenue), currencyCode) : <Skeleton className="h-6 w-36" />}
                   </span>
                 </div>
-                <p className="text-label text-ink-muted mt-0.5">
+                <p className="text-label text-ink-secondary mt-0.5">
                   Net collected: {revenue ? formatCurrency(Number(revenue.paymentsNetCollected), currencyCode) : <Skeleton className="!inline-block h-3 w-20 align-middle" />}
                 </p>
               </div>
@@ -306,21 +268,19 @@ export function Reports({
               tabIndex={0}
               onClick={() => setActiveTab('revenue')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('revenue'); } }}
-              className="bg-surface rounded-2xl border border-border/80 p-4 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-primary"
+              className="pms-card p-4 hover:shadow-md transition-colors cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-primary"
             >
               <div className="flex items-center justify-between">
-                <span className="text-label font-semibold text-ink-secondary">Average Daily Rate (ADR)</span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Lucide.BarChart3 size={16} />
-                </span>
+                <span className="text-label font-medium text-ink-secondary">Average daily rate (ADR)</span>
+                <Lucide.BarChart3 size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
               </div>
               <div className="mt-2">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-disp3 font-black text-ink tnum">
+                  <span className="text-disp3 font-semibold text-ink tnum">
                     {revenue ? formatCurrency(Number(revenue.adr), currencyCode) : <Skeleton className="h-6 w-28" />}
                   </span>
                 </div>
-                <p className="text-label text-ink-muted mt-0.5">
+                <p className="text-label text-ink-secondary mt-0.5">
                   RevPAR: {revenue ? formatCurrency(Number(revenue.revpar), currencyCode) : <Skeleton className="!inline-block h-3 w-16 align-middle" />}
                 </p>
               </div>
@@ -332,27 +292,25 @@ export function Reports({
               tabIndex={0}
               onClick={() => setActiveTab('movements')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('movements'); } }}
-              className="bg-surface rounded-2xl border border-border/80 p-4 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-primary"
+              className="pms-card p-4 hover:shadow-md transition-colors cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-primary"
             >
               <div className="flex items-center justify-between">
-                <span className="text-label font-semibold text-ink-secondary">Today's Guest Turn</span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-warning-bg text-warning-text">
-                  <Lucide.ArrowLeftRight size={16} />
-                </span>
+                <span className="text-label font-medium text-ink-secondary">Today's guest turn</span>
+                <Lucide.ArrowLeftRight size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
               </div>
               <div className="mt-2">
                 <div className="flex items-center gap-3">
                   <div>
-                    <span className="text-disp2 font-black text-ink tnum">{data?.flash.arrivals.length ?? "—"}</span>
-                    <span className="text-micro font-bold text-ink-muted ml-1">Arrivals</span>
+                    <span className="text-disp2 font-semibold text-ink tnum">{data?.flash.arrivals.length ?? "—"}</span>
+                    <span className="text-micro font-semibold text-ink-secondary ml-1">Arrivals</span>
                   </div>
                   <span className="text-ink-disabled">/</span>
                   <div>
-                    <span className="text-disp2 font-black text-ink tnum">{data?.flash.departures.length ?? "—"}</span>
-                    <span className="text-micro font-bold text-ink-muted ml-1">Departures</span>
+                    <span className="text-disp2 font-semibold text-ink tnum">{data?.flash.departures.length ?? "—"}</span>
+                    <span className="text-micro font-semibold text-ink-secondary ml-1">Departures</span>
                   </div>
                 </div>
-                <p className="text-label text-ink-muted mt-0.5">
+                <p className="text-label text-ink-secondary mt-0.5">
                   {data?.flash.inHouseCount ?? "—"} currently in-house
                 </p>
               </div>
@@ -362,28 +320,26 @@ export function Reports({
           {/* 14-Day Demand Forecast & Room Status Distribution */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             {/* 14-Day Demand Forecast Chart */}
-            <div className="lg:col-span-8 bg-surface rounded-3xl border border-border/90 p-5 shadow-xs flex flex-col justify-between">
+            <div className="lg:col-span-8 pms-card p-5 flex flex-col justify-between">
               <div>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-info-bg text-info-text border border-info-border/70 shadow-2xs">
-                      <Lucide.BarChart3 size={18} strokeWidth={2.4} />
-                    </div>
+                  <div className="flex items-center gap-2">
+                    <Lucide.BarChart3 size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
                     <div>
-                      <h2 className="text-title font-bold text-ink tracking-tight">Booked Occupancy & Rate (Next 14 Nights)</h2>
-                      <p className="text-label text-ink-muted">Bookings held now, and the average rate they were booked at</p>
+                      <h2 className="text-title font-semibold text-ink ">Booked occupancy & rate (next 14 nights)</h2>
+                      <p className="text-label text-ink-secondary">Bookings held now, and the average rate they were booked at</p>
                     </div>
                   </div>
 
                   {/* Legend & Tab Trigger */}
                   <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-3 text-label text-ink-secondary bg-page px-3 py-1 rounded-xl border border-border/60 shadow-2xs">
-                      <span className="flex items-center gap-1.5 font-medium">
+                    <div className="flex items-center gap-3 text-label text-ink-secondary bg-page px-3 py-1 rounded-xl border border-border/60">
+                      <span className="flex items-center gap-2 font-medium">
                         <span className="h-2.5 w-2.5 rounded-xs bg-[var(--color-primary)]" />
                         <span>Occupancy %</span>
                       </span>
                       {showRates && (
-                        <span className="flex items-center gap-1.5 font-medium">
+                        <span className="flex items-center gap-2 font-medium">
                           <span className="h-2 w-2 rounded-full border-2 border-dark-accent bg-soft" />
                           <span>ADR</span>
                         </span>
@@ -395,8 +351,8 @@ export function Reports({
                       onClick={() => setActiveTab('occupancy')}
                       className="cursor-pointer transition-colors flex items-center gap-1"
                     >
-                      <span>Deep Dive</span>
-                      <Lucide.ArrowRight size={12} className="text-ink-muted" />
+                      <span>Deep dive</span>
+                      <Lucide.ArrowRight size={14} className="text-ink-secondary" />
                     </Button>
                   </div>
                 </div>
@@ -404,7 +360,7 @@ export function Reports({
                 {/* Bar + Line Combo Chart */}
                 <div className="relative h-48 w-full flex items-end pt-3">
                   {/* Y-axis left lines */}
-                  <div className="absolute inset-0 flex flex-col justify-between text-micro text-ink-muted pointer-events-none select-none">
+                  <div className="absolute inset-0 flex flex-col justify-between text-micro text-ink-secondary pointer-events-none select-none">
                     <div className="border-b border-dashed border-divider pb-0.5">100%</div>
                     <div className="border-b border-dashed border-divider pb-0.5">80%</div>
                     <div className="border-b border-dashed border-divider pb-0.5">60%</div>
@@ -414,7 +370,7 @@ export function Reports({
                   </div>
 
                   {/* Y-axis right labels */}
-                  <div className="absolute right-0 inset-y-0 flex flex-col justify-between text-micro text-ink-muted pointer-events-none select-none text-right">
+                  <div className="absolute right-0 inset-y-0 flex flex-col justify-between text-micro text-ink-secondary pointer-events-none select-none text-right">
                     {showRates && [5, 4, 3, 2, 1, 0].map((n) => <div key={n}>{(n * rateStep) / 1000}K</div>)}
                   </div>
 
@@ -423,17 +379,17 @@ export function Reports({
                     {forecast.map((item) => (
                       <div key={item.date} className="flex flex-col items-center flex-1 h-full justify-end group relative">
                         {/* Tooltip on hover */}
-                        <div className="hidden group-hover:block absolute -top-5 text-micro font-bold bg-ink text-white rounded-md px-1.5 py-0.5 pointer-events-none z-30 whitespace-nowrap shadow-md">
+                        <div className="hidden group-hover:block absolute -top-5 text-micro font-semibold bg-ink text-white rounded-md px-2 py-0.5 pointer-events-none z-30 whitespace-nowrap shadow-md">
                           {item.day} {item.month}: {item.occupancyPct}%{item.adr === null ? '' : ` · ${formatCurrency(item.adr, currencyCode)}`}
                         </div>
                         {/* The bar */}
                         <div
-                          className="w-3.5 sm:w-5 md:w-6 rounded-t bg-[var(--color-primary)] group-hover:bg-[var(--color-primary-hover)] transition-all cursor-pointer shadow-2xs"
+                          className="w-3.5 sm:w-5 md:w-6 rounded-t bg-[var(--color-primary)] group-hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer"
                           style={{ height: `${item.occupancyPct}%` }}
                         />
                         <span className="text-micro text-ink-secondary mt-2 leading-tight text-center font-medium">
                           {item.day}<br />
-                          <span className="text-ink-muted text-micro">{item.month}</span>
+                          <span className="text-ink-secondary text-micro">{item.month}</span>
                         </span>
                       </div>
                     ))}
@@ -457,32 +413,30 @@ export function Reports({
               </div>
 
               <div className="pt-3 mt-3 border-t border-divider flex items-center justify-between text-label text-ink-secondary">
-                <span className="text-label text-ink-muted">{peak ? `Busiest night: ${peak.day} ${peak.month} (${peak.occupancyPct}% booked${peak.adr === null ? '' : ` · ${formatCurrency(peak.adr, currencyCode)} ADR`})` : 'No bookings in the next 14 nights'}</span>
+                <span className="text-label text-ink-secondary">{peak ? `Busiest night: ${peak.day} ${peak.month} (${peak.occupancyPct}% booked${peak.adr === null ? '' : ` · ${formatCurrency(peak.adr, currencyCode)} ADR`})` : 'No bookings in the next 14 nights'}</span>
                 <Button variant="link"
                   type="button"
                   onClick={() => setActiveTab('occupancy')}
                   className="hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <span>View occupancy ledger</span>
-                  <Lucide.ArrowRight size={12} />
+                  <Lucide.ArrowRight size={14} />
                 </Button>
               </div>
             </div>
 
             {/* Room Status Overview (Donut Chart) */}
-            <div className="lg:col-span-4 bg-surface rounded-3xl border border-border/90 p-5 shadow-xs flex flex-col justify-between">
+            <div className="lg:col-span-4 pms-card p-5 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-success-bg text-success-text border border-success-border/70 shadow-2xs">
-                      <Lucide.BedDouble size={18} strokeWidth={2.4} />
-                    </div>
+                    <Lucide.BedDouble size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
                     <div>
-                      <h2 className="text-title font-bold text-ink tracking-tight">Room Status Breakdown</h2>
-                      <p className="text-label text-ink-muted">Live operational room allocation</p>
+                      <h2 className="text-title font-semibold text-ink ">Room status breakdown</h2>
+                      <p className="text-label text-ink-secondary">Live operational room allocation</p>
                     </div>
                   </div>
-                  <span className="text-label font-bold text-ink bg-muted-surface px-2.5 py-1 rounded-xl border border-border/60">
+                  <span className="text-label font-semibold text-ink bg-subtle px-3 py-1 rounded-xl border border-border/60">
                     {roomSlices.total} Rooms
                   </span>
                 </div>
@@ -498,20 +452,20 @@ export function Reports({
 
                     {/* Center Label */}
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                      <span className="text-disp3 font-bold text-ink leading-none">{roomSlices.total}</span>
-                      <span className="text-micro text-ink-muted font-medium mt-0.5">Total Rooms</span>
+                      <span className="text-disp3 font-semibold text-ink leading-none">{roomSlices.total}</span>
+                      <span className="text-micro text-ink-secondary font-medium mt-0.5">Total rooms</span>
                     </div>
                   </div>
 
                   {/* Legend List */}
-                  <div className="flex flex-col gap-1.5 flex-1 min-w-0">
+                  <div className="flex flex-col gap-2 flex-1 min-w-0">
                     {roomSlices.slices.map((slice) => (
                       <div key={slice.label} className="flex items-center justify-between text-label">
-                        <span className="flex items-center gap-1.5 text-ink truncate">
+                        <span className="flex items-center gap-2 text-ink truncate">
                           <span className={`h-2 w-2 rounded-full flex-none ${slice.dot}`} />
                           <span className="font-medium">{slice.count} {slice.label}</span>
                         </span>
-                        <span className="font-bold text-ink">{slice.pct}%</span>
+                        <span className="font-semibold text-ink">{slice.pct}%</span>
                       </div>
                     ))}
                   </div>
@@ -519,14 +473,14 @@ export function Reports({
               </div>
 
               <div className="pt-3 mt-3 border-t border-divider flex items-center justify-between text-label">
-                <span className="text-label text-ink-muted">Available to sell: 10 units</span>
+                <span className="text-label text-ink-secondary">Available to sell: 10 units</span>
                 <Button variant="link"
                   type="button"
                   onClick={() => go({ view: 'room-overview' })}
                   className="hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <span>Room overview</span>
-                  <Lucide.ArrowRight size={12} />
+                  <Lucide.ArrowRight size={14} />
                 </Button>
               </div>
             </div>
@@ -538,14 +492,13 @@ export function Reports({
             <Card>
               <CardTitle
                 icon={Lucide.Activity}
-                iconBg="bg-gradient-to-tr from-info-text to-dark-accent text-white shadow-xs shadow-info-text/20"
-                title="Operational Snapshot"
+                title="Operational snapshot"
                 subtitle="Front-desk movements and facility tasks"
                 action={
                   data && can('report.export') ? (
                     <Button variant="secondary"
                       type="button"
-                      className="flex items-center gap-1.5"
+                      className="flex items-center gap-2"
                       onClick={() =>
                         void downloadExport(
                           reportsApi.exportDailyFlash(data.flash.businessDate),
@@ -555,7 +508,7 @@ export function Reports({
                         )
                       }
                     >
-                      <Lucide.Download size={13} />
+                      <Lucide.Download size={16} />
                       <span>Export CSV</span>
                     </Button>
                   ) : undefined
@@ -564,18 +517,18 @@ export function Reports({
               {data ? (
                 <ul className="flex flex-col gap-2 mt-2">
                   {[
-                    { label: 'Expected Arrivals Today', value: data.flash.arrivals.length, icon: Lucide.LogIn },
-                    { label: 'Expected Departures Today', value: data.flash.departures.length, icon: Lucide.LogOut },
+                    { label: 'Expected arrivals today', value: data.flash.arrivals.length, icon: Lucide.LogIn },
+                    { label: 'Expected departures today', value: data.flash.departures.length, icon: Lucide.LogOut },
                     { label: 'Active In-house Guests', value: data.flash.inHouseCount, icon: Lucide.Users },
-                    { label: 'Open Housekeeping Tasks', value: data.flash.housekeeping.open, icon: Lucide.Sparkles },
-                    { label: 'Open Maintenance Tickets', value: data.flash.maintenance.open, icon: Lucide.Wrench },
+                    { label: 'Open housekeeping tasks', value: data.flash.housekeeping.open, icon: Lucide.Sparkles },
+                    { label: 'Open maintenance tickets', value: data.flash.maintenance.open, icon: Lucide.Wrench },
                   ].map(({ label, value, icon: Icon }) => (
                     <li
                       key={label}
-                      className="flex items-center justify-between rounded-xl border border-divider px-3.5 py-2.5 bg-page/50"
+                      className="flex items-center justify-between rounded-xl border border-divider px-4 py-2 bg-page/50"
                     >
                       <span className="flex items-center gap-2 text-label font-medium text-ink">
-                        <Icon size={14} className="text-ink-muted" />
+                        <Icon size={16} className="text-ink-secondary" />
                         <span>{label}</span>
                       </span>
                       <Badge tone="neutral">{value}</Badge>
@@ -589,8 +542,7 @@ export function Reports({
             <Card>
               <CardTitle
                 icon={Lucide.TrendingUp}
-                iconBg="bg-gradient-to-tr from-success-text to-success-border text-white shadow-xs shadow-success-text/20"
-                title="Financial Snapshot"
+                title="Financial snapshot"
                 subtitle={
                   revenue
                     ? `${revenue.currencyCode} · ${revenue.from} through ${revenue.to}`
@@ -602,8 +554,8 @@ export function Reports({
                     onClick={() => setActiveTab('revenue')}
                     className="flex items-center gap-1"
                   >
-                    <span>Full Ledger</span>
-                    <Lucide.ChevronRight size={13} />
+                    <span>Full ledger</span>
+                    <Lucide.ChevronRight size={16} />
                   </Button>
                 }
               />
@@ -618,15 +570,15 @@ export function Reports({
                   ].map(([label, value]) => (
                     <li
                       key={label}
-                      className="flex items-center justify-between border-b border-divider py-2.5 last:border-0 text-label"
+                      className="flex items-center justify-between border-b border-divider py-2 last:border-0 text-label"
                     >
                       <span className="text-ink-secondary font-medium">{label}</span>
-                      <span className="tnum font-bold text-ink">{value}</span>
+                      <span className="tnum font-semibold text-ink">{value}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="pms-helper py-8 text-center text-label text-ink-muted">
+                <p className="pms-helper py-8 text-center text-label text-ink-secondary">
                   This role cannot read financial reports or no revenue data is available.
                 </p>
               )}
@@ -641,20 +593,20 @@ export function Reports({
       {activeTab === 'occupancy' && (
         <div className="flex flex-col gap-4">
           {/* Top Controls Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface rounded-2xl border border-border/90 p-4 shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface rounded-2xl border border-border/90 p-4">
             <div>
-              <h2 className="text-title font-bold text-ink tracking-tight flex items-center gap-2">
-                <Lucide.BedDouble className="text-[var(--color-primary)]" size={18} />
-                <span>Occupancy Trends & Utilization</span>
+              <h2 className="text-title font-semibold text-ink flex items-center gap-2">
+                <Lucide.BedDouble className="text-[var(--color-primary)]" size={16} />
+                <span>Occupancy trends & utilization</span>
               </h2>
-              <p className="text-label text-ink-muted mt-0.5">
+              <p className="text-label text-ink-secondary mt-0.5">
                 Sold room nights, availability forecast, and inventory reconciliation
               </p>
             </div>
 
             <div className="flex items-center gap-2">
               <Tabs
-                label="Date Range"
+                label="Date range"
                 tabs={RANGES.map((r) => ({ id: r, label: r }))}
                 active={occRange}
                 onChange={setOccRange}
@@ -663,7 +615,7 @@ export function Reports({
                 <Button variant="secondary"
                   type="button"
                   disabled={!occupancy}
-                  className="flex items-center gap-1.5"
+                  className="flex items-center gap-2"
                   onClick={() =>
                     occupancy &&
                     void downloadExport(reportsApi.exportOccupancy(occupancy.from, occupancy.to), 'occupancy.csv').catch(
@@ -671,7 +623,7 @@ export function Reports({
                     )
                   }
                 >
-                  <Lucide.Download size={13} />
+                  <Lucide.Download size={16} />
                   <span>Export CSV</span>
                 </Button>
               )}
@@ -681,19 +633,19 @@ export function Reports({
           {/* 4 Occupancy Metric Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 [&>*]:min-w-0">
             {[
-              { label: 'Occupancy Rate', value: occupancy ? `${occupancy.occupancyPct}%` : '—', icon: Lucide.TrendingUp, color: 'text-[var(--color-primary)]', bg: 'bg-primary/10' },
-              { label: 'Total Room Nights', value: occupancy?.availableRoomNights ?? '—', icon: Lucide.Moon, color: 'text-ink', bg: 'bg-muted-surface' },
-              { label: 'Sold Room Nights', value: occupancy?.soldRoomNights ?? '—', icon: Lucide.CalendarCheck, color: 'text-success-text', bg: 'bg-success-bg' },
-              { label: 'Available Tonight', value: data?.flash.rooms.ready ?? '—', icon: Lucide.BedDouble, color: 'text-info-text', bg: 'bg-info-bg' },
+              { label: 'Occupancy rate', value: occupancy ? `${occupancy.occupancyPct}%` : '—', icon: Lucide.TrendingUp, color: 'text-[var(--color-primary)]', bg: 'bg-primary/10' },
+              { label: 'Total room nights', value: occupancy?.availableRoomNights ?? '—', icon: Lucide.Moon, color: 'text-ink', bg: 'bg-subtle' },
+              { label: 'Sold room nights', value: occupancy?.soldRoomNights ?? '—', icon: Lucide.CalendarCheck, color: 'text-success-text', bg: 'bg-success-bg' },
+              { label: 'Available tonight', value: data?.flash.rooms.ready ?? '—', icon: Lucide.BedDouble, color: 'text-info-text', bg: 'bg-info-bg' },
             ].map((item) => (
-              <div key={item.label} className="bg-surface rounded-2xl border border-border/80 p-4 shadow-2xs">
+              <div key={item.label} className="bg-surface rounded-2xl border border-border/80 p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-label font-semibold text-ink-secondary">{item.label}</span>
+                  <span className="text-label font-medium text-ink-secondary">{item.label}</span>
                   <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${item.bg} ${item.color}`}>
                     <item.icon size={16} />
                   </span>
                 </div>
-                <p className="text-disp3 font-black text-ink tnum mt-2">{item.value}</p>
+                <p className="text-disp3 font-semibold text-ink tnum mt-2">{item.value}</p>
               </div>
             ))}
           </div>
@@ -702,7 +654,6 @@ export function Reports({
           <Card elevated>
             <CardTitle
               icon={Lucide.BedDouble}
-              iconBg="bg-gradient-to-tr from-info-text to-dark-accent text-white shadow-xs shadow-info-text/20"
               title={`Occupancy Trend (${occRange})`}
               subtitle={occupancy ? `${occupancy.from} through ${occupancy.to}` : 'Loading occupancy data…'}
             />
@@ -721,7 +672,6 @@ export function Reports({
             <Card elevated>
               <CardTitle
                 icon={Lucide.PieChart}
-                iconBg="bg-gradient-to-tr from-warning-text to-warning-border text-white shadow-xs shadow-warning-text/20"
                 title="Sold vs. Unsold Inventory"
                 subtitle="Room-night utilization in this selected range"
               />
@@ -741,34 +691,33 @@ export function Reports({
             <Card elevated>
               <CardTitle
                 icon={Lucide.Layers}
-                iconBg="bg-gradient-to-tr from-primary to-dark-accent text-white shadow-xs shadow-primary/20"
-                title="Inventory Reconciliation"
+                title="Inventory reconciliation"
                 subtitle="Reservation counts compared against allocated room-nights"
               />
               {occupancy ? (
-                <div className="flex flex-col gap-2.5 text-label pt-1">
+                <div className="flex flex-col gap-2 text-label pt-1">
                   {[
                     { label: 'Total rooms in property', value: occupancy.rooms },
                     { label: 'Overlapping active reservations', value: occupancy.reconciliation.overlappingReservations },
                     { label: 'Expected room nights', value: occupancy.reconciliation.expectedRoomNights },
                     { label: 'Claimed room nights', value: occupancy.reconciliation.claimedRoomNights },
                   ].map((row) => (
-                    <div key={row.label} className="flex items-center justify-between border-b border-divider py-2.5 last:border-0">
+                    <div key={row.label} className="flex items-center justify-between border-b border-divider py-2 last:border-0">
                       <span className="text-ink-secondary font-medium">{row.label}</span>
-                      <span className="tnum font-bold text-ink">{row.value}</span>
+                      <span className="tnum font-semibold text-ink">{row.value}</span>
                     </div>
                   ))}
                   <div className="flex items-center justify-between border-t border-border pt-3 mt-1">
-                    <span className="font-semibold text-ink">Reconciliation Audit</span>
+                    <span className="font-medium text-ink">Reconciliation audit</span>
                     {occupancy.reconciliation.matches ? (
-                      <span className="flex items-center gap-1.5 text-success-text font-bold text-label bg-success-bg px-2.5 py-1 rounded-lg">
-                        <Lucide.CheckCircle2 size={14} />
-                        <span>Balanced & Verified</span>
+                      <span className="flex items-center gap-2 text-success-text font-semibold text-label bg-success-bg px-3 py-1 rounded-lg">
+                        <Lucide.CheckCircle2 size={16} />
+                        <span>Balanced & verified</span>
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1.5 text-warning-text font-bold text-label bg-warning-bg px-2.5 py-1 rounded-lg">
-                        <Lucide.AlertTriangle size={14} />
-                        <span>Discrepancy Found</span>
+                      <span className="flex items-center gap-2 text-warning-text font-semibold text-label bg-warning-bg px-3 py-1 rounded-lg">
+                        <Lucide.AlertTriangle size={16} />
+                        <span>Discrepancy found</span>
                       </span>
                     )}
                   </div>
@@ -785,20 +734,20 @@ export function Reports({
       {activeTab === 'revenue' && (
         <div className="flex flex-col gap-4">
           {/* Top Controls Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface rounded-2xl border border-border/90 p-4 shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface rounded-2xl border border-border/90 p-4">
             <div>
-              <h2 className="text-title font-bold text-ink tracking-tight flex items-center gap-2">
-                <Lucide.TrendingUp className="text-success-text" size={18} />
-                <span>Revenue & Financial Analytics</span>
+              <h2 className="text-title font-semibold text-ink flex items-center gap-2">
+                <Lucide.TrendingUp className="text-success-text" size={16} />
+                <span>Revenue & financial analytics</span>
               </h2>
-              <p className="text-label text-ink-muted mt-0.5">
-                Average Daily Rate (ADR), RevPAR, gross lodging revenues, and tax collections
+              <p className="text-label text-ink-secondary mt-0.5">
+                Average daily rate (ADR), RevPAR, gross lodging revenues, and tax collections
               </p>
             </div>
 
             <div className="flex items-center gap-2">
               <Tabs
-                label="Date Range"
+                label="Date range"
                 tabs={RANGES.map((r) => ({ id: r, label: r }))}
                 active={revRange}
                 onChange={setRevRange}
@@ -807,7 +756,7 @@ export function Reports({
                 <Button variant="secondary"
                   type="button"
                   disabled={!revenue}
-                  className="flex items-center gap-1.5"
+                  className="flex items-center gap-2"
                   onClick={() =>
                     revenue &&
                     void downloadExport(reportsApi.exportRevenue(revenue.from, revenue.to), 'revenue.csv').catch(
@@ -815,7 +764,7 @@ export function Reports({
                     )
                   }
                 >
-                  <Lucide.Download size={13} />
+                  <Lucide.Download size={16} />
                   <span>Export CSV</span>
                 </Button>
               )}
@@ -826,41 +775,41 @@ export function Reports({
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 [&>*]:min-w-0">
             {[
               {
-                label: 'Gross Lodging Revenue',
+                label: 'Gross lodging revenue',
                 val: revenue ? formatCurrency(Number(revenue.grossRevenue), currencyCode) : '—',
                 Icon: Lucide.TrendingUp,
                 color: 'text-success-text',
                 bg: 'bg-success-bg',
               },
               {
-                label: 'Average Daily Rate (ADR)',
+                label: 'Average daily rate (ADR)',
                 val: revenue ? formatCurrency(Number(revenue.adr), currencyCode) : '—',
                 Icon: Lucide.BarChart3,
                 color: 'text-primary',
                 bg: 'bg-primary/10',
               },
               {
-                label: 'Revenue per Available Room',
+                label: 'Revenue per available room',
                 val: revenue ? formatCurrency(Number(revenue.revpar), currencyCode) : '—',
                 Icon: Lucide.LineChart,
                 color: 'text-info-text',
                 bg: 'bg-info-bg',
               },
               {
-                label: 'Net Payments Collected',
+                label: 'Net payments collected',
                 val: revenue ? formatCurrency(Number(revenue.paymentsNetCollected), currencyCode) : '—',
                 Icon: Lucide.CreditCard,
                 color: 'text-primary',
                 bg: 'bg-primary/10',
               },
             ].map(({ label, val, Icon, color, bg }) => (
-              <div key={label} className="bg-surface rounded-2xl border border-border/80 p-4 shadow-2xs flex items-start justify-between">
+              <div key={label} className="bg-surface rounded-2xl border border-border/80 p-4 flex items-start justify-between">
                 <div>
-                  <p className="text-label font-semibold text-ink-secondary">{label}</p>
-                  <p className="text-disp3 font-black text-ink tnum mt-2">{val}</p>
+                  <p className="text-label font-medium text-ink-secondary">{label}</p>
+                  <p className="text-disp3 font-semibold text-ink tnum mt-2">{val}</p>
                 </div>
                 <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${bg} ${color}`}>
-                  <Icon size={18} />
+                  <Icon size={16} />
                 </div>
               </div>
             ))}
@@ -870,8 +819,7 @@ export function Reports({
           <Card>
             <CardTitle
               icon={Lucide.BarChart2}
-              iconBg="bg-gradient-to-tr from-success-text to-success-border text-white shadow-xs shadow-success-text/20"
-              title="Revenue Components Breakdown"
+              title="Revenue components breakdown"
               subtitle={revenue ? `${revenue.from} through ${revenue.to} · ${currencyCode}` : 'Loading revenue data…'}
             />
             {revenue ? (
@@ -879,10 +827,10 @@ export function Reports({
                 <BarChart
                   label="Revenue components"
                   data={[
-                    { label: 'Room Revenue', value: Number(revenue.roomRevenue) },
-                    { label: 'Other Revenue', value: Number(revenue.otherRevenue) },
-                    { label: 'Taxes Total', value: Number(revenue.taxTotal) },
-                    { label: 'Gross Revenue', value: Number(revenue.grossRevenue), highlight: true },
+                    { label: 'Room revenue', value: Number(revenue.roomRevenue) },
+                    { label: 'Other revenue', value: Number(revenue.otherRevenue) },
+                    { label: 'Taxes total', value: Number(revenue.taxTotal) },
+                    { label: 'Gross revenue', value: Number(revenue.grossRevenue), highlight: true },
                   ]}
                 />
               </div>
@@ -893,8 +841,7 @@ export function Reports({
           <Card>
             <CardTitle
               icon={Lucide.ReceiptText}
-              iconBg="bg-gradient-to-tr from-success-text to-success-border text-white shadow-xs shadow-success-text/20"
-              title="Revenue and Collections Ledger"
+              title="Revenue and collections ledger"
               subtitle="Accounting metrics for the selected range"
             />
             {revenue ? (
@@ -902,8 +849,8 @@ export function Reports({
                 <table className="pms-table min-w-[480px]">
                   <thead>
                     <tr>
-                      <th>Financial Metric</th>
-                      <th className="text-right">Amount / Value</th>
+                      <th>Financial metric</th>
+                      <th className="text-right">Amount / value</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -919,8 +866,8 @@ export function Reports({
                       ['Available Room Nights', String(revenue.availableRoomNights)],
                     ].map(([label, value]) => (
                       <tr key={label} className="transition-colors hover:bg-page/60">
-                        <td className="font-semibold text-ink text-label">{label}</td>
-                        <td className="tnum text-right font-bold text-ink text-label">{value}</td>
+                        <td className="font-medium text-ink text-label">{label}</td>
+                        <td className="tnum text-right font-semibold text-ink text-label">{value}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -937,13 +884,13 @@ export function Reports({
       {activeTab === 'movements' && (
         <div className="flex flex-col gap-4">
           {/* Top Controls Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface rounded-2xl border border-border/90 p-4 shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface rounded-2xl border border-border/90 p-4">
             <div>
-              <h2 className="text-title font-bold text-ink tracking-tight flex items-center gap-2">
-                <Lucide.ArrowLeftRight className="text-[var(--color-primary)]" size={18} />
-                <span>Daily Guest Movements Manifest</span>
+              <h2 className="text-title font-semibold text-ink flex items-center gap-2">
+                <Lucide.ArrowLeftRight className="text-[var(--color-primary)]" size={16} />
+                <span>Daily guest movements manifest</span>
               </h2>
-              <p className="text-label text-ink-muted mt-0.5">
+              <p className="text-label text-ink-secondary mt-0.5">
                 Check-in manifests, scheduled departures, and net inventory changes
               </p>
             </div>
@@ -963,7 +910,7 @@ export function Reports({
                   type="date"
                   value={movementDay}
                   onChange={(e) => e.target.value && setMovementDay(e.target.value)}
-                  className={inputClass('border-0 bg-transparent py-1 px-2.5 tnum text-label font-bold')}
+                  className={inputClass('border-0 bg-transparent py-1 px-3 tnum text-label font-semibold')}
                   aria-label="Manifest business date"
                 />
                 <Button variant="secondary"
@@ -979,14 +926,14 @@ export function Reports({
               {can('report.export') && (
                 <Button variant="secondary"
                   type="button"
-                  className="flex items-center gap-1.5"
+                  className="flex items-center gap-2"
                   onClick={() =>
                     void downloadExport(reportsApi.exportMovement(movementDay, movementDay), `movement-${movementDay}.csv`).catch(
                       (error: unknown) => toast('Export failed', { detail: displayError(error), tone: 'danger' }),
                     )
                   }
                 >
-                  <Lucide.Download size={13} />
+                  <Lucide.Download size={16} />
                   <span>Export CSV</span>
                 </Button>
               )}
@@ -996,19 +943,19 @@ export function Reports({
           {/* 4 Movement Metric Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 [&>*]:min-w-0">
             {[
-              { label: 'Expected Arrivals', value: arrivals.length, icon: Lucide.ArrowDownLeft, color: 'text-primary', bg: 'bg-primary/10' },
-              { label: 'Expected Departures', value: departures.length, icon: Lucide.ArrowUpRight, color: 'text-warning-text', bg: 'bg-warning-bg' },
-              { label: 'Net Room Change', value: netMovements >= 0 ? `+${netMovements}` : `${netMovements}`, icon: Lucide.Activity, color: netMovements >= 0 ? 'text-success-text' : 'text-danger-text', bg: netMovements >= 0 ? 'bg-success-bg' : 'bg-danger-bg' },
-              { label: 'Manifest Date', value: movementDay, icon: Lucide.Calendar, color: 'text-ink-secondary', bg: 'bg-muted-surface' },
+              { label: 'Expected arrivals', value: arrivals.length, icon: Lucide.ArrowDownLeft, color: 'text-primary', bg: 'bg-primary/10' },
+              { label: 'Expected departures', value: departures.length, icon: Lucide.ArrowUpRight, color: 'text-warning-text', bg: 'bg-warning-bg' },
+              { label: 'Net room change', value: netMovements >= 0 ? `+${netMovements}` : `${netMovements}`, icon: Lucide.Activity, color: netMovements >= 0 ? 'text-success-text' : 'text-danger-text', bg: netMovements >= 0 ? 'bg-success-bg' : 'bg-danger-bg' },
+              { label: 'Manifest date', value: movementDay, icon: Lucide.Calendar, color: 'text-ink-secondary', bg: 'bg-subtle' },
             ].map((item) => (
-              <div key={item.label} className="bg-surface rounded-2xl border border-border/80 p-4 shadow-2xs">
+              <div key={item.label} className="bg-surface rounded-2xl border border-border/80 p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-label font-semibold text-ink-secondary">{item.label}</span>
+                  <span className="text-label font-medium text-ink-secondary">{item.label}</span>
                   <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${item.bg} ${item.color}`}>
                     <item.icon size={16} />
                   </span>
                 </div>
-                <p className="text-disp3 font-black text-ink tnum mt-2">{item.value}</p>
+                <p className="text-disp3 font-semibold text-ink tnum mt-2">{item.value}</p>
               </div>
             ))}
           </div>
@@ -1016,30 +963,30 @@ export function Reports({
           {/* Dual-Column Manifest Board */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {/* Arrivals Column */}
-            <div className="bg-surface rounded-3xl border border-border/90 p-4 sm:p-5 shadow-xs">
-              <div className="flex items-center justify-between mb-3.5 pb-2.5 border-b border-divider">
-                <span className="flex items-center gap-2 font-bold text-ink text-body">
+            <div className="pms-card p-4 sm:p-5">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-divider">
+                <span className="flex items-center gap-2 font-semibold text-ink text-body">
                   <Lucide.ArrowDownLeft size={16} className="text-[var(--color-primary)]" />
-                  <span>Arrivals Manifest</span>
+                  <span>Arrivals manifest</span>
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-label font-bold bg-primary/10 text-[var(--color-primary)]">
+                <span className="px-3 py-0.5 rounded-md text-label font-semibold bg-primary/10 text-[var(--color-primary)]">
                   {arrivals.length} expected
                 </span>
               </div>
 
-              <ul className="flex flex-col gap-2.5">
+              <ul className="flex flex-col gap-2">
                 {arrivals.length === 0 ? (
-                  <p className="py-8 text-center text-label text-ink-muted">No arrivals scheduled for {movementDay}.</p>
+                  <p className="py-8 text-center text-label text-ink-secondary">No arrivals scheduled for {movementDay}.</p>
                 ) : (
                   arrivals.map((row) => (
                     <li
                       key={`${row.bookingCode}-arrival`}
-                      className="flex items-center gap-3 rounded-2xl border border-border/80 p-3 bg-page/50 hover:bg-surface hover:shadow-xs transition-all"
+                      className="flex items-center gap-3 rounded-2xl border border-border/80 p-3 bg-page/50 hover:bg-surface hover:shadow-xs transition-colors"
                     >
                       <Avatar name={row.guestName ?? 'Guest'} size={34} />
                       <div className="min-w-0 flex-1">
-                        <span className="block truncate text-label font-bold text-ink">{row.guestName ?? 'Guest'}</span>
-                        <span className="tnum block text-label text-ink-muted mt-0.5">
+                        <span className="block truncate text-label font-semibold text-ink">{row.guestName ?? 'Guest'}</span>
+                        <span className="tnum block text-label text-ink-secondary mt-0.5">
                           {row.bookingCode} · Rm {row.roomNumber ?? 'Unassigned'} · {row.nights} night{row.nights > 1 ? 's' : ''}
                         </span>
                       </div>
@@ -1053,30 +1000,30 @@ export function Reports({
             </div>
 
             {/* Departures Column */}
-            <div className="bg-surface rounded-3xl border border-border/90 p-4 sm:p-5 shadow-xs">
-              <div className="flex items-center justify-between mb-3.5 pb-2.5 border-b border-divider">
-                <span className="flex items-center gap-2 font-bold text-ink text-body">
+            <div className="pms-card p-4 sm:p-5">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-divider">
+                <span className="flex items-center gap-2 font-semibold text-ink text-body">
                   <Lucide.ArrowUpRight size={16} className="text-warning-text" />
-                  <span>Departures Manifest</span>
+                  <span>Departures manifest</span>
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-label font-bold bg-warning-bg text-warning-text">
+                <span className="px-3 py-0.5 rounded-md text-label font-semibold bg-warning-bg text-warning-text">
                   {departures.length} scheduled
                 </span>
               </div>
 
-              <ul className="flex flex-col gap-2.5">
+              <ul className="flex flex-col gap-2">
                 {departures.length === 0 ? (
-                  <p className="py-8 text-center text-label text-ink-muted">No departures scheduled for {movementDay}.</p>
+                  <p className="py-8 text-center text-label text-ink-secondary">No departures scheduled for {movementDay}.</p>
                 ) : (
                   departures.map((row) => (
                     <li
                       key={`${row.bookingCode}-departure`}
-                      className="flex items-center gap-3 rounded-2xl border border-border/80 p-3 bg-page/50 hover:bg-surface hover:shadow-xs transition-all"
+                      className="flex items-center gap-3 rounded-2xl border border-border/80 p-3 bg-page/50 hover:bg-surface hover:shadow-xs transition-colors"
                     >
                       <Avatar name={row.guestName ?? 'Guest'} size={34} />
                       <div className="min-w-0 flex-1">
-                        <span className="block truncate text-label font-bold text-ink">{row.guestName ?? 'Guest'}</span>
-                        <span className="tnum block text-label text-ink-muted mt-0.5">
+                        <span className="block truncate text-label font-semibold text-ink">{row.guestName ?? 'Guest'}</span>
+                        <span className="tnum block text-label text-ink-secondary mt-0.5">
                           {row.bookingCode} · Rm {row.roomNumber ?? 'Unassigned'}
                         </span>
                       </div>
@@ -1102,21 +1049,20 @@ export function Reports({
             <Card>
               <CardTitle
                 icon={Lucide.Sparkles}
-                iconBg="bg-gradient-to-tr from-info-text to-info-border text-white shadow-xs shadow-info-text/20"
-                title="Housekeeping Workload"
+                title="Housekeeping workload"
                 subtitle={`${data.housekeeping.from} to ${data.housekeeping.to} · ${data.housekeeping.totals.completionRate}% of jobs done${data.housekeeping.totals.avgCleaningMinutes === null ? '' : ` · ${data.housekeeping.totals.avgCleaningMinutes} min average clean`}`}
                 action={<Tabs label="Housekeeping range" tabs={RANGES.map((r) => ({ id: r, label: r }))} active={hkRange} onChange={setHkRange} />}
               />
-              <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 mt-2">
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-4 mt-2">
                 {[
                   ['Cleaning jobs', String(data.housekeeping.totals.jobs)],
                   ['Done', String(data.housekeeping.totals.done)],
                   ['Inspections passed', `${data.housekeeping.inspections.passed} / ${data.housekeeping.inspections.passed + data.housekeeping.inspections.failed}`],
                   ['Repairs reported', `${data.housekeeping.maintenance.reported} (${data.housekeeping.maintenance.resolved} resolved)`],
                 ].map(([label, value]) => (
-                  <div key={label} className="rounded-2xl border border-border p-3 shadow-2xs bg-page/50">
-                    <p className="text-label text-ink-muted font-medium">{label}</p>
-                    <p className="tnum text-disp2 font-bold text-ink mt-1">{value}</p>
+                  <div key={label} className="rounded-2xl border border-border p-3 bg-page/50">
+                    <p className="text-label text-ink-secondary font-medium">{label}</p>
+                    <p className="tnum text-disp2 font-semibold text-ink mt-1">{value}</p>
                   </div>
                 ))}
               </div>
@@ -1134,14 +1080,14 @@ export function Reports({
                   <tbody>
                     {data.housekeeping.byPerson.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="text-label text-ink-muted">No cleaning jobs in this period.</td>
+                        <td colSpan={5} className="text-label text-ink-secondary">No cleaning jobs in this period.</td>
                       </tr>
                     ) : null}
                     {data.housekeeping.byPerson.map((row) => (
                       <tr key={row.name ?? 'nobody'}>
-                        <td className="font-semibold text-ink text-label">{row.name ?? 'Not given to anyone'}</td>
+                        <td className="font-medium text-ink text-label">{row.name ?? 'Not given to anyone'}</td>
                         <td className="tnum text-right text-label">{row.jobs}</td>
-                        <td className="tnum text-right font-semibold text-success-text text-label">{row.done}</td>
+                        <td className="tnum text-right font-medium text-success-text text-label">{row.done}</td>
                         <td className="tnum text-right text-label">{row.open}</td>
                         <td className="tnum text-right text-label">{row.avgCleaningMinutes ?? '—'}</td>
                       </tr>
@@ -1157,8 +1103,7 @@ export function Reports({
             <Card>
               <CardTitle
                 icon={Lucide.Moon}
-                iconBg="bg-gradient-to-tr from-primary to-dark-accent text-white shadow-xs shadow-primary/20"
-                title="Night Audit Day Close"
+                title="Night audit day close"
                 subtitle={`Business date ${auditDate} · Advisory and day-close workflow`}
               />
               {nightAuditResource.error ? (
@@ -1166,7 +1111,7 @@ export function Reports({
                   {nightAuditResource.error}
                 </p>
               ) : null}
-              <div className="mt-3 flex flex-wrap items-center gap-2.5">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Badge tone={nightAuditResource.data?.status === 'COMPLETED' ? 'success' : 'neutral'}>
                   {nightAuditResource.data?.status ?? 'Not previewed'}
                 </Badge>
@@ -1180,7 +1125,7 @@ export function Reports({
                     type="button"
                     onClick={() => void runNightAudit('preview')}
                   >
-                    Run Preview
+                    Run preview
                   </Button>
                 ) : null}
                 {can('night-audit.approve') && nightAuditResource.data?.status !== 'COMPLETED' ? (
@@ -1188,7 +1133,7 @@ export function Reports({
                     type="button"
                     onClick={() => void runNightAudit('close')}
                   >
-                    Close Business Date
+                    Close business date
                   </Button>
                 ) : null}
                 {can('night-audit.approve') && nightAuditResource.data?.status === 'COMPLETED' ? (
@@ -1197,7 +1142,7 @@ export function Reports({
                     className="text-warning-text border-warning-border bg-warning-bg"
                     onClick={() => setReopenModal(true)}
                   >
-                    Reopen Business Date
+                    Reopen business date
                   </Button>
                 ) : null}
               </div>
@@ -1209,21 +1154,20 @@ export function Reports({
             <Card>
               <CardTitle
                 icon={Lucide.ShieldCheck}
-                iconBg="bg-gradient-to-tr from-primary to-dark-accent text-white shadow-xs shadow-primary/20"
-                title="Recent Managerial & System Audits"
+                title="Recent managerial & system audits"
                 subtitle={`${data.audit.total} events recorded · latest ${data.audit.returned} shown`}
                 action={
                   can('audit-log.export') ? (
                     <Button variant="secondary"
                       type="button"
-                      className="flex items-center gap-1.5"
+                      className="flex items-center gap-2"
                       onClick={() =>
                         void downloadExport(auditApi.export(), 'audit-log.csv').catch((error: unknown) =>
                           toast('Audit export failed', { detail: displayError(error), tone: 'danger' }),
                         )
                       }
                     >
-                      <Lucide.Download size={13} />
+                      <Lucide.Download size={16} />
                       <span>Export CSV</span>
                     </Button>
                   ) : undefined
@@ -1244,7 +1188,7 @@ export function Reports({
                     {data.audit.rows.map((event) => (
                       <tr key={event.id} className="transition-colors hover:bg-page/60">
                         <td className="tnum text-label text-ink-secondary">{event.createdAt}</td>
-                        <td className="font-semibold text-ink text-label">{event.action}</td>
+                        <td className="font-medium text-ink text-label">{event.action}</td>
                         <td className="text-label text-ink">{event.actorName ?? 'System'}</td>
                         <td className="font-mono text-label text-ink-secondary">
                           {event.resourceType}
@@ -1270,7 +1214,7 @@ export function Reports({
         open={reopenModal}
         onClose={() => setReopenModal(false)}
         onSubmit={handleReopenSubmit}
-        title={`Reopen Night Audit for ${auditDate}`}
+        title={`Reopen night audit for ${auditDate}`}
         subtitle="This action will unlock transactions and reverse the business date close status."
         label="Reason for reopening"
         placeholder="e.g. Late posting correction, financial reconciliation adjustment"

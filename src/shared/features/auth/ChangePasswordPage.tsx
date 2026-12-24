@@ -48,8 +48,8 @@ export function ChangePasswordPage() {
     <AuthLayout sectionLabel="Set a new password">
       <header>
         <p className={`${EYEBROW} [@media(max-height:560px)]:hidden`}>One last step</p>
-        <h1 className={`mt-3 text-[30px] font-bold leading-tight tracking-[-0.045em] text-ink sm:text-[36px] [@media(max-height:560px)]:mt-0 ${HEADING}`}>
-          Choose your password.
+        <h1 className={`mt-3 text-[30px] font-semibold leading-tight text-ink sm:text-[36px] [@media(max-height:560px)]:mt-0 ${HEADING}`}>
+          Choose your password
         </h1>
         <p className="mt-2 text-[15px] text-ink-secondary sm:mt-3 sm:text-[16px] [@media(max-height:560px)]:hidden">
           {me?.user.email ? `${me.user.email} is signed in with a temporary password. ` : ''}Set your own to continue.
@@ -83,8 +83,8 @@ export function ChangePasswordPage() {
         />
 
         {error && (
-          <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger-border bg-danger-bg px-3 py-2.5 text-[13px] font-medium text-danger-text">
-            <Lucide.AlertCircle size={15} className="mt-px flex-none" aria-hidden="true" />
+          <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger-border bg-danger-bg px-3 py-2 text-[13px] font-medium text-danger-text">
+            <Lucide.AlertCircle size={16} className="mt-px flex-none" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
@@ -97,7 +97,7 @@ export function ChangePasswordPage() {
 
       <p className="mt-5 text-center text-[14px] text-ink-secondary">
         Not you?{' '}
-        <button type="button" onClick={() => void logout()} className="cursor-pointer font-semibold text-primary hover:underline">
+        <button type="button" onClick={() => void logout()} className="cursor-pointer font-medium text-primary hover:underline">
           Sign out
         </button>
       </p>

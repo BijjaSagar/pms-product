@@ -33,7 +33,7 @@ export function PropertyAmenitiesTab({ propertyId, canEdit }: { propertyId: stri
 
   return (
     <div className="flex flex-col gap-5">
-      <SettingsHeader title="Property Amenities" description="The amenities that apply to the whole property" />
+      <SettingsHeader title="Property amenities" description="The amenities that apply to the whole property" />
       {!canEdit ? <ReadOnlyNotice what="property amenities" /> : null}
 
       <Card>

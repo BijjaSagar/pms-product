@@ -10,13 +10,11 @@ const TONE = {
 export function HistoryPanel({ events }: { events: RateHistoryEvent[] }) {
   return (
     <section className="pms-card overflow-hidden" aria-labelledby="rate-history-title">
-      <div className="flex items-center gap-2.5 border-b px-4 py-4 sm:px-5 border-border">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-white shadow-xs shadow-primary/20">
-          <Lucide.History size={18} strokeWidth={2.4} />
-        </div>
+      <div className="flex items-center gap-2 border-b px-4 py-4 sm:px-5 border-border">
+        <Lucide.History size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
         <div>
-          <h2 id="rate-history-title" className="text-title font-bold text-ink tracking-tight">Rate Change History</h2>
-          <p className="text-label text-ink-muted mt-0.5">A local audit trail of recent rate and distribution actions</p>
+          <h2 id="rate-history-title" className="text-title font-semibold text-ink ">Rate change history</h2>
+          <p className="text-label text-ink-secondary mt-0.5">A local audit trail of recent rate and distribution actions</p>
         </div>
       </div>
       {events.length ? (
@@ -25,22 +23,22 @@ export function HistoryPanel({ events }: { events: RateHistoryEvent[] }) {
             const tone = TONE[event.tone];
             const Icon = tone.icon;
             return (
-              <li key={event.id} className="flex gap-3.5 px-4 py-4 sm:px-5">
+              <li key={event.id} className="flex gap-4 px-4 py-4 sm:px-5">
                 <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full" style={{ color: tone.color, background: tone.bg }}><Icon size={16} /></span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                    <h3 className="text-title font-semibold text-ink">{event.title}</h3>
-                    <time className="text-label text-ink-muted">{event.timestamp}</time>
+                    <h3 className="text-title font-medium text-ink">{event.title}</h3>
+                    <time className="text-label text-ink-secondary">{event.timestamp}</time>
                   </div>
                   <p className="mt-1 text-label text-ink-secondary">{event.detail}</p>
-                  <p className="mt-1.5 text-label text-ink-muted">By {event.user}</p>
+                  <p className="mt-2 text-label text-ink-secondary">By {event.user}</p>
                 </div>
               </li>
             );
           })}
         </ol>
-      ) : <p className="p-10 text-center text-body text-ink-muted">No rate changes yet. Changes you make to rate plans appear here.</p>}
-      <div className="border-t px-4 py-3 text-label text-ink-muted sm:px-5 border-divider">Changes made on this screen are kept in this browser only and reset when the page is reloaded.</div>
+      ) : <p className="p-10 text-center text-body text-ink-secondary">No rate changes yet. Changes you make to rate plans appear here.</p>}
+      <div className="border-t px-4 py-3 text-label text-ink-secondary sm:px-5 border-divider">Changes made on this screen are kept in this browser only and reset when the page is reloaded.</div>
     </section>
   );
 }

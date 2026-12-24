@@ -302,20 +302,20 @@ export function Header({
 
   const frontOfficeShortcuts = [
     { id: 'dashboard' as const, label: 'Dashboard', icon: Lucide.LayoutDashboard },
-    { id: 'front-desk' as const, label: 'Front Desk', icon: Lucide.ConciergeBell },
+    { id: 'front-desk' as const, label: 'Front desk', icon: Lucide.ConciergeBell },
     { id: 'reservations' as const, label: 'Reservations', icon: Lucide.CalendarDays },
-    { id: 'new-reservation' as const, label: '+ New Booking', icon: Lucide.CalendarPlus },
-    { id: 'guests' as const, label: 'Guest Directory', icon: Lucide.BookUser },
+    { id: 'new-reservation' as const, label: '+ new booking', icon: Lucide.CalendarPlus },
+    { id: 'guests' as const, label: 'Guest directory', icon: Lucide.BookUser },
   ].filter((item) => canOpen(item.id));
 
   const roomsBillingShortcuts = [
-    { id: 'room-overview' as const, label: 'Room Matrix', icon: Lucide.BedDouble },
-    { id: 'folios' as const, label: 'Folios & Billing', icon: Lucide.ReceiptText },
+    { id: 'room-overview' as const, label: 'Room matrix', icon: Lucide.BedDouble },
+    { id: 'folios' as const, label: 'Folios & billing', icon: Lucide.ReceiptText },
     { id: 'invoices' as const, label: 'Invoices', icon: Lucide.FileText },
   ].filter((item) => canOpen(item.id));
 
   const posShortcuts = [
-    { id: 'pos-dashboard' as const, label: 'POS Dashboard', icon: Lucide.Store },
+    { id: 'pos-dashboard' as const, label: 'POS dashboard', icon: Lucide.Store },
   ].filter((item) => canOpen(item.id));
 
   // Total selectable items in search dialog for keyboard navigation
@@ -351,22 +351,21 @@ export function Header({
   };
 
   const allGlanceItems: GlanceItem[] = [
-    { key: 'occupancy', label: 'Occupancy', value: `${glance.occupancyPct}%`, detail: `${glance.occupiedRooms} of ${glance.totalRooms} rooms`, tone: 'primary', icon: Lucide.BedDouble, target: { view: 'occupancy-report' } },
-    { key: 'arrivals', label: 'Arrivals', value: String(glance.arrivalsCount), detail: 'Expected today', tone: 'success', icon: Lucide.DoorOpen, target: { view: 'reservations' } },
-    { key: 'departures', label: 'Departures', value: String(glance.departuresCount), detail: 'Due out today', tone: 'warning', icon: Lucide.DoorClosed, target: { view: 'folios' } },
-    { key: 'in-house', label: 'In-house', value: String(glance.inHouseCount), detail: 'Guests staying', tone: 'info', icon: Lucide.Users, target: { view: 'reservations' } },
-    { key: 'revenue', label: 'Revenue', value: `₹${glance.totalRevenue.toLocaleString('en-IN')}`, detail: 'Gross today', tone: 'success', icon: Lucide.CreditCard, target: { view: 'revenue-report' } },
-    { key: 'pending', label: 'Pending', value: String(glance.pendingPaymentsCount), detail: 'Payments awaiting', tone: 'danger', icon: Lucide.Banknote, target: { view: 'payments' } },
+    { key: 'occupancy', label: 'Occupancy', value: `${glance.occupancyPct}%`, detail: `${glance.occupiedRooms} of ${glance.totalRooms} rooms`, icon: Lucide.BedDouble, target: { view: 'occupancy-report' } },
+    { key: 'arrivals', label: 'Arrivals', value: String(glance.arrivalsCount), detail: 'Expected today', icon: Lucide.DoorOpen, target: { view: 'reservations' } },
+    { key: 'departures', label: 'Departures', value: String(glance.departuresCount), detail: 'Due out today', icon: Lucide.DoorClosed, target: { view: 'folios' } },
+    { key: 'in-house', label: 'In-house', value: String(glance.inHouseCount), detail: 'Guests staying', icon: Lucide.Users, target: { view: 'reservations' } },
+    { key: 'revenue', label: 'Revenue', value: `₹${glance.totalRevenue.toLocaleString('en-IN')}`, detail: 'Gross today', icon: Lucide.CreditCard, target: { view: 'revenue-report' } },
+    { key: 'pending', label: 'Pending', value: String(glance.pendingPaymentsCount), detail: 'Payments awaiting', icon: Lucide.Banknote, target: { view: 'payments' } },
   ];
   const glanceItems = allGlanceItems.filter((item) => canOpen(item.target.view));
 
   return (
     <>
       <header
-        className="relative z-30 flex-none border-b backdrop-blur-xl transition-all border-border"
-        style={{ background: 'color-mix(in srgb, var(--color-surface) 88%, transparent)', boxShadow: 'var(--shadow-sm)' }}
+        className="relative z-30 flex-none border-b border-hairline bg-surface"
       >
-        <div className="flex h-16 w-full items-center justify-between gap-3 pl-2.5 pr-4 sm:pl-3 sm:pr-6 lg:pl-2.5 lg:pr-8">
+        <div className="flex h-16 w-full items-center justify-between gap-3 pl-3 pr-4 sm:pl-3 sm:pr-6 lg:pl-3 lg:pr-8">
           {/* ================= LEFT GROUP: Mobile menu toggle ================= */}
           <div className="flex items-center gap-2 lg:hidden">
             <IconButton variant="ghost"
@@ -391,15 +390,15 @@ export function Header({
                 aria-label={glanceOpen ? 'Collapse KPIs' : 'Display KPIs'}
                 aria-expanded={glanceOpen}
                 title={glanceOpen ? 'Collapse KPIs' : 'Display KPIs'}
-                className={`flex h-8 w-8 sm:h-9 sm:w-9 flex-none items-center justify-center rounded-full border transition-all cursor-pointer shadow-xs active:scale-95 ${
+                className={`flex h-8 w-8 sm:h-9 sm:w-9 flex-none items-center justify-center rounded-lg border transition-colors cursor-pointer ${
                   glanceOpen
-                    ? 'border-primary bg-primary/10 text-primary'
+                    ? 'border-transparent bg-primary/10 text-primary'
                     : 'border-border bg-surface text-ink hover:bg-page hover:border-ink-muted'
                 }`}
               >
                 <Lucide.ChevronRight
                   size={16}
-                  strokeWidth={2.4}
+                 
                   className={`transition-transform duration-300 ease-in-out ${
                     glanceOpen ? 'rotate-180 text-primary' : 'text-ink'
                   }`}
@@ -408,7 +407,7 @@ export function Header({
 
               {/* Sliding KPI Strip Container */}
               <div
-                className="overflow-hidden transition-all duration-300 ease-in-out min-w-0"
+                className="min-w-0 overflow-hidden transition-opacity duration-200"
                 style={{
                   maxWidth: glanceOpen ? '1400px' : '0px',
                   opacity: glanceOpen ? 1 : 0,
@@ -426,17 +425,17 @@ export function Header({
           ) : null}
 
           {/* ================= RIGHT GROUP: Actions, Alerts, Themes, Profile ================= */}
-          <div className="flex items-center gap-2 sm:gap-2.5 ml-auto flex-none">
+          <div className="flex items-center gap-2 sm:gap-2 ml-auto flex-none">
             {/* + New Booking Button */}
             {canOpen('new-reservation') ? (
               <Button variant="primary"
                 type="button"
                 onClick={() => onGo({ view: 'new-reservation' })}
-                className="flex items-center gap-1.5 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer flex-none"
+                className="flex items-center gap-2 transition-colors cursor-pointer flex-none"
                 title="Create a new reservation"
                 aria-label="Create a new reservation"
               >
-                <Lucide.Plus size={15} strokeWidth={2.6} />
+                <Lucide.Plus size={16} />
               </Button>
             ) : null}
 
@@ -489,7 +488,7 @@ export function Header({
                 onSelect: () => {
                   closePanels();
                   void switchProperty(null).catch((error: unknown) =>
-                    toast('Could not leave the property', { detail: displayError(error), tone: 'danger' })
+                    toast('Could not leave the property', { detail: displayError(error) })
                   );
                 },
               } : undefined}
@@ -500,13 +499,13 @@ export function Header({
               onSwitchProperty={(propertyId) => {
                 closePanels();
                 void switchProperty(propertyId).catch((error: unknown) =>
-                  toast('Property switch failed', { detail: displayError(error), tone: 'danger' })
+                  toast('Property switch failed', { detail: displayError(error) })
                 );
               }}
               onSignOut={() => {
                 closePanels();
                 void logout().catch((error: unknown) =>
-                  toast('Sign out failed', { detail: displayError(error), tone: 'danger' })
+                  toast('Sign out failed', { detail: displayError(error) })
                 );
               }}
             />
@@ -522,11 +521,11 @@ export function Header({
       {searchOpen && typeof document !== 'undefined'
         ? createPortal(
           <div
-            className="fixed inset-0 z-[100] flex items-start justify-center pt-16 sm:pt-24 px-4 bg-ink/60 backdrop-blur-md pms-animate-fade-in"
+            className="fixed inset-0 z-[100] flex items-start justify-center pt-16 sm:pt-24 px-4 bg-ink/50 pms-animate-fade-in"
             onClick={() => setSearchOpen(false)}
           >
             <div
-              className="w-full max-w-2xl overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-2xl bg-surface border-border"
+              className="w-full max-w-2xl overflow-hidden rounded-2xl border shadow-lg bg-surface border-border"
               style={{ boxShadow: 'var(--shadow-2xl), 0 0 0 1px var(--color-border)' }}
               onClick={(e) => e.stopPropagation()}
               onKeyDown={handleSearchKeyDown}
@@ -539,7 +538,7 @@ export function Header({
                   className="flex h-9 w-9 items-center justify-center rounded-xl flex-none text-primary"
                   style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)' }}
                 >
-                  <Lucide.Search size={20} strokeWidth={2.4} />
+                  <Lucide.Search size={20} />
                 </div>
                 <TextField
                   ref={searchInputRef}
@@ -550,7 +549,7 @@ export function Header({
                     setSelectedIndex(0);
                   }}
                   placeholder="Type anything to search (e.g., 'reservations', 'check in', 'cleaning', 'rooms', 'bills')..."
-                  className="border-0 bg-transparent shadow-none px-0 py-0 min-h-0 w-full text-title font-semibold text-ink placeholder:text-ink-muted focus:outline-none"
+                  className="border-0 bg-transparent shadow-none px-0 py-0 min-h-0 w-full text-title font-medium text-ink placeholder:text-ink-muted focus:outline-none"
                 />
                 {searchQuery ? (
                   <IconButton variant="plain"
@@ -559,17 +558,17 @@ export function Header({
                       setSearchQuery('');
                       setSelectedIndex(0);
                     }}
-                    className="text-ink-muted hover:text-ink hover:bg-ink/[0.05]"
+                    className="text-ink-secondary hover:text-ink hover:bg-ink/[0.05]"
                     title="Clear input"
                   >
-                    <Lucide.X size={17} />
+                    <Lucide.X size={16} />
                   </IconButton>
                 ) : null}
                 <kbd
                   onClick={() => setSearchOpen(false)}
-                  className="rounded-lg border px-2 py-1 text-label font-bold text-ink-muted cursor-pointer hover:bg-ink/[0.04] border-border"
+                  className="rounded-lg border px-2 py-1 text-label font-semibold text-ink-secondary cursor-pointer hover:bg-ink/[0.04] border-border"
                 >
-                  ESC
+                  Esc
                 </kbd>
               </div>
 
@@ -581,10 +580,10 @@ export function Header({
                     {matchedNavItems.length > 0 ? (
                       <div>
                         <div className="flex items-center justify-between px-2 py-1 mb-1">
-                          <span className="text-label font-bold uppercase tracking-wider text-ink-muted">
-                            Matching Screens & Views ({matchedNavItems.length})
+                          <span className="text-label font-semibold text-ink-secondary">
+                            Matching screens & views ({matchedNavItems.length})
                           </span>
-                          <span className="text-label text-ink-muted">Click or press Enter to navigate</span>
+                          <span className="text-label text-ink-secondary">Click or press Enter to navigate</span>
                         </div>
                         <div className="flex flex-col gap-1">
                           {matchedNavItems.map((item, index) => {
@@ -602,7 +601,7 @@ export function Header({
                                   setSearchOpen(false);
                                   onGo({ view: item.id });
                                 }}
-                                className={`group flex items-center justify-between text-left transition-all ${isSelected ? 'bg-primary text-primary-foreground shadow-md' : 'hover:bg-primary/[0.07] text-ink' }`}
+                                className={`group flex items-center justify-between text-left transition-colors ${isSelected ? 'bg-primary text-primary-foreground shadow-md' : 'hover:bg-primary/[0.07] text-ink' }`}
                                 style={
                                   !isSelected
                                     ? {
@@ -619,18 +618,18 @@ export function Header({
                                       : 'bg-primary/10 text-primary'
                                       }`}
                                   >
-                                    <Icon size={18} strokeWidth={2.2} />
+                                    <Icon size={16} />
                                   </div>
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-2">
-                                      <span className="text-body font-bold truncate">
+                                      <span className="text-body font-semibold truncate">
                                         {item.label}
                                       </span>
                                       {section ? (
                                         <span
-                                          className={`rounded px-1.5 py-0.5 text-micro font-bold uppercase tracking-wider ${isSelected
+                                          className={`rounded px-2 py-0.5 text-micro font-semibold ${isSelected
                                             ? 'bg-surface/25 text-white'
-                                            : 'bg-ink/[0.05] text-ink-muted'
+                                            : 'bg-ink/[0.05] text-ink-secondary'
                                             }`}
                                         >
                                           {section.title}
@@ -646,14 +645,14 @@ export function Header({
                                   </div>
                                 </div>
 
-                                <div className="flex items-center gap-1.5 flex-none ml-2">
+                                <div className="flex items-center gap-2 flex-none ml-2">
                                   <span
-                                    className={`text-label font-bold ${isSelected ? 'text-white' : 'text-primary group-hover:translate-x-0.5 transition-transform'
+                                    className={`text-label font-semibold ${isSelected ? 'text-white' : 'text-primary transition-transform'
                                       }`}
                                   >
                                     Go to page
                                   </span>
-                                  <Lucide.ArrowRight size={14} strokeWidth={2.4} />
+                                  <Lucide.ArrowRight size={16} />
                                 </div>
                               </ListItem>
                             );
@@ -665,7 +664,7 @@ export function Header({
                     {/* 2. DEEP SEARCH ACTIONS (Search query inside specific database modules) */}
                     {deepActions.length > 0 ? (
                       <div className="mt-2">
-                        <p className="px-2 py-1 text-label font-bold uppercase tracking-wider text-ink-muted">
+                        <p className="px-2 py-1 text-label font-semibold text-ink-secondary">
                           Search "{searchQuery}" inside Modules
                         </p>
                         <div className="flex flex-col gap-1 mt-1">
@@ -680,7 +679,7 @@ export function Header({
                                   setSearchOpen(false);
                                   onGo({ view: act.view, query: searchQuery });
                                 }}
-                                className={`flex items-center justify-between text-left transition-all ${isSelected ? 'bg-primary text-primary-foreground shadow-md' : 'hover:bg-ink/[0.04] text-ink' }`}
+                                className={`flex items-center justify-between text-left transition-colors ${isSelected ? 'bg-primary text-primary-foreground shadow-md' : 'hover:bg-ink/[0.04] text-ink' }`}
                                 style={
                                   !isSelected
                                     ? {
@@ -696,10 +695,10 @@ export function Header({
                                       }`}
                                     style={!isSelected ? { color: act.color } : undefined}
                                   >
-                                    <act.icon size={18} strokeWidth={2.2} />
+                                    <act.icon size={16} />
                                   </div>
                                   <div className="min-w-0">
-                                    <p className="text-body font-bold truncate">{act.label}</p>
+                                    <p className="text-body font-semibold truncate">{act.label}</p>
                                     <p
                                       className={`text-label truncate mt-0.5 ${isSelected ? 'text-white/80' : 'text-ink-secondary'
                                         }`}
@@ -708,7 +707,7 @@ export function Header({
                                     </p>
                                   </div>
                                 </div>
-                                <Lucide.ArrowRight size={14} className={isSelected ? 'text-white' : 'text-ink-muted'} />
+                                <Lucide.ArrowRight size={16} className={isSelected ? 'text-white' : 'text-ink-secondary'} />
                               </ListItem>
                             );
                           })}
@@ -721,8 +720,8 @@ export function Header({
                   <div className="flex flex-col gap-4 p-1">
                     {frontOfficeShortcuts.length > 0 ? (
                       <div>
-                        <p className="px-2 py-1 text-label font-bold uppercase tracking-wider text-ink-muted">
-                          Front Office & Operations
+                        <p className="px-2 py-1 text-label font-semibold text-ink-secondary">
+                          Front office & operations
                         </p>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
                           {frontOfficeShortcuts.map((item) => (
@@ -733,10 +732,10 @@ export function Header({
                                 setSearchOpen(false);
                                 onGo({ view: item.id });
                               }}
-                              className="flex items-center gap-2.5 border text-left text-body font-bold transition-all hover:bg-primary/[0.05] hover:border-primary"
+                              className="flex items-center gap-2 border text-left text-body font-semibold transition-colors hover:bg-primary/[0.05] hover:border-primary"
                               style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
                             >
-                              <item.icon size={17} className="text-primary flex-none" />
+                              <item.icon size={16} className="text-primary flex-none" />
                               <span className="truncate">{item.label}</span>
                             </ListItem>
                           ))}
@@ -746,8 +745,8 @@ export function Header({
 
                     {roomsBillingShortcuts.length > 0 ? (
                       <div>
-                        <p className="px-2 py-1 text-label font-bold uppercase tracking-wider text-ink-muted">
-                          Rooms & Billing
+                        <p className="px-2 py-1 text-label font-semibold text-ink-secondary">
+                          Rooms & billing
                         </p>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
                           {roomsBillingShortcuts.map((item) => (
@@ -758,10 +757,10 @@ export function Header({
                                 setSearchOpen(false);
                                 onGo({ view: item.id });
                               }}
-                              className="flex items-center gap-2.5 border text-left text-body font-bold transition-all hover:bg-primary/[0.05] hover:border-primary"
+                              className="flex items-center gap-2 border text-left text-body font-semibold transition-colors hover:bg-primary/[0.05] hover:border-primary"
                               style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
                             >
-                              <item.icon size={17} className="text-primary flex-none" />
+                              <item.icon size={16} className="text-primary flex-none" />
                               <span className="truncate">{item.label}</span>
                             </ListItem>
                           ))}
@@ -771,8 +770,8 @@ export function Header({
 
                     {posShortcuts.length > 0 ? (
                       <div>
-                        <p className="px-2 py-1 text-label font-bold uppercase tracking-wider text-ink-muted">
-                          Point of Sale
+                        <p className="px-2 py-1 text-label font-semibold text-ink-secondary">
+                          Point of sale
                         </p>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
                           {posShortcuts.map((item) => (
@@ -783,10 +782,10 @@ export function Header({
                                 setSearchOpen(false);
                                 onGo({ view: item.id });
                               }}
-                              className="flex items-center gap-2.5 border text-left text-body font-bold transition-all hover:bg-primary/[0.05] hover:border-primary"
+                              className="flex items-center gap-2 border text-left text-body font-semibold transition-colors hover:bg-primary/[0.05] hover:border-primary"
                               style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
                             >
-                              <item.icon size={17} className="text-primary flex-none" />
+                              <item.icon size={16} className="text-primary flex-none" />
                               <span className="truncate">{item.label}</span>
                             </ListItem>
                           ))}
@@ -799,19 +798,19 @@ export function Header({
 
               {/* Modal Footer */}
               <div
-                className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-label text-ink-muted border-border"
+                className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-label text-ink-secondary border-border"
                 style={{ background: 'color-mix(in srgb, var(--color-muted-surface) 40%, var(--color-surface))' }}
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span>Shortcut:</span>
-                  <kbd className="rounded border px-1.5 py-0.5 font-bold text-ink border-border">Ctrl + F</kbd>
+                  <kbd className="rounded border px-2 py-0.5 font-semibold text-ink border-border">Ctrl + F</kbd>
                   <span>or</span>
-                  <kbd className="rounded border px-1.5 py-0.5 font-bold text-ink border-border">Ctrl + K</kbd>
+                  <kbd className="rounded border px-2 py-0.5 font-semibold text-ink border-border">Ctrl + K</kbd>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span>Navigate: <kbd className="font-bold text-ink">↑ ↓</kbd></span>
-                  <span>Select: <kbd className="font-bold text-ink">Enter ↵</kbd></span>
-                  <span>Exit: <kbd className="font-bold text-ink">ESC</kbd></span>
+                  <span>Navigate: <kbd className="font-semibold text-ink">↑ ↓</kbd></span>
+                  <span>Select: <kbd className="font-semibold text-ink">Enter ↵</kbd></span>
+                  <span>Exit: <kbd className="font-semibold text-ink">Esc</kbd></span>
                 </div>
               </div>
             </div>

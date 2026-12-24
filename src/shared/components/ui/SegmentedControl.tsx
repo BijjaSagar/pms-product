@@ -21,7 +21,7 @@ export function SegmentedControl<T extends string>({
 }) {
   return (
     <div
-      className="inline-flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-page p-0.5"
+      className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-subtle p-0.5"
       role="group"
       aria-label={label}
     >
@@ -34,8 +34,8 @@ export function SegmentedControl<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(id)}
-            icon={<Icon size={13} aria-hidden="true" />}
-            className={`rounded-md px-2.5 py-1 text-label cursor-pointer ${active ? '!bg-[var(--color-primary)] !text-white shadow-xs' : 'text-ink-secondary hover:text-ink'}`}
+            icon={<Icon size={16} aria-hidden="true" />}
+            className={`rounded-md px-3 py-1 text-label cursor-pointer ${active ? '!bg-surface !text-ink shadow-xs' : 'text-ink-secondary hover:text-ink'}`}
           >
             {text}
           </Button>

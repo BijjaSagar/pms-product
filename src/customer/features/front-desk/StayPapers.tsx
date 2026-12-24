@@ -16,14 +16,14 @@ export function InvoiceList({ invoices, bookingCode, empty }: { invoices: Invoic
   return (
     <ul className="divide-y divide-divider">
       {invoices.map((invoice) => (
-        <li key={invoice.id} className="flex flex-wrap items-center gap-3 py-2.5 text-body">
+        <li key={invoice.id} className="flex flex-wrap items-center gap-3 py-2 text-body">
           <span className="min-w-0 flex-1 text-ink">
             <strong>{invoice.number}</strong> · {invoice.billTo.name}
             <span className="block text-label text-ink-secondary">{invoice.cancelled ? `Cancelled: ${invoice.cancelled.reason ?? 'no reason'}` : `${when(invoice.issuedAt)}, ${invoice.issuedBy}`}</span>
           </span>
           {invoice.cancelled ? <Badge size="sm" tone="danger">Cancelled</Badge> : null}
-          <span className="tnum font-semibold text-ink">{rupees(invoice.total)}</span>
-          <Button variant="secondary" type="button" aria-label={`Print ${invoice.number}`} icon={<Lucide.Printer size={14} aria-hidden="true" />} onClick={() => printInvoice(invoice, bookingCode)}>Print</Button>
+          <span className="tnum font-medium text-ink">{rupees(invoice.total)}</span>
+          <Button variant="secondary" type="button" aria-label={`Print ${invoice.number}`} icon={<Lucide.Printer size={16} aria-hidden="true" />} onClick={() => printInvoice(invoice, bookingCode)}>Print</Button>
         </li>
       ))}
     </ul>
@@ -52,7 +52,7 @@ export function IdRecords({ reservationId, version }: { reservationId: string; v
       {state.error ? <StepNotice tone="danger" text={state.error} /> : known.length === 0 ? <EmptyNote>No ID has been added yet.</EmptyNote> : (
         <ul className="divide-y divide-divider">
           {known.map((guest) => (
-            <li key={guest.guestNo} className="flex flex-wrap items-center gap-2 py-2.5 text-body">
+            <li key={guest.guestNo} className="flex flex-wrap items-center gap-2 py-2 text-body">
               <span className="min-w-0 flex-1 text-ink"><strong>{guest.fullName}</strong> · {guest.nationality ?? 'Nationality not known'}
                 <span className="block text-label text-ink-secondary">{guest.idType ? `${guest.idType}${guest.idLast4 ? ` ending in ${guest.idLast4}` : ''}` : 'No ID'}{guest.missing.length > 0 ? ` · still needed: ${guest.missing.join(', ')}` : ''}</span>
               </span>

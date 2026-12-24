@@ -25,8 +25,8 @@ const NEW_COMPANY = '__new__';
 
 const ROLE_FILTERS: ReadonlyArray<{ value: UserRoleKey | typeof ALL_ROLES; label: string }> = [
   { value: ALL_ROLES, label: 'All roles' },
-  { value: 'SUPER_ADMIN', label: 'Super Super Admin' },
-  { value: 'RM', label: 'Relationship Managers' },
+  { value: 'SUPER_ADMIN', label: 'Super super admin' },
+  { value: 'RM', label: 'Relationship managers' },
   { value: 'OWNER', label: 'Owners' },
   { value: 'SUPPORT', label: 'Support' },
   { value: 'STAFF', label: 'Property staff' },
@@ -114,13 +114,13 @@ function UserDialog({ user, onClose, onSaved }: { user: UserRow | null; onClose:
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Check size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Check size={16} />}>
             {saving ? 'Saving…' : user ? 'Save changes' : 'Add user'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 py-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-4 py-2 sm:grid-cols-2">
         <Field label="Full name" required error={attempted ? errors.name : undefined}>
           <TextField autoFocus value={name} maxLength={150} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </Field>
@@ -254,7 +254,7 @@ export function UsersPage() {
         subtitle="Everyone who can sign in, and the role each holds. Give someone the Relationship Manager role to let them look after owners, or the Owner role to let them run a company's properties."
         icon={Lucide.Users}
         action={
-          <Button variant="primary" onClick={() => setDialog({ kind: 'edit', user: null })} icon={<Lucide.Plus size={14} />}>
+          <Button variant="primary" onClick={() => setDialog({ kind: 'edit', user: null })} icon={<Lucide.Plus size={16} />}>
             Add user
           </Button>
         }
@@ -280,8 +280,8 @@ export function UsersPage() {
         </p>
       ) : list && list.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-12 text-center">
-          <Lucide.Users size={28} className="text-ink-muted" aria-hidden="true" />
-          <p className="text-body font-semibold text-ink">{role === 'RM' ? 'No relationship managers yet' : role === 'OWNER' ? 'No owners yet' : 'No users with this role'}</p>
+          <Lucide.Users size={28} className="text-ink-secondary" aria-hidden="true" />
+          <p className="text-body font-medium text-ink">{role === 'RM' ? 'No relationship managers yet' : role === 'OWNER' ? 'No owners yet' : 'No users with this role'}</p>
           <p className="text-label text-ink-secondary">
             {role === 'RM'
               ? 'You can look after owners directly, or add a user with the Relationship Manager role to share the work.'
@@ -296,12 +296,12 @@ export function UsersPage() {
             <table className="pms-table w-full text-left">
               <thead>
                 <tr>
-                  <th>USER</th>
-                  <th>ROLE</th>
-                  <th>BELONGS TO</th>
-                  <th>RELATIONSHIP</th>
-                  <th>ACTIVE</th>
-                  <th className="text-right">ACTION</th>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Belongs to</th>
+                  <th>Relationship</th>
+                  <th>Active</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -313,7 +313,7 @@ export function UsersPage() {
                         <span className="flex items-center gap-3">
                           <Avatar name={user.name} size={32} />
                           <span className="min-w-0">
-                            <span className="flex items-center gap-2 text-label font-semibold text-ink">
+                            <span className="flex items-center gap-2 text-label font-medium text-ink">
                               {user.name}
                               {user.mustChangePassword ? (
                                 <Badge tone="warning" size="sm">
@@ -344,16 +344,16 @@ export function UsersPage() {
                       </td>
                       <td className="text-right">
                         {changeable ? (
-                          <span className="inline-flex items-center justify-end gap-1.5">
+                          <span className="inline-flex items-center justify-end gap-2">
                             <IconButton title={`Edit ${user.name}`} aria-label={`Edit ${user.name}`} onClick={() => setDialog({ kind: 'edit', user })}>
-                              <Lucide.Pencil size={14} />
+                              <Lucide.Pencil size={16} />
                             </IconButton>
                             <IconButton title={`Reset the password of ${user.name}`} aria-label={`Reset the password of ${user.name}`} disabled={busy === user.id} onClick={() => void reset(user)}>
-                              <Lucide.KeyRound size={14} />
+                              <Lucide.KeyRound size={16} />
                             </IconButton>
                           </span>
                         ) : (
-                          <span className="text-micro text-ink-muted">{MANAGED_IN[user.role]}</span>
+                          <span className="text-micro text-ink-secondary">{MANAGED_IN[user.role]}</span>
                         )}
                       </td>
                     </tr>

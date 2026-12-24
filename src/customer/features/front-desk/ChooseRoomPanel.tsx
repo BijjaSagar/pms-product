@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RoomTag } from '../../../shared/components/ui/RoomTag';
 import { Badge } from '../../../shared/components/ui/display';
 import { Drawer } from '../../../shared/components/ui/overlays';
 import { Button, Checkbox } from '../../../shared/components/ui/primitives';
@@ -42,11 +43,11 @@ export function ChooseRoomPanel({ arrival, lineId, onDone, onClose }: { arrival:
           <fieldset className="flex flex-col gap-2">
             <legend className="sr-only">Rooms</legend>
             {line.choices.map((room) => (
-              <label key={room.number} className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 ${room.problem ? 'cursor-not-allowed border-border bg-muted-surface opacity-70' : picked === room.number ? 'cursor-pointer border-primary bg-muted-surface' : 'cursor-pointer border-border bg-surface'}`}>
+              <label key={room.number} className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${room.problem ? 'cursor-not-allowed border-border bg-subtle opacity-70' : picked === room.number ? 'cursor-pointer border-primary bg-primary/5' : 'cursor-pointer border-border bg-surface'}`}>
                 <input type="radio" name="room" className="flex-none accent-[var(--color-primary)]" disabled={!!room.problem} checked={picked === room.number} onChange={() => setPicked(room.number)} />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-body font-bold text-ink">Room {room.number}</span>
-                  <span className="block text-label text-ink-secondary">{about(room)}</span>
+                  <RoomTag>{room.number}</RoomTag>
+                  <span className="mt-1 block text-label text-ink-secondary">{about(room)}</span>
                 </span>
                 <span className="flex flex-none flex-wrap justify-end gap-1">
                   {room.number === best?.number ? <Badge size="sm" tone="info">Best match</Badge> : null}

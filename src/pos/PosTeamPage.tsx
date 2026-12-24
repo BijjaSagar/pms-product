@@ -81,13 +81,13 @@ function RoleDialog({ propertyId, role, onClose, onSaved }: { propertyId: string
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Check size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Check size={16} />}>
             {saving ? 'Saving…' : role ? 'Save changes' : 'Create role'}
           </Button>
         </>
       }
     >
-      <div className="flex flex-col gap-3.5 py-2">
+      <div className="flex flex-col gap-4 py-2">
         <Field label="Role name" required error={attempted ? errors.name : undefined} hint={name.trim() ? `Saved as POS ${name.trim().replace(/^pos(?![a-z])[\s_-]*/i, '')}` : 'For example Waiter, Cashier or Chef.'}>
           <TextField autoFocus value={name} maxLength={50} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </Field>
@@ -95,7 +95,7 @@ function RoleDialog({ propertyId, role, onClose, onSaved }: { propertyId: string
           <TextArea value={description} maxLength={200} rows={2} onChange={(e) => setDescription(e.target.value)} />
         </Field>
         <fieldset className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <legend className="mb-2 text-body font-bold text-ink">What this role can do</legend>
+          <legend className="mb-2 text-body font-semibold text-ink">What this role can do</legend>
           {ACCESS.map((item) => (
             <Checkbox key={item.permission} label={item.label} checked={held.has(item.permission)} onChange={(e) => toggle(item.permission, e.target.checked)} />
           ))}
@@ -156,7 +156,7 @@ export function PosTeamPage() {
           subtitle="Roles of the point of sale and the kitchen."
           icon={Lucide.Store}
           action={
-            <Button variant="primary" onClick={() => setDialog({ kind: 'edit', role: null })} icon={<Lucide.Plus size={14} />}>
+            <Button variant="primary" onClick={() => setDialog({ kind: 'edit', role: null })} icon={<Lucide.Plus size={16} />}>
               Create role
             </Button>
           }
@@ -175,20 +175,20 @@ export function PosTeamPage() {
               <li key={role.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-border p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="text-body font-bold text-ink">{role.name}</h3>
+                    <h3 className="text-body font-semibold text-ink">{role.name}</h3>
                     {role.description ? <p className="mt-0.5 text-label text-ink-secondary">{role.description}</p> : null}
                   </div>
                   <span className="flex flex-none gap-1">
                     <IconButton title={`Edit ${role.name}`} aria-label={`Edit ${role.name}`} onClick={() => setDialog({ kind: 'edit', role })}>
-                      <Lucide.Pencil size={14} />
+                      <Lucide.Pencil size={16} />
                     </IconButton>
                     <IconButton title={`Delete ${role.name}`} aria-label={`Delete ${role.name}`} onClick={() => setDialog({ kind: 'delete', role })}>
-                      <Lucide.Trash2 size={14} />
+                      <Lucide.Trash2 size={16} />
                     </IconButton>
                   </span>
                 </div>
                 <p className="tnum text-label text-ink-secondary">{role.staffCount === 1 ? '1 person' : `${role.staffCount} people`}</p>
-                <ul className="flex flex-wrap gap-1.5" aria-label={`What ${role.name} can do`}>
+                <ul className="flex flex-wrap gap-2" aria-label={`What ${role.name} can do`}>
                   {ACCESS.filter((item) => role.permissions.includes(item.permission)).map((item) => (
                     <li key={item.permission}>
                       <Badge tone="neutral" size="sm">

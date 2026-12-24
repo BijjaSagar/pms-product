@@ -44,16 +44,16 @@ export function RoomRequirementsSection({
   onOverrideRoomTotalChange,
 }: Props) {
   return (
-    <section className="min-w-0 bg-surface rounded-3xl border border-border/80 p-5 sm:p-6 shadow-xs flex flex-col gap-4">
+    <section className="min-w-0 pms-card !p-4 md:!p-5 flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-white font-bold text-label shadow-xs shadow-primary/20">2</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="tnum w-4 text-title font-medium text-ink-secondary">2</span>
           <div>
-            <h2 className="text-title font-bold text-ink-secondary tracking-tight">Room Requirements & Allocation</h2>
+            <h2 className="text-title font-semibold text-ink ">Room requirements & allocation</h2>
           </div>
         </div>
         {!locked && <div className="flex-none">
-          <button type="button" onClick={() => onOverridePriceChange(!overridePrice)} className={`flex min-h-[34px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-label font-semibold transition-all ${overridePrice ? 'bg-warning-bg text-warning-text border-warning-border' : 'bg-surface text-ink border-border hover:bg-page'}`}><Lucide.Tag size={13} /> Override Price</button>
+          <button type="button" onClick={() => onOverridePriceChange(!overridePrice)} className={`flex min-h-[34px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-3 py-1 text-label font-medium transition-colors ${overridePrice ? 'bg-warning-bg text-warning-text border-warning-border' : 'bg-surface text-ink border-border hover:bg-page'}`}><Lucide.Tag size={16} /> Override price</button>
         </div>}
       </div>
 
@@ -66,16 +66,16 @@ export function RoomRequirementsSection({
           const roomChoices = (allRoomsByType[room.roomTypeId] ?? []).filter((option) => !selectedElsewhere.has(option.roomNumber));
 
           return (
-            <article key={room.id} className="rounded-2xl border border-border/90 bg-page/40 p-4 transition-all hover:border-ink-disabled">
+            <article key={room.id} className="rounded-2xl border border-border/90 bg-page/40 p-4 transition-colors hover:border-ink-disabled">
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-label border border-primary/30">{room.roomIndex}</span>
-                    <span className="text-label font-extrabold text-ink">Room {room.roomIndex} | {room.category || roomType?.name || ''}</span>
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary font-semibold text-label border border-primary/30">{room.roomIndex}</span>
+                    <span className="text-label font-semibold text-ink">Room {room.roomIndex} | {room.category || roomType?.name || ''}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-label font-extrabold text-ink font-mono">₹{room.rate.toLocaleString('en-IN')} <span className="text-micro font-normal text-ink-secondary">/ night</span></span>
-                    {!locked && requirements.length > 1 && <button type="button" onClick={() => onRemoveRoom(room.id)} className="rounded-lg p-1 text-ink-muted hover:bg-danger-bg hover:text-danger-text" aria-label={`Remove room ${room.roomIndex}`}><Lucide.Trash2 size={14} /></button>}
+                    <span className="text-label font-semibold text-ink font-mono">₹{room.rate.toLocaleString('en-IN')} <span className="text-micro font-normal text-ink-secondary">/ night</span></span>
+                    {!locked && requirements.length > 1 && <button type="button" onClick={() => onRemoveRoom(room.id)} className="rounded-lg p-1 text-ink-secondary hover:bg-danger-bg hover:text-danger-text" aria-label={`Remove room ${room.roomIndex}`}><Lucide.Trash2 size={16} /></button>}
                   </div>
                 </div>
 
@@ -86,19 +86,19 @@ export function RoomRequirementsSection({
                     { field: 'infant' as const, label: 'Infants', minimum: 0, maximum: undefined },
                   ]).map(({ field, label, minimum, maximum }) => (
                     <div key={field}>
-                      <label className="mb-1 block text-micro font-bold uppercase tracking-wider text-ink-secondary">{label}</label>
-                      <div className="flex h-[34px] md:h-[32px] items-center overflow-hidden rounded-xl border border-border bg-surface shadow-2xs">
-                        <button type="button" aria-label={`Decrease ${label}`} disabled={locked} onClick={() => onUpdateRoom(room.id, { [field]: Math.max(minimum, room[field] - 1) })} className="h-full w-7 shrink-0 leading-none text-ink-secondary hover:bg-muted-surface">−</button>
-                        <span className="flex-1 min-w-[3ch] whitespace-nowrap px-1 tabular-nums text-center text-label font-bold text-ink">{room[field]}</span>
-                        <button type="button" aria-label={`Increase ${label}`} disabled={locked || (maximum !== undefined && room[field] >= maximum)} onClick={() => onUpdateRoom(room.id, { [field]: Math.min(maximum ?? Number.POSITIVE_INFINITY, room[field] + 1) })} className="h-full w-7 shrink-0 leading-none text-ink-secondary hover:bg-muted-surface disabled:cursor-not-allowed disabled:opacity-40">+</button>
+                      <label className="mb-1 block text-micro font-semibold text-ink-secondary">{label}</label>
+                      <div className="flex h-[34px] md:h-[32px] items-center overflow-hidden rounded-xl border border-border bg-surface">
+                        <button type="button" aria-label={`Decrease ${label}`} disabled={locked} onClick={() => onUpdateRoom(room.id, { [field]: Math.max(minimum, room[field] - 1) })} className="h-full w-7 shrink-0 leading-none text-ink-secondary hover:bg-subtle">−</button>
+                        <span className="flex-1 min-w-[3ch] whitespace-nowrap px-1 tabular-nums text-center text-label font-semibold text-ink">{room[field]}</span>
+                        <button type="button" aria-label={`Increase ${label}`} disabled={locked || (maximum !== undefined && room[field] >= maximum)} onClick={() => onUpdateRoom(room.id, { [field]: Math.min(maximum ?? Number.POSITIVE_INFINITY, room[field] + 1) })} className="h-full w-7 shrink-0 leading-none text-ink-secondary hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40">+</button>
                       </div>
                     </div>
                   ))}
-                  <label className="flex flex-col gap-1 text-micro font-bold uppercase tracking-wider text-ink-secondary">Room number
+                  <label className="flex flex-col gap-1 text-micro font-semibold text-ink-secondary">Room number
                     <select value={room.roomNo} onChange={(event) => {
                       const option = roomChoices.find((item) => item.roomNumber === event.target.value);
                       onUpdateRoom(room.id, { roomNo: event.target.value, roomId: option?.id ?? null });
-                    }} className="w-full rounded-xl border border-border bg-surface text-label font-semibold normal-case text-ink min-h-[34px] md:min-h-[32px] px-2.5 py-1">
+                    }} className="w-full rounded-xl border border-border bg-surface text-label font-medium text-ink min-h-[34px] md:min-h-[32px] px-3 py-1">
                       <option value="">Auto</option>
                       {roomChoices.map((option) => (
                         <option key={option.id} value={option.roomNumber} disabled={!freeRoomNumbers.has(option.roomNumber)}>
@@ -111,21 +111,21 @@ export function RoomRequirementsSection({
 
                 {!samePlanAllRooms && !locked && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <label className="flex flex-col gap-1.5 text-label font-bold uppercase tracking-wider text-ink-secondary">Rate Plan
-                      <select value={room.ratePlan} onChange={(event) => onUpdateRoom(room.id, { ratePlan: event.target.value })} className="w-full rounded-lg border border-border bg-page/50 text-label font-semibold normal-case text-ink focus:outline-none focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]/20 transition-all min-h-[34px] md:min-h-[32px] px-2.5 py-1">
+                    <label className="flex flex-col gap-2 text-label font-semibold text-ink-secondary">Rate plan
+                      <select value={room.ratePlan} onChange={(event) => onUpdateRoom(room.id, { ratePlan: event.target.value })} className="w-full rounded-lg border border-border bg-page/50 text-label font-medium text-ink focus:outline-none focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]/20 transition-colors min-h-[34px] md:min-h-[32px] px-3 py-1">
                         <option value="Best Available Rates">Best Available Rates</option>
                         {RATE_PLANS.filter((plan) => plan !== 'Best Available Rates').map((plan) => <option key={plan} value={plan}>{plan}</option>)}
                       </select>
                     </label>
-                    {mealPlanChoicesFor(room.roomTypeId).length > 0 && <label className="flex flex-col gap-1.5 text-label font-bold uppercase tracking-wider text-ink-secondary">Meal Type
-                      <select value={room.mealPlan} onChange={(event) => onUpdateRoom(room.id, { mealPlan: event.target.value })} className="w-full rounded-lg border border-border bg-page/50 text-label font-semibold normal-case text-ink focus:outline-none focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]/20 transition-all min-h-[34px] md:min-h-[32px] px-2.5 py-1">
+                    {mealPlanChoicesFor(room.roomTypeId).length > 0 && <label className="flex flex-col gap-2 text-label font-semibold text-ink-secondary">Meal type
+                      <select value={room.mealPlan} onChange={(event) => onUpdateRoom(room.id, { mealPlan: event.target.value })} className="w-full rounded-lg border border-border bg-page/50 text-label font-medium text-ink focus:outline-none focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]/20 transition-colors min-h-[34px] md:min-h-[32px] px-3 py-1">
                         {mealPlanChoicesFor(room.roomTypeId).map((plan) => <option key={plan.code} value={plan.code}>{plan.label}</option>)}
                       </select>
                     </label>}
                   </div>
                 )}
 
-                {room.roomNo && !freeRoomNumbers.has(room.roomNo) &&<p className="text-label font-semibold text-warning-text" role="status">Room {room.roomNo} is no longer available for these dates.</p>}
+                {room.roomNo && !freeRoomNumbers.has(room.roomNo) &&<p className="text-label font-medium text-warning-text" role="status">Room {room.roomNo} is no longer available for these dates.</p>}
               </div>
             </article>
           );
@@ -133,11 +133,11 @@ export function RoomRequirementsSection({
       </div>
 
       <div className="bg-page/80 rounded-2xl border border-border/70 p-4 text-label">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-ink-secondary"><span>Total Rooms</span><span className="font-bold text-ink">{totalRooms} room(s) · {nights} night(s)</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-ink-secondary"><span>Total rooms</span><span className="font-semibold text-ink">{totalRooms} room(s) · {nights} night(s)</span></div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-ink-secondary">
           <label htmlFor="room-total" className="shrink-0">Room total</label>
-          <label className={`flex min-w-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 ${overridePrice ? 'border-warning-border bg-warning-bg/50' : 'border-border bg-surface'}`}>
-            <span className="font-bold text-ink-secondary">₹</span>
+          <label className={`flex min-w-0 items-center gap-1 rounded-lg border px-3 py-2 ${overridePrice ? 'border-warning-border bg-warning-bg/50' : 'border-border bg-surface'}`}>
+            <span className="font-semibold text-ink-secondary">₹</span>
             <NumberInput
               id="room-total"
               min={0}
@@ -146,11 +146,11 @@ export function RoomRequirementsSection({
               readOnly={!overridePrice}
               onChange={onOverrideRoomTotalChange}
               aria-label="Room total"
-              className="w-32 min-w-0 bg-transparent text-right font-bold font-mono text-ink outline-none read-only:cursor-default"
+              className="w-32 min-w-0 bg-transparent text-right font-semibold font-mono text-ink outline-none read-only:cursor-default"
             />
           </label>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-ink-secondary"><span className="min-w-0 flex-1">Tax on room charges</span><span className="shrink-0 text-right font-bold font-mono text-ink">₹{roomTax.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-ink-secondary"><span className="min-w-0 flex-1">Tax on room charges</span><span className="shrink-0 text-right font-semibold font-mono text-ink">₹{roomTax.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
       </div>
     </section>
   );

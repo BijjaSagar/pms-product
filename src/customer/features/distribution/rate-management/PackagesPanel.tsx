@@ -74,22 +74,22 @@ export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
     <section className="flex min-w-0 flex-col gap-3" aria-labelledby="packages-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 id="packages-title" className="text-title font-bold text-ink">Packages</h2>
+          <h2 id="packages-title" className="text-title font-semibold text-ink">Packages</h2>
           <button
             type="button"
             onClick={() => toast('Select or create a package to configure mapping', { tone: 'info' })}
-            className="inline-flex w-fit cursor-pointer items-center gap-1.5 bg-transparent p-0 text-label font-medium text-ink-secondary hover:text-ink"
+            className="inline-flex w-fit cursor-pointer items-center gap-2 bg-transparent p-0 text-label font-medium text-ink-secondary hover:text-ink"
           >
-            <Lucide.CalendarDays size={14} className="shrink-0" />
-            <span>Packages Mapping</span>
+            <Lucide.CalendarDays size={16} className="shrink-0" />
+            <span>Packages mapping</span>
           </button>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="primary" type="button" onClick={openAdd}>
-            <Lucide.PlusCircle size={14} /> Add
+            <Lucide.PlusCircle size={16} /> Add
           </Button>
           <Button variant="secondary" type="button" onClick={onOpenActivityLogs}>
-            Activity Logs
+            Activity logs
           </Button>
         </div>
       </div>
@@ -122,7 +122,7 @@ export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
               <tr>
                 <th className="w-[80px]">Color</th>
                 <th>Name</th>
-                <th>Packages Type</th>
+                <th>Packages type</th>
                 <th className="w-[90px] text-center">Edit</th>
                 <th className="w-[90px] text-center">Delete</th>
               </tr>
@@ -130,11 +130,11 @@ export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
             <tbody>
               {packagesResource.data === null ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-label text-ink-muted">Loading packages…</td>
+                  <td colSpan={5} className="py-10 text-center text-label text-ink-secondary">Loading packages…</td>
                 </tr>
               ) : visible.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-label text-ink-muted">
+                  <td colSpan={5} className="py-10 text-center text-label text-ink-secondary">
                     No packages yet. Click Add to create one.
                   </td>
                 </tr>
@@ -149,7 +149,7 @@ export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
                         style={{ background: pkg.color }}
                       />
                     </td>
-                    <td className="font-semibold text-ink">{pkg.name}</td>
+                    <td className="font-medium text-ink">{pkg.name}</td>
                     <td className="text-ink-secondary">{pkg.packageType}</td>
                     <td className="text-center">
                       <IconButton
@@ -159,7 +159,7 @@ export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
                         aria-label={`Edit ${pkg.name}`}
                         title="Edit package"
                       >
-                        <Lucide.Pencil size={14} />
+                        <Lucide.Pencil size={16} />
                       </IconButton>
                     </td>
                     <td className="text-center">
@@ -171,7 +171,7 @@ export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
                         title="Delete package"
                         className="text-danger-text hover:text-danger-text"
                       >
-                        <Lucide.Trash2 size={14} />
+                        <Lucide.Trash2 size={16} />
                       </IconButton>
                     </td>
                   </tr>

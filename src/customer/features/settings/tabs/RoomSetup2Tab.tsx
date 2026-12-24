@@ -26,11 +26,11 @@ interface Stat {
 
 function StatStrip({ stats }: { stats: Stat[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       {stats.map(({ label, value, hint, icon: Icon, warn }) => (
         <div
           key={label}
-          className={`flex min-w-0 items-center gap-3 rounded-xl border p-3.5 ${
+          className={`flex min-w-0 items-center gap-3 rounded-xl border p-4 ${
             warn ? 'border-warning-border bg-warning-bg' : 'border-border bg-surface'
           }`}
         >
@@ -39,11 +39,11 @@ function StatStrip({ stats }: { stats: Stat[] }) {
               warn ? 'bg-warning-text/10 text-warning-text' : 'bg-primary/10 text-primary'
             }`}
           >
-            <Icon size={17} aria-hidden="true" />
+            <Icon size={16} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <dt className="truncate text-micro font-semibold uppercase tracking-wide text-ink-muted">{label}</dt>
-            <dd className={`text-title font-bold leading-tight tnum ${warn ? 'text-warning-text' : 'text-ink'}`}>{value}</dd>
+            <dt className="truncate text-micro font-medium text-ink-secondary">{label}</dt>
+            <dd className={`text-title font-semibold leading-tight tnum ${warn ? 'text-warning-text' : 'text-ink'}`}>{value}</dd>
             <dd className="truncate text-micro text-ink-secondary">{hint}</dd>
           </div>
         </div>
@@ -119,7 +119,7 @@ export function RoomSetup2Tab({ propertyId, canEdit }: { propertyId: string; can
 
   return (
     <div className="flex flex-col gap-5">
-      <SettingsHeader title="Room Setup" description="Set up your room categories, their order on the smart chart and the floors of the property" />
+      <SettingsHeader title="Room setup" description="Set up your room categories, their order on the smart chart and the floors of the property" />
 
       {rooms.length > 0 ? <StatStrip stats={stats} /> : null}
 

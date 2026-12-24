@@ -55,7 +55,7 @@ const BLOCKS: TermsBlock[] = [
   {
     enabledKey: 'includeBookingTerms',
     textKey: 'bookingTerms',
-    title: 'Booking Terms & Conditions',
+    title: 'Booking terms & conditions',
     icon: Lucide.ScrollText,
     switchLabel: 'Add Standard/Common Terms & Conditions while booking a room at your property.',
     editorLabel: 'Define Standard/Common Terms & Conditions:',
@@ -63,7 +63,7 @@ const BLOCKS: TermsBlock[] = [
   {
     enabledKey: 'includeCheckInTerms',
     textKey: 'checkInTerms',
-    title: 'Check-in Terms & Conditions',
+    title: 'Check-in terms & conditions',
     icon: Lucide.KeyRound,
     switchLabel: 'Add Standard/Common Terms & Conditions to show while check in at your property.',
     editorLabel: 'Define Standard/Common Check-in Terms & Conditions:',
@@ -135,7 +135,7 @@ function TermsForm({
   return (
     <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
       <div className="flex flex-col gap-5">
-        <SettingsHeader title="Terms and Inclusions" description="Standard text shown to guests when they book and when they check in" />
+        <SettingsHeader title="Terms and inclusions" description="Standard text shown to guests when they book and when they check in" />
         {!canEdit ? <ReadOnlyNotice what="these terms" /> : null}
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
@@ -157,7 +157,7 @@ function TermsForm({
                       hint={`${text.length.toLocaleString('en-US')} / ${MAX_LENGTH.toLocaleString('en-US')} characters, formatting included`}
                       error={text.length > MAX_LENGTH ? 'This is over the limit. Shorten the text to save.' : undefined}
                     >
-                      <Suspense fallback={<div className="h-[280px] animate-pulse rounded-xl bg-muted-surface" aria-label="Loading editor" />}>
+                      <Suspense fallback={<div className="h-[280px] animate-pulse rounded-xl bg-subtle" aria-label="Loading editor" />}>
                         <RichTextEditor
                           label={block.editorLabel.replace(/:$/, '')}
                           value={text}

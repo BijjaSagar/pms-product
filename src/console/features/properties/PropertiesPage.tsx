@@ -37,7 +37,7 @@ function ChooseOwnerDialog({ onClose, onChosen }: { onClose: () => void; onChose
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="primary" disabled={!ownerId} onClick={() => onChosen(ownerId)} icon={<Lucide.ArrowRight size={14} />}>
+          <Button variant="primary" disabled={!ownerId} onClick={() => onChosen(ownerId)} icon={<Lucide.ArrowRight size={16} />}>
             Continue
           </Button>
         </>
@@ -105,7 +105,7 @@ function ActivateDialog({ property, onClose, onActivated }: { property: Property
             variant="primary"
             onClick={() => void activate()}
             disabled={saving || !complete}
-            icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.KeyRound size={14} />}
+            icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.KeyRound size={16} />}
           >
             {saving ? 'Checking…' : 'Activate'}
           </Button>
@@ -119,7 +119,7 @@ function ActivateDialog({ property, onClose, onActivated }: { property: Property
           void activate();
         }}
       >
-        <p className="text-label font-semibold text-ink">Activation key</p>
+        <p className="text-label font-medium text-ink">Activation key</p>
         <ActivationKeyInput
           value={key}
           onChange={(next) => {
@@ -202,7 +202,7 @@ export function PropertiesPage({ onAddProperty }: { onAddProperty: (ownerId: str
         }
         icon={Lucide.Building2}
         action={
-          <Button variant="primary" onClick={() => (ownOwnerId ? onAddProperty(ownOwnerId) : setChoosing(true))} icon={<Lucide.Plus size={14} />}>
+          <Button variant="primary" onClick={() => (ownOwnerId ? onAddProperty(ownOwnerId) : setChoosing(true))} icon={<Lucide.Plus size={16} />}>
             Add property
           </Button>
         }
@@ -216,8 +216,8 @@ export function PropertiesPage({ onAddProperty }: { onAddProperty: (ownerId: str
         </p>
       ) : list && list.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-12 text-center">
-          <Lucide.Building2 size={28} className="text-ink-muted" aria-hidden="true" />
-          <p className="text-body font-semibold text-ink">No properties yet</p>
+          <Lucide.Building2 size={28} className="text-ink-secondary" aria-hidden="true" />
+          <p className="text-body font-medium text-ink">No properties yet</p>
           <p className="text-label text-ink-secondary">Add the first property. Once Hotel PMX approves it and you enter its key, you can start taking bookings.</p>
         </div>
       ) : list ? (
@@ -226,13 +226,13 @@ export function PropertiesPage({ onAddProperty }: { onAddProperty: (ownerId: str
             <table className="pms-table w-full text-left">
               <thead>
                 <tr>
-                  <th>PROPERTY</th>
-                  {showOwner ? <th>OWNER</th> : null}
-                  <th>LOCATION</th>
-                  <th>ROOMS</th>
-                  <th>TEAM</th>
-                  <th>STATUS</th>
-                  <th className="text-right">ACTION</th>
+                  <th>Property</th>
+                  {showOwner ? <th>Owner</th> : null}
+                  <th>Location</th>
+                  <th>Rooms</th>
+                  <th>Team</th>
+                  <th>Status</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -241,7 +241,7 @@ export function PropertiesPage({ onAddProperty }: { onAddProperty: (ownerId: str
                   return (
                     <tr key={property.id}>
                       <td>
-                        <span className="block text-label font-semibold text-ink">{property.name}</span>
+                        <span className="block text-label font-medium text-ink">{property.name}</span>
                         <span className="block text-micro text-ink-secondary">
                           {property.code} · added {day(property.createdAt)}
                         </span>
@@ -260,24 +260,24 @@ export function PropertiesPage({ onAddProperty }: { onAddProperty: (ownerId: str
                         ) : null}
                       </td>
                       <td className="text-right">
-                        <span className="inline-flex items-center justify-end gap-1.5">
+                        <span className="inline-flex items-center justify-end gap-2">
                           {active ? (
-                            <Button variant="secondary" onClick={() => setTeam({ property, appointAdmin: false })} icon={<Lucide.Users size={13} />}>
+                            <Button variant="secondary" onClick={() => setTeam({ property, appointAdmin: false })} icon={<Lucide.Users size={16} />}>
                               Team
                             </Button>
                           ) : null}
                           {property.status === 'PENDING_ACTIVATION' && role === 'OWNER' ? (
-                            <Button variant="primary" onClick={() => setActivating(property)} icon={<Lucide.KeyRound size={13} />}>
+                            <Button variant="primary" onClick={() => setActivating(property)} icon={<Lucide.KeyRound size={16} />}>
                               Enter key
                             </Button>
                           ) : null}
                           {property.status === 'REJECTED' && (role === 'OWNER' || role === 'RM') ? (
-                            <Button variant="primary" disabled={opening === property.id} onClick={() => void resubmit(property)} icon={<Lucide.Send size={13} />}>
+                            <Button variant="primary" disabled={opening === property.id} onClick={() => void resubmit(property)} icon={<Lucide.Send size={16} />}>
                               Submit again
                             </Button>
                           ) : null}
                           {canOpen(property) ? (
-                            <Button variant="primary" disabled={opening === property.id} onClick={() => void open(property)} icon={<Lucide.ArrowUpRight size={13} />}>
+                            <Button variant="primary" disabled={opening === property.id} onClick={() => void open(property)} icon={<Lucide.ArrowUpRight size={16} />}>
                               Open
                             </Button>
                           ) : null}

@@ -19,7 +19,7 @@ export function SmokingPolicyPicker({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Smoking policy">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Smoking policy">
         {POLICIES.map(({ key, name, description, icon: Icon }) => {
           const selected = value === key;
           return (
@@ -36,16 +36,16 @@ export function SmokingPolicyPicker({
             >
               <span
                 className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg ${
-                  selected ? 'bg-primary text-primary-foreground' : 'bg-muted-surface text-ink-secondary'
+                  selected ? 'bg-primary text-primary-foreground' : 'bg-subtle text-ink-secondary'
                 }`}
               >
-                <Icon size={17} aria-hidden="true" />
+                <Icon size={16} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-body font-semibold text-ink">{name}</span>
+                <span className="block text-body font-medium text-ink">{name}</span>
                 <span className="block text-label text-ink-secondary">{description}</span>
               </span>
-              {selected ? <Lucide.CheckCircle2 size={18} className="flex-none text-primary" aria-hidden="true" /> : null}
+              {selected ? <Lucide.CheckCircle2 size={16} className="flex-none text-primary" aria-hidden="true" /> : null}
             </button>
           );
         })}
@@ -57,7 +57,7 @@ export function SmokingPolicyPicker({
           </Button>
         </div>
       ) : (
-        <p className="text-label text-ink-muted">No policy is set.</p>
+        <p className="text-label text-ink-secondary">No policy is set.</p>
       )}
     </div>
   );

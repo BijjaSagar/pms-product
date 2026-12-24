@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as Lucide from 'lucide-react';
+import { RoomTag } from '../../../shared/components/ui/RoomTag';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { Drawer, Modal } from '../../../shared/components/ui/overlays';
 import { Badge } from '../../../shared/components/ui/display';
@@ -148,7 +149,7 @@ export function HousekeepingTasks() {
               <WorkCard
                 key={task.id}
                 tone={task.priority === 'HIGH' ? 'danger' : task.status === 'IN_PROGRESS' ? 'info' : 'neutral'}
-                title={<span className="tnum">Room {task.roomNumber}</span>}
+                title={<RoomTag>{task.roomNumber}</RoomTag>}
                 subtitle={`${KIND_LABEL[task.kind]}${task.floor !== null ? ` · Floor ${task.floor}` : ''}`}
                 badges={
                   <>
@@ -176,7 +177,7 @@ export function HousekeepingTasks() {
                   </>
                 }
               >
-                {task.note ? <p className="rounded-lg bg-soft px-3 py-2 text-label text-ink">{task.note}</p> : null}
+                {task.note ? <p className="rounded-lg bg-subtle px-3 py-2 text-label text-ink">{task.note}</p> : null}
                 <Meta icon={Lucide.User}>{task.assigneeName ? `Given to ${task.assigneeName}` : 'Not given to anyone yet'}</Meta>
                 {supervisor ? (
                   <SelectField
@@ -238,13 +239,13 @@ function Inspections({ rooms, propertyId, onDone }: { rooms: RoomStatusRow[]; pr
   };
   return (
     <section aria-label="Rooms to inspect" className="flex flex-col gap-3">
-      <h2 className="text-title font-bold text-ink">To inspect</h2>
+      <h2 className="text-title font-semibold text-ink">To inspect</h2>
       <CardGrid label="Rooms to inspect">
         {rooms.map((room) => (
           <WorkCard
             key={room.roomId}
             tone="warning"
-            title={<span className="tnum">Room {room.roomNumber}</span>}
+            title={<RoomTag>{room.roomNumber}</RoomTag>}
             subtitle={`${room.category} · Floor ${room.floor}`}
             footer={
               <>
@@ -269,7 +270,7 @@ function Inspections({ rooms, propertyId, onDone }: { rooms: RoomStatusRow[]; pr
           </>
         }
       >
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+        <label className="flex flex-col gap-1 text-label font-medium text-ink">
           What is not clean?
           <TextArea rows={2} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} placeholder="The cleaner sees this" />
         </label>
@@ -334,7 +335,7 @@ function AddJob({
       }
     >
       <div className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+        <label className="flex flex-col gap-1 text-label font-medium text-ink">
           Room
           <SelectField className="min-h-11" value={roomId} onChange={(event) => setRoomId(event.target.value)}>
             <option value="">Choose a room</option>
@@ -343,7 +344,7 @@ function AddJob({
             ))}
           </SelectField>
         </label>
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+        <label className="flex flex-col gap-1 text-label font-medium text-ink">
           Give to
           <SelectField className="min-h-11" value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)}>
             <option value="">Nobody yet</option>
@@ -352,7 +353,7 @@ function AddJob({
             ))}
           </SelectField>
         </label>
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+        <label className="flex flex-col gap-1 text-label font-medium text-ink">
           How urgent
           <SelectField className="min-h-11" value={priority} onChange={(event) => setPriority(event.target.value)}>
             <option value="LOW">Can wait</option>
@@ -360,7 +361,7 @@ function AddJob({
             <option value="HIGH">Urgent</option>
           </SelectField>
         </label>
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+        <label className="flex flex-col gap-1 text-label font-medium text-ink">
           Note
           <TextArea rows={3} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Anything the cleaner should know" />
         </label>

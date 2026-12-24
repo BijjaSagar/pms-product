@@ -193,7 +193,7 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
         active={mode}
         onChange={handleModeChange}
         tabs={[
-          { id: 'bar', label: 'BAR Rates' },
+          { id: 'bar', label: 'BAR rates' },
           { id: 'packages', label: 'Packages' },
         ]}
       />
@@ -208,15 +208,15 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
                 aria-expanded={legendOpen}
                 onClick={() => setLegendOpen((open) => !open)}
               >
-                Legend <Lucide.ChevronDown size={14} />
+                Legend <Lucide.ChevronDown size={16} />
               </Button>
               {legendOpen && (
-                <div className="absolute left-0 top-full z-30 mt-1.5 min-w-[220px] rounded-card border border-border bg-surface p-2 shadow-lg">
-                  <p className="px-2 py-1 text-caption font-semibold text-ink-muted">
+                <div className="absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-card border border-border bg-surface p-2 shadow-lg">
+                  <p className="px-2 py-1 text-caption font-medium text-ink-secondary">
                     {mode === 'bar' ? 'Best Available Rates' : 'Packages'}
                   </p>
                   {paletteItems.length === 0 ? (
-                    <p className="px-2 py-2 text-label text-ink-muted">
+                    <p className="px-2 py-2 text-label text-ink-secondary">
                       {mode === 'bar' ? 'No active rate plans.' : 'No packages created yet.'}
                     </p>
                   ) : (
@@ -226,15 +226,15 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
                           <button
                             type="button"
                             onClick={() => { setSelectedBrushId(item.id); setLegendOpen(false); }}
-                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-label transition-colors ${
-                              activeBrushId === item.id ? 'bg-muted-surface font-semibold text-ink' : 'text-ink-secondary hover:bg-muted-surface'
+                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-label transition-colors ${
+                              activeBrushId === item.id ? 'bg-subtle font-medium text-ink' : 'text-ink-secondary hover:bg-subtle'
                             }`}
                           >
                             <span className="flex items-center gap-2">
                               <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 rounded-sm border border-border" style={{ background: item.color }} />
                               <span>{item.name}</span>
                             </span>
-                            {item.isDefault && <span className="text-caption text-ink-muted">Default</span>}
+                            {item.isDefault && <span className="text-caption text-ink-secondary">Default</span>}
                           </button>
                         </li>
                       ))}
@@ -245,7 +245,7 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
             </div>
 
             {paletteItems.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Select rate to apply on click or drag">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Select rate to apply on click or drag">
                 {paletteItems.map((item) => {
                   const selected = item.id === activeBrushId;
                   return (
@@ -253,10 +253,10 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
                       key={item.id}
                       type="button"
                       onClick={() => setSelectedBrushId(item.id)}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-caption font-semibold transition-colors ${
+                      className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1 text-caption font-medium transition-colors ${
                         selected
-                          ? 'border-[var(--color-primary)] bg-muted-surface text-ink shadow-xs'
-                          : 'border-border bg-surface text-ink-secondary hover:bg-muted-surface'
+                          ? 'border-[var(--color-primary)] bg-primary/5 text-ink shadow-xs'
+                          : 'border-border bg-surface text-ink-secondary hover:bg-subtle'
                       }`}
                     >
                       <span aria-hidden="true" className="h-3 w-3 rounded-full" style={{ background: item.color }} />
@@ -273,7 +273,7 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
               <IconButton variant="ghost" type="button" onClick={() => handleYearChange(year - 1)} aria-label="Previous year">
                 <Lucide.ChevronLeft size={16} />
               </IconButton>
-              <h2 id="year-calendar-title" className="tnum min-w-[56px] text-center text-body font-bold text-ink" aria-live="polite">{year}</h2>
+              <h2 id="year-calendar-title" className="tnum min-w-[56px] text-center text-body font-semibold text-ink" aria-live="polite">{year}</h2>
               <IconButton variant="ghost" type="button" onClick={() => handleYearChange(year + 1)} aria-label="Next year">
                 <Lucide.ChevronRight size={16} />
               </IconButton>
@@ -283,12 +283,12 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
               {saving ? 'Applying…' : changedCount > 0 ? `Apply (${changedCount})` : 'Apply'}
             </Button>
             <Button variant="danger" type="button" disabled={changedCount === 0 || saving} onClick={handleReset}>
-              <Lucide.RotateCcw size={14} /> Reset
+              <Lucide.RotateCcw size={16} /> Reset
             </Button>
           </div>
         </div>
 
-        <p className="text-caption text-ink-muted">
+        <p className="text-caption text-ink-secondary">
           {activeBrush
             ? `Click or drag across calendar days to apply "${activeBrush.name}". Right-click any day to pick a different rate.`
             : mode === 'packages'
@@ -304,20 +304,20 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
               const name = new Date(Date.UTC(year, month, 1)).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }).toUpperCase();
               return (
                 <div key={month} className="overflow-hidden rounded-card border border-border bg-surface shadow-xs">
-                  <div className="border-b border-border bg-muted-surface py-1.5 text-center">
-                    <h3 className="text-label font-bold tracking-wide text-ink">{name}</h3>
+                  <div className="border-b border-border bg-subtle py-2 text-center">
+                    <h3 className="text-label font-semibold text-ink">{name}</h3>
                   </div>
 
                   <div className="p-2">
                     <div className="mb-1 grid grid-cols-7 text-center">
                       {WEEKDAYS.map((day, idx) => (
-                        <span key={`${day}-${idx}`} className="py-1 text-caption font-bold text-ink-secondary">{day}</span>
+                        <span key={`${day}-${idx}`} className="py-1 text-caption font-semibold text-ink-secondary">{day}</span>
                       ))}
                     </div>
 
                     <div className="grid grid-cols-7 gap-px bg-border p-px">
                       {monthCells(year, month).map((iso, index) => {
-                        if (!iso) return <div key={`blank-${index}`} className="h-[44px] bg-muted-surface" />;
+                        if (!iso) return <div key={`blank-${index}`} className="h-[44px] bg-subtle" />;
                         const assignedId = effectiveAssignments[iso];
                         const assignedItem = assignedId ? itemById.get(assignedId) : undefined;
                         const isDirty = draftOverrides[iso] !== undefined && draftOverrides[iso] !== savedAssignments[iso];
@@ -388,15 +388,15 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
           style={{ left: pickerState.x, top: pickerState.y }}
           className="fixed z-50 min-w-[190px] rounded-card border border-border bg-surface p-2 shadow-xl"
         >
-          <div className="mb-1.5 flex items-center justify-between border-b border-border px-2 pb-1.5">
-            <span className="tnum text-caption font-semibold text-ink">{pickerState.iso}</span>
+          <div className="mb-2 flex items-center justify-between border-b border-border px-2 pb-2">
+            <span className="tnum text-caption font-medium text-ink">{pickerState.iso}</span>
             <button
               type="button"
               onClick={() => setPickerState(null)}
-              className="cursor-pointer bg-transparent p-0 text-ink-muted hover:text-ink"
+              className="cursor-pointer bg-transparent p-0 text-ink-secondary hover:text-ink"
               aria-label="Close rate picker"
             >
-              <Lucide.X size={13} />
+              <Lucide.X size={16} />
             </button>
           </div>
           <div className="flex flex-col gap-0.5">
@@ -408,8 +408,8 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
                   type="button"
                   role="menuitem"
                   onClick={() => { assignDay(pickerState.iso, item.id); setPickerState(null); }}
-                  className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-label transition-colors ${
-                    currentId === item.id ? 'bg-muted-surface font-semibold text-ink' : 'text-ink-secondary hover:bg-muted-surface'
+                  className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-label transition-colors ${
+                    currentId === item.id ? 'bg-subtle font-medium text-ink' : 'text-ink-secondary hover:bg-subtle'
                   }`}
                 >
                   <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 rounded-full border border-border" style={{ background: item.color }} />

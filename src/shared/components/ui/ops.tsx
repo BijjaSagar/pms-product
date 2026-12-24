@@ -14,7 +14,7 @@ export function OpsHeader({ title, subtitle, action }: { title: string; subtitle
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-disp3 font-bold leading-tight text-ink">{title}</h1>
+        <h1 className="text-disp3 font-semibold leading-tight text-ink">{title}</h1>
         <p className="text-body text-ink-secondary">{subtitle}</p>
       </div>
       {action}
@@ -26,10 +26,8 @@ export function OpsHeader({ title, subtitle, action }: { title: string; subtitle
 export function OpsEmpty({ icon: Icon, title, hint }: { icon: LucideIcon; title: string; hint?: string }) {
   return (
     <div className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-6 py-10 text-center" role="status">
-      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-soft text-ink-secondary">
-        <Icon size={20} aria-hidden="true" />
-      </span>
-      <p className="text-body font-semibold text-ink">{title}</p>
+      <Icon size={20} className="text-ink-secondary" aria-hidden="true" />
+      <p className="text-body font-medium text-ink">{title}</p>
       {hint ? <p className="max-w-sm text-label text-ink-secondary">{hint}</p> : null}
     </div>
   );
@@ -39,9 +37,9 @@ export function OpsEmpty({ icon: Icon, title, hint }: { icon: LucideIcon; title:
 export function OpsError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-body text-danger-text" role="alert">
-      <Lucide.AlertCircle size={18} aria-hidden="true" />
+      <Lucide.AlertCircle size={16} aria-hidden="true" />
       <span className="min-w-0 flex-1">{message}</span>
-      <button type="button" onClick={onRetry} className="cursor-pointer text-label font-semibold underline">Try again</button>
+      <button type="button" onClick={onRetry} className="cursor-pointer text-label font-medium underline">Try again</button>
     </div>
   );
 }
@@ -77,8 +75,8 @@ export function FilterChips<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.id)}
-            className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-label font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
-              active ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-surface text-ink-secondary hover:bg-soft hover:text-ink'
+            className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border px-4 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+              active ? 'border-transparent bg-primary/10 text-primary' : 'border-border bg-surface text-ink-secondary hover:bg-subtle hover:text-ink'
             }`}
           >
             {option.color ? <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full ring-1 ring-surface" style={{ backgroundColor: option.color }} /> : null}
@@ -100,16 +98,15 @@ export function WorkCard({ tone, title, subtitle, badges, children, footer }: {
   children?: ReactNode;
   footer?: ReactNode;
 }) {
-  const edge = tone === 'primary' ? 'bg-primary' : TONE_CLASSES[tone].dot;
+  const dot = tone === 'primary' ? 'bg-primary' : TONE_CLASSES[tone].dot;
   return (
-    <li className="pms-card relative flex min-w-0 flex-col gap-3 overflow-hidden p-4 pl-5">
-      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${edge}`} />
+    <li className="pms-card relative flex min-w-0 flex-col gap-3 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="break-words text-title font-bold leading-snug text-ink">{title}</p>
+          <p className="flex items-center gap-2 break-words text-title font-semibold leading-snug text-ink"><span aria-hidden="true" className={`h-2 w-2 flex-none rounded-full ${dot}`} />{title}</p>
           {subtitle ? <p className="mt-0.5 text-label text-ink-secondary">{subtitle}</p> : null}
         </div>
-        {badges ? <div className="flex flex-none flex-wrap justify-end gap-1.5">{badges}</div> : null}
+        {badges ? <div className="flex flex-none flex-wrap justify-end gap-2">{badges}</div> : null}
       </div>
       {children}
       {footer ? <div className="mt-auto flex flex-wrap gap-2 border-t border-border pt-3">{footer}</div> : null}
@@ -120,8 +117,8 @@ export function WorkCard({ tone, title, subtitle, badges, children, footer }: {
 /** A small label with an icon, for who and where. */
 export function Meta({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
-    <p className="flex items-start gap-1.5 text-label text-ink-secondary">
-      <Icon size={14} className="mt-0.5 flex-none" aria-hidden="true" />
+    <p className="flex items-start gap-2 text-label text-ink-secondary">
+      <Icon size={16} className="mt-0.5 flex-none" aria-hidden="true" />
       <span className="min-w-0 break-words">{children}</span>
     </p>
   );

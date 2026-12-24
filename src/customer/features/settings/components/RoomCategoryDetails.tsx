@@ -56,11 +56,9 @@ function Section({
   return (
     <section className={`rounded-xl border bg-surface p-4 transition-colors sm:p-5 ${editing ? 'border-primary/50' : 'border-border'}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Icon size={16} aria-hidden="true" />
-          </span>
-          <h3 className="text-title font-bold text-ink">{title}</h3>
+        <div className="flex min-w-0 items-center gap-2">
+          <Icon size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
+          <h3 className="text-title font-semibold text-ink">{title}</h3>
         </div>
         {editing ? (
           <div className="flex gap-2">
@@ -72,7 +70,7 @@ function Section({
               type="button"
               onClick={onSave}
               disabled={saving}
-              icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Save size={14} />}
+              icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Save size={16} />}
             >
               {saving ? 'Saving…' : 'Save'}
             </Button>
@@ -84,7 +82,7 @@ function Section({
             onClick={onEdit}
             disabled={!canEdit}
             title={canEdit ? undefined : 'Only administrators can change room details'}
-            icon={<Lucide.Pencil size={14} />}
+            icon={<Lucide.Pencil size={16} />}
           >
             Edit
           </Button>
@@ -260,7 +258,7 @@ export function RoomCategoryDetails({
     <div className="flex flex-col gap-4">
       <Section
         icon={Lucide.Tag}
-        title="Category Details"
+        title="Category details"
         editing={details.draft !== null}
         saving={details.saving}
         canEdit={canEdit}
@@ -268,7 +266,7 @@ export function RoomCategoryDetails({
         onCancel={details.cancel}
         onSave={() => void details.commit()}
       >
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Name">
             <TextField value={detailsForm.name} onChange={(e) => details.setDraft({ ...detailsForm, name: e.target.value })} />
           </Field>
@@ -320,7 +318,7 @@ export function RoomCategoryDetails({
         onCancel={occupancy.cancel}
         onSave={() => void occupancy.commit()}
       >
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {number('baseOccupancy', 'Base occupancy', 'Minimum occupancy at which the room sells')}
           {number('idealOccupancy', 'Ideal occupancy', 'Generally the total number of beds in the room')}
           {number('maxAdults', 'Max adults')}
@@ -328,7 +326,7 @@ export function RoomCategoryDetails({
           {number('maxOccupancy', 'Total guests')}
         </div>
         <div className="mt-4">
-          <span className="pms-label mb-1.5 block">Bed types</span>
+          <span className="pms-label mb-2 block">Bed types</span>
           <BedTypePicker
             catalog={bedCatalog}
             value={occupancyForm.bedTypes}
@@ -336,14 +334,14 @@ export function RoomCategoryDetails({
           />
         </div>
         <div className="mt-4">
-          <span className="pms-label mb-1.5 block">Extra bed types</span>
+          <span className="pms-label mb-2 block">Extra bed types</span>
           <ExtraBedTypePicker
             catalog={extraBedCatalog}
             value={occupancyForm.extraBedTypes}
             onChange={(extraBedTypes) => occupancy.setDraft({ ...occupancyForm, extraBedTypes })}
           />
         </div>
-        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {flag('syncCategoryOnOta', 'Sync category on OTA', 'Publish this category to connected channels')}
           {flag('excludeFromRevenue', 'Exclude from revenue', 'Left out of revenue reports')}
           {flag('excludeFromOccupancy', 'Exclude from occupancy', 'Left out of occupancy figures')}
@@ -353,7 +351,7 @@ export function RoomCategoryDetails({
 
       <Section
         icon={Lucide.Utensils}
-        title="Meal Plans"
+        title="Meal plans"
         editing={meals.draft !== null}
         saving={meals.saving}
         canEdit={canEdit}
@@ -362,7 +360,7 @@ export function RoomCategoryDetails({
         onSave={() => void meals.commit()}
       >
         {mealCatalog.data ? (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {mealCatalog.data.map(({ code, displayName, shortDisplayName }) => (
               <ToggleRow
                 key={code}
@@ -376,7 +374,7 @@ export function RoomCategoryDetails({
             ))}
           </div>
         ) : (
-          <p role={mealCatalog.error ? 'alert' : undefined} className={`text-label ${mealCatalog.error ? 'text-danger-text' : 'text-ink-muted'}`}>
+          <p role={mealCatalog.error ? 'alert' : undefined} className={`text-label ${mealCatalog.error ? 'text-danger-text' : 'text-ink-secondary'}`}>
             {mealCatalog.error ?? 'Loading meal plans…'}
           </p>
         )}

@@ -113,32 +113,32 @@ export function ReservationDrawer({
       <div className="flex flex-col gap-4 text-label text-ink">
         <div className="flex items-center justify-between border-b pb-3 border-border">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-body text-ink">{r.guest}</span>
+            <span className="font-semibold text-body text-ink">{r.guest}</span>
             <StatusPill status={r.status} />
           </div>
-          <span className="font-bold text-body text-ink">{money(r.total)}</span>
+          <span className="font-semibold text-body text-ink">{money(r.total)}</span>
         </div>
 
         <div className="grid grid-cols-2 gap-3 rounded-md border border-border bg-page p-3">
           <div>
-            <span className="text-label text-ink-muted">Room</span>
-            <p className="font-semibold text-ink">{r.roomSummary ?? (r.roomNumber ? `Room ${r.roomNumber} (${r.roomType})` : `Unassigned (${r.roomType})`)}</p>
+            <span className="text-label text-ink-secondary">Room</span>
+            <p className="font-medium text-ink">{r.roomSummary ?? (r.roomNumber ? `Room ${r.roomNumber} (${r.roomType})` : `Unassigned (${r.roomType})`)}</p>
           </div>
           <div>
-            <span className="text-label text-ink-muted">Rate Plan</span>
-            <p className="font-semibold text-ink">{r.ratePlan}</p>
+            <span className="text-label text-ink-secondary">Rate plan</span>
+            <p className="font-medium text-ink">{r.ratePlan}</p>
           </div>
           <div>
-            <span className="text-label text-ink-muted">Stay Dates</span>
-            <p className="font-semibold text-ink">{r.checkIn} → {r.checkOut} ({r.nights}n)</p>
+            <span className="text-label text-ink-secondary">Stay dates</span>
+            <p className="font-medium text-ink">{r.checkIn} → {r.checkOut} ({r.nights}n)</p>
           </div>
           <div>
-            <span className="text-label text-ink-muted">Guests</span>
-            <p className="font-semibold text-ink">{r.adults + r.children} Guests</p>
+            <span className="text-label text-ink-secondary">Guests</span>
+            <p className="font-medium text-ink">{r.adults + r.children} Guests</p>
           </div>
         </div>
 
-        <div className="rounded-md border border-border p-3 flex flex-col gap-1.5">
+        <div className="rounded-md border border-border p-3 flex flex-col gap-2">
           <div className="flex justify-between">
             <span className="text-ink-secondary">Charges (before tax):</span>
             <span className="font-medium text-ink">{money(charges)}</span>
@@ -155,60 +155,60 @@ export function ReservationDrawer({
             <span className="text-ink-secondary">Amount Paid:</span>
             <span className="font-medium text-success-text">{money(r.paid)}</span>
           </div>
-          <div className="flex justify-between font-bold border-t border-divider pt-1">
+          <div className="flex justify-between font-semibold border-t border-divider pt-1">
             <span>Balance Due:</span>
             <span className={balance > 0 ? 'text-warning-text' : 'text-ink'}>{money(balance)}</span>
           </div>
           {r.balance < 0 ? (
-            <div className="flex justify-between font-semibold text-success-text">
+            <div className="flex justify-between font-medium text-success-text">
               <span>To pay back to the guest:</span>
               <span>{money(-r.balance)}</span>
             </div>
           ) : null}
           {r.closing ? (
-            <p className="border-t border-divider pt-1.5 text-ink-secondary">
+            <p className="border-t border-divider pt-2 text-ink-secondary">
               {r.closing.reason ?? 'No reason was given'} · {Number(r.closing.charge) > 0 ? `charge ${money(Number(r.closing.charge) + Number(r.closing.tax))} with GST` : 'free of charge'}{r.closing.by ? ` · ${r.closing.by}` : ''}
             </p>
           ) : null}
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-2.5">
+      <div className="mt-6 flex flex-wrap gap-2">
         {r.status === 'Pending' && (
-          <Button variant="primary" type="button" className="flex-1 flex items-center justify-center gap-1.5 cursor-pointer" onClick={() => setStep('confirm')}>
-            <Lucide.CheckCircle2 size={15} />
+          <Button variant="primary" type="button" className="flex-1 flex items-center justify-center gap-2 cursor-pointer" onClick={() => setStep('confirm')}>
+            <Lucide.CheckCircle2 size={16} />
             <span>Confirm</span>
           </Button>
         )}
         <StayStepButton booking={booking} onDone={onChanged} className="flex-1 justify-center" />
         <UndoStepButton booking={booking} onDone={onChanged} className="flex-1 justify-center" />
         {isLive && (
-          <Button variant="secondary" type="button" className="flex-1 flex items-center justify-center gap-1.5 cursor-pointer" onClick={openPayment} disabled={balance <= 0}>
-            <Lucide.Wallet size={15} />
+          <Button variant="secondary" type="button" className="flex-1 flex items-center justify-center gap-2 cursor-pointer" onClick={openPayment} disabled={balance <= 0}>
+            <Lucide.Wallet size={16} />
             <span>Add payment</span>
           </Button>
         )}
         {isLive && (
-          <Button variant="secondary" type="button" className="flex-1 flex items-center justify-center gap-1.5 cursor-pointer" onClick={() => setEditOpen(true)}>
-            <Lucide.CalendarClock size={15} />
-            <span>Modify Dates</span>
+          <Button variant="secondary" type="button" className="flex-1 flex items-center justify-center gap-2 cursor-pointer" onClick={() => setEditOpen(true)}>
+            <Lucide.CalendarClock size={16} />
+            <span>Modify dates</span>
           </Button>
         )}
         {r.status === 'Checked-in' && (
-          <Button variant="secondary" type="button" className="flex-1 flex items-center justify-center gap-1.5 cursor-pointer" onClick={() => { go({ view: 'folios' }); onClose(); }}>
-            <Lucide.Receipt size={15} />
-            <span>Open Folio</span>
+          <Button variant="secondary" type="button" className="flex-1 flex items-center justify-center gap-2 cursor-pointer" onClick={() => { go({ view: 'folios' }); onClose(); }}>
+            <Lucide.Receipt size={16} />
+            <span>Open folio</span>
           </Button>
         )}
         {canClose && (
-          <Button variant="danger" type="button" className="flex items-center justify-center gap-1.5 cursor-pointer" onClick={() => setStep('no-show')}>
-            <Lucide.UserX size={15} />
+          <Button variant="danger" type="button" className="flex items-center justify-center gap-2 cursor-pointer" onClick={() => setStep('no-show')}>
+            <Lucide.UserX size={16} />
             <span>No-show</span>
           </Button>
         )}
         {canClose && (
-          <Button variant="danger" type="button" className="flex items-center justify-center gap-1.5 cursor-pointer" onClick={() => setStep('cancel')}>
-            <Lucide.XCircle size={15} />
+          <Button variant="danger" type="button" className="flex items-center justify-center gap-2 cursor-pointer" onClick={() => setStep('cancel')}>
+            <Lucide.XCircle size={16} />
             <span>Cancel</span>
           </Button>
         )}
@@ -218,7 +218,7 @@ export function ReservationDrawer({
       <Modal
         open={editOpen}
         onClose={() => setEditOpen(false)}
-        title="Modify Stay Dates"
+        title="Modify stay dates"
         subtitle={r.status === 'Checked-in' ? `${r.guest} has checked in, so only the check-out date can change` : `Update check-in and check-out dates for ${r.guest}`}
         footer={
           <>
@@ -233,7 +233,7 @@ export function ReservationDrawer({
       >
         <div className="flex flex-col gap-4 py-2">
           <div>
-            <label className="block text-label font-semibold text-ink mb-1">Check-in Date</label>
+            <label className="block text-label font-medium text-ink mb-1">Check-in date</label>
             <TextField
               type="date"
               value={editCheckIn}
@@ -243,7 +243,7 @@ export function ReservationDrawer({
             />
           </div>
           <div>
-            <label className="block text-label font-semibold text-ink mb-1">Check-out Date</label>
+            <label className="block text-label font-medium text-ink mb-1">Check-out date</label>
             <TextField
               type="date"
               value={editCheckOut}
@@ -273,11 +273,11 @@ export function ReservationDrawer({
       >
         <div className="flex flex-col gap-4 py-2">
           <div>
-            <label className="block text-label font-semibold text-ink mb-1" htmlFor="pay-amount">Amount</label>
+            <label className="block text-label font-medium text-ink mb-1" htmlFor="pay-amount">Amount</label>
             <TextField id="pay-amount" type="number" min="0" step="0.01" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} className="w-full" />
           </div>
           <div>
-            <label className="block text-label font-semibold text-ink mb-1" htmlFor="pay-method">Method</label>
+            <label className="block text-label font-medium text-ink mb-1" htmlFor="pay-method">Method</label>
             <SelectField id="pay-method" value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className="w-full">
               {PAYMENT_METHODS.map((method) => (
                 <option key={method} value={method}>{method}</option>
@@ -285,7 +285,7 @@ export function ReservationDrawer({
             </SelectField>
           </div>
           <div>
-            <label className="block text-label font-semibold text-ink mb-1" htmlFor="pay-ref">Reference (optional)</label>
+            <label className="block text-label font-medium text-ink mb-1" htmlFor="pay-ref">Reference (optional)</label>
             <TextField id="pay-ref" value={payReference} maxLength={120} onChange={(e) => setPayReference(e.target.value)} className="w-full" />
           </div>
         </div>

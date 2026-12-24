@@ -52,7 +52,7 @@ function StaysList({ propertyId, guestId, currency }: { propertyId: string; gues
         <li key={stay.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border p-3">
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-label font-semibold text-ink">{stay.bookingCode}</span>
+              <span className="font-mono text-label font-medium text-ink">{stay.bookingCode}</span>
               <Badge tone={statusTone(stay.status)} size="sm">{statusLabel(stay.status)}</Badge>
             </p>
             <p className="text-label text-ink-secondary">
@@ -61,7 +61,7 @@ function StaysList({ propertyId, guestId, currency }: { propertyId: string; gues
             </p>
           </div>
           <div className="text-right">
-            <p className="tnum text-body font-bold text-ink">{formatCurrency(Number(stay.totalAmount), stay.currencyCode || currency)}</p>
+            <p className="tnum text-body font-semibold text-ink">{formatCurrency(Number(stay.totalAmount), stay.currencyCode || currency)}</p>
             <p className="tnum text-label text-ink-secondary">Paid {formatCurrency(Number(stay.paidAmount), stay.currencyCode || currency)}</p>
           </div>
         </li>
@@ -82,13 +82,13 @@ function PaymentsList({ propertyId, guestId }: { propertyId: string; guestId: st
       {resource.data.map((payment, index) => (
         <li key={`${payment.reservationId}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border p-3">
           <div className="min-w-0">
-            <p className="font-mono text-label font-semibold text-ink">{payment.bookingCode}</p>
+            <p className="font-mono text-label font-medium text-ink">{payment.bookingCode}</p>
             <p className="text-label text-ink-secondary">
               {payment.method}
               {payment.reference ? ` · ${payment.reference}` : ''} · {formatDay(payment.recordedAt.slice(0, 10))}
             </p>
           </div>
-          <p className="tnum text-body font-bold text-ink">{formatCurrency(Number(payment.amount), payment.currencyCode)}</p>
+          <p className="tnum text-body font-semibold text-ink">{formatCurrency(Number(payment.amount), payment.currencyCode)}</p>
         </li>
       ))}
     </ul>
@@ -125,7 +125,7 @@ function DoNotAccept({ g, propertyId, onChanged }: { g: GuestDirectoryRow; prope
   if (!manager) return null;
   return asking ? (
     <div className="mt-3 flex flex-wrap items-end gap-2">
-      <label className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5"><span className="pms-label">Why does the hotel not accept this guest?</span>
+      <label className="flex min-w-0 flex-1 basis-56 flex-col gap-2"><span className="pms-label">Why does the hotel not accept this guest?</span>
         <input autoFocus maxLength={450} className={inputClass()} value={reason} onChange={(e) => setReason(e.target.value)} />
       </label>
       <Button variant="secondary" disabled={busy} onClick={() => setAsking(false)}>Go back</Button>
@@ -162,7 +162,7 @@ function GuestProfile({
       <div className="flex items-center gap-3">
         <Avatar name={g.name} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-body font-semibold text-ink">{g.name}</p>
+          <p className="truncate text-body font-medium text-ink">{g.name}</p>
           <p className="truncate text-label text-ink-secondary">{g.companyName ?? g.email ?? 'No company or email on file'}</p>
         </div>
         <Badge tone={tierTone(g.tier)}>{g.tier}</Badge>
@@ -170,8 +170,8 @@ function GuestProfile({
       <DoNotAccept key={g.blockedReason ?? ''} g={g} propertyId={propertyId} onChanged={onChanged} />
       <div className="mt-3 grid grid-cols-1 gap-2 text-center xs:grid-cols-3">
         {[[String(g.stayCount), 'Stays'], [money(g.lifetimeSpend), 'Lifetime'], [money(g.outstandingBalance), 'Balance']].map(([v, k]) => (
-          <div key={k} className="min-w-0 rounded-control border p-2.5 sm:p-3 border-border">
-            <p className="tnum truncate text-title font-bold text-ink">{v}</p>
+          <div key={k} className="min-w-0 rounded-control border p-3 sm:p-3 border-border">
+            <p className="tnum truncate text-title font-semibold text-ink">{v}</p>
             <p className="text-label text-ink-secondary mt-0.5">{k}</p>
           </div>
         ))}
@@ -185,7 +185,7 @@ function GuestProfile({
             {[['Email', g.email ?? '—'], ['Phone', editing ? '' : (phone || '—')], ['Company', g.companyName ?? '—'], ['Last stay', formatDay(g.lastStayAt)], ['Preferences', editing ? '' : (prefs || '—')]].map(([k, v]) => (
               <div key={k} className="min-w-0 rounded-control border p-3 border-border">
                 <dt className="text-label font-medium text-ink-secondary mb-1">{k}</dt>
-                <dd className="break-words text-body font-semibold text-ink">
+                <dd className="break-words text-body font-medium text-ink">
                   {editing && (k === 'Phone' || k === 'Preferences') ? (
                     <input value={k === 'Phone' ? phone : prefs} onChange={(e) => (k === 'Phone' ? setPhone(e.target.value) : setPrefs(e.target.value))} className={inputClass()} aria-label={k} />
                   ) : v}
@@ -197,7 +197,7 @@ function GuestProfile({
         {tab === 'stays' && <StaysList propertyId={propertyId} guestId={g.id} currency={currency} />}
         {tab === 'payments' && <PaymentsList propertyId={propertyId} guestId={g.id} />}
         {tab === 'notes' && (
-          <div className="rounded-control border p-3 border-border bg-muted-surface">
+          <div className="rounded-control border p-3 border-border bg-subtle">
             <p className="text-body text-ink">{g.internalNotes || 'No notes yet.'}</p>
           </div>
         )}
@@ -294,8 +294,7 @@ export function Guests({ initialQuery = '', focusId, go }: { initialQuery?: stri
       <Card>
         <CardTitle
           icon={Lucide.Contact2}
-          iconBg="bg-gradient-to-tr from-primary to-dark-accent text-white shadow-xs shadow-primary/20"
-          title="Guest Directory"
+          title="Guest directory"
         />
         {list.error ? <p role="alert" className="pms-helper">Could not load guests: {list.error}</p> : null}
         <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -322,7 +321,7 @@ export function Guests({ initialQuery = '', focusId, go }: { initialQuery?: stri
                 <Avatar name={g.name} size={36} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-body font-semibold text-ink">{g.name}</span>
+                    <span className="truncate text-body font-medium text-ink">{g.name}</span>
                     <Badge tone={tierTone(g.tier)} size="sm">{g.tier}</Badge>
                   </span>
                   <span className="block truncate text-label text-ink-secondary">{g.email ?? '—'}</span>
@@ -344,14 +343,14 @@ export function Guests({ initialQuery = '', focusId, go }: { initialQuery?: stri
             <table className="pms-table">
               <thead>
                 <tr>
-                  <th className="w-12 text-center text-label font-semibold">#</th>
-                  <th className="text-label font-semibold">GUEST NAME</th>
-                  <th className="text-label font-semibold">CONTACT</th>
-                  <th className="hidden text-label font-semibold lg:table-cell">COMPANY</th>
-                  <th className="text-label font-semibold">TIER</th>
-                  <th className="text-right text-label font-semibold">STAYS</th>
-                  <th className="hidden text-label font-semibold lg:table-cell">LAST STAY</th>
-                  <th className="text-right text-label font-semibold">ACTIONS</th>
+                  <th className="w-12 text-center text-label font-medium">#</th>
+                  <th className="text-label font-medium">Guest name</th>
+                  <th className="text-label font-medium">Contact</th>
+                  <th className="hidden text-label font-medium lg:table-cell">Company</th>
+                  <th className="text-label font-medium">Tier</th>
+                  <th className="text-right text-label font-medium">Stays</th>
+                  <th className="hidden text-label font-medium lg:table-cell">Last stay</th>
+                  <th className="text-right text-label font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -362,7 +361,7 @@ export function Guests({ initialQuery = '', focusId, go }: { initialQuery?: stri
                       <div className="flex items-center gap-3">
                         <Avatar name={g.name} size={36} />
                         <div className="min-w-0">
-                          <span className="block truncate font-semibold text-ink text-label">{g.name}</span>
+                          <span className="block truncate font-medium text-ink text-label">{g.name}</span>
                           <span className="block text-label text-ink-secondary">{g.bookingCount} {g.bookingCount === 1 ? 'booking' : 'bookings'}</span>
                         </div>
                       </div>
@@ -376,7 +375,7 @@ export function Guests({ initialQuery = '', focusId, go }: { initialQuery?: stri
                     <td className="tnum text-right font-medium text-ink text-label">{g.stayCount}</td>
                     <td className="hidden lg:table-cell"><span className="text-ink-secondary text-label">{formatDay(g.lastStayAt)}</span></td>
                     <td className="text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                      <div className="flex items-center justify-end gap-2">
                         <TableActionBtn icon={Lucide.Eye} title={`View details for ${g.name}`} onClick={() => setOpenId(g.id)} />
                       </div>
                     </td>

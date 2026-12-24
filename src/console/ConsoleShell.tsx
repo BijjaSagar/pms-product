@@ -105,7 +105,7 @@ export function ConsoleShell() {
 
   return (
     <div className="pms-app-shell flex h-dvh min-h-0 bg-page text-ink">
-      <a href="#console-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[70] focus:rounded-control focus:border focus:px-4 focus:py-2 focus:text-body focus:font-semibold bg-surface border-border text-ink">
+      <a href="#console-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[70] focus:rounded-control focus:border focus:px-4 focus:py-2 focus:text-body focus:font-medium bg-surface border-border text-ink">
         Skip to main content
       </a>
       <ConsoleSidebar
@@ -142,7 +142,7 @@ export function ConsoleShell() {
             {view === 'otas' && role === 'SUPER_ADMIN' ? <OtaChannelsAdmin /> : null}
             {view === 'activity' ? <ActivityLogPage /> : null}
           </main>
-          <footer className="border-t border-border bg-surface px-4 py-3.5 lg:px-6">
+          <footer className="border-t border-border bg-surface px-4 py-4 lg:px-6">
             <p className="tnum mx-auto w-full max-w-[1600px] text-label font-normal text-ink-secondary 2xl:max-w-[1760px]">
               Hotel PMX · {CONSOLE_NAMES[role].console}
             </p>

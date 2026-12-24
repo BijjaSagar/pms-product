@@ -53,7 +53,7 @@ export function TableStateRows({
     <tr>
       <td
         colSpan={cols}
-        className={`py-8 text-center text-label ${error ? 'text-danger-text' : 'text-ink-muted'}`}
+        className={`py-8 text-center text-label ${error ? 'text-danger-text' : 'text-ink-secondary'}`}
         role={error ? 'alert' : undefined}
       >
         {error ?? empty}

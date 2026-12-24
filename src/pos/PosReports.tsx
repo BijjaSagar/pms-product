@@ -14,7 +14,7 @@ import { Empty, PosPage } from './PosPage';
 
 type Table = { title: string; icon: Lucide.LucideIcon; head: string[]; rows: (string | number)[][] };
 
-const TABLE_CLASS = 'pms-table w-full [&_th]:px-3 [&_th]:py-2.5 [&_td]:px-3 [&_td]:py-2.5';
+const TABLE_CLASS = 'pms-table w-full [&_th]:px-3 [&_th]:py-2 [&_td]:px-3 [&_td]:py-2';
 const TENDER = { CASH: 'Cash', CARD: 'Card', UPI: 'UPI', ROOM: 'Room' } as const;
 const KIND = { VOID: 'Void', DISCOUNT: 'Discount', REFUND: 'Refund' } as const;
 const TYPE: Record<string, string> = { DINE_IN: 'Dine in', DELIVERY: 'Delivery', ROOM: 'Room', PICK_UP: 'Other' };
@@ -111,11 +111,11 @@ export function PosReportsPage() {
   return (
     <PosPage
       icon={Lucide.ChartColumn}
-      title="POS Reports"
+      title="POS reports"
       subtitle="Sales, tax, payments and the cash handed over"
       action={
         can('report.export') && (
-          <Button variant="secondary" disabled={!report} icon={<Lucide.Download size={14} />} onClick={() => download(tables, `pos-report-${from}-to-${to}.csv`)}>
+          <Button variant="secondary" disabled={!report} icon={<Lucide.Download size={16} />} onClick={() => download(tables, `pos-report-${from}-to-${to}.csv`)}>
             Export CSV
           </Button>
         )
@@ -165,7 +165,7 @@ export function PosReportsPage() {
                         <thead>
                           <tr>
                             {table.head.map((head) => (
-                              <th key={head} className="whitespace-nowrap text-label font-semibold">
+                              <th key={head} className="whitespace-nowrap text-label font-medium">
                                 {head}
                               </th>
                             ))}

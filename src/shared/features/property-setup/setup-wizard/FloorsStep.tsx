@@ -51,11 +51,11 @@ function FloorCard({ floor, rooms, categories, roomsLeft, defaultCategoryId, onC
 
   return (
     <section className={`${CARD} flex-none overflow-hidden`} aria-label={`Floor ${floor}`}>
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border/70 bg-muted-surface/40 px-3 py-2">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border/70 bg-subtle px-3 py-2">
         <div className="flex items-center gap-3">
-          <span className={`flex h-9 w-9 items-center justify-center rounded-xl border border-primary/25 bg-white text-[15px] font-bold text-primary ${HEADING}`}>{floor}</span>
+          <span className={`flex h-9 w-9 items-center justify-center rounded-xl border border-primary/25 bg-white text-[15px] font-semibold text-primary ${HEADING}`}>{floor}</span>
           <div>
-            <h3 className={`text-[16px] font-semibold leading-tight tracking-[-0.02em] text-ink ${HEADING}`}>Floor {floor}</h3>
+            <h3 className={`text-[16px] font-medium leading-tight text-ink ${HEADING}`}>Floor {floor}</h3>
             <p className="text-[12px] text-ink-secondary">Rooms on this floor</p>
           </div>
         </div>
@@ -70,7 +70,7 @@ function FloorCard({ floor, rooms, categories, roomsLeft, defaultCategoryId, onC
             onChange={setCount}
             className="!w-28 max-sm:flex-1 sm:!w-24"
           />
-          <Button variant="primary" icon={<Lucide.Plus size={14} />} disabled={roomsLeft <= 0} onClick={() => setCount(rooms.length + 1)}>
+          <Button variant="primary" icon={<Lucide.Plus size={16} />} disabled={roomsLeft <= 0} onClick={() => setCount(rooms.length + 1)}>
             Add room
           </Button>
           <span className="relative max-sm:order-last max-sm:w-full">
@@ -97,16 +97,16 @@ function FloorCard({ floor, rooms, categories, roomsLeft, defaultCategoryId, onC
             aria-label={`Clear floor ${floor}`}
             disabled={rooms.length === 0}
             onClick={() => onChange([])}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-danger-bg hover:text-danger-text disabled:cursor-not-allowed disabled:opacity-35"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-danger-bg hover:text-danger-text disabled:cursor-not-allowed disabled:opacity-35"
           >
-            <Lucide.Eraser size={15} />
+            <Lucide.Eraser size={16} />
           </button>
         </div>
       </header>
 
       {rooms.length === 0 ? (
         <div className="m-4 flex flex-col items-center gap-1 rounded-2xl border border-dashed border-border py-8 text-center">
-          <Lucide.Plus size={20} className="text-ink-muted" aria-hidden="true" />
+          <Lucide.Plus size={20} className="text-ink-secondary" aria-hidden="true" />
           <p className="text-[13px] text-ink-secondary">No rooms yet — set the number of rooms on this floor</p>
         </div>
       ) : (
@@ -114,8 +114,8 @@ function FloorCard({ floor, rooms, categories, roomsLeft, defaultCategoryId, onC
           {rooms.map((room, index) => {
             const tone = toneOf(room.categoryId);
             return (
-              <li key={room.id} className={`flex items-center gap-1.5 rounded-xl border p-1.5 ${tone.tile}`}>
-                <span className={`tnum flex h-8 w-12 flex-none items-center justify-center rounded-lg bg-white text-[13px] font-bold text-ink ${HEADING}`} title="Room number">
+              <li key={room.id} className={`flex items-center gap-2 rounded-xl border p-2 ${tone.tile}`}>
+                <span className={`tnum flex h-8 w-12 flex-none items-center justify-center rounded-lg bg-white text-[13px] font-semibold text-ink ${HEADING}`} title="Room number">
                   {roomNumber(floor, index + 1)}
                 </span>
                 <span className="relative min-w-0 flex-1">
@@ -123,7 +123,7 @@ function FloorCard({ floor, rooms, categories, roomsLeft, defaultCategoryId, onC
                     aria-label={`Category of room ${roomNumber(floor, index + 1)}`}
                     value={room.categoryId}
                     onChange={(e) => onChange(rooms.map((r) => (r.id === room.id ? { ...r, categoryId: e.target.value } : r)))}
-                    className="h-8 w-full cursor-pointer appearance-none truncate rounded-lg bg-transparent pl-1.5 pr-6 text-[13px] font-semibold outline-none md:text-[12px] focus-visible:ring-2 focus-visible:ring-primary/30"
+                    className="h-8 w-full cursor-pointer appearance-none truncate rounded-lg bg-transparent pl-2 pr-6 text-[13px] font-medium outline-none md:text-[12px] focus-visible:ring-2 focus-visible:ring-primary/30"
                   >
                     <option value="">Choose category</option>
                     {categories
@@ -134,7 +134,7 @@ function FloorCard({ floor, rooms, categories, roomsLeft, defaultCategoryId, onC
                         </option>
                       ))}
                   </select>
-                  <Lucide.ChevronDown size={14} className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 opacity-70" aria-hidden="true" />
+                  <Lucide.ChevronDown size={16} className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 opacity-70" aria-hidden="true" />
                 </span>
                 <button
                   type="button"
@@ -143,7 +143,7 @@ function FloorCard({ floor, rooms, categories, roomsLeft, defaultCategoryId, onC
                   onClick={() => onChange(rooms.filter((r) => r.id !== room.id))}
                   className="flex h-7 w-7 flex-none cursor-pointer items-center justify-center rounded-lg opacity-70 transition-opacity hover:opacity-100"
                 >
-                  <Lucide.X size={15} />
+                  <Lucide.X size={16} />
                 </button>
               </li>
             );
@@ -170,22 +170,22 @@ export function FloorsStep({ floorCount, floors, categories, totalRooms, onChang
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <div>
             <p className={LABEL}>Rooms placed</p>
-            <p className={`tnum mt-0.5 text-[22px] font-semibold leading-none text-ink ${HEADING}`}>
+            <p className={`tnum mt-0.5 text-[22px] font-medium leading-none text-ink ${HEADING}`}>
               {placed}
-              <span className="text-ink-muted"> / {totalRooms}</span>
+              <span className="text-ink-secondary"> / {totalRooms}</span>
             </p>
           </div>
           <div className="hidden w-28 sm:block">
-            <div className="h-2 overflow-hidden rounded-full bg-muted-surface" aria-hidden="true">
+            <div className="h-2 overflow-hidden rounded-full bg-subtle" aria-hidden="true">
               <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
             </div>
             <p className="mt-1 text-[12px] text-ink-secondary">{placed === totalRooms ? 'All placed' : `${totalRooms - placed} to place`}</p>
           </div>
 
-          <ul className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+          <ul className="flex min-w-0 flex-1 flex-wrap gap-2">
             {categories.map((c, i) => {
               return (
-                <li key={c.id} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-semibold ${categoryTone(i).tile}`}>
+                <li key={c.id} className={`flex items-center gap-2 rounded-md border px-3 py-1 text-[12px] font-medium ${categoryTone(i).tile}`}>
                   <span className={`h-2 w-2 rounded-full ${categoryTone(i).dot}`} aria-hidden="true" />
                   {c.name.trim() || `Category ${i + 1}`}
                   <span className="tnum">
@@ -199,7 +199,7 @@ export function FloorsStep({ floorCount, floors, categories, totalRooms, onChang
           <Button
             variant="secondary"
             className="max-sm:w-full max-sm:justify-center"
-            icon={<Lucide.Wand2 size={14} />}
+            icon={<Lucide.Wand2 size={16} />}
             onClick={() => {
               onChange(autoFillFloors(floorCount, totalRooms, categories));
               toast('Floors filled', {
@@ -213,7 +213,7 @@ export function FloorsStep({ floorCount, floors, categories, totalRooms, onChang
         </div>
       </section>
 
-      <div className="flex flex-col gap-2.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:p-1">
+      <div className="flex flex-col gap-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:p-1">
       {Array.from({ length: floorCount }, (_, i) => i + 1).map((floor) => (
         <FloorCard
           key={floor}

@@ -62,13 +62,13 @@ function CreateOwnerDialog({ canPickManager, onClose, onCreated }: { canPickMana
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Check size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Check size={16} />}>
             {saving ? 'Adding…' : 'Add owner'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 py-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-4 py-2 sm:grid-cols-2">
         <Field label="Owner company" required error={attempted ? errors.name : undefined} className="sm:col-span-2">
           <TextField autoFocus value={name} maxLength={150} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </Field>
@@ -129,20 +129,20 @@ function EditOwnerDialog({ owner, canPickManager, onClose, onSaved }: { owner: O
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Check size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Check size={16} />}>
             {saving ? 'Saving…' : 'Save changes'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-3.5 py-2">
+      <div className="grid grid-cols-1 gap-4 py-2">
         <Field label="Owner company" required error={nameError}>
           <TextField autoFocus value={name} maxLength={150} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </Field>
         {canPickManager ? <ManagerSelect value={rmId} onChange={setRmId} /> : null}
         <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
           <span>
-            <span className="block text-body font-semibold text-ink">Switched on</span>
+            <span className="block text-body font-medium text-ink">Switched on</span>
             <span className="block text-label text-ink-secondary">Off stops its users and the staff of all its properties from signing in.</span>
           </span>
           <Switch label="Owner switched on" checked={isActive} onChange={setIsActive} />
@@ -175,7 +175,7 @@ export function OwnersPage() {
         subtitle={isSuperAdmin ? 'Companies that own properties, and the manager looking after each.' : 'The owner companies you look after.'}
         icon={Lucide.Briefcase}
         action={
-          <Button variant="primary" onClick={() => setDialog({ kind: 'create' })} icon={<Lucide.Plus size={14} />}>
+          <Button variant="primary" onClick={() => setDialog({ kind: 'create' })} icon={<Lucide.Plus size={16} />}>
             Add owner
           </Button>
         }
@@ -189,8 +189,8 @@ export function OwnersPage() {
         </p>
       ) : list && list.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-12 text-center">
-          <Lucide.Briefcase size={28} className="text-ink-muted" aria-hidden="true" />
-          <p className="text-body font-semibold text-ink">No owners yet</p>
+          <Lucide.Briefcase size={28} className="text-ink-secondary" aria-hidden="true" />
+          <p className="text-body font-medium text-ink">No owners yet</p>
           <p className="text-label text-ink-secondary">Add an owner company to get started. They add their own properties.</p>
         </div>
       ) : list ? (
@@ -199,18 +199,18 @@ export function OwnersPage() {
             <table className="pms-table w-full text-left">
               <thead>
                 <tr>
-                  <th>OWNER</th>
-                  {isSuperAdmin ? <th>MANAGER</th> : null}
-                  <th>PROPERTIES</th>
-                  <th>USERS</th>
-                  <th className="text-right">ACTION</th>
+                  <th>Owner</th>
+                  {isSuperAdmin ? <th>Manager</th> : null}
+                  <th>Properties</th>
+                  <th>Users</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {list.map((owner) => (
                   <tr key={owner.id}>
                     <td>
-                      <span className="flex items-center gap-2 text-label font-semibold text-ink">
+                      <span className="flex items-center gap-2 text-label font-medium text-ink">
                         {owner.name}
                         {!owner.isActive ? (
                           <Badge tone="neutral" size="sm">
@@ -223,12 +223,12 @@ export function OwnersPage() {
                     <td className="tnum text-label text-ink-secondary">{owner.propertyCount}</td>
                     <td className="tnum text-label text-ink-secondary">{owner.peopleCount}</td>
                     <td className="text-right">
-                      <span className="inline-flex items-center justify-end gap-1.5">
+                      <span className="inline-flex items-center justify-end gap-2">
                         <IconButton title={`Users of ${owner.name}`} aria-label={`Users of ${owner.name}`} onClick={() => setDialog({ kind: 'users', owner })}>
-                          <Lucide.Users size={14} />
+                          <Lucide.Users size={16} />
                         </IconButton>
                         <IconButton title={`Edit ${owner.name}`} aria-label={`Edit ${owner.name}`} onClick={() => setDialog({ kind: 'edit', owner })}>
-                          <Lucide.Pencil size={14} />
+                          <Lucide.Pencil size={16} />
                         </IconButton>
                       </span>
                     </td>

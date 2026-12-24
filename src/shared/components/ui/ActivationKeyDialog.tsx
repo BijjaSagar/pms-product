@@ -39,7 +39,7 @@ export function ActivationKeyDialog({
       subtitle={`For ${issued.propertyName} (${issued.ownerName}). This key is shown only now.`}
       footer={
         <>
-          <Button variant="secondary" onClick={() => void copy()} icon={<Lucide.Copy size={14} />}>
+          <Button variant="secondary" onClick={() => void copy()} icon={<Lucide.Copy size={16} />}>
             Copy key
           </Button>
           <Button variant="primary" onClick={onClose}>
@@ -48,10 +48,10 @@ export function ActivationKeyDialog({
         </>
       }
     >
-      <div className="flex flex-col gap-3.5 py-2">
-        <div role="group" aria-label={`Activation key ${issued.key}`} className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-border bg-muted-surface px-3 py-4">
+      <div className="flex flex-col gap-4 py-2">
+        <div role="group" aria-label={`Activation key ${issued.key}`} className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-border bg-subtle px-3 py-4">
           {groupsOf(issued.key).map((group, index) => (
-            <code key={index} className="select-all rounded-lg border border-border bg-surface px-3 py-2 font-mono text-disp2 font-bold tracking-[0.18em] text-ink">
+            <code key={index} className="select-all rounded-lg border border-border bg-surface px-3 py-2 font-mono text-disp2 font-semibold text-ink">
               {group}
             </code>
           ))}

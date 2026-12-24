@@ -63,14 +63,14 @@ function ActivityRow({ entry, showPerson, showProperty, onOpen }: { entry: Activ
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted-surface/60 focus-visible:bg-muted-surface/60 sm:px-5"
+        className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-subtle focus-visible:bg-subtle sm:px-5"
       >
         <span title={kind.label} className={`flex h-8 w-8 flex-none items-center justify-center rounded-full ${TONE_CLASSES[kind.tone].bg} ${TONE_CLASSES[kind.tone].text}`}>
-          <kind.Icon size={15} aria-hidden="true" />
+          <kind.Icon size={16} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body text-ink">
-            <span className={`font-semibold ${entry.result === 'failure' ? 'text-danger-text' : ''}`}>{entry.summary}</span>
+            <span className={`font-medium ${entry.result === 'failure' ? 'text-danger-text' : ''}`}>{entry.summary}</span>
             {entry.subject ? <span className="text-ink-secondary"> · {entry.subject}</span> : null}
           </span>
           {about.length > 0 ? <span className="mt-0.5 block truncate text-label text-ink-secondary">{about.join(' · ')}</span> : null}
@@ -177,15 +177,15 @@ export function ActivityLogPage({ propertyId }: { propertyId?: string }) {
     <div className="pms-page gap-4">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-disp3 font-bold leading-tight tracking-tight text-ink">Activity log</h2>
+          <h2 className="text-disp3 font-semibold leading-tight text-ink">Activity log</h2>
           <p className="mt-0.5 text-label text-ink-secondary">{data ? SCOPE_TEXT[data.scope] : 'Who did what, and when.'}</p>
         </div>
         <div className="flex flex-none items-center gap-2">
           <IconButton title="Refresh" aria-label="Refresh" onClick={reload}>
-            <Lucide.RefreshCw size={14} className={log.loading ? 'animate-spin' : ''} />
+            <Lucide.RefreshCw size={16} className={log.loading ? 'animate-spin' : ''} />
           </IconButton>
           {data?.canExport ? (
-            <Button variant="secondary" icon={<Lucide.Download size={13} />} disabled={exporting || data.total === 0} onClick={() => void exportCsv()}>
+            <Button variant="secondary" icon={<Lucide.Download size={16} />} disabled={exporting || data.total === 0} onClick={() => void exportCsv()}>
               {exporting ? 'Exporting…' : 'Export'}
             </Button>
           ) : null}
@@ -196,7 +196,7 @@ export function ActivityLogPage({ propertyId }: { propertyId?: string }) {
         <div className="flex flex-col gap-3 border-b border-border px-4 pt-4 sm:px-5">
           <div className={`grid grid-cols-2 gap-2 ${choosesProperty ? 'md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]' : 'md:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]'}`}>
             <div className="relative col-span-2 md:col-span-1">
-              <Lucide.Search size={14} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted" />
+              <Lucide.Search size={16} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-secondary" />
               <TextField
                 type="search"
                 value={query}
@@ -251,13 +251,13 @@ export function ActivityLogPage({ propertyId }: { propertyId?: string }) {
                   type="button"
                   aria-pressed={show === id}
                   onClick={() => change(() => setShow(id))}
-                  className={`-mb-px cursor-pointer border-b-2 pb-2.5 pt-1 text-label font-semibold transition-colors ${show === id ? 'border-primary text-primary' : 'border-transparent text-ink-secondary hover:text-ink'}`}
+                  className={`-mb-px cursor-pointer border-b-2 pb-3 pt-1 text-label font-medium transition-colors ${show === id ? 'border-primary text-primary' : 'border-transparent text-ink-secondary hover:text-ink'}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <p className="tnum pb-2.5 text-label text-ink-secondary" aria-live="polite">
+            <p className="tnum pb-3 text-label text-ink-secondary" aria-live="polite">
               {data ? `${data.total.toLocaleString('en-IN')} ${data.total === 1 ? 'entry' : 'entries'}` : ''}
             </p>
           </div>
@@ -265,8 +265,8 @@ export function ActivityLogPage({ propertyId }: { propertyId?: string }) {
 
         {log.error ? (
           <p role="alert" className="flex flex-wrap items-center gap-3 border-b border-danger-border bg-danger-bg px-5 py-3 text-label text-danger-text">
-            <Lucide.AlertCircle size={15} aria-hidden="true" /> Could not load the activity log: {log.error}
-            <button type="button" className="cursor-pointer font-semibold underline" onClick={reload}>
+            <Lucide.AlertCircle size={16} aria-hidden="true" /> Could not load the activity log: {log.error}
+            <button type="button" className="cursor-pointer font-medium underline" onClick={reload}>
               Try again
             </button>
           </p>
@@ -276,10 +276,10 @@ export function ActivityLogPage({ propertyId }: { propertyId?: string }) {
           log.error ? null : <div className="p-5"><CardSkeleton lines={6} label="Loading activity" /></div>
         ) : data.data.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-5 py-14 text-center">
-            <Lucide.History size={26} className="text-ink-muted" aria-hidden="true" />
-            <p className="text-body font-semibold text-ink">{filtered ? 'Nothing matches' : 'Nothing recorded yet'}</p>
+            <Lucide.History size={26} className="text-ink-secondary" aria-hidden="true" />
+            <p className="text-body font-medium text-ink">{filtered ? 'Nothing matches' : 'Nothing recorded yet'}</p>
             {filtered ? (
-              <button type="button" className="cursor-pointer text-label font-semibold text-primary" onClick={clearAll}>
+              <button type="button" className="cursor-pointer text-label font-medium text-primary" onClick={clearAll}>
                 Show everything
               </button>
             ) : null}
@@ -288,7 +288,7 @@ export function ActivityLogPage({ propertyId }: { propertyId?: string }) {
           <div className={log.loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
             {byDay(data.data).map(({ day, entries }) => (
               <section key={day} aria-label={day}>
-                <h3 className="border-b border-divider bg-page/60 px-4 py-2 text-label font-semibold text-ink-secondary sm:px-5">{day}</h3>
+                <h3 className="border-b border-divider bg-page/60 px-4 py-2 text-label font-medium text-ink-secondary sm:px-5">{day}</h3>
                 <ul className="divide-y divide-divider border-b border-divider">
                   {entries.map((entry) => (
                     <ActivityRow key={entry.id} entry={entry} showPerson={!own} showProperty={choosesProperty && !property} onOpen={() => setSelected(entry)} />

@@ -45,9 +45,9 @@ function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => v
         </>
       }
     >
-      {categories.length === 0 && <p className="text-label text-ink-muted">Add a category in POS Settings first.</p>}
-      {stations.length === 0 && <p className="text-label text-ink-muted">Add a kitchen station in POS Settings first.</p>}
-      <div className="grid grid-cols-1 gap-3.5 py-2 sm:grid-cols-2">
+      {categories.length === 0 && <p className="text-label text-ink-secondary">Add a category in POS Settings first.</p>}
+      {stations.length === 0 && <p className="text-label text-ink-secondary">Add a kitchen station in POS Settings first.</p>}
+      <div className="grid grid-cols-1 gap-4 py-2 sm:grid-cols-2">
         <Field label="Item name" required>
           <TextField autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
         </Field>
@@ -97,12 +97,12 @@ export function PosMenu() {
       title="Menu"
       subtitle="Items, prices before tax, tax category and station"
       action={
-        <Button variant="primary" icon={<Lucide.Plus size={14} />} onClick={() => setEditing(null)}>
+        <Button variant="primary" icon={<Lucide.Plus size={16} />} onClick={() => setEditing(null)}>
           Add item
         </Button>
       }
     >
-      {menu.length === 0 && <p className="py-8 text-center text-label text-ink-muted">{loaded ? 'No items yet.' : 'Loading the menu…'}</p>}
+      {menu.length === 0 && <p className="py-8 text-center text-label text-ink-secondary">{loaded ? 'No items yet.' : 'Loading the menu…'}</p>}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {categories.map(({ name }) => name).filter((name) => menu.some((item) => item.category === name)).map((category) => (
           <Card key={category}>
@@ -111,16 +111,16 @@ export function PosMenu() {
               {menu
                 .filter((item) => item.category === category)
                 .map((item) => (
-                  <li key={item.id} className="flex items-center justify-between gap-3 py-2.5 text-label">
+                  <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-label">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-ink">{item.name}</span>
+                      <span className="block truncate font-medium text-ink">{item.name}</span>
                       <span className="text-ink-secondary">
                         {taxOf(item.tax).label} · {stations.find((station) => station.id === item.stationId)?.name ?? 'No station'}
                       </span>
                     </span>
                     <span className="tnum text-ink">{formatCurrency(item.price)}</span>
                     <IconButton title={`Edit ${item.name}`} aria-label={`Edit ${item.name}`} onClick={() => setEditing(item)}>
-                      <Lucide.Pencil size={14} />
+                      <Lucide.Pencil size={16} />
                     </IconButton>
                     <Switch
                       label={`${item.name} is available`}

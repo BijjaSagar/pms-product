@@ -89,19 +89,19 @@ export function CancelledBookings() {
               <table className="pms-table">
                 <thead>
                   <tr>
-                    <th className="text-label font-semibold">BOOKING</th>
-                    <th className="text-label font-semibold">GUEST</th>
-                    <th className="text-label font-semibold">ROOM</th>
-                    <th className="text-label font-semibold">STAY</th>
-                    <th className="text-right text-label font-semibold">TOTAL</th>
-                    <th className="text-right text-label font-semibold">PAID</th>
-                    <th className="text-label font-semibold">REASON AND CHARGE</th>
+                    <th className="text-label font-medium">Booking</th>
+                    <th className="text-label font-medium">Guest</th>
+                    <th className="text-label font-medium">Room</th>
+                    <th className="text-label font-medium">Stay</th>
+                    <th className="text-right text-label font-medium">Total</th>
+                    <th className="text-right text-label font-medium">Paid</th>
+                    <th className="text-label font-medium">Reason and charge</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.id}>
-                      <td className="tnum text-body font-semibold text-ink">{row.bookingCode}</td>
+                      <td className="tnum text-body font-medium text-ink">{row.bookingCode}</td>
                       <td className="text-body text-ink">{guestOf(row)}</td>
                       <td className="text-body text-ink">{roomOf(row)}</td>
                       <td className="tnum whitespace-nowrap text-body text-ink-secondary">{row.checkInDate} → {row.checkOutDate}</td>
@@ -116,14 +116,14 @@ export function CancelledBookings() {
           </div>
           <ul aria-label="Cancelled bookings" className="flex flex-col gap-3 md:hidden">
             {rows.map((row) => (
-              <li key={row.id} className="pms-card flex flex-col gap-1.5 p-4">
+              <li key={row.id} className="pms-card flex flex-col gap-2 p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 break-words text-title font-bold text-ink">{guestOf(row)}</p>
-                  <span className="tnum flex-none text-label font-semibold text-ink-secondary">{row.bookingCode}</span>
+                  <p className="min-w-0 break-words text-title font-semibold text-ink">{guestOf(row)}</p>
+                  <span className="tnum flex-none text-label font-medium text-ink-secondary">{row.bookingCode}</span>
                 </div>
                 <p className="text-label text-ink-secondary">Room {roomOf(row)} · {row.checkInDate} → {row.checkOutDate}</p>
                 <p className="tnum text-label text-ink">{money(row, totalOf(row))} total · {money(row, paidOf(row))} paid</p>
-                {closedText(row) ? <p className="rounded-lg bg-soft px-3 py-2 text-label text-ink">{closedText(row)}</p> : null}
+                {closedText(row) ? <p className="rounded-lg bg-subtle px-3 py-2 text-label text-ink">{closedText(row)}</p> : null}
               </li>
             ))}
           </ul>

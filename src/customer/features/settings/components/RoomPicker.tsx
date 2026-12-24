@@ -21,12 +21,7 @@ export function RoomPicker({ propertyId, children }: { propertyId: string; child
     <div className="flex flex-col gap-5">
       <Card>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
-          <span
-            className="hidden h-9 w-9 flex-none items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-primary-foreground shadow-xs shadow-primary/20 sm:flex"
-            aria-hidden="true"
-          >
-            <Lucide.BedDouble size={17} />
-          </span>
+          <Lucide.BedDouble size={16} className="hidden flex-none sm:block text-ink-secondary" aria-hidden="true" />
           <div className="w-full sm:max-w-sm">
             <Field label="Editing category">
               <SelectField value={roomId ?? ''} onChange={(e) => setChosen(e.target.value)} disabled={rooms.length === 0}>

@@ -55,12 +55,12 @@ export function TaxRuleTab({ canManage }: { canManage: boolean }) {
   return (
     <div className="flex flex-col gap-5">
       <SettingsHeader
-        title="Tax Rule"
+        title="Tax rule"
         description="Which tax applies to a category, and the slabs it is charged in"
         action={
           canManage ? (
-            <Button variant="primary" icon={<Lucide.Plus size={15} strokeWidth={2.4} />} onClick={() => setEditing(null)}>
-              Add Rule
+            <Button variant="primary" icon={<Lucide.Plus size={16} />} onClick={() => setEditing(null)}>
+              Add rule
             </Button>
           ) : null
         }
@@ -75,23 +75,23 @@ export function TaxRuleTab({ canManage }: { canManage: boolean }) {
             <table className="pms-table">
               <thead>
                 <tr>
-                  <th className="text-label font-semibold">NAME</th>
-                  <th className="text-label font-semibold">DESCRIPTION</th>
-                  <th className="whitespace-nowrap text-label font-semibold">START DATE</th>
-                  <th className="whitespace-nowrap text-label font-semibold">END DATE</th>
-                  {canManage ? <th className="w-28 text-right text-label font-semibold">ACTIONS</th> : null}
+                  <th className="text-label font-medium">Name</th>
+                  <th className="text-label font-medium">Description</th>
+                  <th className="whitespace-nowrap text-label font-medium">Start date</th>
+                  <th className="whitespace-nowrap text-label font-medium">End date</th>
+                  {canManage ? <th className="w-28 text-right text-label font-medium">Actions</th> : null}
                 </tr>
               </thead>
               <tbody>
                 {rules.map((rule) => (
                   <tr key={rule.id}>
-                    <td className="align-top text-label font-semibold text-ink">{rule.name}</td>
+                    <td className="align-top text-label font-medium text-ink">{rule.name}</td>
                     <td className="break-words align-top text-label text-ink-secondary">{rule.description || '—'}</td>
                     <td className="whitespace-nowrap align-top text-label text-ink">{formatDay(rule.startDate)}</td>
                     <td className="whitespace-nowrap align-top text-label text-ink">{formatDay(rule.endDate)}</td>
                     {canManage ? (
                       <td className="align-top text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-2">
                           <TableActionBtn icon={Lucide.Pencil} title={`Edit ${rule.name}`} onClick={() => setEditing(rule)} />
                           <TableActionBtn icon={Lucide.Trash2} variant="danger" title={`Delete ${rule.name}`} onClick={() => setDeleting(rule)} />
                         </div>

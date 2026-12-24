@@ -103,13 +103,13 @@ function RaiseDialog({ onClose, onRaised }: { onClose: () => void; onRaised: (ti
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Send size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Send size={16} />}>
             {saving ? 'Sending…' : 'Send ticket'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 py-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-4 py-2 sm:grid-cols-2">
         <Field label="Subject" required error={attempted ? errors.subject : undefined} className="sm:col-span-2">
           <TextField autoFocus value={subject} maxLength={150} onChange={(e) => setSubject(e.target.value)} autoComplete="off" />
         </Field>
@@ -169,7 +169,7 @@ function ResolveDialog({ ticket, onClose, onDone }: { ticket: Ticket; onClose: (
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.CheckCheck size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.CheckCheck size={16} />}>
             {saving ? 'Saving…' : 'Resolve ticket'}
           </Button>
         </>
@@ -245,31 +245,31 @@ function TicketPanel({ id, mode, canAct, onChanged, onBack }: { id: string; mode
     <section aria-label={`Ticket #${ticket.number}`} className="pms-card flex min-w-0 flex-col gap-4 p-4 lg:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <button type="button" onClick={onBack} className="mb-1 inline-flex cursor-pointer items-center gap-1 text-label font-semibold text-ink-secondary hover:text-ink lg:hidden">
-            <Lucide.ArrowLeft size={14} aria-hidden="true" /> All tickets
+          <button type="button" onClick={onBack} className="mb-1 inline-flex cursor-pointer items-center gap-1 text-label font-medium text-ink-secondary hover:text-ink lg:hidden">
+            <Lucide.ArrowLeft size={16} aria-hidden="true" /> All tickets
           </button>
-          <p className="tnum text-label font-semibold text-ink-secondary">#{ticket.number}</p>
-          <h2 className="break-words text-title font-bold leading-snug text-ink">{ticket.subject}</h2>
+          <p className="tnum text-label font-medium text-ink-secondary">#{ticket.number}</p>
+          <h2 className="break-words text-title font-semibold leading-snug text-ink">{ticket.subject}</h2>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           <Badge tone={SEVERITY_TONE[ticket.severity]} size="sm">{label(ticket.severity, SEVERITIES)}</Badge>
           <Badge tone={STATUS_TONE[ticket.status]} size="sm">{STATUS_LABEL[ticket.status]}</Badge>
         </div>
       </div>
 
       <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-label sm:grid-cols-2">
-        <div className="flex gap-1.5"><dt className="text-ink-secondary">Owner</dt><dd className="min-w-0 break-words font-semibold text-ink">{ticket.ownerName}</dd></div>
-        <div className="flex gap-1.5"><dt className="text-ink-secondary">Property</dt><dd className="min-w-0 break-words font-semibold text-ink">{ticket.propertyName ?? 'Whole company'}</dd></div>
-        <div className="flex gap-1.5"><dt className="text-ink-secondary">Raised by</dt><dd className="min-w-0 break-words font-semibold text-ink">{ticket.raisedBy.name}</dd></div>
-        <div className="flex gap-1.5"><dt className="text-ink-secondary">Handled by</dt><dd className="min-w-0 break-words font-semibold text-ink">{ticket.assignee?.name ?? 'Nobody yet'}</dd></div>
+        <div className="flex gap-2"><dt className="text-ink-secondary">Owner</dt><dd className="min-w-0 break-words font-medium text-ink">{ticket.ownerName}</dd></div>
+        <div className="flex gap-2"><dt className="text-ink-secondary">Property</dt><dd className="min-w-0 break-words font-medium text-ink">{ticket.propertyName ?? 'Whole company'}</dd></div>
+        <div className="flex gap-2"><dt className="text-ink-secondary">Raised by</dt><dd className="min-w-0 break-words font-medium text-ink">{ticket.raisedBy.name}</dd></div>
+        <div className="flex gap-2"><dt className="text-ink-secondary">Handled by</dt><dd className="min-w-0 break-words font-medium text-ink">{ticket.assignee?.name ?? 'Nobody yet'}</dd></div>
       </dl>
 
-      <p className="whitespace-pre-wrap break-words rounded-xl bg-soft p-3 text-body text-ink">{ticket.description}</p>
+      <p className="whitespace-pre-wrap break-words rounded-xl bg-subtle p-3 text-body text-ink">{ticket.description}</p>
 
       <ol className="flex flex-col gap-1 text-label" aria-label="Steps so far">
         {steps.filter((s) => s.at).map((s) => (
           <li key={s.text} className="flex gap-2 text-ink-secondary">
-            <Lucide.Check size={14} className="mt-0.5 flex-none text-success-text" aria-hidden="true" />
+            <Lucide.Check size={16} className="mt-0.5 flex-none text-success-text" aria-hidden="true" />
             <span className="min-w-0 flex-1">{s.text}</span>
             <span className="tnum flex-none">{when(s.at!)}</span>
           </li>
@@ -278,35 +278,35 @@ function TicketPanel({ id, mode, canAct, onChanged, onBack }: { id: string; mode
 
       {mode === 'desk' && canAct && working ? (
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" disabled={busy || ticket.assignee?.id === me?.user.id} icon={<Lucide.UserCheck size={14} />} onClick={() => void run(() => ticketApi.assign(ticket.id, ticket.version), 'Assigned to you')}>
+          <Button variant="primary" disabled={busy || ticket.assignee?.id === me?.user.id} icon={<Lucide.UserCheck size={16} />} onClick={() => void run(() => ticketApi.assign(ticket.id, ticket.version), 'Assigned to you')}>
             Assign to me
           </Button>
           {ticket.status !== 'ESCALATED' ? (
-            <Button variant="secondary" disabled={busy} icon={<Lucide.ArrowUpCircle size={14} />} onClick={() => void run(() => ticketApi.escalate(ticket.id, ticket.version), 'Escalated to the support desk')}>
+            <Button variant="secondary" disabled={busy} icon={<Lucide.ArrowUpCircle size={16} />} onClick={() => void run(() => ticketApi.escalate(ticket.id, ticket.version), 'Escalated to the support desk')}>
               Escalate
             </Button>
           ) : null}
-          <Button variant="secondary" disabled={busy} icon={<Lucide.CheckCheck size={14} />} onClick={() => setResolving(true)}>Resolve</Button>
+          <Button variant="secondary" disabled={busy} icon={<Lucide.CheckCheck size={16} />} onClick={() => setResolving(true)}>Resolve</Button>
         </div>
       ) : null}
       {mode === 'raiser' && ticket.status === 'RESOLVED' ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-success-border bg-success-bg p-3">
           <p className="min-w-0 flex-1 text-label text-success-text">The support team has answered. If that solves it, close the ticket; if not, raise a new one.</p>
-          <Button variant="primary" disabled={busy} icon={<Lucide.CheckCheck size={14} />} onClick={() => void run(() => ticketApi.close(ticket.id, ticket.version), `Ticket #${ticket.number} closed`)}>
+          <Button variant="primary" disabled={busy} icon={<Lucide.CheckCheck size={16} />} onClick={() => void run(() => ticketApi.close(ticket.id, ticket.version), `Ticket #${ticket.number} closed`)}>
             Confirm and close
           </Button>
         </div>
       ) : null}
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-label font-bold uppercase tracking-wide text-ink-secondary">Conversation</h3>
+        <h3 className="text-label font-semibold text-ink-secondary">Conversation</h3>
         {ticket.comments.length === 0 ? <p className="text-label text-ink-secondary">No messages yet.</p> : null}
         <ul className="flex flex-col gap-2">
           {ticket.comments.map((c) => (
             <li key={c.id} className={`rounded-xl border p-3 ${c.internal ? 'border-warning-border bg-warning-bg' : 'border-border bg-surface'}`}>
               <p className="flex flex-wrap items-center gap-x-2 text-label text-ink-secondary">
-                <span className="font-semibold text-ink">{c.authorName}</span>
-                {c.internal ? <span className="font-semibold text-warning-text">Internal note</span> : null}
+                <span className="font-medium text-ink">{c.authorName}</span>
+                {c.internal ? <span className="font-medium text-warning-text">Internal note</span> : null}
                 <span className="tnum">{when(c.createdAt)}</span>
               </p>
               <p className="mt-1 whitespace-pre-wrap break-words text-body text-ink">{c.body}</p>
@@ -325,7 +325,7 @@ function TicketPanel({ id, mode, canAct, onChanged, onBack }: { id: string; mode
                 Internal note (the raiser will not see it)
               </label>
             ) : <span />}
-            <Button variant="primary" disabled={busy || message.trim().length === 0} icon={<Lucide.Send size={14} />} onClick={() => void send()}>Send</Button>
+            <Button variant="primary" disabled={busy || message.trim().length === 0} icon={<Lucide.Send size={16} />} onClick={() => void send()}>Send</Button>
           </div>
         </div>
       ) : null}
@@ -364,7 +364,7 @@ export function TicketWorkspace({ mode, onChanged }: { mode: TicketMode; /** Cal
       <OpsHeader
         title={mode === 'desk' ? 'Support tickets' : 'Support'}
         subtitle={mode === 'desk' ? 'Requests from owners and their teams' : 'Ask the support team for help, and follow your tickets'}
-        action={mode === 'raiser' ? <Button variant="primary" icon={<Lucide.Plus size={14} />} onClick={() => setRaising(true)}>Raise a ticket</Button> : undefined}
+        action={mode === 'raiser' ? <Button variant="primary" icon={<Lucide.Plus size={16} />} onClick={() => setRaising(true)}>Raise a ticket</Button> : undefined}
       />
       {tickets.error && !tickets.data ? <OpsError message={tickets.error} onRetry={tickets.refresh} /> : null}
       {mode === 'desk' ? (
@@ -385,16 +385,16 @@ export function TicketWorkspace({ mode, onChanged }: { mode: TicketMode; /** Cal
                     type="button"
                     aria-pressed={selected === t.id}
                     onClick={() => setSelected(t.id)}
-                    className={`pms-card flex w-full min-w-0 cursor-pointer flex-col gap-1 p-3 text-left transition-colors hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${selected === t.id ? 'ring-2 ring-[var(--color-primary)]' : ''}`}
+                    className={`pms-card flex w-full min-w-0 cursor-pointer flex-col gap-1 p-3 text-left transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${selected === t.id ? 'ring-2 ring-[var(--color-primary)]' : ''}`}
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span className="tnum text-label font-semibold text-ink-secondary">#{t.number}</span>
-                      <span className="flex gap-1.5">
+                      <span className="tnum text-label font-medium text-ink-secondary">#{t.number}</span>
+                      <span className="flex gap-2">
                         <Badge tone={SEVERITY_TONE[t.severity]} size="sm">{label(t.severity, SEVERITIES)}</Badge>
                         <Badge tone={STATUS_TONE[t.status]} size="sm">{STATUS_LABEL[t.status]}</Badge>
                       </span>
                     </span>
-                    <span className="break-words text-body font-semibold text-ink">{t.subject}</span>
+                    <span className="break-words text-body font-medium text-ink">{t.subject}</span>
                     <span className="break-words text-label text-ink-secondary">{mode === 'desk' ? `${t.ownerName}${t.propertyName ? ` · ${t.propertyName}` : ''}` : (t.propertyName ?? 'Whole company')} · {when(t.updatedAt)}</span>
                   </button>
                 </li>

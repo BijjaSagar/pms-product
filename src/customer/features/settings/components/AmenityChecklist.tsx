@@ -72,9 +72,9 @@ export function AmenityChecklist({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative w-full lg:max-w-xs">
           <Lucide.Search
-            size={14}
+            size={16}
             aria-hidden="true"
-            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-secondary"
           />
           <TextField
             type="search"
@@ -99,7 +99,7 @@ export function AmenityChecklist({
       </div>
 
       {visible.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border py-10 text-center text-label text-ink-muted">
+        <p className="rounded-xl border border-dashed border-border py-10 text-center text-label text-ink-secondary">
           {items.length === 0 ? `No ${noun} to show.` : `Nothing matches your search.`}
         </p>
       ) : (
@@ -107,8 +107,8 @@ export function AmenityChecklist({
           <section key={group || 'all'} aria-label={group || noun}>
             {group ? (
               <div className="mb-2 flex items-baseline justify-between gap-3">
-                <h3 className="text-micro font-bold uppercase tracking-[0.14em] text-ink-muted">{group}</h3>
-                <span className="text-label text-ink-muted tnum">
+                <h3 className="text-micro font-semibold text-ink-secondary">{group}</h3>
+                <span className="text-label text-ink-secondary tnum">
                   {list.filter((i) => i.active).length} of {list.length} {onLabel.toLowerCase()}
                 </span>
               </div>

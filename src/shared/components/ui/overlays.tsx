@@ -133,14 +133,13 @@ export function Modal({
           overflow: 'hidden',
         }}
       >
-        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1" style={{ background: 'linear-gradient(90deg, var(--color-primary), var(--color-soft))' }} />
-        <div className="flex items-start justify-between gap-3 border-b px-4 py-4 sm:px-5 border-border" style={{ background: 'color-mix(in srgb, var(--color-muted-surface) 48%, var(--color-surface))' }}>
+        <div className="flex items-start justify-between gap-3 border-b px-4 py-4 sm:px-5 border-border">
           <div className="min-w-0">
             <h2 className="pms-section-title truncate">{title}</h2>
             {subtitle ? <p className="pms-helper mt-0.5 text-pretty">{subtitle}</p> : null}
           </div>
           <Button variant="secondary" type="button" onClick={onClose} className="flex w-9 !px-0 items-center justify-center" aria-label="Close dialog">
-            <Lucide.X size={18} className="shrink-0" />
+            <Lucide.X size={16} className="shrink-0" />
           </Button>
         </div>
         <div className="overflow-y-auto px-4 py-4 sm:px-5">{children}</div>
@@ -184,13 +183,13 @@ export function Drawer({
         className="absolute right-0 top-0 flex h-full w-full flex-col border-l sm:max-w-[520px] bg-surface border-border"
         style={{ boxShadow: 'var(--shadow-2xl)', maxWidth: 'min(520px, 100vw)' }}
       >
-        <div className="flex items-start justify-between gap-3 border-b px-4 py-4 sm:px-5 border-border" style={{ background: 'color-mix(in srgb, var(--color-muted-surface) 48%, var(--color-surface))' }}>
+        <div className="flex items-start justify-between gap-3 border-b px-4 py-4 sm:px-5 border-border">
           <div className="min-w-0">
             <h2 className="pms-section-title truncate">{title}</h2>
             {subtitle ? <p className="pms-helper mt-0.5 text-pretty">{subtitle}</p> : null}
           </div>
           <Button variant="secondary" type="button" onClick={onClose} className="flex w-9 !px-0 items-center justify-center" aria-label="Close panel">
-            <Lucide.X size={18} className="shrink-0" />
+            <Lucide.X size={16} className="shrink-0" />
           </Button>
         </div>
         <div className={`flex-1 overflow-y-auto px-4 py-4 sm:px-5 ${footer ? '' : 'pms-safe-bottom'}`}>{children}</div>

@@ -56,7 +56,7 @@ export function DayNoteModal({
         <div className="flex items-center justify-between gap-2">
           <FieldLabel htmlFor="day-note">Note for the day</FieldLabel>
           <span
-            className={`rounded-full px-2 py-0.5 text-micro font-bold ${note.trim() ? 'bg-warning-bg text-warning-text' : 'bg-muted-surface text-ink-secondary'}`}
+            className={`rounded-md px-2 py-0.5 text-micro font-semibold ${note.trim() ? 'bg-warning-bg text-warning-text' : 'bg-subtle text-ink-secondary'}`}
           >
             {note.trim() ? 'Has note' : 'No note'}
           </span>

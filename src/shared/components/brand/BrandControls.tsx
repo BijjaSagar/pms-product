@@ -54,7 +54,7 @@ export function BrandField({
           {error}
         </span>
       ) : hint ? (
-        <span className="text-[12px] text-ink-muted">{hint}</span>
+        <span className="text-[12px] text-ink-secondary">{hint}</span>
       ) : null}
     </label>
   );
@@ -96,7 +96,7 @@ export function BrandStepper({
   return (
     <span role="group" aria-label={label} className={`pms-input flex w-full items-stretch overflow-hidden !p-0 focus-within:border-[var(--color-focus)] focus-within:[box-shadow:var(--ring-focus),var(--shadow-sm)] ${className}`}>
       <button type="button" className={button} aria-label={`Fewer: ${label}`} disabled={value <= min} onClick={() => onChange(clamp(value - 1))}>
-        <Lucide.Minus size={14} />
+        <Lucide.Minus size={16} />
       </button>
       <NumberInput
         whole
@@ -105,10 +105,10 @@ export function BrandStepper({
         value={value}
         aria-label={label}
         onChange={onChange}
-        className="tnum min-w-0 flex-1 bg-transparent text-center text-title font-semibold outline-none focus-visible:!shadow-none focus-visible:!outline-none max-md:text-[16px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="tnum min-w-0 flex-1 bg-transparent text-center text-title font-medium outline-none focus-visible:!shadow-none focus-visible:!outline-none max-md:text-[16px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       <button type="button" className={button} aria-label={`More: ${label}`} disabled={value >= max} onClick={() => onChange(clamp(value + 1))}>
-        <Lucide.Plus size={14} />
+        <Lucide.Plus size={16} />
       </button>
     </span>
   );
@@ -254,9 +254,9 @@ export function BrandCombobox({
         className={`${FIELD} cursor-pointer pr-9 ${invalid ? '!border-danger-text' : ''} ${open && value ? 'placeholder:text-ink' : ''}`}
       />
       <Lucide.ChevronDown
-        size={15}
+        size={16}
         aria-hidden="true"
-        className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`}
+        className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-secondary transition-transform ${open ? 'rotate-180' : ''}`}
       />
       {open && (
         // Pressing inside the list must not take focus from the input.
@@ -277,16 +277,16 @@ export function BrandCombobox({
                   choose(option);
                 }}
                 onMouseEnter={() => setActive(i)}
-                className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-[14px] text-ink ${i === active ? 'bg-hover-surface' : ''} ${option === value ? 'font-semibold' : ''}`}
+                className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-[14px] text-ink ${i === active ? 'bg-hover-surface' : ''} ${option === value ? 'font-medium' : ''}`}
               >
                 <span className="truncate">{option}</span>
-                {option === value && <Lucide.Check size={14} className="flex-none text-primary" aria-hidden="true" />}
+                {option === value && <Lucide.Check size={16} className="flex-none text-primary" aria-hidden="true" />}
               </li>
             ))}
-            {shown.length === 0 && <li className="px-3 py-2 text-[13px] text-ink-muted">{emptyText}</li>}
+            {shown.length === 0 && <li className="px-3 py-2 text-[13px] text-ink-secondary">{emptyText}</li>}
           </ul>
           {total > shown.length && (
-            <p className="border-t border-border/70 px-3 py-1.5 text-[12px] text-ink-muted">
+            <p className="border-t border-border/70 px-3 py-2 text-[12px] text-ink-secondary">
               Showing {shown.length} of {total}. Keep typing to narrow the list.
             </p>
           )}

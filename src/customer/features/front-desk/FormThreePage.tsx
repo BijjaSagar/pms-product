@@ -31,9 +31,9 @@ export function FormThreePage({ go }: { go: (target: NavTarget) => void }) {
           {open.length === 0 ? <Card><EmptyNote>Nobody has to be reported now.</EmptyNote></Card> : open.map((guest) => <GuestCard key={guest.id} guest={guest} now={now} go={go} onSend={() => setSending(guest)} />)}
           {sent.length > 0 ? (
             <Card>
-              <h2 className="text-title font-bold text-ink">Sent in the last 7 days</h2>
+              <h2 className="text-title font-semibold text-ink">Sent in the last 7 days</h2>
               <ul className="mt-2 divide-y divide-divider">
-                {sent.map((guest) => <li key={guest.id} className="py-2.5 text-body text-ink"><strong>{guest.fullName}</strong> · {guest.nationality}<span className="block text-label text-ink-secondary">{when(guest.sent!.at)}, {guest.sent!.by}{guest.sent!.reference ? ` · ${guest.sent!.reference}` : ''}</span></li>)}
+                {sent.map((guest) => <li key={guest.id} className="py-2 text-body text-ink"><strong>{guest.fullName}</strong> · {guest.nationality}<span className="block text-label text-ink-secondary">{when(guest.sent!.at)}, {guest.sent!.by}{guest.sent!.reference ? ` · ${guest.sent!.reference}` : ''}</span></li>)}
               </ul>
             </Card>
           ) : null}
@@ -60,14 +60,14 @@ function GuestCard({ guest, now, go, onSend }: { guest: FormThreeGuest; now: num
     <Card>
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          <button type="button" className="cursor-pointer text-left text-title font-bold text-ink hover:underline" onClick={() => go({ view: 'booking', focusId: guest.reservationId })}>{guest.fullName}</button>
+          <button type="button" className="cursor-pointer text-left text-title font-semibold text-ink hover:underline" onClick={() => go({ view: 'booking', focusId: guest.reservationId })}>{guest.fullName}</button>
           <p className="text-label text-ink-secondary">{guest.bookingCode}{guest.rooms.length > 0 ? ` · Room ${guest.rooms.join(', ')}` : ''}</p>
         </div>
         <Badge tone={late ? 'danger' : 'warning'}>{late ? `Late since ${when(guest.dueBy)}` : timeLeft(guest.dueBy, now)}</Badge>
-        {can('guest.id') && !numbers ? <Button variant="secondary" type="button" disabled={busy} icon={<Lucide.Eye size={14} aria-hidden="true" />} onClick={() => void run(async () => setNumbers(await stayApi.formThreeNumbers(guest.id)))}>Show full numbers</Button> : null}
+        {can('guest.id') && !numbers ? <Button variant="secondary" type="button" disabled={busy} icon={<Lucide.Eye size={16} aria-hidden="true" />} onClick={() => void run(async () => setNumbers(await stayApi.formThreeNumbers(guest.id)))}>Show full numbers</Button> : null}
         <Button variant="primary" type="button" onClick={onSend}>Mark as sent</Button>
       </div>
-      <dl className="mt-3 grid gap-x-8 gap-y-1.5 border-t border-divider pt-3 sm:grid-cols-2">{details.map(([label, value]) => <Line key={label} label={label}>{value}</Line>)}</dl>
+      <dl className="mt-3 grid gap-x-8 gap-y-2 border-t border-divider pt-3 sm:grid-cols-2">{details.map(([label, value]) => <Line key={label} label={label}>{value}</Line>)}</dl>
       {error ? <div className="mt-3"><StepNotice tone="danger" text={error} /></div> : null}
     </Card>
   );

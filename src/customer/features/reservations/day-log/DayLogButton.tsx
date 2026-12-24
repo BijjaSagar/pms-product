@@ -21,7 +21,7 @@ export function DayLogButton({
     ? tone === 'warning'
       ? 'bg-warning-bg text-warning-text border-warning-border'
       : 'bg-info-bg text-info-text border-info-border'
-    : 'bg-muted-surface text-ink-secondary border-border';
+    : 'bg-subtle text-ink-secondary border-border';
 
   return (
     <button

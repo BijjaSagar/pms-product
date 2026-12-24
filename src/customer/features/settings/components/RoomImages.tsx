@@ -84,7 +84,7 @@ export function RoomImages({ propertyId, room, canEdit }: { propertyId: string; 
       {isServerProperty(propertyId) && <NotStoredNote />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-label text-ink-secondary">
-          <span className="font-semibold text-ink">{images.length}</span> of {MAX_IMAGES} images · JPEG, PNG or WebP, up to 5 MB each
+          <span className="font-medium text-ink">{images.length}</span> of {MAX_IMAGES} images · JPEG, PNG or WebP, up to 5 MB each
         </p>
         <input
           ref={fileInput}
@@ -100,14 +100,14 @@ export function RoomImages({ propertyId, room, canEdit }: { propertyId: string; 
           onClick={() => fileInput.current?.click()}
           disabled={!canEdit || uploading || images.length >= MAX_IMAGES}
           title={canEdit ? undefined : 'Only administrators can change room images'}
-          icon={uploading ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Upload size={14} />}
+          icon={uploading ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Upload size={16} />}
         >
           {uploading ? 'Uploading…' : 'Upload Images'}
         </Button>
       </div>
 
       {images.length === 0 ? (
-        <p className="py-10 text-center text-label text-ink-muted">
+        <p className="py-10 text-center text-label text-ink-secondary">
           {resource.error ?? (resource.loading ? 'Loading images…' : 'No images yet.')}
         </p>
       ) : (
@@ -117,7 +117,7 @@ export function RoomImages({ propertyId, room, canEdit }: { propertyId: string; 
               key={image.id}
               className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface"
             >
-              <div className="aspect-[4/3] w-full overflow-hidden bg-muted-surface">
+              <div className="aspect-[4/3] w-full overflow-hidden bg-subtle">
                 <AuthImage
                   load={() => roomImageApi.file(propertyId, room.id, image.id)}
                   alt={image.caption ?? image.fileName}
@@ -125,12 +125,12 @@ export function RoomImages({ propertyId, room, canEdit }: { propertyId: string; 
               </div>
               <div className="flex items-center justify-between gap-2 p-3">
                 <div className="min-w-0">
-                  <p className="truncate text-label font-bold text-ink">{image.caption || 'No caption'}</p>
-                  <p className="truncate text-micro text-ink-muted">{image.fileName}</p>
+                  <p className="truncate text-label font-semibold text-ink">{image.caption || 'No caption'}</p>
+                  <p className="truncate text-micro text-ink-secondary">{image.fileName}</p>
                 </div>
-                <div className="flex flex-none items-center gap-1.5">
+                <div className="flex flex-none items-center gap-2">
                   <IconButton title="Edit caption" onClick={() => setCaptioning(image)} disabled={!canEdit}>
-                    <Lucide.Pencil size={14} />
+                    <Lucide.Pencil size={16} />
                   </IconButton>
                   <IconButton
                     title="Delete image"
@@ -138,7 +138,7 @@ export function RoomImages({ propertyId, room, canEdit }: { propertyId: string; 
                     disabled={!canEdit}
                     className="hover:text-danger-text"
                   >
-                    <Lucide.Trash2 size={14} />
+                    <Lucide.Trash2 size={16} />
                   </IconButton>
                 </div>
               </div>

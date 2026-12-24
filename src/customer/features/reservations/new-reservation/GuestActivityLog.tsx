@@ -39,7 +39,7 @@ const TONE: Record<BadgeTone, string> = {
   info: 'bg-info-bg text-info-text',
   warning: 'bg-warning-bg text-warning-text',
   danger: 'bg-danger-bg text-danger-text',
-  neutral: 'bg-muted-surface text-ink-secondary',
+  neutral: 'bg-subtle text-ink-secondary',
 };
 
 const PAGE = 10;
@@ -60,7 +60,7 @@ function shown(kind: ActivityDetail['kind'], value: string | null | undefined): 
 
 function Particulars({ changes }: { changes: ActivityDetail[] }) {
   return (
-    <dl className="mt-1.5 flex flex-col gap-1 rounded-xl border border-border bg-page/60 px-2.5 py-2">
+    <dl className="mt-2 flex flex-col gap-1 rounded-xl border border-border bg-page/60 px-3 py-2">
       {changes.map((change) => (
         <div key={change.label} className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-2 text-label">
           <dt className="break-words text-ink-secondary">{change.label}</dt>
@@ -68,10 +68,10 @@ function Particulars({ changes }: { changes: ActivityDetail[] }) {
             {change.from !== undefined ? (
               <>
                 <span className="text-ink-secondary line-through">{shown(change.kind, change.from)}</span>
-                <Lucide.ArrowRight size={12} aria-label="changed to" className="mx-1 inline-block align-[-1px] text-ink-muted" />
+                <Lucide.ArrowRight size={14} aria-label="changed to" className="mx-1 inline-block align-[-1px] text-ink-secondary" />
               </>
             ) : null}
-            <span className="font-semibold">{shown(change.kind, change.to)}</span>
+            <span className="font-medium">{shown(change.kind, change.to)}</span>
           </dd>
         </div>
       ))}
@@ -87,12 +87,12 @@ function Entry({ row, withReference }: { row: AuditEventRow; withReference: bool
   const role = row.actorRole ? roleName(row.actorRole) : null;
   return (
     <li>
-      <div className="flex items-start gap-2.5">
+      <div className="flex items-start gap-2">
         <span className={`flex h-7 w-7 flex-none items-center justify-center rounded-full ${TONE[tone]}`}>
-          <Icon size={14} aria-hidden="true" />
+          <Icon size={16} aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="break-words text-label font-semibold text-ink">
+          <p className="break-words text-label font-medium text-ink">
             {label}
             {withReference && row.reference ? <span className="tnum font-normal text-ink-secondary"> · {row.reference}</span> : null}
           </p>
@@ -132,16 +132,14 @@ export function GuestActivityLog({ guestId, booking }: {
   }
 
   return (
-    <section aria-label="Activity log" className="min-w-0 bg-surface rounded-3xl border border-border/90 shadow-sm p-3 min-[1440px]:p-5 flex flex-col gap-3.5">
+    <section aria-label="Activity log" className="min-w-0 pms-card p-3 min-[1440px]:p-5 flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-3">
         <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-info-bg text-info-text">
-            <Lucide.History size={15} />
-          </div>
-          <h3 className="min-w-0 flex-1 text-title font-bold text-ink uppercase tracking-wider">Activity Log</h3>
+          <Lucide.History size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
+          <h3 className="min-w-0 flex-1 text-title font-semibold text-ink ">Activity log</h3>
         </div>
         {guestId && activity.data && (
-          <span className="flex-none text-micro font-bold px-2 py-0.5 rounded-full bg-muted-surface text-ink">
+          <span className="flex-none text-micro font-semibold px-2 py-0.5 rounded-md bg-subtle text-ink">
             {rows.length} {rows.length === 1 ? 'Entry' : 'Entries'}
           </span>
         )}
@@ -163,7 +161,7 @@ export function GuestActivityLog({ guestId, booking }: {
       ) : null}
 
       {!guestId ? (
-        <p className="text-label text-ink-secondary">Select or add a Guest to see their activity.</p>
+        <p className="text-label text-ink-secondary">Select or add a guest to see their activity.</p>
       ) : activity.error ? (
         <p role="alert" className="text-label text-danger-text">Could not load activity: {activity.error}</p>
       ) : activity.loading && !activity.data ? (
@@ -173,9 +171,9 @@ export function GuestActivityLog({ guestId, booking }: {
       ) : (
         <>
           {days.map((group) => (
-            <div key={group.day} className="flex flex-col gap-2.5">
-              {group.day ? <h4 className="text-label font-semibold text-ink-secondary">{group.day}</h4> : null}
-              <ol className="flex flex-col gap-3.5">
+            <div key={group.day} className="flex flex-col gap-2">
+              {group.day ? <h4 className="text-label font-medium text-ink-secondary">{group.day}</h4> : null}
+              <ol className="flex flex-col gap-4">
                 {group.rows.map((row) => <Entry key={row.id} row={row} withReference={!onlyBooking} />)}
               </ol>
             </div>

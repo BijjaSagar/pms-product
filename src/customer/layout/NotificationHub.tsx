@@ -81,11 +81,11 @@ export function NotificationHub({
         title="Notifications"
         className={`relative border text-ink transition-colors ${open ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-surface'}`}
       >
-        <Lucide.Bell size={18} strokeWidth={1.9} aria-hidden="true" />
+        <Lucide.Bell size={16} aria-hidden="true" />
         {unreadCount > 0 ? (
           <span
             aria-hidden="true"
-            className="tnum absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-text px-1 text-micro font-bold text-white ring-2 ring-surface"
+            className="tnum absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-md bg-danger-text px-1 text-micro font-semibold text-white ring-2 ring-surface"
           >
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
@@ -96,26 +96,26 @@ export function NotificationHub({
         <div
           role="dialog"
           aria-label="Notifications"
-          className="pms-animate-pop fixed inset-x-3 top-[4.25rem] z-50 overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-[420px]"
+          className="pms-animate-pop fixed inset-x-3 top-[4.25rem] z-50 overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[420px]"
         >
           {/* Title and bulk actions */}
           <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-4">
             <div className="min-w-0">
-              <h2 className="text-title font-bold leading-tight text-ink">Notifications</h2>
+              <h2 className="text-title font-semibold leading-tight text-ink">Notifications</h2>
               <p className="mt-0.5 text-label text-ink-secondary" aria-live="polite">
                 {unreadCount > 0 ? `${unreadCount} unread` : 'You are all caught up'}
               </p>
             </div>
-            <div className="flex flex-none items-center gap-1.5">
+            <div className="flex flex-none items-center gap-2">
               {unreadCount > 0 ? (
-                <Button variant="secondary" onClick={onMarkAllRead} icon={<Lucide.CheckCheck size={14} />} title="Mark all as read">
+                <Button variant="secondary" onClick={onMarkAllRead} icon={<Lucide.CheckCheck size={16} />} title="Mark all as read">
                   <span className="hidden xs:inline">Mark all read</span>
                   <span className="xs:hidden">All read</span>
                 </Button>
               ) : null}
               {readCount > 0 ? (
                 <IconButton onClick={onClearRead} title="Clear read notifications" aria-label="Clear read notifications">
-                  <Lucide.Trash2 size={14} />
+                  <Lucide.Trash2 size={16} />
                 </IconButton>
               ) : null}
             </div>
@@ -132,13 +132,13 @@ export function NotificationHub({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setFilter(tab.id)}
-                  className={`-mb-px flex min-h-[40px] cursor-pointer items-center gap-1.5 border-b-2 px-3 text-body font-semibold transition-colors ${
+                  className={`-mb-px flex min-h-[40px] cursor-pointer items-center gap-2 border-b-2 px-3 text-body font-medium transition-colors ${
                     selected ? 'border-primary text-ink' : 'border-transparent text-ink-secondary hover:text-ink'
                   }`}
                 >
                   {tab.label}
                   <span
-                    className={`tnum rounded-full px-1.5 text-micro font-bold ${selected ? 'bg-primary/10 text-primary' : 'bg-muted-surface text-ink-muted'}`}
+                    className={`tnum rounded-md px-2 text-micro font-semibold ${selected ? 'bg-primary/10 text-primary' : 'bg-subtle text-ink-secondary'}`}
                   >
                     {tab.count}
                   </span>
@@ -158,19 +158,19 @@ export function NotificationHub({
                   <button
                     type="button"
                     onClick={() => onOpenNotice(n.target, n.id)}
-                    className={`flex w-full cursor-pointer items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-hover-surface ${unread ? 'bg-primary/[0.04]' : ''}`}
+                    className={`flex w-full cursor-pointer items-start gap-3 px-4 py-4 text-left transition-colors hover:bg-hover-surface ${unread ? 'bg-primary/[0.04]' : ''}`}
                   >
                     {unread ? <span className={`absolute bottom-3 left-0 top-3 w-1 rounded-r-full ${tone.accent}`} aria-hidden="true" /> : null}
                     <span className={`mt-0.5 flex h-9 w-9 flex-none items-center justify-center rounded-xl border ${tone.chip}`}>
-                      <ToneIcon size={17} strokeWidth={2.2} aria-hidden="true" />
+                      <ToneIcon size={16} aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
-                        <span className={`truncate text-body text-ink ${unread ? 'font-bold' : 'font-semibold'}`}>{n.title}</span>
-                        <span className="tnum flex-none text-label text-ink-muted">{n.time}</span>
+                        <span className={`truncate text-body text-ink ${unread ? 'font-semibold' : 'font-medium'}`}>{n.title}</span>
+                        <span className="tnum flex-none text-label text-ink-secondary">{n.time}</span>
                       </span>
                       <span className="mt-0.5 line-clamp-2 block text-label text-ink-secondary">{n.detail}</span>
-                      <span className={`mt-2 inline-flex rounded-full border px-2 py-px text-micro font-bold ${tone.chip}`}>{tone.label}</span>
+                      <span className={`mt-2 inline-flex rounded-md border px-2 py-px text-micro font-semibold ${tone.chip}`}>{tone.label}</span>
                       {unread ? <span className="sr-only"> Unread</span> : null}
                     </span>
                   </button>
@@ -182,18 +182,18 @@ export function NotificationHub({
                       onClick={() => onToggleRead(n.id)}
                       title={unread ? 'Mark as read' : 'Mark as unread'}
                       aria-label={unread ? `Mark ${n.title} as read` : `Mark ${n.title} as unread`}
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-muted-surface hover:text-ink"
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
                     >
-                      {unread ? <Lucide.Check size={15} /> : <Lucide.Undo2 size={15} />}
+                      {unread ? <Lucide.Check size={16} /> : <Lucide.Undo2 size={16} />}
                     </button>
                     <button
                       type="button"
                       onClick={() => onDismiss(n.id)}
                       title="Dismiss"
                       aria-label={`Dismiss ${n.title}`}
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-danger-bg hover:text-danger-text"
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-danger-bg hover:text-danger-text"
                     >
-                      <Lucide.X size={15} />
+                      <Lucide.X size={16} />
                     </button>
                   </div>
                 </li>
@@ -202,10 +202,8 @@ export function NotificationHub({
 
             {shown.length === 0 ? (
               <li className="flex flex-col items-center px-6 py-12 text-center">
-                <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-success-border bg-success-bg text-success-text">
-                  <Lucide.BellOff size={22} aria-hidden="true" />
-                </span>
-                <p className="text-body font-semibold text-ink">
+                <Lucide.BellOff size={20} className="mb-3 flex-none text-ink-secondary" aria-hidden="true" />
+                <p className="text-body font-medium text-ink">
                   {filter === 'all' ? 'No notifications' : filter === 'unread' ? 'Nothing unread' : 'Nothing urgent'}
                 </p>
                 <p className="mt-1 max-w-[240px] text-label text-ink-secondary">
@@ -215,10 +213,10 @@ export function NotificationHub({
             ) : null}
           </ul>
 
-          <div className="flex items-center justify-between gap-3 border-t border-divider bg-muted-surface/40 px-4 py-2.5">
-            <span className="text-label text-ink-muted">{notices.length} in total</span>
+          <div className="flex items-center justify-between gap-3 border-t border-divider bg-subtle px-4 py-2">
+            <span className="text-label text-ink-secondary">{notices.length} in total</span>
             {onPreferences ? (
-              <Button variant="link" onClick={onPreferences} icon={<Lucide.SlidersHorizontal size={13} />}>
+              <Button variant="link" onClick={onPreferences} icon={<Lucide.SlidersHorizontal size={16} />}>
                 Preferences
               </Button>
             ) : null}

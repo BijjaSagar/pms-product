@@ -76,7 +76,7 @@ export function ChangeStayDialog({ row, onDone, onClose, onPay }: { row: Booking
         footer={
           <>
             <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>Cancel</Button>
-            {change === 'longer' && onPay && open > 0 ? <Button variant="secondary" type="button" icon={<Lucide.Wallet size={14} aria-hidden="true" />} disabled={busy || !ready} onClick={() => void save(true)}>Save and take payment</Button> : null}
+            {change === 'longer' && onPay && open > 0 ? <Button variant="secondary" type="button" icon={<Lucide.Wallet size={16} aria-hidden="true" />} disabled={busy || !ready} onClick={() => void save(true)}>Save and take payment</Button> : null}
             <Button variant="primary" type="button" disabled={busy || !ready} onClick={() => void save(false)}>{busy ? 'Saving…' : 'Save the change'}</Button>
           </>
         }
@@ -103,14 +103,14 @@ export function ChangeStayDialog({ row, onDone, onClose, onPay }: { row: Booking
           {change === 'move' ? <p className="text-label text-ink-secondary">The price stays the same. The old room gets a cleaning job.</p> : null}
           {known && change !== 'move' ? (
             <table className="w-full text-body">
-              <caption className="pb-1 text-left text-label font-semibold text-ink-secondary">What changes</caption>
-              <thead className="text-label text-ink-secondary"><tr className="border-b border-divider"><th scope="col"><span className="sr-only">Item</span></th><th scope="col" className="py-1.5 text-right font-semibold">Now</th><th scope="col" className="py-1.5 text-right font-semibold">After</th></tr></thead>
+              <caption className="pb-1 text-left text-label font-medium text-ink-secondary">What changes</caption>
+              <thead className="text-label text-ink-secondary"><tr className="border-b border-divider"><th scope="col"><span className="sr-only">Item</span></th><th scope="col" className="py-2 text-right font-medium">Now</th><th scope="col" className="py-2 text-right font-medium">After</th></tr></thead>
               <tbody>
                 {ROWS.filter(([key]) => key !== 'other' || Number(known.after.other) !== 0).map(([key, label]) => (
                   <tr key={key} className="border-b border-divider last:border-0">
-                    <th scope="row" className="py-1.5 text-left font-normal text-ink-secondary">{label}</th>
-                    <td className="tnum py-1.5 text-right">{key === 'nights' ? known.now[key] : rupees(known.now[key])}</td>
-                    <td className="tnum py-1.5 text-right font-semibold text-ink">{key === 'nights' ? known.after[key] : rupees(known.after[key])}</td>
+                    <th scope="row" className="py-2 text-left font-normal text-ink-secondary">{label}</th>
+                    <td className="tnum py-2 text-right">{key === 'nights' ? known.now[key] : rupees(known.now[key])}</td>
+                    <td className="tnum py-2 text-right font-medium text-ink">{key === 'nights' ? known.after[key] : rupees(known.after[key])}</td>
                   </tr>
                 ))}
               </tbody>

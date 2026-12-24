@@ -33,7 +33,7 @@ export function CategoriesDialog({ propertyId, categories, onChanged, onClose }:
       <ul className="flex flex-col">
         {categories.map((c) => (
           <li key={c.id} className="flex items-center justify-between gap-2 border-b border-border py-2 last:border-b-0">
-            <span className={`min-w-0 truncate text-label font-medium ${c.isActive ? 'text-ink' : 'text-ink-muted line-through'}`}>{c.name}</span>
+            <span className={`min-w-0 truncate text-label font-medium ${c.isActive ? 'text-ink' : 'text-ink-secondary line-through'}`}>{c.name}</span>
             <span className="flex flex-none gap-3">
               <Button variant="link" disabled={busy} onClick={() => setRenaming(c)}>Rename</Button>
               <Button
@@ -56,7 +56,7 @@ export function CategoriesDialog({ propertyId, categories, onChanged, onClose }:
         }}
       >
         <TextField value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="New category" aria-label="New category" className="flex-1" />
-        <Button variant="secondary" type="submit" disabled={busy || !name.trim()} icon={<Lucide.Plus size={14} />}>Add</Button>
+        <Button variant="secondary" type="submit" disabled={busy || !name.trim()} icon={<Lucide.Plus size={16} />}>Add</Button>
       </form>
       <PromptDialog
         open={renaming !== null}

@@ -171,7 +171,7 @@ export function Maintenance() {
                   </>
                 }
               >
-                {ticket.description ? <p className="rounded-lg bg-soft px-3 py-2 text-label text-ink">{ticket.description}</p> : null}
+                {ticket.description ? <p className="rounded-lg bg-subtle px-3 py-2 text-label text-ink">{ticket.description}</p> : null}
                 {ticket.blocksRoom ? (
                   <Meta icon={Lucide.CalendarOff}>
                     Out of service from {ticket.blockedFrom}{ticket.blockedTo ? ` to ${ticket.blockedTo}` : ' until it is resolved'}
@@ -272,12 +272,12 @@ function ReportIssue({ open, rooms, propertyId, onClose, onAdded }: { open: bool
       }
     >
       <div className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+        <label className="flex flex-col gap-1 text-label font-medium text-ink">
           What is wrong
           <TextField className="min-h-11" value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Air conditioner not cooling" />
         </label>
         {rooms.length > 0 ? (
-          <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+          <label className="flex flex-col gap-1 text-label font-medium text-ink">
             Room
             <SelectField className="min-h-11" value={roomId} onChange={(event) => setRoomId(event.target.value)}>
               <option value="">Not a room</option>
@@ -288,12 +288,12 @@ function ReportIssue({ open, rooms, propertyId, onClose, onAdded }: { open: bool
           </label>
         ) : null}
         {!roomId ? (
-          <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+          <label className="flex flex-col gap-1 text-label font-medium text-ink">
             Where
             <TextField className="min-h-11" value={location} maxLength={100} onChange={(event) => setLocation(event.target.value)} placeholder="e.g. Lobby lift" />
           </label>
         ) : null}
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+        <label className="flex flex-col gap-1 text-label font-medium text-ink">
           How urgent
           <SelectField className="min-h-11" value={priority} onChange={(event) => setPriority(event.target.value)}>
             <option value="LOW">Can wait</option>
@@ -301,20 +301,20 @@ function ReportIssue({ open, rooms, propertyId, onClose, onAdded }: { open: bool
             <option value="HIGH">Urgent</option>
           </SelectField>
         </label>
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+        <label className="flex flex-col gap-1 text-label font-medium text-ink">
           Details
           <TextArea rows={3} maxLength={1000} value={description} onChange={(event) => setDescription(event.target.value)} />
         </label>
         {roomId ? (
-          <div className="flex flex-col gap-3 rounded-xl border border-border bg-soft p-3">
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-subtle p-3">
             <Checkbox checked={blocks} onChange={(event) => setBlocks(event.target.checked)} label="Take the room out of service" />
             {blocks ? (
               <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+                <label className="flex flex-col gap-1 text-label font-medium text-ink">
                   From
                   <TextField type="date" className="min-h-11" value={from} onChange={(event) => setFrom(event.target.value)} />
                 </label>
-                <label className="flex flex-col gap-1 text-label font-semibold text-ink">
+                <label className="flex flex-col gap-1 text-label font-medium text-ink">
                   Until (optional)
                   <TextField type="date" className="min-h-11" value={to} onChange={(event) => setTo(event.target.value)} />
                 </label>

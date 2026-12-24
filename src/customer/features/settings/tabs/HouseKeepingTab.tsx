@@ -16,11 +16,11 @@ type HkTab = 'configuration' | 'room-assignment';
 
 const TABS: SegmentOption<HkTab>[] = [
   { id: 'configuration', label: 'Configuration', Icon: Lucide.SlidersHorizontal },
-  { id: 'room-assignment', label: 'Room Assignment', Icon: Lucide.UserCheck },
+  { id: 'room-assignment', label: 'Room assignment', Icon: Lucide.UserCheck },
 ];
 
 const PERMISSIONS: { key: HousekeepingPermissionKey; label: string }[] = [
-  { key: 'NONE', label: 'No Permission Required' },
+  { key: 'NONE', label: 'No permission required' },
   { key: 'CLEAN', label: 'All users who can mark room as Clean' },
   { key: 'DIRTY', label: 'All users who can mark room as Dirty' },
   { key: 'TO_BE_INSPECTED', label: 'All users who can mark room as to be inspected' },
@@ -86,7 +86,7 @@ const toForm = (s: HousekeepingStatusDetails): StatusForm => ({
 });
 
 function Mark({ on }: { on: boolean }) {
-  return on ? <Lucide.Check size={15} className="text-success-text" aria-label="Yes" /> : <span className="text-ink-disabled" aria-label="No">—</span>;
+  return on ? <Lucide.Check size={16} className="text-success-text" aria-label="Yes" /> : <span className="text-ink-disabled" aria-label="No">—</span>;
 }
 
 function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: boolean }) {
@@ -144,7 +144,7 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
   const adminOnly = 'Only administrators can change housekeeping statuses';
   const flagBox = ({ key, label }: { key: FlagKey; label: string }) =>
     editing && (
-      <label key={key} className="flex cursor-pointer items-center gap-2.5 text-label font-medium text-ink">
+      <label key={key} className="flex cursor-pointer items-center gap-2 text-label font-medium text-ink">
         <Checkbox type="checkbox" checked={editing[key]} onChange={(e) => setEditing({ ...editing, [key]: e.target.checked })} />
         <span>{label}</span>
       </label>
@@ -155,7 +155,7 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
       <Card>
         <CardTitle
           icon={Lucide.SprayCan}
-          title="Housekeeping Statuses"
+          title="Housekeeping statuses"
           subtitle="The statuses a room can have and what each one allows"
           action={
             <Button
@@ -164,9 +164,9 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
               onClick={() => setEditing(EMPTY_FORM)}
               disabled={!canEdit}
               title={canEdit ? undefined : adminOnly}
-              icon={<Lucide.Plus size={14} />}
+              icon={<Lucide.Plus size={16} />}
             >
-              Add Status
+              Add status
             </Button>
           }
         />
@@ -174,42 +174,42 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
           <table className="pms-table w-full min-w-[1000px] text-left">
             <thead>
               <tr>
-                <th>COLOR</th>
-                <th>DISPLAY ORDER</th>
-                <th>NAME</th>
-                <th>ABBREVIATION</th>
-                <th className="text-center">CHECK-IN DEFAULT</th>
-                <th className="text-center">CHECK-OUT DEFAULT</th>
-                <th className="text-center">ROOM CHANGE DEFAULT</th>
-                <th className="text-center">ALLOW CHECK-IN</th>
-                <th className="text-center">CHECK-IN HARD STOP</th>
-                <th className="text-center">AVAILABLE FOR PARKING LOT</th>
-                <th className="text-right">ACTIONS</th>
+                <th>Color</th>
+                <th>Display order</th>
+                <th>Name</th>
+                <th>Abbreviation</th>
+                <th className="text-center">Check-in default</th>
+                <th className="text-center">Check-out default</th>
+                <th className="text-center">Room change default</th>
+                <th className="text-center">Allow check-in</th>
+                <th className="text-center">Check-in hard stop</th>
+                <th className="text-center">Available for parking lot</th>
+                <th className="text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {statuses.map((status) => (
                 <tr key={status.id} className="border-b border-divider last:border-b-0">
-                  <td className="py-2.5">
+                  <td className="py-2">
                     <span
                       className="block h-5 w-8 rounded border border-border"
                       style={{ background: status.color }}
                       aria-label={`Color ${status.color}`}
                     />
                   </td>
-                  <td className="py-2.5 text-label text-ink-secondary">{status.displayOrder}</td>
-                  <td className="py-2.5 text-label font-bold text-ink">{status.name}</td>
-                  <td className="py-2.5 text-label text-ink-secondary">{status.abbreviation}</td>
-                  <td className="py-2.5 text-center"><Mark on={status.checkinDefault} /></td>
-                  <td className="py-2.5 text-center"><Mark on={status.checkoutDefault} /></td>
-                  <td className="py-2.5 text-center"><Mark on={status.roomChangeDefault} /></td>
-                  <td className="py-2.5 text-center"><Mark on={status.allowCheckin} /></td>
-                  <td className="py-2.5 text-center"><Mark on={status.checkinHardStop} /></td>
-                  <td className="py-2.5 text-center"><Mark on={status.availableForParkingLot} /></td>
-                  <td className="py-2.5 text-right">
-                    <div className="inline-flex items-center gap-1.5">
+                  <td className="py-2 text-label text-ink-secondary">{status.displayOrder}</td>
+                  <td className="py-2 text-label font-semibold text-ink">{status.name}</td>
+                  <td className="py-2 text-label text-ink-secondary">{status.abbreviation}</td>
+                  <td className="py-2 text-center"><Mark on={status.checkinDefault} /></td>
+                  <td className="py-2 text-center"><Mark on={status.checkoutDefault} /></td>
+                  <td className="py-2 text-center"><Mark on={status.roomChangeDefault} /></td>
+                  <td className="py-2 text-center"><Mark on={status.allowCheckin} /></td>
+                  <td className="py-2 text-center"><Mark on={status.checkinHardStop} /></td>
+                  <td className="py-2 text-center"><Mark on={status.availableForParkingLot} /></td>
+                  <td className="py-2 text-right">
+                    <div className="inline-flex items-center gap-2">
                       <IconButton title={`Edit ${status.name}`} onClick={() => setEditing(toForm(status))} disabled={!canEdit}>
-                        <Lucide.Pencil size={14} />
+                        <Lucide.Pencil size={16} />
                       </IconButton>
                       <IconButton
                         title={`Delete ${status.name}`}
@@ -217,7 +217,7 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
                         disabled={!canEdit}
                         className="hover:text-danger-text"
                       >
-                        <Lucide.Trash2 size={14} />
+                        <Lucide.Trash2 size={16} />
                       </IconButton>
                     </div>
                   </td>
@@ -240,7 +240,7 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
       >
         {editing && (
           <div className="flex flex-col gap-4 py-2">
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Name">
                 <TextField value={editing.name} maxLength={60} autoFocus onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
               </Field>
@@ -253,7 +253,7 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
                     onChange={(e) => setEditing({ ...editing, color: e.target.value })}
                     className="h-9 w-14 cursor-pointer rounded border border-border bg-transparent p-0.5"
                   />
-                  <span className="text-label text-ink-muted">{editing.color}</span>
+                  <span className="text-label text-ink-secondary">{editing.color}</span>
                 </div>
               </Field>
               <Field label="Abbreviation">
@@ -265,7 +265,7 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
                 </Field>
               </div>
               <div className="sm:col-span-2">
-                <Field label="Permissions Required By Users To Update Status Of This HK Status">
+                <Field label="Permissions required by users to update status of this HK status">
                   <SelectField
                     value={editing.permissionRequired}
                     onChange={(e) => setEditing({ ...editing, permissionRequired: e.target.value as HousekeepingPermissionKey })}
@@ -286,7 +286,7 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
             </div>
 
             <div>
-              <p className="pms-label mb-2">Additional Details</p>
+              <p className="pms-label mb-2">Additional details</p>
               <div className="flex flex-wrap gap-x-6 gap-y-2">{DETAIL_FLAGS.map(flagBox)}</div>
             </div>
 
@@ -298,7 +298,7 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
                 variant="primary"
                 onClick={() => void handleSave()}
                 disabled={saving}
-                icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Save size={14} />}
+                icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Save size={16} />}
               >
                 {saving ? 'Saving…' : 'Save'}
               </Button>
@@ -329,8 +329,8 @@ export function HouseKeepingTab({ propertyId, canEdit }: { propertyId: string; c
         <Configuration propertyId={propertyId} canEdit={canEdit} />
       ) : (
         <Card>
-          <CardTitle icon={Lucide.UserCheck} title="Room Assignment" subtitle="Assign rooms to housekeepers" />
-          <p className="py-8 text-center text-label text-ink-muted">This section is coming soon.</p>
+          <CardTitle icon={Lucide.UserCheck} title="Room assignment" subtitle="Assign rooms to housekeepers" />
+          <p className="py-8 text-center text-label text-ink-secondary">This section is coming soon.</p>
         </Card>
       )}
     </div>

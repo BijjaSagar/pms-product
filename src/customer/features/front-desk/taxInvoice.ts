@@ -29,8 +29,8 @@ export function printInvoice(invoice: Invoice, bookingCode: string): void {
   }
   @page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:12px/1.45 system-ui,Arial,sans-serif;color:var(--ink);margin:0}
   header{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:8px}h1{font-size:18px;margin:0}h2{font-size:13px;margin:16px 0 6px}
-  table{width:100%;border-collapse:collapse;margin-top:14px}td,th{border:1px solid var(--line);padding:5px 7px;text-align:right}td:first-child,th:first-child,.l{text-align:left}th{font-size:10px;color:var(--text)}tr{break-inside:avoid}
-  .t{margin:12px 0 0 auto;width:260px}.t div{display:flex;justify-content:space-between;padding:2px 0}.t .b{font-weight:700;border-top:1px solid var(--ink)}p{margin:6px 0;overflow-wrap:anywhere}.x{border:2px solid var(--ink);padding:6px 10px;font-weight:700;margin-top:10px}
+  table{width:100%;border-collapse:collapse;margin-top:14px}td,th{border-bottom:1px dotted var(--line);padding:5px 7px;text-align:right}th{border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}td:first-child,th:first-child,.l{text-align:left}th{font-size:10px;color:var(--text)}tr{break-inside:avoid}
+  .t{margin:12px 0 0 auto;width:260px}.t div{display:flex;justify-content:space-between;padding:2px 0}.t .b{font-weight:700;border-top:3px double var(--ink);margin-top:4px;padding-top:6px}p{margin:6px 0;overflow-wrap:anywhere}.x{border:2px solid var(--ink);padding:6px 10px;font-weight:700;margin-top:10px}
   </style></head><body>
   <header><div><h1>${e(invoice.seller.name)}</h1><div>${e(invoice.seller.address)}</div><div>${invoice.seller.gst ? `GSTIN ${e(invoice.seller.gst)}` : 'GST number not set'}</div></div>
   <div style="text-align:right"><b>Tax invoice</b><br>${e(invoice.number)}<br>${e(fullDay(hotelClock(invoice.issuedAt).slice(0, 10)))}<br>Booking ${e(bookingCode)}</div></header>

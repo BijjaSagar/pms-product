@@ -11,7 +11,7 @@ export function PageHead({ title, subtitle, children }: { title: ReactNode; subt
   return (
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-disp3 font-bold leading-tight tracking-tight text-ink">{title}</h1>
+        <h1 className="text-disp3 font-semibold leading-tight text-ink">{title}</h1>
         {subtitle ? <div className="mt-1 text-body text-ink-secondary">{subtitle}</div> : null}
       </div>
       {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
@@ -33,9 +33,9 @@ export function GuaranteeTag({ row }: { row: Pick<Booking, 'guarantee' | 'status
 /** One line of a summary: a name on the left, its value on the right. */
 export function Line({ label, children, strong = false }: { label: string; children: ReactNode; strong?: boolean }) {
   return (
-    <div className={`flex items-baseline justify-between gap-3 text-body ${strong ? 'font-bold text-ink' : 'text-ink-secondary'}`}>
+    <div className={`flex items-baseline justify-between gap-3 text-body ${strong ? 'font-semibold text-ink' : 'text-ink-secondary'}`}>
       <dt>{label}</dt>
-      <dd className={`min-w-0 break-words text-right ${strong ? 'tnum' : 'tnum font-semibold text-ink'}`}>{children}</dd>
+      <dd className={`min-w-0 break-words text-right ${strong ? 'tnum' : 'tnum font-medium text-ink'}`}>{children}</dd>
     </div>
   );
 }
@@ -74,11 +74,11 @@ export function ChoiceCards<T extends string>({ legend, name, options, value, on
         {options.map((option) => (
           <label
             key={option.value}
-            className={`flex gap-3 rounded-xl border p-3 ${option.disabled ? 'cursor-not-allowed border-border bg-muted-surface opacity-70' : value === option.value ? 'cursor-pointer border-primary bg-muted-surface' : 'cursor-pointer border-border bg-surface'}`}
+            className={`flex gap-3 rounded-xl border p-3 ${option.disabled ? 'cursor-not-allowed border-border bg-subtle opacity-70' : value === option.value ? 'cursor-pointer border-primary bg-primary/5' : 'cursor-pointer border-border bg-surface'}`}
           >
             <input type="radio" name={name} className="mt-1 flex-none accent-[var(--color-primary)]" disabled={!!option.disabled} checked={value === option.value} onChange={() => onChange(option.value)} />
             <span className="min-w-0">
-              <span className="block text-body font-semibold text-ink">{option.title}</span>
+              <span className="block text-body font-medium text-ink">{option.title}</span>
               <span className="block text-label text-ink-secondary">{option.disabled || option.text}</span>
             </span>
           </label>

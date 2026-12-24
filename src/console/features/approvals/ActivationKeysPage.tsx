@@ -75,7 +75,7 @@ export function ActivationKeysPage() {
         subtitle="Each approved property has one key. It works once, and only the last four characters are kept."
         icon={Lucide.KeyRound}
         action={
-          <Button variant="secondary" onClick={keys.refresh} icon={<Lucide.RefreshCw size={14} />}>
+          <Button variant="secondary" onClick={keys.refresh} icon={<Lucide.RefreshCw size={16} />}>
             Refresh
           </Button>
         }
@@ -92,8 +92,8 @@ export function ActivationKeysPage() {
         </p>
       ) : visible.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-12 text-center">
-          <Lucide.KeyRound size={28} className="text-ink-muted" aria-hidden="true" />
-          <p className="text-body font-semibold text-ink">No keys here</p>
+          <Lucide.KeyRound size={28} className="text-ink-secondary" aria-hidden="true" />
+          <p className="text-body font-medium text-ink">No keys here</p>
           <p className="text-label text-ink-secondary">A key is issued when you approve a property on Approvals.</p>
         </div>
       ) : (
@@ -102,13 +102,13 @@ export function ActivationKeysPage() {
             <table className="pms-table w-full text-left">
               <thead>
                 <tr>
-                  <th>PROPERTY</th>
-                  <th>OWNER</th>
-                  <th>KEY</th>
-                  <th>ISSUED</th>
-                  <th>EXPIRES</th>
-                  <th>STATUS</th>
-                  <th className="text-right">ACTION</th>
+                  <th>Property</th>
+                  <th>Owner</th>
+                  <th>Key</th>
+                  <th>Issued</th>
+                  <th>Expires</th>
+                  <th>Status</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -117,7 +117,7 @@ export function ActivationKeysPage() {
                   const waiting = row.status === 'ISSUED' || row.status === 'EXPIRED';
                   return (
                     <tr key={row.id}>
-                      <td className="text-label font-semibold text-ink">{row.propertyName}</td>
+                      <td className="text-label font-medium text-ink">{row.propertyName}</td>
                       <td className="text-label text-ink-secondary">{row.ownerName}</td>
                       <td>
                         <code className="font-mono text-label text-ink-secondary">•••• •••• •••• {row.last4}</code>
@@ -131,18 +131,18 @@ export function ActivationKeysPage() {
                       </td>
                       <td className="text-right">
                         {waiting ? (
-                          <span className="inline-flex items-center justify-end gap-1.5">
-                            <Button variant="secondary" disabled={busy === row.id} onClick={() => void reissue(row)} icon={<Lucide.RefreshCw size={13} />}>
+                          <span className="inline-flex items-center justify-end gap-2">
+                            <Button variant="secondary" disabled={busy === row.id} onClick={() => void reissue(row)} icon={<Lucide.RefreshCw size={16} />}>
                               Issue new
                             </Button>
                             {row.status === 'ISSUED' ? (
-                              <Button variant="danger" disabled={busy === row.id} onClick={() => setRevoking(row)} icon={<Lucide.Ban size={13} />}>
+                              <Button variant="danger" disabled={busy === row.id} onClick={() => setRevoking(row)} icon={<Lucide.Ban size={16} />}>
                                 Revoke
                               </Button>
                             ) : null}
                           </span>
                         ) : (
-                          <span className="text-label text-ink-muted">—</span>
+                          <span className="text-label text-ink-secondary">—</span>
                         )}
                       </td>
                     </tr>

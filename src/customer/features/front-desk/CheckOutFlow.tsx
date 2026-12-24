@@ -128,7 +128,7 @@ function Flow({ row, info, paid, refresh, onLeft, onClose }: { row: Booking; inf
         <>
           <Button variant="secondary" type="button" disabled={busy} onClick={step === 0 ? onClose : () => go(0)}>{step === 0 ? 'Cancel' : 'Back'}</Button>
           {step === 0 ? <Button variant="primary" type="button" disabled={busy || !checked || !keysOk || !companyOk || !!info.openOrders} onClick={() => void next()}>{busy ? 'Saving…' : 'Next: settle'}</Button>
-            : <Button variant={owed > 0 && unpaid ? 'danger' : 'success'} type="button" icon={<Lucide.LogOut size={14} aria-hidden="true" />} disabled={busy || !ready} onClick={() => void leave()}>{busy ? 'Saving…' : taking ? 'Take payment and check out' : 'Check out'}</Button>}
+            : <Button variant={owed > 0 && unpaid ? 'danger' : 'success'} type="button" icon={<Lucide.LogOut size={16} aria-hidden="true" />} disabled={busy || !ready} onClick={() => void leave()}>{busy ? 'Saving…' : taking ? 'Take payment and check out' : 'Check out'}</Button>}
         </>
       }
     >
@@ -138,25 +138,25 @@ function Flow({ row, info, paid, refresh, onLeft, onClose }: { row: Booking; inf
           <>
             {info.overdueNights > 0 ? <StepNotice tone="warning" text={`The guest should have left ${info.overdueNights === 1 ? 'yesterday' : `${info.overdueNights} days ago`}. To charge the extra ${info.overdueNights === 1 ? 'night' : 'nights'}, extend the stay first.`} /> : null}
             {info.openOrders ? <StepNotice tone="danger" text="An order in the restaurant is still open on this room. Bill it or cancel it there first." /> : null}
-            <div className="overflow-x-auto rounded-xl border border-border">
-              <table className="w-full text-body">
+            <div className="overflow-x-auto">
+              <table className="pms-folio">
                 <caption className="sr-only">The bill</caption>
-                <thead className="text-label text-ink-secondary"><tr className="border-b border-divider">{['Date', 'What', 'Amount', 'GST', 'Total'].map((name, index) => <th key={name} scope="col" className={`px-3 py-2 font-semibold ${index > 1 ? 'text-right' : 'text-left'} ${index === 2 || index === 3 ? 'hidden sm:table-cell' : ''}`}>{name}</th>)}</tr></thead>
+                <thead className="text-label text-ink-secondary"><tr>{['Date', 'What', 'Amount', 'GST', 'Total'].map((name, index) => <th key={name} scope="col" className={`px-3 py-2 font-medium ${index > 1 ? 'text-right' : 'text-left'} ${index === 2 || index === 3 ? 'hidden sm:table-cell' : ''}`}>{name}</th>)}</tr></thead>
                 <tbody>
                   {lines.map((line, index) => (
-                    <tr key={index} className="border-b border-divider">
+                    <tr key={index}>
                       <td className="whitespace-nowrap px-3 py-2">{day(line.date)}</td><td className="px-3 py-2 text-ink">{line.description}</td>
-                      <td className="tnum hidden px-3 py-2 text-right sm:table-cell">{rupees(line.amount)}</td><td className="tnum hidden px-3 py-2 text-right sm:table-cell">{rupees(line.tax)}</td><td className="tnum px-3 py-2 text-right font-semibold text-ink">{rupees(line.total)}</td>
+                      <td className="tnum hidden px-3 py-2 text-right sm:table-cell">{rupees(line.amount)}</td><td className="tnum hidden px-3 py-2 text-right sm:table-cell">{rupees(line.tax)}</td><td className="tnum px-3 py-2 text-right font-medium text-ink">{rupees(line.total)}</td>
                     </tr>
                   ))}
                   {(info.bill?.payments ?? []).map((payment, index) => (
-                    <tr key={`p${index}`} className="border-b border-divider">
+                    <tr key={`p${index}`}>
                       <td className="whitespace-nowrap px-3 py-2">{day(hotelClock(payment.at).slice(0, 10))}</td><td className="break-words px-3 py-2 text-ink">{Number(payment.amount) < 0 ? 'Paid back' : 'Paid'} by {payment.mode}{payment.reference ? ` · ${payment.reference}` : ''}</td><td colSpan={2} className="hidden sm:table-cell" />
-                      <td className="tnum px-3 py-2 text-right font-semibold text-success-text">{Number(payment.amount) < 0 ? '' : '−'}{rupees(Math.abs(Number(payment.amount)))}</td>
+                      <td className="tnum px-3 py-2 text-right font-medium text-success-text">{Number(payment.amount) < 0 ? '' : '−'}{rupees(Math.abs(Number(payment.amount)))}</td>
                     </tr>
                   ))}
-                  <tr><th scope="row" colSpan={2} className="px-3 py-2 text-left font-bold text-ink">{Number(info.owed) < 0 ? 'Paid ahead' : 'Left to pay'}{info.early ? ', if the whole stay is charged' : ''}</th><td colSpan={2} className="hidden sm:table-cell" /><td className="tnum px-3 py-2 text-right font-bold text-ink">{rupees(Math.abs(Number(info.owed)))}</td></tr>
                 </tbody>
+                <tfoot><tr><th scope="row" colSpan={2} className="px-3 py-2 text-left font-semibold text-ink">{Number(info.owed) < 0 ? 'Paid ahead' : 'Left to pay'}{info.early ? ', if the whole stay is charged' : ''}</th><td colSpan={2} className="hidden sm:table-cell" /><td className="tnum px-3 py-2 text-right font-semibold text-ink">{rupees(Math.abs(Number(info.owed)))}</td></tr></tfoot>
               </table>
             </div>
             {info.companyPays ? <StepNotice tone="info" text="The company has a bill of its own. It is not in this list." /> : null}
@@ -168,12 +168,12 @@ function Flow({ row, info, paid, refresh, onLeft, onClose }: { row: Booking; inf
             ) : null}
             <div className="grid gap-4 lg:grid-cols-2">
               <section className="flex flex-col gap-3 rounded-xl border border-border p-4">
-                <h3 className="text-title font-bold text-ink">Before the guest goes</h3>
+                <h3 className="text-title font-semibold text-ink">Before the guest goes</h3>
                 <label className="flex cursor-pointer items-center gap-2 text-body text-ink"><input type="checkbox" className="accent-[var(--color-primary)]" checked={checked} onChange={(event) => setChecked(event.target.checked)} />Minibar and room are checked</label>
                 <Field label="Key cards returned" error={keysOk ? undefined : 'Enter a number.'} hint={info.keysGiven ? `${info.keysGiven} given at check-in${missingKeys > 0 ? `, ${missingKeys} missing` : ''}` : undefined}><TextField type="number" min={0} max={50} value={keys} onChange={(event) => setKeys(event.target.value)} /></Field>
               </section>
               <section className="flex flex-col gap-3 rounded-xl border border-border p-4">
-                <h3 className="text-title font-bold text-ink">Invoice to {company.trim() || row.guestName}</h3>
+                <h3 className="text-title font-semibold text-ink">Invoice to {company.trim() || row.guestName}</h3>
                 <Field label="Company" hint="Leave empty for an invoice in the guest's name"><TextField maxLength={150} disabled={!can('reservation.update')} value={company} onChange={(event) => setCompany(event.target.value)} /></Field>
                 <Field label="GST number of the company" error={companyOk ? undefined : 'Enter the company and its 15-character GST number, or neither.'}><TextField maxLength={15} disabled={!can('reservation.update')} value={gst} onChange={(event) => setGst(event.target.value.toUpperCase())} /></Field>
               </section>
@@ -196,7 +196,7 @@ function Flow({ row, info, paid, refresh, onLeft, onClose }: { row: Booking; inf
             {owed < 0 ? <RefundField value={refundBy} onChange={setRefundBy} /> : null}
             {owed > 0 ? (manager
               ? <label className="flex cursor-pointer items-center gap-2 text-body text-ink"><input type="checkbox" className="accent-[var(--color-primary)]" checked={unpaid} onChange={(event) => setUnpaid(event.target.checked)} />Let the guest leave without paying</label>
-              : <p className="flex items-center gap-1.5 text-label text-ink-secondary"><Lucide.Lock size={13} aria-hidden="true" /> Only a manager can let a guest leave without paying.</p>) : null}
+              : <p className="flex items-center gap-2 text-label text-ink-secondary"><Lucide.Lock size={16} aria-hidden="true" /> Only a manager can let a guest leave without paying.</p>) : null}
             {needsWhy ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 {owed > 0 && unpaid ? <Field label="Promised for" required><TextField type="date" min={hotelToday()} value={dueDate} onChange={(event) => setDueDate(event.target.value)} /></Field> : null}

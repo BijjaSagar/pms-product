@@ -82,21 +82,12 @@ export function Payments() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-white shadow-xs shadow-primary/20 mt-0.5">
-            <Lucide.CreditCard size={20} strokeWidth={2.4} />
-          </div>
+          <Lucide.CreditCard size={20} className="flex-none mt-0.5 text-ink-secondary" aria-hidden="true" />
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-disp3 font-bold tracking-tight text-ink leading-tight">
-                Payments & Transactions
+              <h1 className="text-disp3 font-semibold text-ink leading-tight">
+                Payments & transactions
               </h1>
-              <span className="flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-micro font-bold text-success-text border border-success-border/60">
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success-text opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-success-text"></span>
-                </span>
-                Live Gateway
-              </span>
             </div>
             <p className="text-label text-ink-secondary mt-1">
               Track payment gateway transactions, process refunds, and review payment settlements
@@ -107,10 +98,10 @@ export function Payments() {
           <Button variant="secondary"
             type="button"
             onClick={() => resource.refresh()}
-            className="flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="flex items-center gap-2 cursor-pointer transition-colors"
             title="Refresh payments"
           >
-            <Lucide.RefreshCw size={13} className={resource.loading ? 'animate-spin' : ''} />
+            <Lucide.RefreshCw size={16} className={resource.loading ? 'animate-spin' : ''} />
             <span>Refresh</span>
           </Button>
         </div>
@@ -119,19 +110,17 @@ export function Payments() {
       {/* Top Summary Cards */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
         {[
-          { label: 'Settled Payments', val: formatCurrency(collected, rows[0]?.currencyCode), sub: 'Collected revenue', Icon: Lucide.CheckCircle2 },
-          { label: 'Pending Authorizations', val: formatCurrency(pendingAmount, rows[0]?.currencyCode), sub: 'Awaiting settlement', Icon: Lucide.Clock },
-          { label: 'Exceptions / Failed', val: String(rows.filter((p) => p.status === 'Failed' || p.status === 'Overdue').length), sub: 'Requires staff follow-up', Icon: Lucide.AlertCircle },
+          { label: 'Settled payments', val: formatCurrency(collected, rows[0]?.currencyCode), sub: 'Collected revenue', Icon: Lucide.CheckCircle2 },
+          { label: 'Pending authorizations', val: formatCurrency(pendingAmount, rows[0]?.currencyCode), sub: 'Awaiting settlement', Icon: Lucide.Clock },
+          { label: 'Exceptions / failed', val: String(rows.filter((p) => p.status === 'Failed' || p.status === 'Overdue').length), sub: 'Requires staff follow-up', Icon: Lucide.AlertCircle },
         ].map(({ label, val, sub, Icon }) => (
-          <section key={label} className="pms-card flex min-w-0 items-start justify-between gap-2 p-3 sm:p-3.5">
+          <section key={label} className="pms-card flex min-w-0 items-start justify-between gap-2 p-3 sm:p-4">
             <div className="min-w-0">
               <p className="pms-label truncate">{label}</p>
-              <p className="pms-kpi-value tnum mt-1 text-disp3 font-bold">{val}</p>
+              <p className="pms-kpi-value tnum mt-1 text-disp3 font-semibold">{val}</p>
               <p className="pms-helper mt-1 truncate">{sub}</p>
             </div>
-            <div className="hidden h-10 w-10 flex-none items-center justify-center rounded-xl bg-ink/[0.03] text-primary sm:flex">
-              <Icon size={20} />
-            </div>
+            <Icon size={20} className="hidden flex-none sm:block text-ink-secondary" aria-hidden="true" />
           </section>
         ))}
       </div>
@@ -140,32 +129,31 @@ export function Payments() {
       <Card>
         <CardTitle
           icon={Lucide.CreditCard}
-          iconBg="bg-gradient-to-tr from-primary to-dark-accent text-white shadow-xs shadow-primary/20"
-          title="Payment Ledger"
+          title="Payment ledger"
           subtitle={resource.loading ? 'Loading payment records…' : `${filtered.length} transactions`}
           badge={
-            <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-micro font-bold text-primary border border-primary/30">
-              {rows.length} Total
+            <span className="tnum text-label text-ink-secondary">
+              {rows.length} in total
             </span>
           }
           action={
             <span className="pms-helper text-label flex items-center gap-1">
-              <Lucide.Info size={13} />
+              <Lucide.Info size={16} />
               <span>Payments are posted from guest folios</span>
             </span>
           }
         />
         {resource.error ? (
           <div className="mb-3 flex items-center gap-2 rounded-xl border border-danger-border bg-danger-bg p-4 text-body text-danger-text">
-            <Lucide.AlertCircle size={18} />
+            <Lucide.AlertCircle size={16} />
             <span>Could not load payments: {resource.error}</span>
           </div>
         ) : null}
 
         {/* Toolbar */}
-        <div className="mb-4 flex flex-col gap-2.5 lg:flex-row lg:items-center">
+        <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">
           <div className="relative lg:w-72 lg:flex-none">
-            <Lucide.Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+            <Lucide.Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-secondary" />
             <TextField
               type="search"
               value={q}
@@ -175,7 +163,7 @@ export function Payments() {
               className="pl-9"
             />
           </div>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" role="group" aria-label="Filter by status">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2" role="group" aria-label="Filter by status">
             {['All', 'Paid', 'Pending', 'Partially refunded', 'Refunded', 'Failed'].map((s) => (
               <FilterChip key={s} active={status === s} onClick={() => { setStatus(s); setPage(0); }}>
                 {s}
@@ -197,45 +185,45 @@ export function Payments() {
             <thead>
               <tr>
                 <th className="w-12 text-center">#</th>
-                <th>REFERENCE</th>
-                <th>GUEST</th>
-                <th>FOLIO</th>
-                <th>DATE</th>
-                <th>METHOD</th>
-                <th>STATUS</th>
-                <th className="text-right">AMOUNT</th>
-                {can('payment.refund') ? <th className="text-right">ACTION</th> : null}
+                <th>Reference</th>
+                <th>Guest</th>
+                <th>Folio</th>
+                <th>Date</th>
+                <th>Method</th>
+                <th>Status</th>
+                <th className="text-right">Amount</th>
+                {can('payment.refund') ? <th className="text-right">Action</th> : null}
               </tr>
             </thead>
             <tbody>
               {slice.map((p, idx) => (
                 <tr key={p.ref} className="transition-colors hover:bg-page/70">
-                  <td className="text-center font-medium text-ink-muted text-label">
+                  <td className="text-center font-medium text-ink-secondary text-label">
                     {safe * PAGE_SIZE + idx + 1}
                   </td>
-                  <td className="tnum font-mono font-bold text-ink text-label">
+                  <td className="tnum font-mono font-semibold text-ink text-label">
                     {p.ref}
-                    <span className="tnum block font-mono text-label text-ink-muted font-normal">
+                    <span className="tnum block font-mono text-label text-ink-secondary font-normal">
                       {p.txn}
                     </span>
                   </td>
                   <td>
                     <div className="flex items-center gap-3">
                       <Avatar name={p.guest} size={36} />
-                      <span className="font-semibold text-ink text-label">{p.guest}</span>
+                      <span className="font-medium text-ink text-label">{p.guest}</span>
                     </div>
                   </td>
                   <td className="tnum font-mono text-ink-secondary text-label">{p.bookingId}</td>
                   <td className="tnum text-label text-ink-secondary">{p.date}</td>
                   <td>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-label font-medium bg-muted-surface text-ink">
+                    <span className="inline-flex items-center px-3 py-0.5 rounded-md text-label font-medium bg-subtle text-ink">
                       {p.method}
                     </span>
                   </td>
                   <td>
                     <Badge tone={paymentTone(p.status)}>{p.status}</Badge>
                   </td>
-                  <td className="tnum text-right font-bold text-ink text-label">
+                  <td className="tnum text-right font-semibold text-ink text-label">
                     {formatCurrency(p.amount, p.currencyCode)}
                   </td>
                   {can('payment.refund') ? (
@@ -255,7 +243,7 @@ export function Payments() {
                           Refund
                         </Button>
                       ) : (
-                        <span className="text-ink-muted text-label">—</span>
+                        <span className="text-ink-secondary text-label">—</span>
                       )}
                     </td>
                   ) : null}
@@ -264,7 +252,7 @@ export function Payments() {
               {resource.loading ? <TableSkeletonRows cols={8} /> : null}
             </tbody>
           </table>
-          {!resource.loading && slice.length === 0 ? <p className="pms-helper py-8 text-center text-ink-muted">No payment transactions match.</p> : null}
+          {!resource.loading && slice.length === 0 ? <p className="pms-helper py-8 text-center text-ink-secondary">No payment transactions match.</p> : null}
         </TableContainer>
 
         <div className="mt-4 pt-1">
@@ -281,7 +269,7 @@ export function Payments() {
       <Modal
         open={refundModal !== null}
         onClose={() => setRefundModal(null)}
-        title="Issue Refund"
+        title="Issue refund"
         subtitle={refundModal ? `Refund for ${refundModal.payment.guest} (${refundModal.payment.ref})` : ''}
         footer={
           <>
@@ -305,7 +293,7 @@ export function Payments() {
         {refundModal ? (
           <div className="flex flex-col gap-4 py-2">
             <Field
-              label="Refund Amount"
+              label="Refund amount"
               hint={`Max available: ${formatCurrency(refundModal.payment.amount, refundModal.payment.currencyCode)}`}
             >
               <PlainInput
@@ -319,7 +307,7 @@ export function Payments() {
                 autoFocus
               />
             </Field>
-            <Field label="Refund Reason" hint="Audit trail note for accounting">
+            <Field label="Refund reason" hint="Audit trail note for accounting">
               <input
                 type="text"
                 placeholder="e.g. Early departure, billing dispute, service complaint"

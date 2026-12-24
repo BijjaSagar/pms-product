@@ -110,7 +110,7 @@ function Flow({ row, state: read, refresh, onDone, onClose }: { row: Booking; st
       {step > 0 ? <Button variant="secondary" type="button" disabled={busy} onClick={() => go(step - 1)}>Back</Button> : null}
       {step === 0 ? <Button variant="primary" type="button" disabled={busy || !papers} onClick={() => go(1)}>Next: payment</Button>
         : step === 1 ? (due > 0 && !manager ? null : <Button variant={due > 0 ? 'secondary' : 'primary'} type="button" disabled={busy} onClick={() => go(2)}>{due > 0 ? 'Go on unpaid' : 'Next: room and key'}</Button>)
-          : <Button variant="success" type="button" icon={<Lucide.LogIn size={14} aria-hidden="true" />} disabled={busy || !!blocked || !papers || !numberOk || !limitOk || (toAllow.length > 0 && (!manager || why.trim().length < 3))} onClick={() => void finish()}>{busy ? 'Saving…' : 'Finish check-in'}</Button>}
+          : <Button variant="primary" type="button" icon={<Lucide.LogIn size={16} aria-hidden="true" />} disabled={busy || !!blocked || !papers || !numberOk || !limitOk || (toAllow.length > 0 && (!manager || why.trim().length < 3))} onClick={() => void finish()}>{busy ? 'Saving…' : 'Finish check-in'}</Button>}
     </>
   );
 
@@ -130,7 +130,7 @@ function Flow({ row, state: read, refresh, onDone, onClose }: { row: Booking; st
                 <section key={guest.guestNo} className="rounded-xl border border-border p-4" aria-label={`Guest ${guest.guestNo}`}>
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-title font-bold text-ink">Guest {guest.guestNo} of {state.adults}{guest.fullName ? `: ${guest.fullName}` : ''}</h3>
+                      <h3 className="text-title font-semibold text-ink">Guest {guest.guestNo} of {state.adults}{guest.fullName ? `: ${guest.fullName}` : ''}</h3>
                       <p className="text-label text-ink-secondary">{done ? `${guest.idType} ending in ${guest.idLast4}` : guest.saved ? `Still needed: ${guest.missing.join(', ')}` : 'ID not added yet'}</p>
                     </div>
                     {done ? <Badge tone="success" size="sm">Complete</Badge> : null}
@@ -153,9 +153,9 @@ function Flow({ row, state: read, refresh, onDone, onClose }: { row: Booking; st
             })}
             <section className="rounded-xl border border-border p-4" aria-label="Registration card">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="min-w-0 flex-1 text-title font-bold text-ink">Registration card</h3>
-                <Button variant={state.card ? 'secondary' : 'primary'} type="button" icon={<Lucide.PenLine size={14} aria-hidden="true" />} disabled={busy} onClick={() => setAsking('sign')}>{state.card ? 'Sign again' : 'Sign on the screen'}</Button>
-                <Button variant="secondary" type="button" icon={<Lucide.Printer size={14} aria-hidden="true" />} onClick={() => printRegistrationCard(row, state.guests)}>Print</Button>
+                <h3 className="min-w-0 flex-1 text-title font-semibold text-ink">Registration card</h3>
+                <Button variant={state.card ? 'secondary' : 'primary'} type="button" icon={<Lucide.PenLine size={16} aria-hidden="true" />} disabled={busy} onClick={() => setAsking('sign')}>{state.card ? 'Sign again' : 'Sign on the screen'}</Button>
+                <Button variant="secondary" type="button" icon={<Lucide.Printer size={16} aria-hidden="true" />} onClick={() => printRegistrationCard(row, state.guests)}>Print</Button>
                 {state.card?.kind === 'PAPER' ? null : <Button variant="secondary" type="button" disabled={busy} onClick={() => void sign({ kind: 'PAPER' })}>Signed on paper</Button>}
               </div>
               {state.card ? (
@@ -183,7 +183,7 @@ function Flow({ row, state: read, refresh, onDone, onClose }: { row: Booking; st
                 <div><Button variant="primary" type="submit" disabled={busy || !paymentReady(payment)}>{busy ? 'Saving…' : 'Take payment'}</Button></div>
               </form>
             ) : <StepNotice tone="warning" text="Ask someone who may take payments." />}
-            {due > 0 ? <p className="flex items-center gap-1.5 text-label text-ink-secondary"><Lucide.Lock size={13} aria-hidden="true" />Only a manager can check a guest in before this is paid, with a reason.</p> : null}
+            {due > 0 ? <p className="flex items-center gap-2 text-label text-ink-secondary"><Lucide.Lock size={16} aria-hidden="true" />Only a manager can check a guest in before this is paid, with a reason.</p> : null}
           </>
         ) : null}
 
@@ -191,7 +191,7 @@ function Flow({ row, state: read, refresh, onDone, onClose }: { row: Booking; st
           <>
             {state.rooms.map((room) => (
               <div key={room.lineId} className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4">
-                <h3 className="text-title font-bold text-ink">{room.number ? `Room ${room.number}` : 'No room yet'}{room.type ? `, ${room.type}` : ''}</h3>
+                <h3 className="text-title font-semibold text-ink">{room.number ? `Room ${room.number}` : 'No room yet'}{room.type ? `, ${room.type}` : ''}</h3>
                 {room.number ? <Badge size="sm" tone={room.ready ? 'success' : 'warning'}>{room.status}</Badge> : null}
                 {can('reservation.update') ? <Button variant="secondary" type="button" className="ml-auto" onClick={() => setAsking({ room: room.lineId })}>{room.number ? 'Change room' : 'Choose a room'}</Button> : null}
               </div>
@@ -202,7 +202,7 @@ function Flow({ row, state: read, refresh, onDone, onClose }: { row: Booking; st
               <Field label="Limit for charges to the room" hint={state.roomChargeLimit === null ? 'Empty means no limit' : `The hotel allows ${rupees(state.roomChargeLimit)}`}><TextField type="number" min={0} disabled={!charges} value={limit} onChange={(event) => setLimit(event.target.value)} /></Field>
             </div>
             <label className="flex cursor-pointer items-center gap-2 text-body text-ink"><input type="checkbox" className="accent-[var(--color-primary)]" checked={charges} onChange={(event) => setCharges(event.target.checked)} />Allow restaurant and other bills on this room</label>
-            <dl className="flex flex-col gap-1.5">
+            <dl className="flex flex-col gap-2">
               <Line label="Leaves on">{day(row.checkOut)}{row.checkOutTime ? `, ${row.checkOutTime}` : ''}</Line>
               {state.wifiCode ? <Line label="Wi-Fi code for the guest">{state.wifiCode}</Line> : null}
             </dl>
@@ -218,7 +218,7 @@ function Flow({ row, state: read, refresh, onDone, onClose }: { row: Booking; st
             {toAllow.length > 0 ? (
               <div className="flex flex-col gap-3 rounded-xl border border-border p-4">
                 <StepNotice tone="warning" text={toAllow.join(' ')} />
-                {manager ? <Field label="Why is this allowed?" required><TextField maxLength={450} value={why} onChange={(event) => setWhy(event.target.value)} /></Field> : <p className="flex items-center gap-1.5 text-label text-ink-secondary"><Lucide.Lock size={13} aria-hidden="true" />Only a manager can allow this.</p>}
+                {manager ? <Field label="Why is this allowed?" required><TextField maxLength={450} value={why} onChange={(event) => setWhy(event.target.value)} /></Field> : <p className="flex items-center gap-2 text-label text-ink-secondary"><Lucide.Lock size={16} aria-hidden="true" />Only a manager can allow this.</p>}
               </div>
             ) : null}
           </>

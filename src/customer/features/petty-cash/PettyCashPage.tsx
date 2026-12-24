@@ -61,18 +61,16 @@ export function PettyCash() {
     <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="mt-0.5 flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-primary-foreground shadow-xs shadow-primary/20">
-            <Lucide.Wallet size={20} strokeWidth={2.4} aria-hidden="true" />
-          </span>
+          <Lucide.Wallet size={20} className="mt-0.5 flex-none text-ink-secondary" aria-hidden="true" />
           <div className="min-w-0">
-            <h1 className="text-disp3 font-bold leading-tight tracking-tight text-ink">Petty Cash</h1>
+            <h1 className="text-disp3 font-semibold leading-tight text-ink">Petty cash</h1>
             <p className="mt-0.5 text-label text-ink-secondary">Cash in, cash out and expenses of this property.</p>
           </div>
         </div>
         {canRecord ? (
           <div className="flex flex-wrap gap-2">
             {KINDS.map((kind) => (
-              <Button key={kind} variant={kind === 'EXPENSE' ? 'primary' : 'secondary'} onClick={() => setAdding(kind)} icon={<Lucide.Plus size={14} />}>
+              <Button key={kind} variant={kind === 'EXPENSE' ? 'primary' : 'secondary'} onClick={() => setAdding(kind)} icon={<Lucide.Plus size={16} />}>
                 {KIND[kind].add}
               </Button>
             ))}
@@ -89,7 +87,7 @@ export function PettyCash() {
         revision={revision}
         canVoid={canManage}
         action={canManage ? (
-          <Button variant="secondary" onClick={() => setEditingCategories(true)} icon={<Lucide.Tags size={14} />}>Categories</Button>
+          <Button variant="secondary" onClick={() => setEditingCategories(true)} icon={<Lucide.Tags size={16} />}>Categories</Button>
         ) : null}
         onChanged={summary.refresh}
       />

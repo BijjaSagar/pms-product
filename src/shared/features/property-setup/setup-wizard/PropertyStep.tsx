@@ -12,11 +12,9 @@ function Section({ icon: Icon, title, subtitle, children }: { icon: typeof Lucid
   return (
     <section className={CARD}>
       <header className="flex items-center gap-3 border-b border-border/70 px-5 py-4">
-        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <Icon size={17} aria-hidden="true" />
-        </span>
+        <Icon size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
         <div className="min-w-0">
-          <h3 className={`text-[15px] font-semibold leading-tight tracking-[-0.02em] text-ink ${HEADING}`}>{title}</h3>
+          <h3 className={`text-[15px] font-medium leading-tight tracking-[-0.02em] text-ink ${HEADING}`}>{title}</h3>
           <p className="text-[12px] text-ink-secondary">{subtitle}</p>
         </div>
       </header>
@@ -51,7 +49,7 @@ export function PropertyStep({ value, onChange, errors }: PropertyStepProps) {
           </BrandField>
           <BrandField label="Abbreviation" hint={`Up to ${MAX_CODE_LENGTH} letters`} error={errors.code}>
             <input
-              className={`${text(errors.code)} font-semibold uppercase tracking-wide`}
+              className={`${text(errors.code)} font-medium uppercase tracking-wide`}
               value={value.code}
               maxLength={MAX_CODE_LENGTH}
               placeholder="SGH"

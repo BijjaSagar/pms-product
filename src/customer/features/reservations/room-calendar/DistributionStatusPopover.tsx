@@ -22,15 +22,15 @@ function StatusRow({ name, count, visible, heading = false, indent = false, icon
   icon?: ReactNode;
 }) {
   return (
-    <li className={`grid grid-cols-[minmax(0,1fr)_2.5rem_2.5rem] items-center gap-2 py-2 pr-3 text-label ${indent ? 'pl-9' : 'pl-3'} ${heading ? 'border-b border-border font-bold text-ink-secondary' : 'font-semibold text-ink'}`}>
-      <span className="flex min-w-0 items-center gap-2.5">
+    <li className={`grid grid-cols-[minmax(0,1fr)_2.5rem_2.5rem] items-center gap-2 py-2 pr-3 text-label ${indent ? 'pl-9' : 'pl-3'} ${heading ? 'border-b border-border font-semibold text-ink-secondary' : 'font-medium text-ink'}`}>
+      <span className="flex min-w-0 items-center gap-2">
         {icon}
         <span className="truncate">{name}</span>
       </span>
       <span className="tnum text-center">{count}</span>
       <span className="flex justify-center text-ink-secondary">
-        {visible === true && <Lucide.Eye size={15} aria-label="Visible" />}
-        {visible === false && <Lucide.EyeOff size={15} aria-label="Not visible" />}
+        {visible === true && <Lucide.Eye size={16} aria-label="Visible" />}
+        {visible === false && <Lucide.EyeOff size={16} aria-label="Not visible" />}
       </span>
     </li>
   );
@@ -106,7 +106,7 @@ export function DistributionStatusPopover({
     <div
       ref={ref}
       role="dialog"
-      aria-label="Distribution Status"
+      aria-label="Distribution status"
       className="fixed z-[100] w-[min(18.9rem,calc(100vw-1rem))] text-ink"
       style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
     >
@@ -125,20 +125,20 @@ export function DistributionStatusPopover({
 
       <div className="relative flex max-h-[80vh] flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-xl">
         <div className="flex items-center justify-between gap-3 bg-ink px-3 py-2 text-surface">
-          <h2 className="text-title font-semibold">Distribution Status</h2>
+          <h2 className="text-title font-medium">Distribution status</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
             className="rounded p-1 opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           >
-            <Lucide.X size={14} aria-hidden="true" />
+            <Lucide.X size={16} aria-hidden="true" />
           </button>
         </div>
 
         <div className="border-b border-border px-3 pb-2 pt-3">
-          <h3 className="truncate text-title font-bold text-ink">{roomType}-{displayDate}</h3>
-          <p className="mt-0.5 flex items-center gap-1.5 text-label italic text-ink-muted">
+          <h3 className="truncate text-title font-semibold text-ink">{roomType}-{displayDate}</h3>
+          <p className="mt-0.5 flex items-center gap-2 text-label italic text-ink-secondary">
             <span className={`h-2.5 w-2.5 flex-none rounded-full ${online ? 'bg-success-text' : 'bg-danger-text'}`} aria-hidden="true" />
             {online ? 'Full online exposure' : 'No online exposure'}
           </p>
@@ -166,24 +166,24 @@ export function DistributionStatusPopover({
               />
             ))}
           </ul>
-          {otas.loading && <p className="px-3 py-2 text-label text-ink-muted" role="status">Loading OTA channels…</p>}
+          {otas.loading && <p className="px-3 py-2 text-label text-ink-secondary" role="status">Loading OTA channels…</p>}
           {otas.error && <p className="px-3 py-2 text-label text-danger-text" role="alert">{otas.error}</p>}
-          {otas.data?.length === 0 && <p className="px-3 py-2 text-label text-ink-muted">No OTA channels are switched on in the platform's OTA list.</p>}
-          {otas.data && otas.data.length > 0 && onOtas === 0 && <p className="px-3 py-2 text-label text-ink-muted">None of these OTAs is enabled for this property yet.</p>}
+          {otas.data?.length === 0 && <p className="px-3 py-2 text-label text-ink-secondary">No OTA channels are switched on in the platform's OTA list.</p>}
+          {otas.data && otas.data.length > 0 && onOtas === 0 && <p className="px-3 py-2 text-label text-ink-secondary">None of these OTAs is enabled for this property yet.</p>}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-border px-1.5 py-2">
+        <div className="flex items-center justify-between gap-2 border-t border-border px-2 py-2">
           <button
             type="button"
             onClick={onManageOta}
-            className="rounded px-2 py-1 text-label font-semibold uppercase text-ink-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+            className="rounded px-2 py-1 text-label font-medium text-ink-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           >
             Manage OTA
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="rounded px-2 py-1 text-label font-semibold uppercase text-ink-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+            className="rounded px-2 py-1 text-label font-medium text-ink-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           >
             Close
           </button>

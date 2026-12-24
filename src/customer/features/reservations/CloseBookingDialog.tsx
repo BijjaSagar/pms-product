@@ -91,15 +91,15 @@ export function CloseBookingDialog({ kind, booking, onDone, onClose }: {
         {step && !step.problem ? (
           <>
             {plain ? <p className="text-body text-ink-secondary">Nothing was paid, so nothing is charged or paid back.</p> : <StepNotice tone="warning" text={step.rule} />}
-            {plain ? null : <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 rounded-xl border border-border bg-muted-surface p-3 text-body" aria-live="polite">
+            {plain ? null : <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 rounded-xl border border-border bg-subtle p-3 text-body" aria-live="polite">
               <dt className="text-ink-secondary">Paid so far</dt>
               <dd className="tnum text-right font-medium text-ink">{money(paid)}</dd>
               <dt className="text-ink-secondary">{kind === 'cancel' ? 'Cancellation charge' : 'No-show charge'}</dt>
               <dd className="tnum text-right font-medium text-ink">{money(charge)}</dd>
               <dt className="text-ink-secondary">GST on the charge</dt>
               <dd className="tnum text-right font-medium text-ink">{money(tax)}</dd>
-              <dt className="border-t border-border pt-1.5 font-semibold text-ink">{left > 0 ? 'Still to collect' : 'Pay back to the guest'}</dt>
-              <dd className={`tnum border-t border-border pt-1.5 text-right font-bold ${left > 0 ? 'text-warning-text' : 'text-success-text'}`}>{money(Math.abs(left))}</dd>
+              <dt className="border-t border-border pt-2 font-medium text-ink">{left > 0 ? 'Still to collect' : 'Pay back to the guest'}</dt>
+              <dd className={`tnum border-t border-border pt-2 text-right font-semibold ${left > 0 ? 'text-warning-text' : 'text-success-text'}`}>{money(Math.abs(left))}</dd>
             </dl>}
             <div>
               <FieldLabel htmlFor="close-reason">{letGo?.why ?? (kind === 'cancel' ? 'Why is it cancelled?' : 'Did you call the guest?')}</FieldLabel>
@@ -129,7 +129,7 @@ export function CloseBookingDialog({ kind, booking, onDone, onClose }: {
                 ) : null}
               </div>
             ) : charge > 0 ? (
-              <p className="flex items-center gap-1.5 text-label text-ink-secondary"><Lucide.Lock size={13} aria-hidden="true" /> Only a manager can change the charge.</p>
+              <p className="flex items-center gap-2 text-label text-ink-secondary"><Lucide.Lock size={16} aria-hidden="true" /> Only a manager can change the charge.</p>
             ) : null}
           </>
         ) : null}

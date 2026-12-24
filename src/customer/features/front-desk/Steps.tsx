@@ -9,10 +9,10 @@ export function Steps({ label, names, at, reached, onGo }: { label: string; name
           {index > 0 ? <span className="h-px w-6 bg-divider sm:w-12" aria-hidden="true" /> : null}
           <button
             type="button" disabled={index > reached || index === at} aria-current={index === at ? 'step' : undefined} onClick={() => onGo(index)}
-            className={`flex items-center gap-2 text-body ${index === at ? 'font-bold text-ink' : index <= reached ? 'cursor-pointer text-ink hover:underline' : 'text-ink-secondary'}`}
+            className={`flex items-center gap-2 text-body ${index === at ? 'font-semibold text-ink' : index <= reached ? 'cursor-pointer text-ink hover:underline' : 'text-ink-secondary'}`}
           >
-            <span className={`grid size-6 flex-none place-items-center rounded-full border text-label font-bold ${index < at ? 'border-success-border bg-success-bg text-success-text' : index === at ? 'border-primary text-primary' : 'border-border text-ink-secondary'}`}>
-              {index < at ? <Lucide.Check size={13} aria-label="Done" /> : index + 1}
+            <span className={`grid size-6 flex-none place-items-center rounded-full border text-label font-semibold ${index < at ? 'border-success-border bg-success-bg text-success-text' : index === at ? 'border-primary text-primary' : 'border-border text-ink-secondary'}`}>
+              {index < at ? <Lucide.Check size={16} aria-label="Done" /> : index + 1}
             </span>
             {name}
           </button>

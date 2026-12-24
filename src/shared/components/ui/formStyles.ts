@@ -4,6 +4,6 @@
  * phones, 32px from tablet up) so focus rings, hover and radius match the rest of
  * the app.
  */
-export const labelClass = 'block text-label font-medium text-ink-muted tracking-wide mb-1.5';
-export const fieldClass = 'pms-input w-full min-h-[34px] md:min-h-[32px] px-2.5 py-1 text-title font-semibold';
+export const labelClass = 'block text-label font-medium text-ink-secondary mb-2';
+export const fieldClass = 'pms-input w-full min-h-[34px] md:min-h-[32px] px-3 py-1 text-title font-medium';
 export const selectClass = `${fieldClass} cursor-pointer`;

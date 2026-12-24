@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Lucide from 'lucide-react';
+import { RoomTag } from '../../../shared/components/ui/RoomTag';
 import { toast } from '../../../shared/utils/toast';
 import type { NavTarget } from '../../../shared/config/navigation';
 import { IconButton } from '../../../shared/components/ui/primitives';
@@ -160,16 +161,16 @@ function nightlyAvailability(roomList: CalendarRoom[], days: string[], reservati
 
 function AvailabilityPill({ free, total }: { free: number; total: number }) {
   if (free === 0) {
-    return <span className="rounded-full bg-danger-bg px-2 py-0.5 text-micro font-bold text-danger-text">All Sold</span>;
+    return <span className="rounded-md bg-danger-bg px-2 py-0.5 text-micro font-semibold text-danger-text">All sold</span>;
   }
   return (
-    <span className="tnum rounded-full bg-neutral-bg px-2 py-0.5 text-micro font-bold text-ink" title={`${free} of ${total} rooms free`}>
-      {free} AVL
+    <span className="tnum rounded-md bg-neutral-bg px-2 py-0.5 text-micro font-semibold text-ink" title={`${free} of ${total} rooms free`}>
+      {free} free
     </span>
   );
 }
 
-/** AVL pill with a small tick beside it that opens the distribution status for that category and night. */
+/** availability pill with a small tick beside it that opens the distribution status for that category and night. */
 function AvailabilityWithStatus({ free, total, label, onOpen }: { free: number; total: number; label: string; onOpen: (anchor: DOMRect) => void }) {
   return (
     <div className="flex items-center gap-1">
@@ -179,9 +180,9 @@ function AvailabilityWithStatus({ free, total, label, onOpen }: { free: number; 
         onClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())}
         title="Distribution status"
         aria-label={`Distribution status for ${label}`}
-        className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--color-success-text)] text-white hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+        className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-success-text hover:bg-success-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
       >
-        <Lucide.Check size={10} strokeWidth={3} aria-hidden="true" />
+        <Lucide.Check size={14} aria-hidden="true" />
       </button>
     </div>
   );
@@ -261,7 +262,7 @@ function ReservationBar({
         borderColor: tone.border,
         borderLeft: `3px solid ${tone.accent}`,
       }}
-      className={`group absolute z-10 flex select-none items-center gap-1.5 overflow-hidden border px-2 text-label font-semibold shadow-xs transition-[filter,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${startedBefore ? 'rounded-l-none' : 'rounded-l-lg'} ${endsAfter ? 'rounded-r-none' : 'rounded-r-lg'} ${res.status === 'Cancelled' ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'} ${isDragging ? 'opacity-30' : 'hover:brightness-[0.98]'} ${inactive ? 'opacity-75' : ''}`}
+      className={`group absolute z-10 flex select-none items-center gap-2 overflow-hidden border px-2 text-label font-medium shadow-xs transition-[filter,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${startedBefore ? 'rounded-l-none' : 'rounded-l-lg'} ${endsAfter ? 'rounded-r-none' : 'rounded-r-lg'} ${res.status === 'Cancelled' ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'} ${isDragging ? 'opacity-30' : 'hover:brightness-[0.98]'} ${inactive ? 'opacity-75' : ''}`}
     >
       {!startedBefore && adjustable && (
         <ResizeHandle side="start" onPointerDown={(e) => onPointerDown(e, 'resize-start')} />
@@ -269,7 +270,7 @@ function ReservationBar({
       {startedBefore && !compact && <span className="font-mono text-micro opacity-75" aria-hidden="true">‹</span>}
       <span className={`min-w-0 truncate ${inactive ? 'line-through' : ''}`}>{res.guestName}</span>
       {!compact && (
-        <span className="shrink-0 rounded border px-1 text-micro font-semibold" style={{ borderColor: tone.border }}>
+        <span className="shrink-0 rounded border px-1 text-micro font-medium" style={{ borderColor: tone.border }}>
           {res.nights}n
         </span>
       )}
@@ -427,7 +428,7 @@ export function RoomCalendar({
     };
   }, [days, dayLogVersion]);
 
-  // Distribution status popover opened from a category's AVL tick
+  // Distribution status popover opened from a category's availability tick
   const [distribution, setDistribution] = useState<{ roomType: string; date: string; free: number; anchor: DOMRect } | null>(null);
 
   // Change confirmation after a drag
@@ -454,7 +455,7 @@ export function RoomCalendar({
   const canvasWidth = DAYS_IN_VIEW * dayWidth;
   const gridWidth = ROOM_COL_WIDTH + canvasWidth;
 
-  // Categories start expanded; collapsing one hides its room rows but keeps its AVL line
+  // Categories start expanded; collapsing one hides its room rows but keeps its availability line
   const [collapsedTypes, setCollapsedTypes] = useState<Set<CalendarRoom['type']>>(() => new Set());
   const toggleType = (type: CalendarRoom['type']) =>
     setCollapsedTypes((prev) => {
@@ -497,7 +498,7 @@ export function RoomCalendar({
 
   const availability = useMemo(() => nightlyAvailability(rooms, days, reservations, holds), [days, rooms, reservations, holds]);
 
-  // Each category's AVL counts all of its rooms, like the Total line counts all rooms
+  // Each category's availability counts all of its rooms, like the Total line counts all rooms
   const categoryAvailability = useMemo(
     () =>
       new Map(
@@ -754,7 +755,7 @@ export function RoomCalendar({
         });
 
         if (!valResult.isValid) {
-          toast.error('Cannot Reallocate', { detail: valResult.reason });
+          toast.error('Cannot reallocate', { detail: valResult.reason });
           setDragState(null);
           return;
         }
@@ -811,7 +812,7 @@ export function RoomCalendar({
     const datesChanged = originalCheckIn !== proposedCheckIn || originalCheckOut !== proposedCheckOut;
     const { roomLineId } = reservation;
     if (roomChanged && !roomLineId) {
-      toast.error('Cannot Reallocate', { detail: 'This booking has no room line to move.' });
+      toast.error('Cannot reallocate', { detail: 'This booking has no room line to move.' });
       setPendingChange(null);
       return;
     }
@@ -889,7 +890,7 @@ export function RoomCalendar({
           >
             <Lucide.ChevronLeft size={16} />
           </IconButton>
-          <h2 className="text-center text-title font-semibold text-ink" aria-live="polite">
+          <h2 className="text-center text-title font-medium text-ink" aria-live="polite">
             {monthLabel}
           </h2>
           <IconButton
@@ -910,7 +911,7 @@ export function RoomCalendar({
             <div className="sticky top-0 z-30 bg-surface">
               <div className="flex border-b border-border bg-surface" style={{ height: `${AVAIL_ROW_HEIGHT}px` }}>
                 <div
-                  className="sticky left-0 z-40 flex shrink-0 items-center border-r border-border bg-page px-3 text-micro font-bold uppercase tracking-wider text-ink-secondary"
+                  className="sticky left-0 z-40 flex shrink-0 items-center border-r border-border bg-page px-3 text-micro font-semibold text-ink-secondary"
                   style={{ width: `${ROOM_COL_WIDTH}px` }}
                 >
                   <span className="truncate">Holidays</span>
@@ -926,7 +927,7 @@ export function RoomCalendar({
                     >
                       {events.length > 0 && (
                         <span
-                          className="max-w-full truncate rounded-full bg-warning-bg px-2 py-0.5 text-micro font-semibold text-warning-text"
+                          className="max-w-full truncate rounded-md bg-warning-bg px-2 py-0.5 text-micro font-medium text-warning-text"
                           title={label}
                         >
                           {label}
@@ -938,7 +939,7 @@ export function RoomCalendar({
               </div>
               <div className="flex border-b border-border bg-surface">
                 <div
-                  className="sticky left-0 z-40 flex shrink-0 items-end border-r border-border bg-page px-3 pb-2 text-micro font-bold uppercase tracking-wider text-ink-secondary"
+                  className="sticky left-0 z-40 flex shrink-0 items-end border-r border-border bg-page px-3 pb-2 text-micro font-semibold text-ink-secondary"
                   style={{ width: `${ROOM_COL_WIDTH}px` }}
                 >
                   Room
@@ -952,19 +953,19 @@ export function RoomCalendar({
                   return (
                     <div
                       key={dateStr}
-                      className="flex shrink-0 flex-col items-center gap-1.5 border-r border-border px-1 py-2.5"
+                      className="flex shrink-0 flex-col items-center gap-2 border-r border-border px-1 py-2"
                       style={{
                         width: `${dayWidth}px`,
                         background: isToday
                           ? 'color-mix(in srgb, var(--color-primary) 9%, var(--color-surface))'
                           : isWeekend
-                            ? 'color-mix(in srgb, var(--color-muted-surface) 60%, var(--color-surface))'
+                            ? 'var(--color-subtle)'
                             : 'var(--color-surface)',
                         boxShadow: isToday ? 'inset 0 -2px 0 var(--color-primary)' : undefined,
                       }}
                     >
                       <span
-                        className={`text-micro font-semibold uppercase leading-none tracking-wider ${isToday ? 'text-[var(--color-primary)]' : 'text-ink-secondary'}`}
+                        className={`text-micro font-medium leading-none ${isToday ? 'text-[var(--color-primary)]' : 'text-ink-secondary'}`}
                       >
                         {info.weekday}
                       </span>
@@ -977,7 +978,7 @@ export function RoomCalendar({
                           onClick={() => setOpenLog({ date: dateStr, kind: 'note' })}
                         />
                         <span
-                          className={`tnum flex h-7 w-7 items-center justify-center rounded-full text-body font-bold leading-none ${isToday ? 'bg-[var(--color-primary)] text-white' : 'text-ink'}`}
+                          className={`tnum flex h-7 w-7 items-center justify-center rounded-full text-body font-semibold leading-none ${isToday ? 'bg-[var(--color-primary)] text-white' : 'text-ink'}`}
                         >
                           {info.dayNum}
                         </span>
@@ -995,7 +996,7 @@ export function RoomCalendar({
               </div>
               <div className="flex border-b border-border bg-surface" style={{ height: `${AVAIL_ROW_HEIGHT}px` }}>
                 <div
-                  className="sticky left-0 z-40 flex shrink-0 items-center border-r border-border bg-page px-3 text-micro font-bold uppercase tracking-wider text-ink-secondary"
+                  className="sticky left-0 z-40 flex shrink-0 items-center border-r border-border bg-page px-3 text-micro font-semibold text-ink-secondary"
                   style={{ width: `${ROOM_COL_WIDTH}px` }}
                 >
                   Total
@@ -1015,10 +1016,8 @@ export function RoomCalendar({
             {/* Rooms */}
             {filteredRooms.length === 0 ? (
               <div className="flex min-h-52 flex-col items-center justify-center gap-2 px-6 text-center" role="status">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-muted-surface)] text-[var(--color-ink-secondary)]">
-                  <Lucide.SearchX size={18} />
-                </span>
-                <span className="text-body font-semibold text-ink">No rooms match these filters</span>
+                <Lucide.SearchX size={20} className="flex-none text-ink-secondary" aria-hidden="true" />
+                <span className="text-body font-medium text-ink">No rooms match these filters</span>
                 <span className="text-label text-ink-secondary">Try a different room type, floor, or search.</span>
               </div>
             ) : (
@@ -1050,7 +1049,7 @@ export function RoomCalendar({
                           onClick={() => toggleType(room.type)}
                           aria-expanded={!isCollapsed}
                           title={`${isCollapsed ? 'Expand' : 'Collapse'} ${room.type} rooms`}
-                          className="flex h-full w-full items-center gap-1 px-2 text-left text-micro font-bold uppercase tracking-wider text-ink hover:bg-page/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                          className="flex h-full w-full items-center gap-1 px-2 text-left text-micro font-semibold text-ink hover:bg-page/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                         >
                           {isCollapsed ? <Lucide.ChevronRight size={12} aria-hidden="true" /> : <Lucide.ChevronDown size={12} aria-hidden="true" />}
                           <span className="min-w-0 truncate">{room.type}</span>
@@ -1085,7 +1084,7 @@ export function RoomCalendar({
                     style={{ height: `${ROW_HEIGHT}px` }}
                   >
                     <div
-                      className="sticky left-0 z-20 flex shrink-0 items-center border-r border-border px-3 shadow-xs"
+                      className="sticky left-0 z-20 flex shrink-0 items-center border-r border-border px-3"
                       style={{
                         width: `${ROOM_COL_WIDTH}px`,
                         background: isTargetRow
@@ -1095,9 +1094,9 @@ export function RoomCalendar({
                             : 'var(--color-surface)',
                       }}
                     >
-                      <span className="text-label font-black tracking-tight text-ink">Room {room.number}</span>
+                      <RoomTag>{room.number}</RoomTag>
                       {!room.bookable && (
-                        <span className="ml-2 text-micro font-semibold text-ink-muted">
+                        <span className="ml-2 text-micro font-medium text-ink-secondary">
                           {room.type === UNASSIGNED_TYPE_NAME ? 'Not linked' : 'Not bookable'}
                         </span>
                       )}
@@ -1144,17 +1143,17 @@ export function RoomCalendar({
                             style={{
                               width: `${dayWidth}px`,
                               background: isOOO
-                                ? 'repeating-linear-gradient(45deg, var(--color-muted-surface), var(--color-muted-surface) 8px, var(--color-surface) 8px, var(--color-surface) 16px)'
+                                ? 'repeating-linear-gradient(45deg, var(--color-subtle), var(--color-subtle) 8px, var(--color-surface) 8px, var(--color-surface) 16px)'
                                 : isToday
                                   ? 'color-mix(in srgb, var(--color-primary) 5%, var(--color-surface))'
                                   : info.isWeekend
-                                    ? 'color-mix(in srgb, var(--color-muted-surface) 45%, var(--color-surface))'
+                                    ? 'color-mix(in srgb, var(--color-ink) 2.5%, var(--color-surface))'
                                     : 'var(--color-surface)',
                             }}
                           >
                             {mark && (
                               <span
-                                className={`pointer-events-none max-w-full truncate rounded-md px-1.5 py-0.5 text-micro font-bold ${mark.kind === 'HOLD' ? 'bg-warning-bg text-warning-text' : 'bg-danger-bg text-danger-text'}`}
+                                className={`pointer-events-none max-w-full truncate rounded-md px-2 py-0.5 text-micro font-semibold ${mark.kind === 'HOLD' ? 'bg-warning-bg text-warning-text' : 'bg-danger-bg text-danger-text'}`}
                               >
                                 {markLabel}
                               </span>
@@ -1197,7 +1196,7 @@ export function RoomCalendar({
                       {/* Ghost preview while a booking is being moved or resized */}
                       {isTargetRow && dragState && ghost && (
                         <div
-                          className={`pointer-events-none absolute z-20 flex items-center justify-between rounded-xl border-2 border-dashed px-2.5 py-0.5 text-label font-bold shadow-xl ${dragState.isValid
+                          className={`pointer-events-none absolute z-20 flex items-center justify-between rounded-xl border-2 border-dashed px-3 py-0.5 text-label font-semibold shadow-xl ${dragState.isValid
                             ? 'border-surface bg-[var(--color-primary)]/90 text-white ring-2 ring-[var(--color-primary)]'
                             : 'border-surface bg-danger-text/90 text-white ring-2 ring-danger-text'
                             }`}

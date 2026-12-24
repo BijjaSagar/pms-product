@@ -80,8 +80,8 @@ function Preview({ form, errors }: { form: RuleForm; errors: RuleErrors }) {
   const days = Number(form.daysFromCheckin);
   const penalty = Number(form.penaltyPercent);
   return (
-    <p className="flex items-start gap-2 rounded-xl bg-muted-surface px-3 py-2.5 text-label text-ink-secondary sm:col-span-2" aria-live="polite">
-      <Lucide.Info size={14} className="mt-px flex-none text-ink-muted" aria-hidden="true" />
+    <p className="flex items-start gap-2 rounded-xl bg-subtle px-3 py-2 text-label text-ink-secondary sm:col-span-2" aria-live="polite">
+      <Lucide.Info size={16} className="mt-px flex-none text-ink-secondary" aria-hidden="true" />
       <span>
         For stays checking in {formatDay(form.startDate)} to {formatDay(form.endDate)}, cancelling {dayWord(days)} or fewer before
         check-in {penalty === 0 ? 'is free.' : `charges ${penalty}% of the booking.`}
@@ -128,7 +128,7 @@ function RuleDialog({
             variant="primary"
             onClick={submit}
             disabled={saving}
-            icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Save size={14} />}
+            icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Save size={16} />}
           >
             {saving ? 'Saving…' : 'Save Rule'}
           </Button>
@@ -136,8 +136,8 @@ function RuleDialog({
       }
     >
       {editing && (
-        <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 py-2 sm:grid-cols-2">
-          <p className="text-micro font-bold uppercase tracking-[0.14em] text-ink-muted sm:col-span-2">Check-in window</p>
+        <div className="grid grid-cols-1 gap-x-4 gap-y-4 py-2 sm:grid-cols-2">
+          <p className="text-micro font-semibold text-ink-secondary sm:col-span-2">Check-in window</p>
           <Field label="Start date" required error={shown.startDate}>
             <TextField
               type="date"
@@ -155,7 +155,7 @@ function RuleDialog({
             />
           </Field>
 
-          <p className="mt-1 text-micro font-bold uppercase tracking-[0.14em] text-ink-muted sm:col-span-2">Penalty</p>
+          <p className="mt-1 text-micro font-semibold text-ink-secondary sm:col-span-2">Penalty</p>
           <Field
             label="Days before check-in"
             required
@@ -230,8 +230,8 @@ export function CancellationTab({ propertyId, canEdit }: { propertyId: string; c
         title="Cancellation"
         description="Penalty charged when a guest cancels close to check-in"
         action={
-          <Button variant="primary" onClick={addRule} disabled={!canEdit} title={canEdit ? undefined : adminOnly} icon={<Lucide.Plus size={14} />}>
-            Add Rule
+          <Button variant="primary" onClick={addRule} disabled={!canEdit} title={canEdit ? undefined : adminOnly} icon={<Lucide.Plus size={16} />}>
+            Add rule
           </Button>
         }
       />
@@ -256,13 +256,13 @@ export function CancellationTab({ propertyId, canEdit }: { propertyId: string; c
             </p>
           ) : (
             <div className="flex flex-col items-center gap-3 py-10 text-center">
-              <Lucide.CalendarX size={28} className="text-ink-muted" aria-hidden="true" />
+              <Lucide.CalendarX size={28} className="text-ink-secondary" aria-hidden="true" />
               <div>
-                <p className="text-body font-semibold text-ink">No cancellation rules yet</p>
+                <p className="text-body font-medium text-ink">No cancellation rules yet</p>
                 <p className="mt-0.5 text-label text-ink-secondary">Without a rule here, the booking rules above decide what a late cancellation costs.</p>
               </div>
               {canEdit ? (
-                <Button variant="primary" onClick={addRule} icon={<Lucide.Plus size={14} />}>
+                <Button variant="primary" onClick={addRule} icon={<Lucide.Plus size={16} />}>
                   Add the first rule
                 </Button>
               ) : null}
@@ -271,13 +271,13 @@ export function CancellationTab({ propertyId, canEdit }: { propertyId: string; c
         ) : (
           <>
             {/* Phones and small tablets: one card per rule. */}
-            <ul className="flex flex-col gap-2.5 md:hidden">
+            <ul className="flex flex-col gap-2 md:hidden">
               {rules.map((rule, index) => (
-                <li key={rule.id} className="rounded-xl border border-border bg-surface p-3.5">
+                <li key={rule.id} className="rounded-xl border border-border bg-surface p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-micro font-bold uppercase tracking-[0.14em] text-ink-muted">Rule {index + 1}</p>
-                      <p className="mt-0.5 text-body font-semibold text-ink">
+                      <p className="text-micro font-semibold text-ink-secondary">Rule {index + 1}</p>
+                      <p className="mt-0.5 text-body font-medium text-ink">
                         {formatDay(rule.startDate)} – {formatDay(rule.endDate)}
                       </p>
                     </div>
@@ -287,10 +287,10 @@ export function CancellationTab({ propertyId, canEdit }: { propertyId: string; c
                       onClick={() => setEditing(formFromRule(rule))}
                       disabled={!canEdit}
                     >
-                      <Lucide.Pencil size={14} />
+                      <Lucide.Pencil size={16} />
                     </IconButton>
                   </div>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                     <Badge tone={penaltyTone(Number(rule.penaltyPercent))}>{penaltyLabel(Number(rule.penaltyPercent))}</Badge>
                     <span className="text-label text-ink-secondary">if cancelled {dayWord(rule.daysFromCheckin)} or fewer before check-in</span>
                   </div>
@@ -304,17 +304,17 @@ export function CancellationTab({ propertyId, canEdit }: { propertyId: string; c
                 <table className="pms-table w-full text-left">
                   <thead>
                     <tr>
-                      <th className="w-16">RULE</th>
-                      <th>CHECK-IN WINDOW</th>
-                      <th>CANCELLED WITHIN</th>
-                      <th>PENALTY</th>
-                      <th className="text-right">ACTION</th>
+                      <th className="w-16">Rule</th>
+                      <th>Check-in window</th>
+                      <th>Cancelled within</th>
+                      <th>Penalty</th>
+                      <th className="text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {rules.map((rule, index) => (
                       <tr key={rule.id} className="border-b border-divider transition-colors last:border-b-0 hover:bg-hover-surface/60">
-                        <td className="py-3 text-label font-bold text-ink">{index + 1}</td>
+                        <td className="py-3 text-label font-semibold text-ink">{index + 1}</td>
                         <td className="py-3 text-label font-medium text-ink">
                           {formatDay(rule.startDate)} – {formatDay(rule.endDate)}
                         </td>
@@ -329,7 +329,7 @@ export function CancellationTab({ propertyId, canEdit }: { propertyId: string; c
                             onClick={() => setEditing(formFromRule(rule))}
                             disabled={!canEdit}
                           >
-                            <Lucide.Pencil size={14} />
+                            <Lucide.Pencil size={16} />
                           </IconButton>
                         </td>
                       </tr>

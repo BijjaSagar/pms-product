@@ -59,15 +59,15 @@ export function SectionNav<T extends string>({
         aria-controls={listId}
         className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left lg:hidden"
       >
-        {CurrentIcon ? <CurrentIcon size={17} className="flex-none text-primary" aria-hidden="true" /> : null}
+        {CurrentIcon ? <CurrentIcon size={16} className="flex-none text-primary" aria-hidden="true" /> : null}
         <span className="min-w-0 flex-1">
-          <span className="block text-micro font-bold uppercase tracking-[0.12em] text-ink-muted">{label} section</span>
-          <span className="block truncate text-body font-semibold text-ink">{current?.label}</span>
+          <span className="block text-micro font-semibold text-ink-secondary">{label} section</span>
+          <span className="block truncate text-body font-medium text-ink">{current?.label}</span>
         </span>
         <Lucide.ChevronDown
-          size={17}
+          size={16}
           aria-hidden="true"
-          className={`flex-none text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`flex-none text-ink-secondary transition-transform ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
@@ -76,9 +76,9 @@ export function SectionNav<T extends string>({
           <div className="px-1 pb-3 pt-2 lg:pt-0">
             <div className="relative">
               <Lucide.Search
-                size={14}
+                size={16}
                 aria-hidden="true"
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-secondary"
               />
               <TextField
                 type="search"
@@ -95,7 +95,7 @@ export function SectionNav<T extends string>({
         <nav aria-label={label} className="flex flex-col gap-4">
           {visible.map((group) => (
             <div key={group.title}>
-              <p className="px-3 pb-1.5 text-micro font-bold uppercase tracking-[0.14em] text-ink-muted">{group.title}</p>
+              <p className="px-3 pb-2 text-micro font-semibold text-ink-secondary">{group.title}</p>
               <ul className="flex flex-col gap-0.5">
                 {group.items.map((item) => {
                   const isActive = item.id === active;
@@ -108,8 +108,8 @@ export function SectionNav<T extends string>({
                         aria-current={isActive ? 'page' : undefined}
                         className={`relative flex min-h-[40px] w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-body transition-colors ${
                           isActive
-                            ? 'bg-primary/10 font-semibold text-primary'
-                            : 'font-medium text-ink-secondary hover:bg-muted-surface hover:text-ink'
+                            ? 'bg-primary/10 font-medium text-primary'
+                            : 'font-medium text-ink-secondary hover:bg-subtle hover:text-ink'
                         }`}
                       >
                         {isActive ? (
@@ -117,9 +117,9 @@ export function SectionNav<T extends string>({
                         ) : null}
                         <Icon
                           size={16}
-                          strokeWidth={isActive ? 2.3 : 1.9}
+                         
                           aria-hidden="true"
-                          className={`flex-none ${isActive ? 'text-primary' : 'text-ink-muted'}`}
+                          className={`flex-none ${isActive ? 'text-primary' : 'text-ink-secondary'}`}
                         />
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
                       </button>
@@ -130,7 +130,7 @@ export function SectionNav<T extends string>({
             </div>
           ))}
           {visible.length === 0 ? (
-            <p className="px-3 py-4 text-center text-label text-ink-muted">Nothing matches “{query.trim()}”.</p>
+            <p className="px-3 py-4 text-center text-label text-ink-secondary">Nothing matches “{query.trim()}”.</p>
           ) : null}
         </nav>
       </div>

@@ -93,7 +93,7 @@ export function PosShell() {
     reports: <PosReportsPage />,
     activity: <ActivityLogPage propertyId={me?.activePropertyId ?? undefined} />,
     team: (
-      <PosPage icon={Lucide.Users} title="POS Team" subtitle="POS roles and the people in them">
+      <PosPage icon={Lucide.Users} title="POS team" subtitle="POS roles and the people in them">
         <PosTeamPage />
       </PosPage>
     ),
@@ -104,7 +104,7 @@ export function PosShell() {
       <div className="flex h-dvh min-h-0 bg-page text-ink">
         <aside className={`hidden w-[92px] flex-none flex-col items-center border-r border-border ${order ? '' : 'lg:flex'}`} style={{ background: 'var(--color-sidebar)' }}>
           <div className="flex h-16 w-full flex-none items-center justify-center border-b border-border">
-            <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary font-brand text-disp2 font-bold text-primary-foreground shadow-sm">
+            <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary font-brand text-disp2 font-semibold text-primary-foreground shadow-sm">
               T
             </span>
           </div>
@@ -118,11 +118,11 @@ export function PosShell() {
                   type="button"
                   aria-current={selected ? 'page' : undefined}
                   onClick={() => go(entry.id)}
-                  className={`flex min-h-[52px] w-full flex-none cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-center text-micro font-semibold leading-tight transition-colors ${
-                    selected ? 'border-primary bg-primary/10 text-primary' : 'border-transparent text-ink-secondary hover:bg-muted-surface'
+                  className={`flex min-h-[52px] w-full flex-none cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-center text-micro font-medium leading-tight transition-colors ${
+                    selected ? 'border-transparent bg-primary/10 text-primary' : 'border-transparent text-ink-secondary hover:bg-subtle'
                   }`}
                 >
-                  <Icon size={19} aria-hidden="true" />
+                  <Icon size={20} aria-hidden="true" />
                   {entry.label}
                 </button>
               );
@@ -137,7 +137,7 @@ export function PosShell() {
           >
             <div className="flex h-16 items-center justify-between gap-3 px-3 sm:px-6 lg:px-8">
               <div className="min-w-0">
-                <p className="truncate text-title font-bold text-ink">{membership?.property.name}</p>
+                <p className="truncate text-title font-semibold text-ink">{membership?.property.name}</p>
                 <p className="truncate text-label text-ink-secondary">Point of sale · Business day {todayIso()}</p>
               </div>
               <div className="flex flex-none items-center gap-2">

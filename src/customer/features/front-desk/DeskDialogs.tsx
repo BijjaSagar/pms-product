@@ -69,7 +69,7 @@ export function ConfirmBookingDialog({ row, onDone, onClose }: DialogProps) {
   return (
     <>
       <Frame title={row.status === 'DRAFT' ? 'Confirm this booking' : 'Make this a booking'} row={row} action={as === 'HOLD' ? 'Keep on hold' : 'Confirm booking'} ready={ready} busy={busy} onSave={() => void save()} onClose={onClose}>
-        <p className="text-body text-ink-secondary">{stayText(row)} · <span className="tnum font-semibold text-ink">{rupees(row.totalAmount)}</span>{Number(row.paid) > 0 ? ` · ${rupees(row.paid)} paid` : ''}</p>
+        <p className="text-body text-ink-secondary">{stayText(row)} · <span className="tnum font-medium text-ink">{rupees(row.totalAmount)}</span>{Number(row.paid) > 0 ? ` · ${rupees(row.paid)} paid` : ''}</p>
         <ChoiceCards<Guarantee | 'HOLD'>
           legend="How is the hotel sure of its money?" name="confirm-guarantee" value={as} onChange={setAs}
           options={[
@@ -198,14 +198,14 @@ export function ChangeTypeDialog({ row, onDone, onClose }: DialogProps) {
           const no = type.tooSmall ?? type.full;
           return (
             <fieldset key={type.id} className="rounded-xl border border-border p-3">
-              <legend className="px-1 text-body font-semibold text-ink">{type.name}</legend>
+              <legend className="px-1 text-body font-medium text-ink">{type.name}</legend>
               {no || type.offers.length === 0 ? <p className="text-label text-ink-secondary">{no ?? 'No price is saved for this type.'}</p> : type.offers.map((offer) => {
                 const id = `${type.id}|${offer.key}`;
                 return (
-                  <label key={id} className="flex cursor-pointer items-center gap-3 py-1.5 text-body text-ink">
+                  <label key={id} className="flex cursor-pointer items-center gap-3 py-2 text-body text-ink">
                     <input type="radio" name="new-type" className="accent-[var(--color-primary)]" checked={picked === id} onChange={() => setPicked(id)} />
                     <span className="min-w-0 flex-1">{offer.planName} · {offer.mealName}</span>
-                    <span className="tnum font-semibold">{rupees(offer.nightly)} a night</span>
+                    <span className="tnum font-medium">{rupees(offer.nightly)} a night</span>
                   </label>
                 );
               })}

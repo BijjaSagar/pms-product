@@ -43,11 +43,11 @@ export function MergeTablesDialog({ table, onClose }: { table: PosTable; onClose
       <div className="flex flex-col gap-4 py-2">
         {Boolean(table.joined?.length) && (
           <section aria-label="Merged now" className="flex flex-col gap-2">
-            <h3 className="text-label font-bold text-ink">Merged now</h3>
+            <h3 className="text-label font-semibold text-ink">Merged now</h3>
             <ul className="flex flex-col gap-2">
               {table.joined!.map((entry) => (
                 <li key={entry.id} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-body text-ink">
-                  <span className="min-w-0 break-words font-semibold">{entry.name}</span>
+                  <span className="min-w-0 break-words font-medium">{entry.name}</span>
                   <Button variant="secondary" disabled={busy} onClick={() => void run(() => separateTable(entry.id), 'Table separated', entry.name)}>
                     Separate
                   </Button>
@@ -73,7 +73,7 @@ export function MergeTablesDialog({ table, onClose }: { table: PosTable; onClose
                     onClick={() => setPicked(entry.id)}
                     className={`flex h-full w-full cursor-pointer flex-col items-center gap-1 rounded-lg border p-3 text-label ${picked === entry.id ? 'border-primary bg-primary/10' : 'border-border hover:border-primary'}`}
                   >
-                    <span className="max-w-full break-words text-title font-bold text-ink">{placeOf(entry)}</span>
+                    <span className="max-w-full break-words text-title font-semibold text-ink">{placeOf(entry)}</span>
                     <span className="text-ink-secondary">{seatsOf(entry)} seats</span>
                     <Badge size="sm" tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Badge>
                     {state !== 'free' && <span className="tnum text-ink-secondary">{formatCurrency(billOf(entry.lines, entry.discount).total)}</span>}

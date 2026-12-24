@@ -46,25 +46,25 @@ export function ConsoleSidebar({
       >
         <div className="flex items-center justify-between border-b border-border px-4 pb-4 pt-5">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm" aria-hidden="true">
-              <Lucide.Crown size={18} />
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-primary text-primary-foreground" aria-hidden="true">
+              <Lucide.Crown size={16} />
             </span>
             <div className="min-w-0">
-              <p className="font-brand truncate text-disp2 font-bold leading-none tracking-tight text-ink">Hotel PMX</p>
-              <p className="mt-1 text-label font-semibold uppercase tracking-[0.14em] text-ink-muted">{CONSOLE_NAMES[role].console}</p>
+              <p className="font-brand truncate text-disp2 font-semibold leading-none text-ink">Hotel PMX</p>
+              <p className="mt-1 text-label font-medium text-ink-secondary">{CONSOLE_NAMES[role].console}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-muted-surface hover:text-ink lg:hidden"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-subtle hover:text-ink lg:hidden"
           >
             <Lucide.X size={16} />
           </button>
         </div>
 
-        <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3" aria-label="Primary">
+        <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3" aria-label="Primary">
           <ul className="flex flex-col gap-0.5">
             {consoleNav(role).map(({ id, label, hint, icon: Icon }) => {
               // Adding a property is part of Properties.
@@ -76,16 +76,16 @@ export function ConsoleSidebar({
                     onClick={() => onNavigate(id)}
                     aria-current={selected ? 'page' : undefined}
                     className={`flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors ${
-                      selected ? 'bg-primary/10 text-primary' : 'text-ink hover:bg-muted-surface'
+                      selected ? 'bg-primary/10 text-primary' : 'text-ink hover:bg-subtle'
                     }`}
                   >
-                    <Icon size={17} className={`flex-none ${selected ? 'text-primary' : 'text-ink-muted'}`} aria-hidden="true" />
+                    <Icon size={16} className={`flex-none ${selected ? 'text-primary' : 'text-ink-secondary'}`} aria-hidden="true" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-body font-semibold">{label}</span>
-                      <span className="block truncate text-micro text-ink-muted">{hint}</span>
+                      <span className="block truncate text-body font-medium">{label}</span>
+                      <span className="block truncate text-micro text-ink-secondary">{hint}</span>
                     </span>
                     {(badges[id] ?? 0) > 0 ? (
-                      <span className="tnum flex h-5 min-w-5 flex-none items-center justify-center rounded-full bg-primary px-1.5 text-micro font-bold text-primary-foreground" aria-label={`${badges[id]} waiting`}>
+                      <span className="tnum flex h-5 min-w-5 flex-none items-center justify-center rounded-md bg-primary px-2 text-micro font-semibold text-primary-foreground" aria-label={`${badges[id]} waiting`}>
                         {badges[id]}
                       </span>
                     ) : null}
@@ -100,7 +100,7 @@ export function ConsoleSidebar({
           <button
             type="button"
             onClick={onOpenThemes}
-            className="flex min-h-[40px] w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-label font-semibold text-ink transition-colors hover:bg-muted-surface"
+            className="flex min-h-[40px] w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-label font-medium text-ink transition-colors hover:bg-subtle"
           >
             <Lucide.Palette size={16} className="text-primary" aria-hidden="true" />
             Theme colors

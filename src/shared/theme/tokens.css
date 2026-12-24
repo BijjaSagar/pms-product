@@ -9,15 +9,18 @@
 
   --font-mono: 'Manrope', system-ui, sans-serif;
 
-  --radius-control: 6px;
-  --radius-card: 16px;
-  --radius-modal: 20px;
+  --radius-control: 8px;
+  --radius-card: 14px;
+  --radius-modal: 16px;
   --radius-pill: 999px;
-  --radius-xl: 20px;
+  --radius-xl: 10px;
+
+  /* A neutral step made from the active theme: table heads, tab bars, wells. Follows every preset. */
+  --color-subtle: color-mix(in srgb, var(--color-ink) 4%, var(--color-surface));
+  --color-hairline: color-mix(in srgb, var(--color-ink) 10%, var(--color-surface));
 
   --transition-fast: 140ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 220ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-spring: 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
 
   --shadow-xs: 0 1px 2px rgb(40 30 20 / 0.05);
   --shadow-sm: 0 1px 2px rgb(40 30 20 / 0.06), 0 1px 3px rgb(40 30 20 / 0.08);
@@ -32,7 +35,6 @@
 
   --ring-focus: 0 0 0 3px color-mix(in srgb, var(--color-focus) 28%, transparent);
 
-  --gradient-card-sheen: linear-gradient(180deg, rgb(250 249 246 / 0.7) 0%, rgb(250 249 246 / 0) 88px);
 
   --blur-glass: blur(14px) saturate(1.25);
 

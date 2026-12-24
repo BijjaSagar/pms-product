@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { RoomTag } from '../../../shared/components/ui/RoomTag';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { isServerProperty } from '../../../shared/services/serverProperty';
 import { requireActivePropertyId } from '../../../shared/services/propertyAccess';
@@ -226,10 +227,10 @@ export function Reservations({
           {/* ================= 5. RESERVATIONS TABLE CARD ================= */}
           <section className="pms-card overflow-hidden" aria-label="Reservation list">
             <div className="flex flex-col gap-2 border-b border-divider px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-              <h2 className="text-title font-semibold text-ink">Reservations</h2>
+              <h2 className="text-title font-medium text-ink">Reservations</h2>
               <div className="flex items-center gap-2 text-label text-ink-secondary">
                 {selectedRowIds.length > 0 && (
-                  <span className="rounded-full border border-[var(--color-primary)]/20 bg-[var(--color-muted-surface)] px-2.5 py-1 font-semibold text-[var(--color-primary)]">
+                  <span className="rounded-md border border-[var(--color-primary)]/20 bg-[var(--color-muted-surface)] px-3 py-1 font-medium text-[var(--color-primary)]">
                     {selectedRowIds.length} selected
                   </span>
                 )}
@@ -241,8 +242,8 @@ export function Reservations({
               <table aria-label="Reservations" className="pms-table min-w-[1020px] w-full border-collapse text-left text-label">
                 {/* Table Header */}
                 <thead>
-                  <tr className="border-b border-border bg-page/80 text-label font-semibold uppercase tracking-wider text-ink-secondary">
-                    <th className="py-2.5 px-3 w-10">
+                  <tr className="border-b border-border bg-page/80 text-label font-medium text-ink-secondary">
+                    <th className="py-2 px-3 w-10">
                       <Checkbox
                         type="checkbox"
                         checked={slice.length > 0 && selectedRowIds.length === slice.length}
@@ -250,43 +251,43 @@ export function Reservations({
                         aria-label="Select all"
                       />
                     </th>
-                    <th className="py-3 px-3 font-semibold">
+                    <th className="py-3 px-3 font-medium">
                       <span className="flex items-center gap-1">
-                        REFERENCE
+                        Reference
                       </span>
                     </th>
-                    <th className="py-3 px-3 font-semibold">
+                    <th className="py-3 px-3 font-medium">
                       <span className="flex items-center gap-1">
-                        GUEST <Lucide.ArrowUpDown size={11} className="text-ink-muted" />
+                        Guest <Lucide.ArrowUpDown size={14} className="text-ink-secondary" />
                       </span>
                     </th>
-                    <th className="py-3 px-3 font-semibold">
+                    <th className="py-3 px-3 font-medium">
                       <span className="flex items-center gap-1">
-                        ROOM
+                        Room
                       </span>
                     </th>
-                    <th className="py-3 px-3 font-semibold">
+                    <th className="py-3 px-3 font-medium">
                       <span className="flex items-center gap-1">
-                        STAY DATES <Lucide.ArrowUpDown size={11} className="text-ink-muted" />
+                        Stay dates <Lucide.ArrowUpDown size={14} className="text-ink-secondary" />
                       </span>
                     </th>
-                    <th className="py-3 px-3 font-semibold">
+                    <th className="py-3 px-3 font-medium">
                       <span className="flex items-center gap-1">
-                        GUESTS
+                        Guests
                       </span>
                     </th>
 
-                    <th className="py-3 px-3 font-semibold">
+                    <th className="py-3 px-3 font-medium">
                       <span className="flex items-center gap-1">
-                        STATUS
+                        Status
                       </span>
                     </th>
-                    <th className="py-3 px-3 font-semibold text-right">
+                    <th className="py-3 px-3 font-medium text-right">
                       <span className="flex items-center justify-end gap-1">
-                        TOTAL <Lucide.ArrowUpDown size={11} className="text-ink-muted" />
+                        Total <Lucide.ArrowUpDown size={14} className="text-ink-secondary" />
                       </span>
                     </th>
-                    <th className="py-3 px-4 font-semibold text-right">ACTIONS</th>
+                    <th className="py-3 px-4 font-medium text-right">Actions</th>
                   </tr>
                 </thead>
 
@@ -311,11 +312,11 @@ export function Reservations({
                         </td>
 
                         {/* Reference & Created Time */}
-                        <td className="py-2.5 px-3">
-                          <div className="font-bold text-ink tracking-tight text-label font-mono">
+                        <td className="py-2 px-3">
+                          <div className="font-semibold text-ink text-label font-mono">
                             {r.id}
                           </div>
-                          <div className="text-label text-ink-muted mt-0.5">
+                          <div className="text-label text-ink-secondary mt-0.5">
                             {formatCreated(r.createdAt)}
                           </div>
                         </td>
@@ -325,8 +326,8 @@ export function Reservations({
                           <div className="flex items-center gap-3">
                             <Avatar name={r.guest} size={36} />
                             <div>
-                              <p className="font-semibold text-ink text-label leading-tight">{r.guest}</p>
-                              <p className="text-label text-ink-muted mt-0.5">
+                              <p className="font-medium text-ink text-label leading-tight">{r.guest}</p>
+                              <p className="text-label text-ink-secondary mt-0.5">
                                 Booked via {r.channel}
                               </p>
                             </div>
@@ -336,19 +337,9 @@ export function Reservations({
                         {/* Room Thumbnail & Info */}
                         <td className="px-3 py-3">
                           {r.roomNumber ? (
-                            <div className="flex items-center gap-2">
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-page text-ink-muted"><Lucide.BedDouble size={16} /></div>
-                              <div>
-                                <p className="font-bold text-ink text-label leading-tight">{r.roomSummary ?? r.roomNumber}</p>
-                              </div>
-                            </div>
+                            <RoomTag>{r.roomSummary ?? r.roomNumber}</RoomTag>
                           ) : (
-                            <div className="flex items-center gap-2">
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-dashed border-ink-disabled bg-page text-ink-muted">
-                                <Lucide.Home size={16} />
-                              </div>
-                              <span className="text-label text-ink-secondary font-medium">Unassigned</span>
-                            </div>
+                            <span className="text-label text-ink-secondary">No room yet</span>
                           )}
                         </td>
 
@@ -357,13 +348,13 @@ export function Reservations({
                           <span className="font-medium">
                             {r.checkIn} → {r.checkOut}
                           </span>{' '}
-                          <span className="text-ink-muted font-normal">• {r.nights}n</span>
+                          <span className="text-ink-secondary font-normal">• {r.nights}n</span>
                         </td>
 
                         {/* Guests Count */}
                         <td className="whitespace-nowrap px-3 py-3 text-label text-ink">
-                          <span className="inline-flex items-center gap-1.5 font-medium">
-                            <Lucide.User size={14} className="text-ink-muted" />
+                          <span className="inline-flex items-center gap-2 font-medium">
+                            <Lucide.User size={16} className="text-ink-secondary" />
                             <span>{r.adults + r.children}</span>
                           </span>
                         </td>
@@ -374,15 +365,15 @@ export function Reservations({
                         </td>
 
                         {/* Total */}
-                        <td className="whitespace-nowrap px-3 py-3 text-right text-label font-bold text-ink tnum">
+                        <td className="whitespace-nowrap px-3 py-3 text-right text-label font-semibold text-ink tnum">
                           ₹{r.total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
 
                         {/* Actions: Open & More */}
                         <td className="whitespace-nowrap px-4 py-3 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className="flex items-center justify-end gap-2">
                             {r.recordId && (
-                              <StayStepButton
+                              <StayStepButton inList
                                 booking={{ recordId: r.recordId, code: r.id, guest: r.guest, status: r.status, version: r.version, currencyCode: r.currencyCode }}
                                 onDone={() => {
                                   resource.refresh();
@@ -428,7 +419,7 @@ export function Reservations({
             </div>
 
             {/* ================= 6. PAGINATION FOOTER ================= */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 border-t border-divider bg-surface text-label">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-4 border-t border-divider bg-surface text-label">
               {/* Summary Count */}
               <p className="pms-helper">
                 Page {safePage + 1} of {pages} · {filtered.length} reservations
@@ -436,7 +427,7 @@ export function Reservations({
 
               {/* Right Controls: Rows per page & Pagination buttons */}
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5 text-ink-secondary">
+                <div className="flex items-center gap-2 text-ink-secondary">
                   <span>Rows per page</span>
                   <SelectField
                     value={pageSize}
@@ -462,7 +453,7 @@ export function Reservations({
                     onClick={() => setPage((p) => Math.max(0, p - 1))}
                     className="disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    <Lucide.ChevronLeft size={14} />
+                    <Lucide.ChevronLeft size={16} />
                   </IconButton>
 
                   {/* Page Number Buttons */}
@@ -473,8 +464,8 @@ export function Reservations({
                         key={i}
                         type="button"
                         onClick={() => setPage(i)}
-                        className={`flex w-8 items-center justify-center transition-all cursor-pointer ${isCurrent
- ? '!bg-[var(--color-primary)] !text-white shadow-xs'
+                        className={`flex w-8 items-center justify-center transition-colors cursor-pointer ${isCurrent
+ ? '!bg-surface !text-ink shadow-xs'
  : 'border border-border bg-surface text-ink hover:bg-page'
  }`}
                       >
@@ -491,7 +482,7 @@ export function Reservations({
                     onClick={() => setPage((p) => Math.min(pages - 1, p + 1))}
                     className="disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    <Lucide.ChevronRight size={14} />
+                    <Lucide.ChevronRight size={16} />
                   </IconButton>
                 </div>
               </div>

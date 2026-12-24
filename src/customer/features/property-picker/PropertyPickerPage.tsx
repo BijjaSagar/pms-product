@@ -30,7 +30,7 @@ export function PropertyPickerPage() {
       <BrandShell>
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-danger-border bg-danger-bg px-4 py-3 text-[14px] text-danger-text">
           <Lucide.AlertCircle size={16} aria-hidden="true" /> {list.error}
-          <button type="button" className="font-semibold underline" onClick={list.refresh}>
+          <button type="button" className="font-medium underline" onClick={list.refresh}>
             Try again
           </button>
         </div>
@@ -55,7 +55,7 @@ export function PropertyPickerPage() {
           <p className="text-[15px] text-ink-secondary" role="status">
             None of your properties is active right now. Contact an administrator.
           </p>
-          <Button variant="ghost" icon={<Lucide.LogOut size={14} />} onClick={() => void logout()}>
+          <Button variant="ghost" icon={<Lucide.LogOut size={16} />} onClick={() => void logout()}>
             Sign out
           </Button>
         </div>

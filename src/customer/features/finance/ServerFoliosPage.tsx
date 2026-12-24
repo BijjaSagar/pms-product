@@ -77,30 +77,30 @@ export function ServerFolios({ propertyId }: { propertyId: string }) {
     <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
-          <h1 className="text-disp3 font-bold leading-tight tracking-tight text-ink">Folios &amp; Billing</h1>
+          <h1 className="text-disp3 font-semibold leading-tight text-ink">Folios &amp; billing</h1>
           <p className="mt-0.5 text-label text-ink-secondary">
             The bill of every booking. Open one to add charges, take or refund payments and settle it.
           </p>
         </div>
-        <Button variant="secondary" onClick={() => { list.refresh(); unpaid.refresh(); }} icon={<Lucide.RefreshCw size={14} />}>Refresh</Button>
+        <Button variant="secondary" onClick={() => { list.refresh(); unpaid.refresh(); }} icon={<Lucide.RefreshCw size={16} />}>Refresh</Button>
       </header>
 
       <SummaryStrip items={items} label="Folio totals" columns="md:grid-cols-4" />
 
       {unpaid.data?.length ? (
         <Card>
-          <h2 className="text-body font-semibold text-ink">Left without paying</h2>
+          <h2 className="text-body font-medium text-ink">Left without paying</h2>
           <p className="pms-helper text-ink-secondary">Guests a manager let go with money still owed. A booking leaves this list once it is paid.</p>
           <ul className="mt-2 divide-y divide-divider">
             {unpaid.data.map((stay) => {
               const folio = list.data?.find((item) => item.reservationId === stay.reservationId && item.payer !== 'COMPANY');
               return (
-                <li key={stay.reservationId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
+                <li key={stay.reservationId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
                   <div className="min-w-0 flex-1 basis-56">
-                    <p className="text-body font-semibold text-ink">{stay.guestName} <span className="font-mono text-label text-ink-secondary">{stay.bookingCode}</span></p>
+                    <p className="text-body font-medium text-ink">{stay.guestName} <span className="font-mono text-label text-ink-secondary">{stay.bookingCode}</span></p>
                     <p className="pms-helper text-ink-secondary">{stay.reason} · allowed by {stay.allowedBy}{stay.dueDate ? ` · promised for ${date(stay.dueDate)}` : ''}</p>
                   </div>
-                  <span className="font-mono font-bold text-warning-text">{money(stay.balance)}</span>
+                  <span className="font-mono font-semibold text-warning-text">{money(stay.balance)}</span>
                   {folio ? <Button variant="secondary" onClick={() => setOpenId(folio.id)}>Open folio</Button> : null}
                 </li>
               );
@@ -125,7 +125,7 @@ export function ServerFolios({ propertyId }: { propertyId: string }) {
           </select>
         </div>
         {rows.length === 0 ? (
-          <p className="pms-helper py-8 text-center text-ink-muted">
+          <p className="pms-helper py-8 text-center text-ink-secondary">
             {list.data.length === 0 ? 'No folios yet. A folio opens with each booking.' : 'No folio matches.'}
           </p>
         ) : (
@@ -133,30 +133,30 @@ export function ServerFolios({ propertyId }: { propertyId: string }) {
             <table className="pms-table w-full text-left">
               <thead>
                 <tr>
-                  <th>BOOKING</th><th>GUEST / PAYER</th><th>ROOM</th><th>STAY</th><th>STATUS</th>
-                  <th className="text-right">CHARGES</th><th className="text-right">RECEIVED</th><th className="text-right">BALANCE</th><th />
+                  <th>Booking</th><th>Guest / payer</th><th>Room</th><th>Stay</th><th>Status</th>
+                  <th className="text-right">Charges</th><th className="text-right">Received</th><th className="text-right">Balance</th><th />
                 </tr>
               </thead>
               <tbody>
                 {rows.map((folio) => (
                   <tr key={folio.id}>
-                    <td className="font-mono font-semibold">{folio.bookingCode}</td>
+                    <td className="font-mono font-medium">{folio.bookingCode}</td>
                     <td>
-                      <span className="block font-semibold text-ink">{folio.payer === 'COMPANY' ? folio.companyName ?? 'Company' : folio.guestName}</span>
-                      {folio.payer === 'COMPANY' ? <span className="pms-helper block text-ink-muted">Company · {folio.guestName}</span> : null}
+                      <span className="block font-medium text-ink">{folio.payer === 'COMPANY' ? folio.companyName ?? 'Company' : folio.guestName}</span>
+                      {folio.payer === 'COMPANY' ? <span className="pms-helper block text-ink-secondary">Company · {folio.guestName}</span> : null}
                     </td>
                     <td>{folio.roomNumbers.join(', ') || '—'}</td>
                     <td className="whitespace-nowrap">{date(folio.checkIn)} – {date(folio.checkOut)}</td>
                     <td><Badge tone={stayOf(folio.reservationStatus).tone} size="sm">{stayOf(folio.reservationStatus).label}</Badge></td>
                     <td className="text-right font-mono">{money(Number(folio.postedTotal) + Number(folio.pendingTotal))}</td>
                     <td className="text-right font-mono">{money(folio.paidTotal)}</td>
-                    <td className="text-right font-mono font-bold">{money(folio.balance)}</td>
+                    <td className="text-right font-mono font-semibold">{money(folio.balance)}</td>
                     <td className="text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                      <div className="flex items-center justify-end gap-2">
                         <Button
                           variant="secondary"
                           onClick={() => setInvoiceId(folio.id)}
-                          icon={<Lucide.Printer size={13} />}
+                          icon={<Lucide.Printer size={16} />}
                           aria-label={`Print invoice ${folio.bookingCode}`}
                         >
                           Invoice
@@ -281,7 +281,7 @@ function FolioDrawer({ propertyId, folioId, property, propertyName, currency, mo
       subtitle={folio ? `${folio.payer === 'COMPANY' ? folio.companyName ?? 'Company' : folio.guestName} · ${stayOf(folio.reservationStatus).label}${folio.status === 'SETTLED' ? ' · Settled' : ''}` : undefined}
     >
       {detail.error ? <p role="alert" className="text-label text-danger-text">Could not load this folio: {detail.error}</p> : null}
-      {!folio && !detail.error ? <p className="text-label text-ink-muted">Loading…</p> : null}
+      {!folio && !detail.error ? <p className="text-label text-ink-secondary">Loading…</p> : null}
       {folio ? (
         <div className="flex flex-col gap-5 text-label">
           {form ? (
@@ -301,7 +301,7 @@ function FolioDrawer({ propertyId, folioId, property, propertyName, currency, mo
                 <Button key={a.label} variant={a.action.kind === 'payment' ? 'primary' : 'secondary'} onClick={() => setForm(a.action)}>{a.label}</Button>
               ))}
               {can('invoice.issue') && uninvoiced ? <Button variant="secondary" type="button" disabled={issuing} onClick={() => void makeInvoice()}>{issuing ? 'Making…' : 'Make invoice'}</Button> : null}
-              <Button variant="secondary" icon={<Lucide.Printer size={14} />} onClick={() => setInvoiceOpen(true)}>
+              <Button variant="secondary" icon={<Lucide.Printer size={16} />} onClick={() => setInvoiceOpen(true)}>
                 Print the bill
               </Button>
             </div>
@@ -316,19 +316,19 @@ function FolioDrawer({ propertyId, folioId, property, propertyName, currency, mo
           {folio.pending.length > 0 ? <Charges title="Expected at check-out" charges={folio.pending} money={money} empty="" /> : null}
 
           <section>
-            <h3 className="mb-1 font-bold text-ink">Payments</h3>
-            {folio.payments.length === 0 ? <p className="text-ink-muted">No payments on this folio.</p> : (
+            <h3 className="mb-1 font-semibold text-ink">Payments</h3>
+            {folio.payments.length === 0 ? <p className="text-ink-secondary">No payments on this folio.</p> : (
               <ul className="divide-y divide-border">
                 {folio.payments.map((payment) => (
                   <li key={payment.id} className="flex items-start justify-between gap-3 py-2">
                     <span className="min-w-0">
-                      <span className="block font-semibold text-ink">{payment.kind === 'REFUND' ? 'Refund' : 'Payment'} · {payment.mode}</span>
-                      <span className="block text-ink-muted">
+                      <span className="block font-medium text-ink">{payment.kind === 'REFUND' ? 'Refund' : 'Payment'} · {payment.mode}</span>
+                      <span className="block text-ink-secondary">
                         {new Date(payment.receivedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
                         {payment.reference ? ` · ${payment.reference}` : ''} · {payment.receivedBy}
                       </span>
                     </span>
-                    <span className="flex-none font-mono font-bold text-ink">{payment.kind === 'REFUND' ? '−' : ''}{money(payment.amount)}</span>
+                    <span className="flex-none font-mono font-semibold text-ink">{payment.kind === 'REFUND' ? '−' : ''}{money(payment.amount)}</span>
                   </li>
                 ))}
               </ul>
@@ -337,7 +337,7 @@ function FolioDrawer({ propertyId, folioId, property, propertyName, currency, mo
 
           {folio.invoices.length > 0 ? (
             <section>
-              <h3 className="mb-1 font-bold text-ink">Invoices</h3>
+              <h3 className="mb-1 font-semibold text-ink">Invoices</h3>
               <InvoiceList invoices={folio.invoices} bookingCode={folio.bookingCode} empty="" />
             </section>
           ) : null}
@@ -370,22 +370,22 @@ function Charges({ title, charges, money, empty, onReverse }: {
 }) {
   return (
     <section>
-      <h3 className="mb-1 font-bold text-ink">{title}</h3>
-      {charges.length === 0 ? <p className="text-ink-muted">{empty}</p> : (
+      <h3 className="mb-1 font-semibold text-ink">{title}</h3>
+      {charges.length === 0 ? <p className="text-ink-secondary">{empty}</p> : (
         <ul className="divide-y divide-border">
           {combineNights(charges).map((charge, index) => (
             <li key={index} className="flex items-start justify-between gap-3 py-2">
               <span className="min-w-0">
-                <span className="block font-semibold text-ink">{charge.description}</span>
-                <span className="block text-ink-muted">
+                <span className="block font-medium text-ink">{charge.description}</span>
+                <span className="block text-ink-secondary">
                   {date(charge.date)} · {charge.nights ? nightsText(charge.nights, (value) => money(String(value))) : money(charge.amount)}
                   {Number(charge.discountAmount) > 0 ? ` − ${money(charge.discountAmount)} discount` : ''} + {money(charge.taxAmount)} tax ({charge.taxRate}%)
                 </span>
                 {onReverse && charge.reversible && charge.id ? (
-                  <button type="button" className="cursor-pointer font-bold text-danger-text underline" onClick={() => onReverse(charge.id!)}>Reverse</button>
+                  <button type="button" className="cursor-pointer font-semibold text-danger-text underline" onClick={() => onReverse(charge.id!)}>Reverse</button>
                 ) : null}
               </span>
-              <span className="flex-none font-mono font-bold text-ink">
+              <span className="flex-none font-mono font-semibold text-ink">
                 {money(String(Number(charge.amount) - Number(charge.discountAmount) + Number(charge.taxAmount)))}
               </span>
             </li>
@@ -398,7 +398,7 @@ function Charges({ title, charges, money, empty, onReverse }: {
 
 function Total({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className={`flex justify-between gap-3 ${strong ? 'font-bold text-ink' : 'text-ink-secondary'}`}>
+    <div className={`flex justify-between gap-3 ${strong ? 'font-semibold text-ink' : 'text-ink-secondary'}`}>
       <dt className="font-sans">{label}</dt>
       <dd>{value}</dd>
     </div>
@@ -455,15 +455,15 @@ function ActionForm({ action, propertyId, folioId, balance, money, onDone, onCan
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 rounded-control border border-border p-3">
-      <h3 className="font-bold text-ink">{TITLES[kind]}</h3>
+      <h3 className="font-semibold text-ink">{TITLES[kind]}</h3>
       {hasAmount ? (
-        <label className="flex flex-col gap-1 font-semibold text-ink-secondary">
+        <label className="flex flex-col gap-1 font-medium text-ink-secondary">
           {kind === 'charge' ? 'Amount before tax' : 'Amount'}
           <PlainInput className={`${fieldClass} px-3`} type="number" inputMode="decimal" min="0.01" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
       ) : null}
       {kind === 'payment' || kind === 'refund' ? (
-        <label className="flex flex-col gap-1 font-semibold text-ink-secondary">
+        <label className="flex flex-col gap-1 font-medium text-ink-secondary">
           {kind === 'refund' ? 'Returned by' : 'Paid by'}
           <select className={selectClass} value={method} onChange={(e) => setMethod(e.target.value)}>
             {METHODS.map((m) => <option key={m}>{m}</option>)}
@@ -471,7 +471,7 @@ function ActionForm({ action, propertyId, folioId, balance, money, onDone, onCan
         </label>
       ) : null}
       {textLabel ? (
-        <label className="flex flex-col gap-1 font-semibold text-ink-secondary">
+        <label className="flex flex-col gap-1 font-medium text-ink-secondary">
           {textLabel}
           <input className={`${fieldClass} px-3`} maxLength={100} required={kind !== 'payment'} minLength={kind === 'payment' || kind === 'charge' ? undefined : 3} value={text} onChange={(e) => setText(e.target.value)} />
         </label>

@@ -38,21 +38,21 @@ export function PasswordField({
           onKeyUp={trackCapsLock}
           onBlur={() => setCapsLock(false)}
           placeholder={placeholder}
-          className={`${SIGN_IN_FIELD} pr-10 ${value ? 'tracking-[0.12em]' : ''}`}
+          className={`${SIGN_IN_FIELD} pr-10 ${value ? '' : ''}`}
         />
         <button
           type="button"
           onClick={() => setShow((v) => !v)}
           aria-label={show ? 'Hide password' : 'Show password'}
           aria-pressed={show}
-          className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-ink-muted transition-colors hover:text-ink"
+          className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-ink-secondary transition-colors hover:text-ink"
         >
-          {show ? <Lucide.EyeOff size={15} /> : <Lucide.Eye size={15} />}
+          {show ? <Lucide.EyeOff size={16} /> : <Lucide.Eye size={16} />}
         </button>
       </span>
       {capsLock && (
-        <span className="flex items-center gap-1.5 text-[12px] font-medium text-warning-text" role="status">
-          <Lucide.ArrowBigUp size={14} aria-hidden="true" /> Caps Lock is on
+        <span className="flex items-center gap-2 text-[12px] font-medium text-warning-text" role="status">
+          <Lucide.ArrowBigUp size={16} aria-hidden="true" /> Caps Lock is on
         </span>
       )}
     </label>

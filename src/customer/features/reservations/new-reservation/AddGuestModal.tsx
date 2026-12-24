@@ -38,7 +38,7 @@ const EMPTY_FORM: GuestForm = {
   country: "",
 };
 
-/** Adds a Guest to the directory and hands the saved record back to the reservation. */
+/** Adds a guest to the directory and hands the saved record back to the reservation. */
 export function AddGuestModal({
   onClose,
   onCreated,
@@ -95,7 +95,7 @@ export function AddGuestModal({
       toast.success("Guest added", { detail: `${name} was saved to the Guest directory.` });
       onCreated(guestFromApi(created));
     } catch (error) {
-      toast.error("Could not add Guest", { detail: displayError(error) });
+      toast.error("Could not add guest", { detail: displayError(error) });
     } finally {
       setSaving(false);
     }
@@ -134,7 +134,7 @@ export function AddGuestModal({
         <Field label="Nationality">
           <input value={form.nationality} onChange={setField("nationality")} placeholder="Indian" className={inputClass("text-body")} />
         </Field>
-        <Field label="Date of Birth">
+        <Field label="Date of birth">
           <input type="date" value={form.dateOfBirth} onChange={setField("dateOfBirth")} className={inputClass("text-body")} />
         </Field>
         <Field label="Gender">

@@ -96,14 +96,14 @@ function PostMasterForm({
   return (
     <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
       <div className="flex flex-col gap-5">
-        <SettingsHeader title="Post Master Settings" description="Limits on open post master reservations and on a single reservation" />
+        <SettingsHeader title="Post master settings" description="Limits on open post master reservations and on a single reservation" />
         {!canEdit ? <ReadOnlyNotice what="post master settings" /> : null}
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
-          <FormSection icon={Lucide.Building2} title="Property Level" subtitle="Limits across the whole property">
+          <FormSection icon={Lucide.Building2} title="Property level" subtitle="Limits across the whole property">
             {fields(PROPERTY_LEVEL)}
           </FormSection>
-          <FormSection icon={Lucide.CalendarRange} title="Per Reservation" subtitle="Limits on a single reservation">
+          <FormSection icon={Lucide.CalendarRange} title="Per reservation" subtitle="Limits on a single reservation">
             {fields(RESERVATION_LEVEL)}
           </FormSection>
         </div>

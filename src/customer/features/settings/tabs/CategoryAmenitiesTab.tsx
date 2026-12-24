@@ -67,7 +67,7 @@ function RoomAmenities({ propertyId, roomId, canEdit }: { propertyId: string; ro
 export function CategoryAmenitiesTab({ propertyId, canEdit }: { propertyId: string; canEdit: boolean }) {
   return (
     <div className="flex flex-col gap-5">
-      <SettingsHeader title="Category Amenities" description="Amenities, one room category at a time" />
+      <SettingsHeader title="Category amenities" description="Amenities, one room category at a time" />
       {!canEdit ? <ReadOnlyNotice what="category amenities" /> : null}
       <RoomPicker propertyId={propertyId}>
         {(roomId) => <RoomAmenities key={roomId} propertyId={propertyId} roomId={roomId} canEdit={canEdit} />}

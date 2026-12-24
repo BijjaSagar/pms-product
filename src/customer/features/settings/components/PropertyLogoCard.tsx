@@ -69,11 +69,11 @@ export function PropertyLogoCard({
         onChange={(e) => void upload(e.target.files?.[0])}
       />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="flex h-32 w-full items-center justify-center overflow-hidden rounded-xl border border-border bg-muted-surface sm:max-w-[16rem]">
+        <div className="flex h-32 w-full items-center justify-center overflow-hidden rounded-xl border border-border bg-subtle sm:max-w-[16rem]">
           {logo.hasLogo ? (
             <AuthImage key={logo.logoUpdatedAt} load={() => propertyLogoApi.image(propertyId)} alt="Property logo" fit="contain" />
           ) : (
-            <span className="text-label text-ink-muted">No logo yet</span>
+            <span className="text-label text-ink-secondary">No logo yet</span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-start">
@@ -82,7 +82,7 @@ export function PropertyLogoCard({
             onClick={() => fileInput.current?.click()}
             disabled={!canEdit || busy}
             title={canEdit ? undefined : adminOnly}
-            icon={busy ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Upload size={14} />}
+            icon={busy ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Upload size={16} />}
           >
             {logo.hasLogo ? 'Change image' : 'Upload image'}
           </Button>
@@ -91,7 +91,7 @@ export function PropertyLogoCard({
               variant="secondary"
               onClick={() => setConfirmingRemoval(true)}
               disabled={!canEdit || busy}
-              icon={<Lucide.Trash2 size={14} />}
+              icon={<Lucide.Trash2 size={16} />}
               className="hover:text-danger-text"
             >
               Delete

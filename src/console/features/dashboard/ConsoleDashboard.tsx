@@ -45,13 +45,13 @@ function PlatformDashboard({ go }: { go: (view: ConsoleView) => void }) {
       <Card>
         <CardTitle title="Where to next" subtitle="You can look after any owner directly, without a manager." icon={Lucide.Compass} />
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button variant={data.pendingApprovals > 0 ? 'primary' : 'secondary'} onClick={() => go('approvals')} icon={<Lucide.ClipboardCheck size={14} />}>
+          <Button variant={data.pendingApprovals > 0 ? 'primary' : 'secondary'} onClick={() => go('approvals')} icon={<Lucide.ClipboardCheck size={16} />}>
             {data.pendingApprovals > 0 ? `Review ${plural(data.pendingApprovals, 'property', 'properties')}` : 'Approvals'}
           </Button>
-          <Button variant="secondary" onClick={() => go('users')} icon={<Lucide.Users size={14} />}>
+          <Button variant="secondary" onClick={() => go('users')} icon={<Lucide.Users size={16} />}>
             Users and roles
           </Button>
-          <Button variant="secondary" onClick={() => go('properties')} icon={<Lucide.Building2 size={14} />}>
+          <Button variant="secondary" onClick={() => go('properties')} icon={<Lucide.Building2 size={16} />}>
             Properties
           </Button>
         </div>
@@ -80,10 +80,10 @@ function ManagerDashboard({ go }: { go: (view: ConsoleView) => void }) {
       <Card>
         <CardTitle title="Where to next" subtitle="You can open any of their properties and edit inside it." icon={Lucide.Compass} />
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => go('owners')} icon={<Lucide.Briefcase size={14} />}>
+          <Button variant="secondary" onClick={() => go('owners')} icon={<Lucide.Briefcase size={16} />}>
             Owners
           </Button>
-          <Button variant="secondary" onClick={() => go('properties')} icon={<Lucide.Building2 size={14} />}>
+          <Button variant="secondary" onClick={() => go('properties')} icon={<Lucide.Building2 size={16} />}>
             Properties
           </Button>
         </div>
@@ -133,7 +133,7 @@ function OwnerDashboard({ ownerId, go }: { ownerId: string; go: (view: ConsoleVi
             icon={Lucide.Hourglass}
             action={
               <Button variant="primary" onClick={() => go('properties')}>
-                See Properties
+                See properties
               </Button>
             }
           />
@@ -149,20 +149,20 @@ function OwnerDashboard({ ownerId, go }: { ownerId: string; go: (view: ConsoleVi
               <table className="pms-table w-full text-left">
                 <thead>
                   <tr>
-                    <th>PROPERTY</th>
-                    <th>ROOMS</th>
-                    <th>OCCUPIED</th>
-                    <th>ARRIVALS</th>
-                    <th>DEPARTURES</th>
-                    <th>IN HOUSE</th>
-                    <th className="text-right">ACTION</th>
+                    <th>Property</th>
+                    <th>Rooms</th>
+                    <th>Occupied</th>
+                    <th>Arrivals</th>
+                    <th>Departures</th>
+                    <th>In house</th>
+                    <th className="text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.properties.map((p) => (
                     <tr key={p.id}>
                       <td>
-                        <span className="block text-label font-semibold text-ink">{p.name}</span>
+                        <span className="block text-label font-medium text-ink">{p.name}</span>
                         <span className="block text-micro text-ink-secondary">{[p.city, p.country].filter(Boolean).join(', ')}</span>
                       </td>
                       <td className="tnum text-label text-ink-secondary">{p.rooms}</td>
@@ -173,7 +173,7 @@ function OwnerDashboard({ ownerId, go }: { ownerId: string; go: (view: ConsoleVi
                       <td className="tnum text-label text-ink-secondary">{p.departures}</td>
                       <td className="tnum text-label text-ink-secondary">{p.inHouse}</td>
                       <td className="text-right">
-                        <Button variant="primary" disabled={opening === p.id} onClick={() => void open(p.id)} icon={<Lucide.ArrowUpRight size={13} />}>
+                        <Button variant="secondary" disabled={opening === p.id} onClick={() => void open(p.id)} icon={<Lucide.ArrowUpRight size={16} />}>
                           Open
                         </Button>
                       </td>

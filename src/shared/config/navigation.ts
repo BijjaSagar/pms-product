@@ -67,46 +67,46 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [{ id: 'dashboard', label: 'Dashboard', hint: 'Occupancy & revenue' }],
   },
   {
-    title: 'Front Office',
+    title: 'Front office',
     items: [
-      { id: 'front-desk', label: 'Front Desk', hint: 'Arrivals, departures & next steps' },
+      { id: 'front-desk', label: 'Front desk', hint: 'Arrivals, departures & next steps' },
       { id: 'reservations', label: 'Reservations', hint: 'Bookings & calendar' },
-      { id: 'holds', label: 'Holds & Waitlist', hint: 'Holds, waitlist & quotes' },
-      { id: 'arrival-rooms', label: 'Rooms for Arrivals', hint: 'Choose a room for each arrival' },
+      { id: 'holds', label: 'Holds & waitlist', hint: 'Holds, waitlist & quotes' },
+      { id: 'arrival-rooms', label: 'Rooms for arrivals', hint: 'Choose a room for each arrival' },
       { id: 'form-iii', label: 'Form III', hint: 'Report guests from abroad' },
-      { id: 'guests', label: 'Guest Directory', hint: 'Profiles & loyalty' },
-      { id: 'cancelled-bookings', label: 'Cancelled Bookings', hint: 'Cancelled, with reasons' },
+      { id: 'guests', label: 'Guest directory', hint: 'Profiles & loyalty' },
+      { id: 'cancelled-bookings', label: 'Cancelled bookings', hint: 'Cancelled, with reasons' },
     ],
   },
   {
     title: 'Rooms',
     items: [
-      { id: 'room-overview', label: 'Room Overview', hint: 'Grid & timeline' },
+      { id: 'room-overview', label: 'Room overview', hint: 'Grid & timeline' },
     ],
   },
   {
     title: 'Housekeeping',
     items: [
-      { id: 'hk-tasks', label: 'Cleaning Jobs', hint: 'Rooms to clean' },
+      { id: 'hk-tasks', label: 'Cleaning jobs', hint: 'Rooms to clean' },
       { id: 'maintenance', label: 'Maintenance', hint: 'Repairs & rooms out of service' },
-      { id: 'lost-found', label: 'Lost & Found', hint: 'Items guests left behind' },
+      { id: 'lost-found', label: 'Lost & found', hint: 'Items guests left behind' },
     ],
   },
   {
     title: 'Rates & Distribution',
     items: [
-      { id: 'rate-management', label: 'Rate Management', hint: 'Rates, restrictions & seasonal' },
-      { id: 'channel-manager', label: 'Channel Manager', hint: 'OTAs & rate sync' },
+      { id: 'rate-management', label: 'Rate management', hint: 'Rates, restrictions & seasonal' },
+      { id: 'channel-manager', label: 'Channel manager', hint: 'OTAs & rate sync' },
     ],
   },
   {
     title: 'Finance',
     items: [
-      { id: 'folios', label: 'Folios & Billing', hint: 'Guest folios' },
+      { id: 'folios', label: 'Folios & billing', hint: 'Guest folios' },
       { id: 'payments', label: 'Payments', hint: 'Ledger & receipts' },
       { id: 'invoices', label: 'Invoices', hint: 'Bills & previews' },
-      { id: 'night-audit', label: 'Night Audit', hint: 'Day close & rollover' },
-      { id: 'petty-cash', label: 'Petty Cash', hint: 'Cash in, cash out & expenses' },
+      { id: 'night-audit', label: 'Night audit', hint: 'Day close & rollover' },
+      { id: 'petty-cash', label: 'Petty cash', hint: 'Cash in, cash out & expenses' },
     ],
   },
   {
@@ -116,8 +116,8 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'Point of Sale',
-    items: [{ id: 'pos-dashboard', label: 'POS Dashboard', hint: "Today's sales by outlet" }],
+    title: 'Point of sale',
+    items: [{ id: 'pos-dashboard', label: 'POS dashboard', hint: "Today's sales by outlet" }],
   },
   {
     title: 'Help',
@@ -126,7 +126,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Administration',
     items: [
-      { id: 'activity-log', label: 'Activity Log', hint: 'Who did what, and when' },
+      { id: 'activity-log', label: 'Activity log', hint: 'Who did what, and when' },
       { id: 'settings', label: 'Settings', hint: 'Property & appearance' },
     ],
   },

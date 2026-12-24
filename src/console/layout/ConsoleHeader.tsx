@@ -40,10 +40,10 @@ export function ConsoleHeader({
             <IconButton onClick={onMenu} aria-label="Open menu" className="flex-none lg:hidden">
               <Lucide.Menu size={20} />
             </IconButton>
-            <h1 className="truncate text-title font-bold tracking-tight text-ink">{title}</h1>
+            <h1 className="truncate text-title font-semibold text-ink">{title}</h1>
           </div>
 
-          <div className="flex flex-none items-center gap-2 sm:gap-2.5">
+          <div className="flex flex-none items-center gap-2 sm:gap-2">
             <FullscreenToggle />
             <ProfileMenu
               open={menuOpen}

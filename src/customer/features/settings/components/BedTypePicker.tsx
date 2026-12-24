@@ -30,7 +30,7 @@ export function BedTypePicker({
   };
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2">
       <SelectField
         aria-label="Add a bed type"
         value=""
@@ -46,7 +46,7 @@ export function BedTypePicker({
       </SelectField>
 
       {chosen.length === 0 ? (
-        <p className="text-label text-ink-muted">No bed types added.</p>
+        <p className="text-label text-ink-secondary">No bed types added.</p>
       ) : (
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {chosen.map((b) => {
@@ -57,8 +57,8 @@ export function BedTypePicker({
                 className="flex items-center justify-between gap-2 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2"
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <Lucide.BedDouble size={15} className="flex-none text-primary" aria-hidden="true" />
-                  <span className="truncate text-body font-semibold text-ink">{b.name}</span>
+                  <Lucide.BedDouble size={16} className="flex-none text-primary" aria-hidden="true" />
+                  <span className="truncate text-body font-medium text-ink">{b.name}</span>
                 </span>
                 <span className="flex flex-none items-center gap-1">
                   <IconButton
@@ -67,9 +67,9 @@ export function BedTypePicker({
                     disabled={beds <= 1}
                     onClick={() => setBeds(b.code, beds - 1)}
                   >
-                    <Lucide.Minus size={14} />
+                    <Lucide.Minus size={16} />
                   </IconButton>
-                  <span className="min-w-6 text-center text-body font-semibold text-ink tnum" aria-label={`${beds} ${b.name} beds`}>
+                  <span className="min-w-6 text-center text-body font-medium text-ink tnum" aria-label={`${beds} ${b.name} beds`}>
                     {beds}
                   </span>
                   <IconButton
@@ -78,10 +78,10 @@ export function BedTypePicker({
                     disabled={beds >= MAX_BEDS}
                     onClick={() => setBeds(b.code, beds + 1)}
                   >
-                    <Lucide.Plus size={14} />
+                    <Lucide.Plus size={16} />
                   </IconButton>
                   <IconButton title={`Remove ${b.name}`} aria-label={`Remove ${b.name}`} onClick={() => remove(b.code)}>
-                    <Lucide.X size={14} />
+                    <Lucide.X size={16} />
                   </IconButton>
                 </span>
               </li>

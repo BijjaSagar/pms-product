@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import * as Lucide from 'lucide-react';
+import { RoomTag } from '../../../shared/components/ui/RoomTag';
 import { PanelLoadState } from '../../../shared/components/feedback/Skeleton';
 import { Badge, Card, CardTitle } from '../../../shared/components/ui/display';
 import { PageTabs } from '../../../shared/components/ui/PageTabs';
@@ -32,8 +33,8 @@ export function FrontDeskPage({ go }: { go: (target: NavTarget) => void }) {
   return (
     <div className="pms-page gap-4">
       <PageHead title="Front desk" subtitle={day ? longDay(day.date) : 'Today'}>
-        <Button variant="secondary" icon={<Lucide.RefreshCw size={14} />} onClick={desk.refresh}>Refresh</Button>
-        {can('reservation.create') ? <Button variant="primary" icon={<Lucide.Plus size={15} />} onClick={() => go({ view: 'new-reservation' })}>New booking</Button> : null}
+        <Button variant="secondary" icon={<Lucide.RefreshCw size={16} />} onClick={desk.refresh}>Refresh</Button>
+        {can('reservation.create') ? <Button variant="primary" icon={<Lucide.Plus size={16} />} onClick={() => go({ view: 'new-reservation' })}>New booking</Button> : null}
       </PageHead>
       {desk.error ? <StepNotice tone="danger" text={desk.error} /> : null}
       {!day ? (desk.error ? null : <PanelLoadState label="Reading today" lines={6} />) : (
@@ -55,7 +56,7 @@ export function FrontDeskPage({ go }: { go: (target: NavTarget) => void }) {
                 <strong>Room {row.rooms.map((line) => line.roomNumber).filter(Boolean).join(', ')}, {row.guestName}</strong>, should have left {row.nightsOver === 1 ? 'yesterday' : `${row.nightsOver} days ago`}. Extend the stay or check out.
               </p>
               {can('reservation.update') ? <Button variant="secondary" onClick={() => setAsking({ row, what: 'extend' })}>Extend the stay</Button> : null}
-              <StayStepButton booking={stayBooking(row)} onDone={desk.refresh} />
+              <StayStepButton inList booking={stayBooking(row)} onDone={desk.refresh} />
             </div>
           ))}
           <TodayCard day={day} tab={tab} onTab={setTab} open={open} onAsk={setAsking} onDone={desk.refresh} go={go} />
@@ -65,9 +66,9 @@ export function FrontDeskPage({ go }: { go: (target: NavTarget) => void }) {
               {day.departures.length === 0 ? <EmptyNote>Nobody leaves today.</EmptyNote> : (
                 <ul className="divide-y divide-divider">
                   {day.departures.map((row) => (
-                    <li key={row.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                    <li key={row.id} className="flex flex-wrap items-center gap-3 py-2">
                       <Who row={row} open={open} note={`Room ${row.rooms.map((line) => line.roomNumber).filter(Boolean).join(', ')} · ${Number(row.balance) > 0 ? `${rupees(row.balance)} to pay` : 'paid'}`} />
-                      <StayStepButton booking={stayBooking(row)} onDone={desk.refresh} />
+                      <StayStepButton inList booking={stayBooking(row)} onDone={desk.refresh} />
                     </li>
                   ))}
                 </ul>
@@ -78,7 +79,7 @@ export function FrontDeskPage({ go }: { go: (target: NavTarget) => void }) {
               {day.holdsEndingToday.length === 0 ? <EmptyNote>No hold ends today.</EmptyNote> : (
                 <ul className="divide-y divide-divider">
                   {day.holdsEndingToday.map((row) => (
-                    <li key={row.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                    <li key={row.id} className="flex flex-wrap items-center gap-3 py-2">
                       <Who row={row} open={open} note={`${roomText(row).type} · ${row.releaseAt ? `ends ${when(row.releaseAt)}` : 'no end time yet'}`} />
                     </li>
                   ))}
@@ -98,7 +99,7 @@ export function FrontDeskPage({ go }: { go: (target: NavTarget) => void }) {
 function Who({ row, note, open }: { row: Booking; note?: string; open: (row: Booking) => void }) {
   return (
     <div className="min-w-0 flex-1 basis-40">
-      <button type="button" className="block max-w-full cursor-pointer truncate text-left text-body font-semibold text-ink hover:underline" onClick={() => open(row)}>{row.guestName}</button>
+      <button type="button" className="block max-w-full cursor-pointer truncate text-left text-body font-medium text-ink hover:underline" onClick={() => open(row)}>{row.guestName}</button>
       <p className="break-words text-label text-ink-secondary">{note ?? `${row.bookingCode}${row.checkInTime ? ` · about ${row.checkInTime}` : ''}`}</p>
     </div>
   );
@@ -119,7 +120,7 @@ function TodayCard({ day, tab, onTab, open, onAsk, onDone, go }: {
     if (row.status === 'WAITLIST') return <Button variant="secondary" onClick={() => go({ view: 'holds' })}>Open waitlist</Button>;
     if (row.status === 'DRAFT') return can('reservation.update') ? <Button variant="primary" onClick={() => onAsk({ row, what: 'confirm' })}>Confirm</Button> : null;
     if (row.status === 'CONFIRMED' && needsRoom(row)) return can('reservation.update') ? <Button variant="primary" onClick={() => onAsk({ row, what: 'room' })}>Assign room</Button> : null;
-    return <StayStepButton booking={stayBooking(row)} onDone={onDone} />;
+    return <StayStepButton inList booking={stayBooking(row)} onDone={onDone} />;
   };
   const tags = (row: Booking) => {
     const due = Number(row.advanceDue ?? 0) - Number(row.paid);
@@ -152,16 +153,16 @@ function TodayCard({ day, tab, onTab, open, onAsk, onDone, go }: {
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-body">
                 <thead className="text-label text-ink-secondary">
-                  <tr className="border-b border-divider">{['Guest and booking', 'Room', 'Housekeeping', tab === 'arrivals' ? 'Before check-in' : 'Status', 'To pay', 'Next step'].map((name) => <th key={name} scope="col" className={`px-2 py-2 font-semibold ${name === 'To pay' || name === 'Next step' ? 'text-right' : ''}`}>{name}</th>)}</tr>
+                  <tr className="border-b border-divider">{['Guest and booking', 'Room', 'Housekeeping', tab === 'arrivals' ? 'Before check-in' : 'Status', 'To pay', 'Next step'].map((name) => <th key={name} scope="col" className={`px-2 py-2 font-medium ${name === 'To pay' || name === 'Next step' ? 'text-right' : ''}`}>{name}</th>)}</tr>
                 </thead>
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.id} className="border-b border-divider last:border-0">
                       <td className="max-w-60 px-2 py-3"><Who row={row} open={open} /></td>
-                      <td className="px-2 py-3"><p className={`font-semibold ${needsRoom(row) ? 'text-warning-text' : 'text-ink'}`}>{roomText(row).main}</p><p className="text-label text-ink-secondary">{roomText(row).type}</p></td>
+                      <td className="px-2 py-3">{needsRoom(row) ? <p className="font-medium text-warning-text">{roomText(row).main}</p> : <RoomTag>{roomText(row).main}</RoomTag>}<p className="mt-1 text-label text-ink-secondary">{roomText(row).type}</p></td>
                       <td className="px-2 py-3">{clean(row)}</td>
                       <td className="px-2 py-3">{tags(row)}</td>
-                      <td className="tnum whitespace-nowrap px-2 py-3 text-right font-semibold text-ink">{rupees(row.balance)}</td>
+                      <td className="tnum whitespace-nowrap px-2 py-3 text-right font-medium text-ink">{rupees(row.balance)}</td>
                       <td className="px-2 py-3"><span className="flex justify-end">{step(row)}</span></td>
                     </tr>
                   ))}
@@ -171,8 +172,8 @@ function TodayCard({ day, tab, onTab, open, onAsk, onDone, go }: {
             <ul className="flex flex-col gap-2 md:hidden">
               {rows.map((row) => (
                 <li key={row.id} className="rounded-xl border border-border p-3">
-                  <div className="flex items-start justify-between gap-3"><Who row={row} open={open} /><span className="tnum flex-none text-body font-bold text-ink">{rupees(row.balance)}</span></div>
-                  <p className={`mt-1 text-body ${needsRoom(row) ? 'text-warning-text' : 'text-ink'}`}>{roomText(row).main} <span className="text-label text-ink-secondary">{roomText(row).type}</span></p>
+                  <div className="flex items-start justify-between gap-3"><Who row={row} open={open} /><span className="tnum flex-none text-body font-semibold text-ink">{rupees(row.balance)}</span></div>
+                  <p className="mt-1 text-body">{needsRoom(row) ? <span className="text-warning-text">{roomText(row).main}</span> : <RoomTag>{roomText(row).main}</RoomTag>} <span className="text-label text-ink-secondary">{roomText(row).type}</span></p>
                   <div className="mt-2 flex flex-wrap items-center gap-1">{needsRoom(row) ? null : clean(row)}{tags(row)}</div>
                   <div className="mt-3 [&_button]:w-full [&_button]:justify-center">{step(row)}</div>
                 </li>

@@ -59,18 +59,18 @@ function SlabRow({
   const radioName = `${component}-${slab.id}`;
   return (
     <li className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface p-3 md:grid-cols-[1fr_1fr_auto_1fr_auto] md:items-end">
-      <h4 className="col-span-full text-body font-bold text-ink">Slab {index + 1}</h4>
+      <h4 className="col-span-full text-body font-semibold text-ink">Slab {index + 1}</h4>
       <Field label="Amount start range">
         <TextField type="number" min={0} value={slab.from} onChange={(e) => onChange({ from: e.target.value })} aria-label={`${component} slab ${index + 1} start range`} />
       </Field>
       <Field label="End range">
         <TextField type="number" min={0} value={slab.to} onChange={(e) => onChange({ to: e.target.value })} aria-label={`${component} slab ${index + 1} end range`} />
       </Field>
-      <fieldset className="col-span-2 flex min-w-0 flex-col gap-1.5 md:col-span-1">
-        <legend className="pms-label mb-1.5">Tax value type</legend>
+      <fieldset className="col-span-2 flex min-w-0 flex-col gap-2 md:col-span-1">
+        <legend className="pms-label mb-2">Tax value type</legend>
         <div className="flex min-h-[34px] flex-wrap items-center gap-x-4 gap-y-1 md:min-h-[32px]">
           {(['PERCENTAGE', 'FIXED'] as TaxValueType[]).map((type) => (
-            <label key={type} className="flex cursor-pointer items-center gap-1.5 text-body text-ink">
+            <label key={type} className="flex cursor-pointer items-center gap-2 text-body text-ink">
               <input
                 type="radio"
                 name={radioName}
@@ -93,7 +93,7 @@ function SlabRow({
           onClick={onRemove}
           aria-label={`Remove ${component} slab ${index + 1}`}
           title={canRemove ? 'Remove slab' : 'A component needs at least one slab'}
-          icon={<Lucide.Trash2 size={14} />}
+          icon={<Lucide.Trash2 size={16} />}
         >
           <span className="md:hidden">Remove</span>
         </Button>
@@ -116,7 +116,7 @@ function ComponentCard({
     <section className="flex flex-col gap-3 rounded-2xl border border-border bg-page/60 p-3 sm:p-4" aria-label={component.code}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Tax component">
-          <TextField value={component.code} readOnly className="font-bold" />
+          <TextField value={component.code} readOnly className="font-semibold" />
         </Field>
         <Field label="Tax applied on">
           <SelectField value={component.appliedOn} onChange={(e) => onChange({ ...component, appliedOn: e.target.value as TaxAppliedOn })}>
@@ -131,7 +131,7 @@ function ComponentCard({
 
       <div className="flex items-center justify-between gap-2">
         <p className="pms-label">Tax slabs</p>
-        <Button variant="secondary" icon={<Lucide.Plus size={14} />} onClick={() => onChange({ ...component, slabs: [...component.slabs, newSlab()] })}>
+        <Button variant="secondary" icon={<Lucide.Plus size={16} />} onClick={() => onChange({ ...component, slabs: [...component.slabs, newSlab()] })}>
           Add slab
         </Button>
       </div>
@@ -219,7 +219,7 @@ export function TaxRuleForm({
           void submit();
         }}
       >
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Name" required className="sm:col-span-2">
             <TextField autoFocus value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="e.g. GST on rooms" />
           </Field>
@@ -250,7 +250,7 @@ export function TaxRuleForm({
         </div>
 
         <div className="flex flex-col gap-3">
-          <p className="text-body font-bold text-ink">Tax components</p>
+          <p className="text-body font-semibold text-ink">Tax components</p>
           {components.map((component) => (
             <ComponentCard
               key={component.code}

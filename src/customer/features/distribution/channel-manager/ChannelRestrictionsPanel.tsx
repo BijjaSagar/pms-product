@@ -17,24 +17,22 @@ const RULES: Array<{ key: keyof Pick<SyncSettings, 'availability' | 'rates' | 'r
 export function ChannelRestrictionsPanel({ settings, onChange }: Props) {
   return (
     <section className="pms-card overflow-hidden" aria-labelledby="sync-rules-title">
-      <div className="flex items-center gap-2.5 border-b px-4 py-4 sm:px-5 border-border">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-white shadow-xs shadow-primary/20">
-          <Lucide.Sliders size={18} strokeWidth={2.4} />
-        </div>
+      <div className="flex items-center gap-2 border-b px-4 py-4 sm:px-5 border-border">
+        <Lucide.Sliders size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
         <div>
-          <h2 id="sync-rules-title" className="text-title font-bold text-ink tracking-tight">Sync Rules</h2>
-          <p className="text-label text-ink-muted mt-0.5">Choose which property changes are sent to connected channels</p>
+          <h2 id="sync-rules-title" className="text-title font-semibold text-ink ">Sync rules</h2>
+          <p className="text-label text-ink-secondary mt-0.5">Choose which property changes are sent to connected channels</p>
         </div>
       </div>
       <div className="divide-y border-divider">
         {RULES.map(({ key, label, detail, icon: Icon }) => (
           <div key={key} className="flex items-center justify-between gap-4 px-4 py-4 sm:px-5">
-            <div className="flex min-w-0 items-center gap-3"><span className="flex h-9 w-9 flex-none items-center justify-center rounded-control bg-primary/10 text-primary"><Icon size={16} /></span><div className="min-w-0"><p className="text-label font-semibold text-ink">{label}</p><p className="mt-0.5 text-label text-ink-muted">{detail}</p></div></div>
-            <label className="inline-flex flex-none items-center gap-2 text-label font-semibold text-ink-secondary"><input type="checkbox" role="switch" checked={settings[key]} onChange={(event) => onChange(key, event.target.checked)} aria-label={`Sync ${label}`} className="h-4 w-4 accent-primary" />{settings[key] ? 'On' : 'Off'}</label>
+            <div className="flex min-w-0 items-center gap-3"><Icon size={16} className="flex-none text-ink-secondary" aria-hidden="true" /><div className="min-w-0"><p className="text-label font-medium text-ink">{label}</p><p className="mt-0.5 text-label text-ink-secondary">{detail}</p></div></div>
+            <label className="inline-flex flex-none items-center gap-2 text-label font-medium text-ink-secondary"><input type="checkbox" role="switch" checked={settings[key]} onChange={(event) => onChange(key, event.target.checked)} aria-label={`Sync ${label}`} className="h-4 w-4 accent-primary" />{settings[key] ? 'On' : 'Off'}</label>
           </div>
         ))}
       </div>
-      <div className="border-t px-4 py-3 text-label text-ink-muted sm:px-5 border-divider">Rules are saved locally in this demo. Paused channels will not receive updates.</div>
+      <div className="border-t px-4 py-3 text-label text-ink-secondary sm:px-5 border-divider">Rules are saved locally in this demo. Paused channels will not receive updates.</div>
     </section>
   );
 }

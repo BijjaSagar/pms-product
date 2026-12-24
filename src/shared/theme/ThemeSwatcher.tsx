@@ -39,7 +39,7 @@ export function ThemeSwatcher({ open, onClose }: { open: boolean; onClose: () =>
         <div className="flex-1 overflow-y-auto px-5 py-5">
           <h3 className="pms-label mb-1">Colour preset</h3>
           <p className="pms-helper mb-3">Nine house palettes in a light linen finish.</p>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Colour preset">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Colour preset">
             {PRESET_LIST.map((p) => {
               const checked = activePreset === p.id;
               return (
@@ -54,7 +54,7 @@ export function ThemeSwatcher({ open, onClose }: { open: boolean; onClose: () =>
                       detail: p.description,
                     });
                   }}
-                  className="flex w-full min-w-0 cursor-pointer flex-col gap-2.5 rounded-card border p-3 text-left whitespace-normal transition-all hover:-translate-y-px"
+                  className="flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-card border p-3 text-left whitespace-normal transition-colors"
                   style={{
                     borderColor: checked ? 'var(--color-primary)' : 'var(--color-border)',
                     background: checked ? 'color-mix(in srgb, var(--color-hover-surface) 78%, var(--color-surface))' : 'var(--color-surface)',
@@ -62,11 +62,11 @@ export function ThemeSwatcher({ open, onClose }: { open: boolean; onClose: () =>
                   }}
                 >
                   <span className="flex min-w-0 items-center justify-between gap-2">
-                    <span className="min-w-0 truncate text-body font-semibold text-ink">
+                    <span className="min-w-0 truncate text-body font-medium text-ink">
                       {p.name}
                     </span>
                     <span
-                      className="flex h-4 w-4 flex-none items-center justify-center rounded-full border text-micro font-bold border-primary"
+                      className="flex h-4 w-4 flex-none items-center justify-center rounded-full border text-micro font-semibold border-primary"
                       style={{ background: checked ? 'var(--color-primary)' : 'transparent', color: checked ? 'var(--color-primary-foreground)' : 'transparent' }}
                       aria-hidden="true"
                     >
@@ -78,7 +78,7 @@ export function ThemeSwatcher({ open, onClose }: { open: boolean; onClose: () =>
                       <span key={`${c}-${index}`} className="h-full flex-1" style={{ background: c }} title={c} />
                     ))}
                   </span>
-                  <span className="pms-helper block text-label text-ink-muted">
+                  <span className="pms-helper block text-label text-ink-secondary">
                     {p.description}
                   </span>
                 </button>
@@ -89,9 +89,9 @@ export function ThemeSwatcher({ open, onClose }: { open: boolean; onClose: () =>
           {/* Live Notification Preview Playground */}
           <div className="mt-6 border-t pt-5 border-border">
             <div className="flex items-center justify-between mb-1">
-              <h3 className="pms-label">Preview Toast Notifications</h3>
-              <span className="text-label font-medium text-ink-muted">
-                Live Demo
+              <h3 className="pms-label">Preview toast notifications</h3>
+              <span className="text-label font-medium text-ink-secondary">
+                Live demo
               </span>
             </div>
             <p className="pms-helper mb-3">
@@ -101,52 +101,52 @@ export function ThemeSwatcher({ open, onClose }: { open: boolean; onClose: () =>
               <Button variant="secondary"
                 type="button"
                 onClick={() =>
-                  toast.success('Reservation Confirmed', {
+                  toast.success('Reservation confirmed', {
                     detail: 'Room 304 · Alex Morgan checked in successfully.',
                   })
                 }
-                className="flex items-center gap-2 text-left transition-all cursor-pointer bg-surface text-ink"
+                className="flex items-center gap-2 text-left transition-colors cursor-pointer bg-surface text-ink"
                 style={{ borderColor: 'color-mix(in srgb, var(--color-success-text) 35%, var(--color-border))' }}
               >
                 <span className="h-2.5 w-2.5 rounded-full bg-success-text shadow-xs" />
-                <span>Success Toast</span>
+                <span>Success toast</span>
               </Button>
 
               <Button variant="secondary"
                 type="button"
                 onClick={() =>
-                  toast.info('Housekeeping Assigned', {
+                  toast.info('Housekeeping assigned', {
                     detail: '3 departure rooms queued for immediate inspection.',
                   })
                 }
-                className="flex items-center gap-2 text-left transition-all cursor-pointer bg-surface text-ink"
+                className="flex items-center gap-2 text-left transition-colors cursor-pointer bg-surface text-ink"
                 style={{ borderColor: 'color-mix(in srgb, var(--color-info-text) 35%, var(--color-border))' }}
               >
                 <span className="h-2.5 w-2.5 rounded-full bg-info-text shadow-xs" />
-                <span>Info Toast</span>
+                <span>Info toast</span>
               </Button>
 
               <Button variant="secondary"
                 type="button"
                 onClick={() =>
-                  toast.warning('Checkout Pending', {
+                  toast.warning('Checkout pending', {
                     detail: 'Room 108 requested late checkout until 1:30 PM.',
                   })
                 }
-                className="flex items-center gap-2 text-left transition-all cursor-pointer bg-surface text-ink"
+                className="flex items-center gap-2 text-left transition-colors cursor-pointer bg-surface text-ink"
                 style={{ borderColor: 'color-mix(in srgb, var(--color-warning-text) 35%, var(--color-border))' }}
               >
                 <span className="h-2.5 w-2.5 rounded-full bg-warning-text shadow-xs" />
-                <span>Warning Toast</span>
+                <span>Warning toast</span>
               </Button>
 
               <Button variant="secondary"
                 type="button"
                 onClick={() =>
-                  toast.error('Payment Authorization Failed', {
+                  toast.error('Payment authorization failed', {
                     detail: 'Visa •••• 4242 declined ($420.00). Cardholder notified.',
                     action: {
-                      label: 'Retry Charge',
+                      label: 'Retry charge',
                       onClick: () => {
                         toast.info('Retrying Payment...', {
                           detail: 'Connecting to payment gateway.',
@@ -155,11 +155,11 @@ export function ThemeSwatcher({ open, onClose }: { open: boolean; onClose: () =>
                     },
                   })
                 }
-                className="flex items-center gap-2 text-left transition-all cursor-pointer bg-surface text-ink"
+                className="flex items-center gap-2 text-left transition-colors cursor-pointer bg-surface text-ink"
                 style={{ borderColor: 'color-mix(in srgb, var(--color-danger-text) 35%, var(--color-border))' }}
               >
                 <span className="h-2.5 w-2.5 rounded-full bg-danger-text shadow-xs" />
-                <span>Error Toast</span>
+                <span>Error toast</span>
               </Button>
             </div>
           </div>

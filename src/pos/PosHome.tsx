@@ -20,7 +20,7 @@ export function PosHome({ go }: { go?: (view: PosView) => void }) {
   ];
 
   return (
-    <PosPage icon={Lucide.Store} title={go ? 'POS Home' : 'POS Dashboard'} subtitle="Today's sales by outlet">
+    <PosPage icon={Lucide.Store} title={go ? 'POS home' : 'POS dashboard'} subtitle="Today's sales by outlet">
       <SummaryStrip items={stats} label="Today" />
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {outlets.map((outlet) => {
@@ -29,12 +29,10 @@ export function PosHome({ go }: { go?: (view: PosView) => void }) {
           const card = (
             <>
               <span className="flex items-center justify-between gap-2">
-                <span className="text-title font-bold tracking-tight text-ink">{outlet.name}</span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Lucide.Store size={17} aria-hidden="true" />
-                </span>
+                <span className="text-title font-semibold text-ink">{outlet.name}</span>
+                <Lucide.Store size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
               </span>
-              <p className="tnum mt-2 text-disp2 font-bold text-ink">{formatCurrency(total(mine))}</p>
+              <p className="tnum mt-2 text-disp2 font-semibold text-ink">{formatCurrency(total(mine))}</p>
               <p className="text-label text-ink-secondary">
                 {mine.length} bills · {own.filter((table) => table.lines.length > 0).length} of {own.length} tables busy
               </p>

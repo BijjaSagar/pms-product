@@ -89,13 +89,13 @@ export function PrintableInvoiceModal({
       subtitle={invoice ? `${invoice.billedToName} · Booking ${invoice.bookingCode}` : 'Preparing printable invoice…'}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3 w-full">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Invoice copy type">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Invoice copy type">
             {COPY_LABELS.map((label) => (
               <button
                 key={label}
                 type="button"
                 onClick={() => setCopyLabel(label)}
-                className={`cursor-pointer rounded-control border px-2.5 py-1 text-micro font-bold tracking-wide transition-colors ${
+                className={`cursor-pointer rounded-control border px-3 py-1 text-micro font-semibold transition-colors ${
                   copyLabel === label
                     ? 'border-primary bg-soft text-primary'
                     : 'border-border bg-surface text-ink-secondary hover:bg-hover-surface'
@@ -114,9 +114,9 @@ export function PrintableInvoiceModal({
               type="button"
               disabled={!invoice || loading}
               onClick={handlePrint}
-              icon={<Lucide.Printer size={14} />}
+              icon={<Lucide.Printer size={16} />}
             >
-              Print / Save PDF
+              Print / save PDF
             </Button>
           </div>
         </div>
@@ -127,7 +127,7 @@ export function PrintableInvoiceModal({
           Could not prepare invoice: {error}
         </div>
       ) : loading || !invoice ? (
-        <div className="flex items-center justify-center gap-2 py-12 text-label text-ink-muted">
+        <div className="flex items-center justify-center gap-2 py-12 text-label text-ink-secondary">
           <Lucide.Loader2 size={16} className="animate-spin" />
           <span>Loading invoice details…</span>
         </div>
@@ -135,7 +135,7 @@ export function PrintableInvoiceModal({
         <div className="flex flex-col gap-3">
           {missing.length > 0 ? (
             <p className="flex items-start gap-2 rounded-control border border-warning-border bg-warning-bg p-3 text-label text-warning-text">
-              <Lucide.Info size={14} className="mt-0.5 flex-none" />
+              <Lucide.Info size={16} className="mt-0.5 flex-none" />
               <span>Not on this bill yet: {missing.join(', ')}. Add {missing.length === 1 ? 'it' : 'them'} in Settings, under Property Details. This note does not print.</span>
             </p>
           ) : null}

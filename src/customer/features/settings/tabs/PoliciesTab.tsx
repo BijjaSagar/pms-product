@@ -88,7 +88,7 @@ function PoliciesForm({ propertyId, policy, canEdit }: { propertyId: string; pol
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
             <Card>
-              <CardTitle icon={Lucide.FileText} title="Booking & Cancellation" subtitle="Terms applied on confirmed bookings" />
+              <CardTitle icon={Lucide.FileText} title="Booking & cancellation" subtitle="Terms applied on confirmed bookings" />
               <div className="flex flex-col gap-4">
                 {TEXTS.map(({ key, label, placeholder }) => (
                   <Field key={key} label={label}>
@@ -105,8 +105,8 @@ function PoliciesForm({ propertyId, policy, canEdit }: { propertyId: string; pol
             </Card>
 
             <Card>
-              <CardTitle icon={Lucide.ShieldCheck} title="Stay Rules & Check-in" subtitle="Standard verification procedures" />
-              <div className="flex flex-col gap-2.5">
+              <CardTitle icon={Lucide.ShieldCheck} title="Stay rules & check-in" subtitle="Standard verification procedures" />
+              <div className="flex flex-col gap-2">
                 {STAY_RULES.map(({ key, label, description }) => (
                   <ToggleRow
                     key={key}
@@ -121,7 +121,7 @@ function PoliciesForm({ propertyId, policy, canEdit }: { propertyId: string; pol
           </div>
 
           <Card>
-            <CardTitle icon={Lucide.CigaretteOff} title="Smoking Policy" subtitle="The policy that applies to your rooms" />
+            <CardTitle icon={Lucide.CigaretteOff} title="Smoking policy" subtitle="The policy that applies to your rooms" />
             <SmokingPolicyPicker
               value={form.smokingPolicy}
               disabled={!canEdit || saving}

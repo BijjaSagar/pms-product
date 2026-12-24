@@ -54,10 +54,10 @@ interface Option {
 
 const CURRENCY_OPTIONS: Option[] = [
   { value: 'INR', label: 'INR - Indian Rupee (₹)' },
-  { value: 'USD', label: 'USD - US Dollar ($)' },
-  { value: 'EUR', label: 'EUR - Euro (€)' },
-  { value: 'GBP', label: 'GBP - British Pound (£)' },
-  { value: 'AED', label: 'AED - UAE Dirham' },
+  { value: 'USD', label: 'USD - US dollar ($)' },
+  { value: 'EUR', label: 'EUR - euro (€)' },
+  { value: 'GBP', label: 'GBP - british pound (£)' },
+  { value: 'AED', label: 'AED - UAE dirham' },
 ];
 
 const SEGMENT_OPTIONS: Option[] = ['Budget', 'Economy', 'Midscale', 'Upscale', 'Luxury', 'Resort'].map((v) => ({
@@ -263,24 +263,22 @@ export function PropertyDetailsTab({
     // A disabled fieldset disables every input, select and checkbox inside it.
     <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
       <div className="flex flex-col gap-5">
-        <SettingsHeader title="Property Details" description="Identity, address, billing and listing details" />
+        <SettingsHeader title="Property details" description="Identity, address, billing and listing details" />
         {!canEdit ? <ReadOnlyNotice what="property details" /> : null}
 
         {/* Who this property is, as the form currently reads. */}
         <div className="pms-card flex min-w-0 flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <div className="flex min-w-0 flex-1 items-center gap-3.5">
-            <div className="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-primary-foreground shadow-xs shadow-primary/20">
-              <Lucide.Building2 size={22} aria-hidden="true" />
-            </div>
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            <Lucide.Building2 size={20} className="flex-none text-ink-secondary" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="truncate text-disp2 font-bold leading-tight text-ink">{form.name.trim() || 'Unnamed property'}</p>
+              <p className="truncate text-disp2 font-semibold leading-tight text-ink">{form.name.trim() || 'Unnamed property'}</p>
               <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-label text-ink-secondary">
                 {form.code.trim() ? <Badge tone="neutral" size="sm">{form.code.trim()}</Badge> : null}
                 <span className="min-w-0 truncate">{[form.city.trim(), form.country.trim()].filter(Boolean).join(', ') || 'No location yet'}</span>
               </p>
             </div>
           </div>
-          <div className="flex flex-none flex-wrap items-center gap-1.5">
+          <div className="flex flex-none flex-wrap items-center gap-2">
             {form.propertyType ? <Badge tone="warning" size="sm">{form.propertyType}</Badge> : null}
             {form.propertySegment ? <Badge tone="info" size="sm">{form.propertySegment}</Badge> : null}
             <Badge tone="neutral" size="sm">{form.defaultCurrency}</Badge>
@@ -292,7 +290,7 @@ export function PropertyDetailsTab({
           <div className="flex min-w-0 flex-col gap-5">
             <PropertyLogoCard propertyId={property.id} initial={propertyLogoApi.status(property)} canEdit={canEdit} />
 
-            <FormSection icon={Lucide.Building2} title="Basic Information" subtitle="Core details about your property">
+            <FormSection icon={Lucide.Building2} title="Basic information" subtitle="Core details about your property">
               {text('name', 'Name', { required: true, wide: true })}
               {text('propertyGroup', 'Property Group')}
               {text('code', 'Abbreviation', { required: true, upper: true })}
@@ -300,7 +298,7 @@ export function PropertyDetailsTab({
               {select('propertyType', 'Property Type', PROPERTY_TYPE_OPTIONS, { empty: 'Select type' })}
             </FormSection>
 
-            <FormSection icon={Lucide.MapPin} title="Address & Location" subtitle="Where guests find you">
+            <FormSection icon={Lucide.MapPin} title="Address & location" subtitle="Where guests find you">
               {text('addressLine1', 'Address Line 1', { wide: true })}
               {text('addressLine2', 'Address Line 2', { wide: true })}
               {text('city', 'City', { required: true })}
@@ -320,7 +318,7 @@ export function PropertyDetailsTab({
               {text('website', 'Website', { wide: true, type: 'url', placeholder: 'https://www.example.com/' })}
             </FormSection>
 
-            <FormSection icon={Lucide.Receipt} title="Billing & Operations" subtitle="Currency, tax and booking behaviour">
+            <FormSection icon={Lucide.Receipt} title="Billing & operations" subtitle="Currency, tax and booking behaviour">
               {select('defaultCurrency', 'Currency', CURRENCY_OPTIONS, { required: true })}
               {text('checkoutToleranceValue', 'Checkout Tolerance (minutes)', { type: 'number' })}
               {select('taxType', 'Tax Type', TAX_TYPE_OPTIONS, { empty: 'Select tax type' })}
@@ -329,7 +327,7 @@ export function PropertyDetailsTab({
               {flag('autoConfirmBookings', 'Auto confirm bookings', 'New bookings are confirmed without a manual step')}
             </FormSection>
 
-            <FormSection icon={Lucide.Globe} title="Marketing & Listings" subtitle="Tracking tags and OTA listing names">
+            <FormSection icon={Lucide.Globe} title="Marketing & listings" subtitle="Tracking tags and OTA listing names">
               {text('googleAnalyticsTag', 'Google Analytics Tag')}
               {text('metaPixel', 'Meta Pixel')}
               {text('tripAdvisorListingName', 'Trip Advisor Listing Name')}

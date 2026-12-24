@@ -2,9 +2,9 @@ import type { Entry, EntryKind, Party } from '../../../shared/services/pettyCash
 import { formatCurrency } from '../../../shared/utils/currency';
 
 export const KIND: Record<EntryKind, { label: string; noun: string; add: string }> = {
-  CASH_IN: { label: 'Cash In', noun: 'cash in', add: 'Cash In' },
-  CASH_OUT: { label: 'Cash Out', noun: 'cash out', add: 'Cash Out' },
-  EXPENSE: { label: 'Cash Expense', noun: 'expense', add: 'Expense' },
+  CASH_IN: { label: 'Cash in', noun: 'cash in', add: 'Cash In' },
+  CASH_OUT: { label: 'Cash out', noun: 'cash out', add: 'Cash Out' },
+  EXPENSE: { label: 'Cash expense', noun: 'expense', add: 'Expense' },
 };
 
 /** The choices of where cash came from (cash in) or went to (cash out). */

@@ -26,12 +26,12 @@ const SECTIONS: NavGroup<RateSectionId>[] = [
   {
     title: 'Rate management',
     items: [
-      { id: 'bar', label: 'Best Available Rates', icon: Lucide.CircleDollarSign },
+      { id: 'bar', label: 'Best available rates', icon: Lucide.CircleDollarSign },
       { id: 'packages', label: 'Package', icon: Lucide.Package },
-      { id: 'planner', label: 'Rate Planner', icon: Lucide.Layers3 },
-      { id: 'restrictions', label: 'Restrictions Rule', icon: Lucide.LockKeyhole },
-      { id: 'deals', label: 'Deals and Promo', icon: Lucide.BadgePercent },
-      { id: 'activity', label: 'Activity Logs', icon: Lucide.History },
+      { id: 'planner', label: 'Rate planner', icon: Lucide.Layers3 },
+      { id: 'restrictions', label: 'Restrictions rule', icon: Lucide.LockKeyhole },
+      { id: 'deals', label: 'Deals and promo', icon: Lucide.BadgePercent },
+      { id: 'activity', label: 'Activity logs', icon: Lucide.History },
     ],
   },
 ];
@@ -125,12 +125,12 @@ export function RateManagement() {
               : plansResource.error
                 ? <p role="alert" className="text-label text-danger-text">Could not load rate plans: {plansResource.error}</p>
                 : plansResource.data === null
-                  ? <p className="text-label text-ink-muted">Loading rate plans…</p>
+                  ? <p className="text-label text-ink-secondary">Loading rate plans…</p>
                   : <BarPlansPanel plans={ratePlans} connectedChannelIds={connectedChannelIds} onEdit={(plan) => setRatesPlanId(plan.id)} onToggleStatus={(plan) => { void handleTogglePlanStatus(plan); }} />)}
             {activeView === 'yearly' && <YearCalendarPanel plans={ratePlans} onLogActivity={addHistory} />}
             {activeView === 'restrictions' && <RateRestrictionsPanel dates={dates} minStays={openDays.minStays} maxStays={openDays.maxStays} closedToArrival={openDays.closed} closedToDeparture={openDays.closed} stopSell={openDays.closed} />}
             {activeView === 'packages' && <PackagesPanel onOpenActivityLogs={() => setActiveView('history')} onLogActivity={addHistory} />}
-            {activeView === 'deals' && <ComingSoonPanel title="Deals and Promo" description="Discount deals and promo codes will be managed here." icon={Lucide.BadgePercent} />}
+            {activeView === 'deals' && <ComingSoonPanel title="Deals and promo" description="Discount deals and promo codes will be managed here." icon={Lucide.BadgePercent} />}
             {activeView === 'history' && <HistoryPanel events={history} />}
           </div>
         </div>

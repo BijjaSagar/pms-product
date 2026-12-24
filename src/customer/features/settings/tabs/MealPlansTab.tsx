@@ -58,7 +58,7 @@ function EditableText({
       title={canEdit ? 'Double-click to edit' : undefined}
       onDoubleClick={canEdit ? () => setDraft(value) : undefined}
       onKeyDown={canEdit ? (e) => e.key === 'Enter' && setDraft(value) : undefined}
-      className={canEdit ? 'block cursor-text rounded px-1 py-0.5 hover:bg-muted-surface' : 'block px-1 py-0.5'}
+      className={canEdit ? 'block cursor-text rounded px-1 py-0.5 hover:bg-subtle' : 'block px-1 py-0.5'}
     >
       {value}
     </span>
@@ -82,15 +82,15 @@ export function MealPlansTab({ propertyId, canEdit }: { propertyId: string; canE
 
   return (
     <Card className="w-full max-w-3xl">
-      <CardTitle icon={Lucide.Utensils} title="Meal Plans" subtitle="How each meal plan is named" />
+      <CardTitle icon={Lucide.Utensils} title="Meal plans" subtitle="How each meal plan is named" />
       <TableContainer>
         <table className="pms-table w-full text-left">
           <thead>
             <tr>
-              <th className="w-32">DISPLAY ORDER</th>
-              <th>CONSTANT NAME</th>
-              <th>DISPLAY NAME</th>
-              <th>SHORT DISPLAY NAME</th>
+              <th className="w-32">Display order</th>
+              <th>Constant name</th>
+              <th>Display name</th>
+              <th>Short display name</th>
             </tr>
           </thead>
           <tbody>
@@ -128,7 +128,7 @@ export function MealPlansTab({ propertyId, canEdit }: { propertyId: string; canE
           </tbody>
         </table>
       </TableContainer>
-      <p className="mt-4 text-label font-bold text-ink">
+      <p className="mt-4 text-label font-semibold text-ink">
         *You may change Meal plan Short Name and Display Name by double clicking on the corresponding text.
       </p>
     </Card>

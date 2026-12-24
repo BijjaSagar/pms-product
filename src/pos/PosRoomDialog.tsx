@@ -40,7 +40,7 @@ export function RoomDialog({ outletId, onOpen, onClose }: { outletId: string; on
                   onClick={() => onOpen(running?.id ?? startOrder('Room', outletId, entry))}
                   className="flex h-full min-h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-border p-3 text-label hover:border-primary"
                 >
-                  <span className="max-w-full break-words text-title font-bold text-ink">Room {entry.room}</span>
+                  <span className="max-w-full break-words text-title font-semibold text-ink">Room {entry.room}</span>
                   {running && <Badge size="sm" tone="info">Order open</Badge>}
                 </button>
               </li>

@@ -188,20 +188,20 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
       onClick={() => setDetail(detail === id ? null : id)}
       className={`relative flex min-h-14 min-w-11 xl:min-w-14 cursor-pointer flex-col items-center justify-center gap-0.5 border-r border-border px-2 disabled:cursor-not-allowed disabled:opacity-60 ${detail === id ? 'bg-primary/10 text-primary' : 'text-ink'}`}
     >
-      <Icon size={18} aria-hidden="true" />
-      {value && <span className="max-w-16 truncate text-micro font-bold text-primary">{value}</span>}
+      <Icon size={16} aria-hidden="true" />
+      {value && <span className="max-w-16 truncate text-micro font-semibold text-primary">{value}</span>}
     </button>
   );
 
-  const softButton = 'cursor-not-allowed rounded-lg border border-border bg-muted-surface px-3 py-1.5 text-label font-semibold text-ink-muted';
+  const softButton = 'cursor-not-allowed rounded-lg border border-border bg-subtle px-3 py-2 text-label font-medium text-ink-secondary';
   const soon = 'Not available yet';
 
   return (
     <>
       <div className="grid min-h-full grid-cols-1 bg-surface md:h-full md:min-h-0 md:grid-cols-[132px_minmax(0,1fr)_340px] xl:grid-cols-[180px_minmax(0,1fr)_minmax(420px,40%)] print:hidden">
         <nav aria-label="Menu categories" className="no-scrollbar flex min-h-0 overflow-x-auto border-b border-border md:flex-col md:overflow-y-auto md:border-b-0 md:border-r">
-          <button type="button" onClick={onBack} className="flex min-h-12 flex-none cursor-pointer items-center gap-2 border-r border-border px-3 text-label font-bold text-primary md:border-b md:border-r-0">
-            <Lucide.ArrowLeft size={15} aria-hidden="true" /> Floor
+          <button type="button" onClick={onBack} className="flex min-h-12 flex-none cursor-pointer items-center gap-2 border-r border-border px-3 text-label font-semibold text-primary md:border-b md:border-r-0">
+            <Lucide.ArrowLeft size={16} aria-hidden="true" /> Floor
           </button>
           {categories.map((name) => (
             <button
@@ -213,7 +213,7 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
                 setSearch('');
               }}
               className={`min-h-12 flex-none cursor-pointer whitespace-nowrap border-r border-border px-3 text-left text-body md:whitespace-normal md:border-b md:border-r-0 ${
-                !wanted && category === name ? 'bg-primary/10 font-bold text-primary' : 'text-ink hover:bg-muted-surface'
+                !wanted && category === name ? 'bg-primary/10 font-semibold text-primary' : 'text-ink hover:bg-subtle'
               }`}
             >
               {name}
@@ -221,7 +221,7 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
           ))}
         </nav>
 
-        <section aria-label="Dishes" className="flex min-h-0 min-w-0 flex-col bg-muted-surface md:border-r md:border-border">
+        <section aria-label="Dishes" className="flex min-h-0 min-w-0 flex-col bg-subtle md:border-r md:border-border">
           <div className="flex flex-none flex-wrap gap-2 border-b border-border bg-surface p-2">
             <div className="min-w-32 flex-1">
               <TextField aria-label="Search item" placeholder="Search item" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -237,16 +237,16 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
                   type="button"
                   disabled={!canOrder || !item.available}
                   onClick={() => add(item)}
-                  className="flex min-h-[72px] w-full cursor-pointer flex-col justify-center gap-1 rounded-md border border-l-4 border-border border-l-primary bg-surface px-3 py-2 text-left transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex min-h-[72px] w-full cursor-pointer flex-col justify-center gap-1 rounded-md border border-border bg-surface hover:border-primary px-3 py-2 text-left transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <span className="text-body font-semibold text-ink">{item.name}</span>
-                  <span className="tnum text-micro text-ink-muted">
+                  <span className="text-body font-medium text-ink">{item.name}</span>
+                  <span className="tnum text-micro text-ink-secondary">
                     {item.available ? formatCurrency(item.price) : 'Out of stock'} · {item.code}
                   </span>
                 </button>
               </li>
             ))}
-            {items.length === 0 && <li className="col-span-full py-8 text-center text-label text-ink-muted">No dish found.</li>}
+            {items.length === 0 && <li className="col-span-full py-8 text-center text-label text-ink-secondary">No dish found.</li>}
           </ul>
         </section>
 
@@ -259,7 +259,7 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
                 aria-pressed={orderType === id}
                 disabled={!canOrder || orderType !== id}
                 title={orderType === id ? undefined : 'Start another kind of order from the floor'}
-                className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 border-b-2 text-body font-semibold disabled:cursor-not-allowed ${orderType === id ? 'border-primary bg-primary/10 text-primary' : 'border-transparent text-ink'}`}
+                className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 border-b-2 text-body font-medium disabled:cursor-not-allowed ${orderType === id ? 'border-primary bg-primary/10 text-primary' : 'border-transparent text-ink'}`}
               >
                 <Icon size={16} aria-hidden="true" />
                 {id}
@@ -269,8 +269,8 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
 
           <div className="flex flex-none items-stretch border-b border-border">
             <button type="button" onClick={onBack} title="Back to the floor" aria-label={`${titleOf(table)}, back to the floor`} className="flex min-h-14 min-w-11 xl:min-w-14 cursor-pointer flex-col items-center justify-center border-r border-border px-2">
-              <Lucide.Armchair size={18} aria-hidden="true" />
-              <span className="text-micro font-bold text-primary">{placeOf(table)}</span>
+              <Lucide.Armchair size={16} aria-hidden="true" />
+              <span className="text-micro font-semibold text-primary">{placeOf(table)}</span>
             </button>
             {icon('customer', 'Customer', Lucide.User, table.customer)}
             {icon('guests', 'Guests', Lucide.Users, table.guests ? String(table.guests) : undefined)}
@@ -285,7 +285,7 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
                 onClick={() => setMoving(true)}
                 className="flex min-h-14 min-w-11 xl:min-w-14 cursor-pointer flex-col items-center justify-center border-r border-border px-2 text-ink disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <Lucide.ArrowRightLeft size={18} aria-hidden="true" />
+                <Lucide.ArrowRightLeft size={16} aria-hidden="true" />
               </button>
             )}
             {!table.takeaway && (
@@ -297,16 +297,16 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
                 onClick={() => setMerging(true)}
                 className="flex min-h-14 min-w-11 xl:min-w-14 cursor-pointer flex-col items-center justify-center border-r border-border px-2 text-ink disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <Lucide.Combine size={18} aria-hidden="true" />
+                <Lucide.Combine size={16} aria-hidden="true" />
               </button>
             )}
-            <span className="ml-auto flex min-w-0 items-center bg-warning-bg px-2 text-label font-bold text-warning-text">
+            <span className="ml-auto flex min-w-0 items-center bg-warning-bg px-2 text-label font-semibold text-warning-text">
               <span className="truncate">{outlet}</span>
             </span>
           </div>
 
           {detail && (
-            <div className="flex flex-none items-start gap-2 border-b border-border bg-muted-surface p-2">
+            <div className="flex flex-none items-start gap-2 border-b border-border bg-subtle p-2">
               <div className="flex min-w-0 flex-1 flex-wrap gap-2">
                 {detail === 'customer' && (
                   <>
@@ -328,10 +328,10 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
             </div>
           )}
 
-          <div className="grid flex-none grid-cols-[minmax(0,1fr)_96px_72px] items-center gap-2 border-b border-border px-3 py-2 text-micro font-bold uppercase text-ink-secondary">
+          <div className="grid flex-none grid-cols-[minmax(0,1fr)_96px_72px] items-center gap-2 border-b border-border px-3 py-2 text-micro font-semibold text-ink-secondary">
             <span className="flex items-center justify-between gap-2">
               Items
-              <button type="button" aria-pressed={checking} onClick={() => setChecking((on) => !on)} className={`cursor-pointer uppercase underline ${checking ? 'text-primary' : ''}`}>
+              <button type="button" aria-pressed={checking} onClick={() => setChecking((on) => !on)} className={`cursor-pointer underline ${checking ? 'text-primary' : ''}`}>
                 Check items
               </button>
             </span>
@@ -342,8 +342,8 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
           <div className="min-h-40 flex-1 overflow-y-auto">
             {empty ? (
               <div className="flex h-full min-h-40 flex-col items-center justify-center gap-1 p-4 text-center">
-                <Lucide.UtensilsCrossed size={44} className="text-ink-muted" aria-hidden="true" />
-                <p className="text-title font-bold text-ink">No Item Selected</p>
+                <Lucide.UtensilsCrossed size={44} className="text-ink-secondary" aria-hidden="true" />
+                <p className="text-title font-semibold text-ink">No item selected</p>
                 <p className="text-label text-ink-secondary">{canOrder ? 'Please select an item from the menu' : 'No order on this table.'}</p>
               </div>
             ) : (
@@ -362,31 +362,31 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
                             />
                           )}
                           <span className="min-w-0 flex-1">
-                            <span className="block font-semibold text-ink">{line.name}</span>
-                            <span className={line.qty > line.sent ? 'text-micro font-semibold text-warning-text' : 'text-micro text-ink-secondary'}>
+                            <span className="block font-medium text-ink">{line.name}</span>
+                            <span className={line.qty > line.sent ? 'text-micro font-medium text-warning-text' : 'text-micro text-ink-secondary'}>
                               {waiting(line) ? 'Void waiting for approval' : line.qty > line.sent ? `${line.qty - line.sent} not sent` : 'With the kitchen'}
                             </span>
                           </span>
                           {editable && (
                             <IconButton variant="plain" title={`Note for ${line.name}`} aria-label={`Note for ${line.name}`} aria-expanded={noteFor === line.key} onClick={() => setNoteFor(noteFor === line.key ? null : line.key)}>
-                              <Lucide.NotebookPen size={15} className={line.note ? 'text-primary' : 'text-ink-muted'} />
+                              <Lucide.NotebookPen size={16} className={line.note ? 'text-primary' : 'text-ink-secondary'} />
                             </IconButton>
                           )}
                         </span>
                         <span className="flex items-center justify-center gap-1">
                           {canOrder && (
                             <IconButton title={`Remove one ${line.name}`} aria-label={`Remove one ${line.name}`} disabled={waiting(line)} onClick={() => remove(line)}>
-                              <Lucide.Minus size={14} />
+                              <Lucide.Minus size={16} />
                             </IconButton>
                           )}
-                          <span className="tnum min-w-5 text-center font-bold text-ink">{line.qty}</span>
+                          <span className="tnum min-w-5 text-center font-semibold text-ink">{line.qty}</span>
                           {canOrder && (
                             <IconButton title={`Add one ${line.name}`} aria-label={`Add one ${line.name}`} onClick={() => addOne(line)}>
-                              <Lucide.Plus size={14} />
+                              <Lucide.Plus size={16} />
                             </IconButton>
                           )}
                         </span>
-                        <span className="tnum text-right font-bold text-ink">{formatCurrency(line.price * line.qty)}</span>
+                        <span className="tnum text-right font-semibold text-ink">{formatCurrency(line.price * line.qty)}</span>
                       </div>
                       {editable && noteFor === line.key ? (
                         <TextField autoFocus aria-label={`Kitchen note for ${line.name}`} placeholder="Note for the kitchen" value={line.note} maxLength={60} onChange={(e) => setNote(line.key, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && setNoteFor(null)} />
@@ -424,18 +424,18 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
             </dl>
           )}
 
-          <div className="flex flex-none flex-wrap items-center gap-2 border-t border-border bg-muted-surface px-3 py-2">
+          <div className="flex flex-none flex-wrap items-center gap-2 border-t border-border bg-subtle px-3 py-2">
             <button type="button" disabled title={soon} className={softButton}>
-              Bogo Offer
+              Bogo offer
             </button>
             <Button variant="secondary" disabled={!canSettle || empty || busy} onClick={() => void toBilling()}>
               Split
             </Button>
             <Checkbox label="Complimentary" checked={table.discount === 100} disabled={!canOrder || empty} onChange={(e) => complimentary(e.target.checked)} />
             <span title={soon} className="opacity-60">
-              <Checkbox label="Sales Return" disabled checked={false} readOnly />
+              <Checkbox label="Sales return" disabled checked={false} readOnly />
             </span>
-            <p className="ml-auto flex items-baseline gap-2 text-title font-bold text-ink">
+            <p className="ml-auto flex items-baseline gap-2 text-title font-semibold text-ink">
               Total <span className="tnum text-disp2">{formatCurrency(bill.total)}</span>
             </p>
           </div>
@@ -449,9 +449,9 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
                     type="button"
                     aria-pressed={method === id}
                     onClick={() => chooseMethod(id)}
-                    className={`flex min-h-10 cursor-pointer items-center justify-center gap-1 border-r border-border text-label font-semibold last:border-r-0 ${method === id ? 'bg-success-bg text-success-text' : 'text-ink'}`}
+                    className={`flex min-h-10 cursor-pointer items-center justify-center gap-1 border-r border-border text-label font-medium last:border-r-0 ${method === id ? 'bg-success-bg text-success-text' : 'text-ink'}`}
                   >
-                    <Icon size={15} aria-hidden="true" />
+                    <Icon size={16} aria-hidden="true" />
                     {label}
                   </button>
                 ))}
@@ -474,7 +474,7 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
                   <Checkbox label="Loyalty" disabled checked={false} readOnly />
                 </span>
                 <button type="button" disabled title={soon} className={softButton}>
-                  Virtual Wallet
+                  Virtual wallet
                 </button>
               </div>
             </>
@@ -498,7 +498,7 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
               KOT
             </Button>
             <Button variant="secondary" disabled={!canOrder || !unsent || busy} onClick={() => void kot(true)}>
-              KOT &amp; Print
+              KOT &amp; print
             </Button>
             <Button
               variant="secondary"
@@ -518,7 +518,7 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
       </div>
 
       <div className="hidden text-body text-ink print:block">
-        <p className="font-bold">
+        <p className="font-semibold">
           {slip === 'kot' ? 'Kitchen order' : 'Bill'} · {outlet} · {titleOf(table)}{table.takeaway ? '' : ` · ${orderType}`}
         </p>
         {slipLines.map((line) => (
@@ -528,7 +528,7 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
           </p>
         ))}
         {slip === 'bill' ? (
-          <p className="font-bold">
+          <p className="font-semibold">
             Tax {formatCurrency(billOf(slipLines, table.discount).tax)} · Total {formatCurrency(billOf(slipLines, table.discount).total)}
           </p>
         ) : (

@@ -55,7 +55,7 @@ export function PosApprovalsPage() {
     : [];
 
   return (
-    <PosPage icon={Lucide.BadgeCheck} title="Approvals & Day Close" subtitle="Answer the floor, then close the day">
+    <PosPage icon={Lucide.BadgeCheck} title="Approvals & day close" subtitle="Answer the floor, then close the day">
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           <Card>
@@ -67,9 +67,9 @@ export function PosApprovalsPage() {
             ) : (
               <ul className="mt-3 divide-y divide-divider">
                 {waiting.map((entry) => (
-                  <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-label">
+                  <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-label">
                     <span>
-                      <span className="block font-semibold text-ink">{entry.label}</span>
+                      <span className="block font-medium text-ink">{entry.label}</span>
                       <span className="text-ink-secondary">
                         {entry.reason} · asked by {entry.by}
                       </span>
@@ -124,14 +124,14 @@ export function PosApprovalsPage() {
                     <span className="tnum">{formatCurrency(Number(value))}</span>
                   </p>
                 ))}
-                <p className="flex justify-between text-title font-bold text-ink">
+                <p className="flex justify-between text-title font-semibold text-ink">
                   <span>Sales today, after refunds</span>
                   <span className="tnum">{formatCurrency(Number(day.totals.sales))}</span>
                 </p>
               </div>
               {day.closed ? (
                 <div className="mt-3 flex flex-col gap-2">
-                  <p role="status" className="text-label font-bold text-success-text">
+                  <p role="status" className="text-label font-semibold text-success-text">
                     Day closed at {clock(day.closed.at)} by {day.closed.by}. No new orders or shifts until it is re-opened.
                   </p>
                   <div className="flex items-end gap-2">

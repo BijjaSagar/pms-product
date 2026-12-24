@@ -9,13 +9,13 @@ const TYPE_STYLES = [
   { color: 'var(--color-primary)', badgeBg: 'bg-primary/10 text-primary border-primary/30' },
   { color: 'var(--color-success-text)', badgeBg: 'bg-success-bg text-success-text border-success-border' },
   { color: 'var(--color-warning-text)', badgeBg: 'bg-warning-bg text-warning-text border-warning-border' },
-  { color: 'var(--color-dark-accent)', badgeBg: 'bg-muted-surface text-dark-accent border-soft' },
+  { color: 'var(--color-dark-accent)', badgeBg: 'bg-subtle text-dark-accent border-soft' },
   { color: 'var(--color-danger-text)', badgeBg: 'bg-danger-bg text-danger-text border-danger-border' },
 ] as const;
 
 const UNASSIGNED_STYLE = {
   color: 'var(--color-ink-muted)',
-  badgeBg: 'bg-muted-surface text-ink-secondary border-soft',
+  badgeBg: 'bg-subtle text-ink-secondary border-soft',
 } as const;
 
 /** Colours for a room type; the same name always gets the same colour. */

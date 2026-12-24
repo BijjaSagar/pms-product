@@ -17,8 +17,8 @@ const SECTIONS: NavGroup<Section>[] = [
       { id: 'tables', label: 'Tables', icon: Lucide.Grid2x2 },
     ],
   },
-  { title: 'Menu', items: [{ id: 'categories', label: 'Menu Categories', icon: Lucide.Tags }] },
-  { title: 'Kitchen', items: [{ id: 'stations', label: 'Kitchen Stations', icon: Lucide.CookingPot }] },
+  { title: 'Menu', items: [{ id: 'categories', label: 'Menu categories', icon: Lucide.Tags }] },
+  { title: 'Kitchen', items: [{ id: 'stations', label: 'Kitchen stations', icon: Lucide.CookingPot }] },
 ];
 
 /** The set-up of the point of sale: a side list, and one page at a time beside it. */
@@ -32,7 +32,7 @@ export function PosSettingsPage() {
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-5">
-      <SectionNav label="POS Settings" className="lg:w-[232px]" groups={groups} active={target.section} onSelect={(section) => show(section)} />
+      <SectionNav label="POS settings" className="lg:w-[232px]" groups={groups} active={target.section} onSelect={(section) => show(section)} />
       <div className="min-w-0 flex-1">
         {target.section === 'outlets' && <PosOutletsPage onTables={(outletId) => show('tables', outletId)} />}
         {target.section === 'tables' && <PosTablesPage outletId={target.outletId} onOutlets={() => show('outlets')} />}

@@ -40,8 +40,8 @@ function defaultConditions(): PackageConditions {
 
 function HelpTip({ text }: { text: string }) {
   return (
-    <span title={text} aria-label={text} className="inline-flex cursor-help items-center text-ink-muted">
-      <Lucide.HelpCircle size={14} />
+    <span title={text} aria-label={text} className="inline-flex cursor-help items-center text-ink-secondary">
+      <Lucide.HelpCircle size={16} />
     </span>
   );
 }
@@ -65,7 +65,7 @@ function ConditionToggle({
       className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
         checked
           ? 'border-[var(--color-primary)] bg-[var(--color-primary)]'
-          : 'border-border bg-muted-surface'
+          : 'border-border bg-subtle'
       }`}
     >
       <span
@@ -92,15 +92,15 @@ function ConditionRow({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-1 items-center gap-2 py-1.5 sm:grid-cols-[200px_48px_minmax(0,1fr)] sm:gap-3">
-      <div className="flex items-center gap-1.5 sm:justify-end sm:text-right">
-        <span className="text-label font-semibold text-ink">{label}</span>
+    <div className="grid grid-cols-1 items-center gap-2 py-2 sm:grid-cols-[200px_48px_minmax(0,1fr)] sm:gap-3">
+      <div className="flex items-center gap-2 sm:justify-end sm:text-right">
+        <span className="text-label font-medium text-ink">{label}</span>
         <HelpTip text={tip} />
       </div>
       <div className="flex items-center">
         <ConditionToggle checked={enabled} label={label} onChange={onToggle} />
       </div>
-      <div className="min-w-0 text-label text-ink-muted">{children}</div>
+      <div className="min-w-0 text-label text-ink-secondary">{children}</div>
     </div>
   );
 }
@@ -246,7 +246,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
         </p>
 
         <div className="flex flex-col gap-3">
-          <label className="grid grid-cols-[110px_minmax(0,260px)] items-center gap-3 text-label font-semibold text-ink">
+          <label className="grid grid-cols-[110px_minmax(0,260px)] items-center gap-3 text-label font-medium text-ink">
             Name
             <TextField
               value={name}
@@ -256,8 +256,8 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
             />
           </label>
 
-          <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-3 text-label font-semibold text-ink">
-            <label htmlFor="package-color-code">Color Code</label>
+          <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-3 text-label font-medium text-ink">
+            <label htmlFor="package-color-code">Color code</label>
             <div className="flex items-center gap-3">
               <input
                 id="package-color-code"
@@ -272,21 +272,21 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Checkbox label="Prorata" checked={prorata} onChange={(event) => setProrata(event.target.checked)} />
             <HelpTip text="Calculate package price proportionally across stay nights." />
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Checkbox
-              label="Length of Stay Linked Page"
+              label="Length of stay linked page"
               checked={losLinked}
               onChange={(event) => setLosLinked(event.target.checked)}
             />
             <HelpTip text="Link this package to length-of-stay pricing rules." />
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Checkbox
-              label="Enable Pay At Hotel"
+              label="Enable pay at Hotel"
               checked={enablePayAtHotel}
               onChange={(event) => setEnablePayAtHotel(event.target.checked)}
             />
@@ -295,7 +295,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
         </div>
 
         <div className="flex flex-col gap-2 pt-1">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Checkbox
               label="Override other inclusions"
               checked={overrideInclusions}
@@ -303,7 +303,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
             />
             <HelpTip text="Replace default room inclusions with this package's inclusions." />
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Checkbox
               label="Override other T&Cs"
               checked={overrideTcs}
@@ -311,9 +311,9 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
             />
             <HelpTip text="Replace default property terms and conditions for this package." />
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Checkbox
-              label="Show At Booking Engine"
+              label="Show at booking engine"
               checked={showAtBookingEngine}
               onChange={(event) => setShowAtBookingEngine(event.target.checked)}
             />
@@ -322,7 +322,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-label text-ink">
-          <span className="inline-flex items-center gap-1.5 font-semibold">
+          <span className="inline-flex items-center gap-2 font-medium">
             Booking creation date range <HelpTip text="Restrict when bookings for this package can be created." /> :
           </span>
           <TextField
@@ -343,9 +343,9 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
 
         <div className="divide-y divide-border border-y border-border">
           {categoriesResource.data === null ? (
-            <p className="py-3 text-label text-ink-muted">Loading room categories…</p>
+            <p className="py-3 text-label text-ink-secondary">Loading room categories…</p>
           ) : categories.length === 0 ? (
-            <p className="py-3 text-label text-ink-muted">No room categories found.</p>
+            <p className="py-3 text-label text-ink-secondary">No room categories found.</p>
           ) : (
             categories.map((category) => {
               const selected = Boolean(categorySelections[category.id]);
@@ -363,23 +363,23 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
                       <button
                         type="button"
                         onClick={() => setExpandedCategoryId(expanded ? null : category.id)}
-                        className="cursor-pointer bg-transparent p-0 text-left text-label font-semibold text-[var(--color-primary)] hover:underline"
+                        className="cursor-pointer bg-transparent p-0 text-left text-label font-medium text-[var(--color-primary)] hover:underline"
                       >
                         {category.name}
                       </button>
                     </div>
                     {selected && selection && (
-                      <span className="text-caption text-ink-muted">
+                      <span className="text-caption text-ink-secondary">
                         {selection.mealPlans.length > 0 && `${selection.mealPlans.map(mealPlans.nameOf).join(', ')} · `}
                         {selection.occupancies.length} occupancies
                       </span>
                     )}
                   </div>
                   {expanded && (
-                    <div className="mt-2 ml-6 flex flex-col gap-2 rounded-lg border border-border bg-muted-surface p-2.5">
+                    <div className="mt-2 ml-6 flex flex-col gap-2 rounded-lg border border-border bg-subtle p-3">
                       {category.mealPlans.length > 0 && (
                         <div className="flex flex-wrap items-center gap-3">
-                          <span className="text-caption font-semibold text-ink-secondary">Meal Plans:</span>
+                          <span className="text-caption font-medium text-ink-secondary">Meal Plans:</span>
                           {category.mealPlans.map((mealPlan) => (
                             <Checkbox
                               key={mealPlan}
@@ -391,7 +391,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
                         </div>
                       )}
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-caption font-semibold text-ink-secondary">Occupancies:</span>
+                        <span className="text-caption font-medium text-ink-secondary">Occupancies:</span>
                         {ALL_OCCUPANCIES.map((occupancy) => (
                           <Checkbox
                             key={occupancy}
@@ -410,12 +410,12 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
         </div>
 
         <div className="flex flex-col gap-2 pt-1">
-          <h3 className="border-b border-border pb-2 text-body font-semibold uppercase tracking-wide text-ink-secondary">
-            Additional Conditions
+          <h3 className="border-b border-border pb-2 text-body font-medium text-ink-secondary">
+            Additional conditions
           </h3>
 
           <ConditionRow
-            label="Cut Off Days"
+            label="Cut off days"
             tip="Minimum days before check-in required to book this package."
             enabled={conditions.cutOffDays.enabled}
             onToggle={(enabled) => setConditions((p) => ({ ...p, cutOffDays: { ...p.cutOffDays, enabled } }))}
@@ -436,7 +436,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
           </ConditionRow>
 
           <ConditionRow
-            label="Last Minute"
+            label="Last minute"
             tip="Maximum days before check-in when this last-minute package becomes available."
             enabled={conditions.lastMinute.enabled}
             onToggle={(enabled) => setConditions((p) => ({ ...p, lastMinute: { ...p.lastMinute, enabled } }))}
@@ -536,7 +536,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
             onToggle={(enabled) => setConditions((p) => ({ ...p, stayDaysOfWeek: { ...p.stayDaysOfWeek, enabled } }))}
           >
             {conditions.stayDaysOfWeek.enabled ? (
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {DAYS.map((day) => {
                   const active = conditions.stayDaysOfWeek.days.includes(day);
                   return (
@@ -544,10 +544,10 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
                       key={day}
                       type="button"
                       onClick={() => toggleStayDay(day)}
-                      className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-caption font-semibold transition-colors ${
+                      className={`cursor-pointer rounded-md border px-3 py-0.5 text-caption font-medium transition-colors ${
                         active
                           ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
-                          : 'border-border bg-surface text-ink-secondary hover:bg-muted-surface'
+                          : 'border-border bg-surface text-ink-secondary hover:bg-subtle'
                       }`}
                     >
                       {day}
