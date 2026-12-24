@@ -168,8 +168,8 @@ export function viewPermission(view: ViewId): string | undefined {
 }
 
 /** Where a user lands in a property: the dashboard, or the first screen their department may open. */
-export function homeView(can: (permission: string) => boolean): NavItem {
-  return NAV_ITEMS.find((item) => canOpenView(item.id, can)) ?? NAV_ITEMS[0]!;
+export function homeView(canOpen: (view: ViewId) => boolean): NavItem {
+  return NAV_ITEMS.find((item) => canOpen(item.id)) ?? NAV_ITEMS[0]!;
 }
 
 /** Whether the shell shows a view to this user. */

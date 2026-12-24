@@ -150,7 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // The POS dashboard is shown only in the Property Admin role alongside all existing hotel views.
     const canOpen = (view: ViewId) =>
       (view !== 'pos-dashboard' || isPropertyAdmin) && canOpenView(view, can);
-    const home = homeView(can);
+    const home = homeView(canOpen);
     return {
       me,
       loading,
