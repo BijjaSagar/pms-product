@@ -12,15 +12,13 @@ interface ToneStyle {
   label: string;
   /** Icon tile and label chip. */
   chip: string;
-  /** The unread accent bar. */
-  accent: string;
 }
 
 const TONES: Record<string, ToneStyle> = {
-  danger: { icon: Lucide.AlertOctagon, label: 'Critical', chip: 'bg-danger-bg text-danger-text border-danger-border', accent: 'bg-danger-text' },
-  warning: { icon: Lucide.AlertTriangle, label: 'Action needed', chip: 'bg-warning-bg text-warning-text border-warning-border', accent: 'bg-warning-text' },
-  info: { icon: Lucide.Info, label: 'Notice', chip: 'bg-info-bg text-info-text border-info-border', accent: 'bg-info-text' },
-  success: { icon: Lucide.CheckCircle2, label: 'Done', chip: 'bg-success-bg text-success-text border-success-border', accent: 'bg-success-text' },
+  danger: { icon: Lucide.AlertOctagon, label: 'Critical', chip: 'bg-danger-bg text-danger-text border-danger-border' },
+  warning: { icon: Lucide.AlertTriangle, label: 'Action needed', chip: 'bg-warning-bg text-warning-text border-warning-border' },
+  info: { icon: Lucide.Info, label: 'Notice', chip: 'bg-info-bg text-info-text border-info-border' },
+  success: { icon: Lucide.CheckCircle2, label: 'Done', chip: 'bg-success-bg text-success-text border-success-border' },
 };
 const toneOf = (tone: string) => TONES[tone] ?? TONES.info!;
 
@@ -134,18 +132,20 @@ export function NotificationHub({
               const ToneIcon = tone.icon;
               const unread = !isRead(n.id);
               return (
-                <li key={n.id} className="group relative border-b border-hairline last:border-b-0">
+                <li key={n.id} className="border-b border-hairline last:border-b-0">
                   <Button variant="bare"
                     onClick={() => onOpenNotice(n.target, n.id)}
                     className={`flex w-full cursor-pointer items-start gap-2 px-3 py-2 text-left transition-colors hover:bg-hover-surface ${unread ? 'bg-primary/[0.04]' : ''}`}
                   >
-                    {unread ? <span className={`absolute bottom-3 left-0 top-3 w-1 rounded-r-full ${tone.accent}`} aria-hidden="true" /> : null}
                     <span className={`mt-0.5 flex h-8 w-8 flex-none items-center justify-center rounded-control border ${tone.chip}`}>
                       <ToneIcon size={16} aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
-                        <span className={`truncate text-body text-ink ${unread ? 'font-semibold' : 'font-medium'}`}>{n.title}</span>
+                        <span className={`flex min-w-0 items-center gap-1.5 text-body text-ink ${unread ? 'font-semibold' : 'font-medium'}`}>
+                          {unread ? <span className="h-2 w-2 flex-none rounded-full bg-primary" role="img" aria-label="Unread" /> : null}
+                          <span className="truncate">{n.title}</span>
+                        </span>
                         <span className="tnum flex-none text-label text-ink-secondary">{n.time}</span>
                       </span>
                       <span className="mt-0.5 line-clamp-2 block text-label text-ink-secondary">{n.detail}</span>

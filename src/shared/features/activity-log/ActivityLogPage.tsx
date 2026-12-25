@@ -13,6 +13,7 @@ import { ActivityDetailDrawer } from './ActivityDetailDrawer';
 import { ActivityRow } from './ActivityRow';
 import { CATEGORY_NAMES, SCOPE_TEXT, categoriesFor, dayName } from './activityMeta';
 import { PageHeader } from '../../components/layout/PageHeader';
+import { FilterToolbar } from '../../components/ui/FilterToolbar';
 import { FilterChips, OpsEmpty } from '../../components/ui/ops';
 import { useKept } from '../../../shared/navigation/address';
 
@@ -149,7 +150,7 @@ export function ActivityLogPage({ propertyId }: { propertyId?: string }) {
 
   return (
     <div className="pms-page">
-      <PageHeader title="Activity log" subtitle={data ? SCOPE_TEXT[data.scope] : 'Who did what, and when'} action={<>
+      <PageHeader title="Activity log" subtitle={data ? `${SCOPE_TEXT[data.scope].replace(/\.$/, '')} · ${data.total.toLocaleString('en-IN')} ${data.total === 1 ? 'entry' : 'entries'}` : 'Who did what, and when'} action={<>
           <Button variant="secondary" onClick={reload} icon={<Lucide.RefreshCw size={16} className={log.loading ? 'animate-spin' : ''} />}>Refresh</Button>
           {data?.canExport ? (
             <Button variant="secondary" icon={<Lucide.Download size={16} />} disabled={exporting || data.total === 0} onClick={() => void exportCsv()}>
@@ -158,26 +159,24 @@ export function ActivityLogPage({ propertyId }: { propertyId?: string }) {
           ) : null}
         </>} />
 
-      <section aria-label="Filter the activity" className="flex flex-col gap-2">
-          <div className={`grid grid-cols-2 gap-3 ${choosesProperty ? 'md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]' : 'md:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]'}`}>
-            <div className="relative col-span-2 md:col-span-1">
-              <TextField icon={<Lucide.Search size={16} aria-hidden="true" />}
-                type="search"
-                value={query}
-                onChange={(e) => change(() => setQuery(e.target.value))}
-                placeholder={own ? 'Search' : 'Search activity or person'}
-                aria-label="Search activity"
-                
-              />
-            </div>
-            <SelectField value={range} onChange={(e) => chooseRange(e.target.value as Range)} aria-label="Period">
+      <FilterToolbar ariaLabel="Filter the activity" onClear={clearAll} clearDisabled={!filtered}>
+        <TextField
+          icon={<Lucide.Search size={16} aria-hidden="true" />}
+          type="search"
+          value={query}
+          onChange={(e) => change(() => setQuery(e.target.value))}
+          placeholder={own ? 'Search' : 'Search activity or person'}
+          aria-label="Search activity"
+          className="col-span-2 w-full sm:w-64"
+        />
+        <SelectField value={range} onChange={(e) => chooseRange(e.target.value as Range)} aria-label="Period" className="w-full sm:w-40">
               {RANGES.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.label}
                 </option>
               ))}
             </SelectField>
-            <SelectField value={category} onChange={(e) => change(() => setCategory(e.target.value as ActivityCategory | ''))} aria-label="Area">
+        <SelectField value={category} onChange={(e) => change(() => setCategory(e.target.value as ActivityCategory | ''))} aria-label="Area" className="w-full sm:w-40">
               <option value="">All areas</option>
               {categoriesFor(me?.user.role).map((value) => (
                 <option key={value} value={value}>
@@ -185,9 +184,9 @@ export function ActivityLogPage({ propertyId }: { propertyId?: string }) {
                 </option>
               ))}
             </SelectField>
-            {choosesProperty ? (
-              <div className="col-span-2 md:col-span-1">
-                <SelectField value={property} onChange={(e) => change(() => setProperty(e.target.value))} aria-label="Property">
+        {choosesProperty ? (
+          <div className="col-span-2">
+            <SelectField value={property} onChange={(e) => change(() => setProperty(e.target.value))} aria-label="Property" className="w-full sm:w-52">
                   <option value="">All properties</option>
                   <option value={NO_PROPERTY}>Not about a property</option>
                   {properties.map((p) => (
@@ -196,24 +195,18 @@ export function ActivityLogPage({ propertyId }: { propertyId?: string }) {
                     </option>
                   ))}
                 </SelectField>
-              </div>
-            ) : null}
           </div>
-
-          {range === 'custom' ? (
-            <div className="grid grid-cols-2 gap-3 md:max-w-sm">
-              <TextField type="date" value={from} max={to || undefined} onChange={(e) => change(() => setFrom(e.target.value))} aria-label="From date" />
-              <TextField type="date" value={to} min={from || undefined} onChange={(e) => change(() => setTo(e.target.value))} aria-label="To date" />
-            </div>
-          ) : null}
-
-          <div className="flex items-center justify-between gap-2">
-            <FilterChips label="Show" value={show} onChange={(next) => change(() => setShow(next))} options={views.map(([id, label]) => ({ id, label }))} />
-            <p className="tnum text-label text-ink-secondary" aria-live="polite">
-              {data ? `${data.total.toLocaleString('en-IN')} ${data.total === 1 ? 'entry' : 'entries'}` : ''}
-            </p>
-          </div>
-      </section>
+        ) : null}
+        {range === 'custom' ? (
+          <>
+            <TextField type="date" value={from} max={to || undefined} onChange={(e) => change(() => setFrom(e.target.value))} aria-label="From date" className="w-full sm:w-40" />
+            <TextField type="date" value={to} min={from || undefined} onChange={(e) => change(() => setTo(e.target.value))} aria-label="To date" className="w-full sm:w-40" />
+          </>
+        ) : null}
+        <div className="col-span-2 min-w-0">
+          <FilterChips label="Show" value={show} onChange={(next) => change(() => setShow(next))} options={views.map(([id, label]) => ({ id, label }))} />
+        </div>
+      </FilterToolbar>
 
       <Card className="!p-0 overflow-hidden">
         {log.error ? (

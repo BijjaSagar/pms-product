@@ -120,10 +120,10 @@ export function Maintenance() {
       <SummaryStrip
         label="Repairs summary"
         items={[
-          { label: 'Open repairs', value: String(tickets.length), hint: 'not yet resolved', tone: 'primary' },
-          { label: 'Started', value: String(started), hint: 'someone is on it', tone: 'info' },
-          { label: 'Rooms out', value: String(blocking), hint: 'out of service', tone: blocking > 0 ? 'danger' : 'neutral' },
-          { label: 'Urgent', value: String(urgent), hint: 'do these first', tone: urgent > 0 ? 'warning' : 'neutral' },
+          { label: 'Open repairs', value: String(tickets.length), hint: 'Not yet resolved', tone: 'primary' },
+          { label: 'Started', value: String(started), hint: 'Someone is on it', tone: 'info' },
+          { label: 'Rooms out', value: String(blocking), hint: 'Out of service', tone: blocking > 0 ? 'danger' : 'neutral' },
+          { label: 'Urgent', value: String(urgent), hint: 'Do these first', tone: urgent > 0 ? 'warning' : 'neutral' },
         ]}
       />
 

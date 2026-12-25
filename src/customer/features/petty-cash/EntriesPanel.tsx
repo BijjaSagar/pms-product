@@ -63,7 +63,7 @@ export function EntriesPanel({
   return (
     <Card>
       <CardTitle title="Transactions" action={action} />
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end sm:gap-2 max-sm:[&>:last-child]:col-span-2">
         <Field label="From"><TextField type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label="To"><TextField type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} /></Field>
         <Field label="Type">
@@ -74,7 +74,7 @@ export function EntriesPanel({
         </Field>
       </div>
 
-      <div className={`pms-bleed mt-2 ${book.loading && data ? 'opacity-60' : ''}`} aria-busy={book.loading}>
+      <div className={`pms-bleed mt-3 ${book.loading && data ? 'opacity-60' : ''}`} aria-busy={book.loading}>
         {book.error && !data ? (
           <p role="alert" className="py-2 text-center text-label text-danger-text">Could not load the transactions: {book.error}</p>
         ) : !data ? (

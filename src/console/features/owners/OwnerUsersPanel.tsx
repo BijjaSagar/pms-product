@@ -4,6 +4,7 @@ import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { CredentialsDialog } from '../../../shared/components/ui/CredentialsDialog';
 import type { Credentials } from '../../../shared/components/ui/CredentialsDialog';
 import { Field, Switch } from '../../../shared/components/ui/controls';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { Avatar, Badge, TableContainer } from '../../../shared/components/ui/display';
 import { Modal } from '../../../shared/components/ui/overlays';
 import { Button, IconButton, TextField } from '../../../shared/components/ui/primitives';
@@ -76,7 +77,11 @@ function AddPersonDialog({ ownerId, onClose, onCreated }: { ownerId: string; onC
 }
 
 /** The people who can sign in for one owner company. At least one of them always stays switched on. */
-export function OwnerUsersPanel({ ownerId }: { ownerId: string }) {
+export function OwnerUsersPanel({ ownerId, title }: {
+  ownerId: string;
+  /** The page's title when the list is a page of its own; without it the list stands in a dialog. */
+  title?: string;
+}) {
   const users = useApiResource(() => ownerApi.users(ownerId), [ownerId]);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -108,14 +113,20 @@ export function OwnerUsersPanel({ ownerId }: { ownerId: string }) {
   };
 
   const list = users.data;
+  const note = 'Everyone here can sign in and sees all of the company’s properties';
+  const add = (
+    <Button variant="primary" onClick={() => setAdding(true)} icon={<Lucide.UserPlus size={16} />}>
+      Add user
+    </Button>
+  );
   return (
     <div className="pms-page">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-label text-ink-secondary">Everyone here can sign in and sees all of the company’s properties</p>
-        <Button variant="primary" onClick={() => setAdding(true)} icon={<Lucide.UserPlus size={16} />}>
-          Add user
-        </Button>
-      </div>
+      {title ? <PageHeader title={title} subtitle={note} action={add} /> : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-label text-ink-secondary">{note}</p>
+          {add}
+        </div>
+      )}
 
       {!list && users.loading ? (
         <CardSkeleton lines={3} label="Loading users" />

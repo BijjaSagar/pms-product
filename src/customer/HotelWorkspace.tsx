@@ -97,7 +97,7 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
       case 'front-desk':
         return <FrontDesk go={go} />;
       case 'booking':
-        return focusId ? <BookingDetails id={focusId} go={go} /> : <NotFoundPage onGo={go} />;
+        return focusId ? <BookingDetails id={focusId} go={go} /> : <NotFoundPage home={home} canOpen={canOpen} onGo={go} />;
       case 'holds':
         return <Holds go={go} />;
       case 'form-iii':
@@ -152,7 +152,7 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
       case 'settings':
         return <Settings />;
       default:
-        return <NotFoundPage onGo={go} />;
+        return <NotFoundPage home={home} canOpen={canOpen} onGo={go} />;
     }
   }, [view, focusId, target.query, target.draft, target.mode, go, canOpen, home, me, posDashboard]);
 

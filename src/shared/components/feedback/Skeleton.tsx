@@ -90,20 +90,44 @@ export function PanelLoadState({ error, lines = 5, label = 'Loading' }: { error?
   return <CardSkeleton lines={lines} label={label} />;
 }
 
-/** Page-level placeholder: header card plus a KPI row. Also the lazy-route fallback. */
+/** Page-level placeholder, in the shape every page has: the title, the strip of figures, then one card of rows. */
 export function PageSkeleton() {
   return (
-    <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading page" role="status">
-      <Card>
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="mt-1 h-4 w-64 max-w-full" />
-      </Card>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Card className="pms-skeleton min-h-[112px] p-3" key={i} />
-        ))}
+    <div className="pms-page" aria-busy="true" aria-label="Loading page" role="status">
+      <div className="pms-page-header">
+        <Skeleton className="h-5 max-w-56" />
       </div>
-      <CardSkeleton lines={6} label="Loading content" />
+      <Card className="flex flex-wrap gap-6">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <span key={i} className={`min-w-0 flex-1 ${i > 1 ? 'max-md:hidden' : ''}`}>
+            <Skeleton className="w-16" />
+            <Skeleton className="mt-2 h-4 w-24 max-w-full" />
+          </span>
+        ))}
+      </Card>
+      <Card>
+        <Skeleton className="h-4 w-40" />
+        <div className="mt-4 flex flex-col gap-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <Skeleton key={i} className={i % 3 === 2 ? 'w-2/3' : 'w-full'} />
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/** The frame of a side of the product while its code loads: the rail and the top bar stand where they will stay. */
+export function ShellSkeleton({ rail = 'w-(--rail-w)' }: { rail?: string }) {
+  return (
+    <div className="flex h-dvh overflow-hidden bg-page">
+      <div aria-hidden="true" className={`pms-rail hidden flex-none lg:block ${rail}`} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div aria-hidden="true" className="h-(--bar-h) flex-none border-b border-hairline bg-surface" />
+        <div className="p-3 sm:p-4">
+          <PageSkeleton />
+        </div>
+      </div>
     </div>
   );
 }

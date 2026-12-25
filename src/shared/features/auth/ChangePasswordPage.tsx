@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import * as Lucide from 'lucide-react';
-import { EYEBROW, HEADING } from '../../components/brand/brandStyles';
+import { HEADING } from '../../components/brand/brandStyles';
 import { displayError } from '../../services/errors';
 import { toast } from '../../utils/toast';
 import { useAuth } from './AuthContext';
@@ -48,8 +48,7 @@ export function ChangePasswordPage() {
   return (
     <AuthLayout sectionLabel="Set a new password">
       <header>
-        <p className={`${EYEBROW} [@media(max-height:560px)]:hidden`}>One last step</p>
-        <h1 className={`mt-2 text-disp1 font-semibold leading-tight text-ink [@media(max-height:560px)]:mt-0 ${HEADING}`}>
+        <h1 className={`text-disp1 font-semibold leading-tight text-ink [@media(max-height:560px)]:mt-0 ${HEADING}`}>
           Choose your password
         </h1>
         <p className="mt-1 text-body text-ink-secondary sm:mt-2 sm:text-title [@media(max-height:560px)]:hidden">
@@ -57,7 +56,7 @@ export function ChangePasswordPage() {
         </p>
       </header>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-2 flex flex-col gap-2 sm:mt-4 sm:gap-2 lg:[@media(max-height:600px)]:mt-2 lg:[@media(max-height:600px)]:gap-2">
+      <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-col gap-3 sm:mt-6 sm:gap-4 lg:[@media(max-height:600px)]:mt-2 lg:[@media(max-height:600px)]:gap-2">
         <PasswordField
           id="change-current"
           label="Temporary password"

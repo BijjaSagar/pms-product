@@ -20,23 +20,21 @@ import { RateRestrictionsPanel } from './rate-management/RateRestrictionsPanel';
 import type { RateHistoryEvent, RatePlan, RateSectionId, RateViewId, SalesChannel } from './rate-management/types';
 import { SectionNav } from '../../../shared/components/ui/SectionNav';
 import type { NavGroup } from '../../../shared/components/ui/SectionNav';
-import { ComingSoonPanel } from './rate-management/ComingSoonPanel';
+import { OpsEmpty } from '../../../shared/components/ui/ops';
+import { Card } from '../../../shared/components/ui/display';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { pathOf, useAddress, useSection } from '../../../shared/navigation/address';
-
-/** The views framed as one card here; the others bring their own cards. */
-const FRAMED: RateViewId[] = ['bar', 'packages', 'yearly'];
 
 const SECTIONS: NavGroup<RateSectionId>[] = [
   {
     title: 'Rate management',
     items: [
       { id: 'bar', label: 'Best available rates', icon: Lucide.CircleDollarSign },
-      { id: 'packages', label: 'Package', icon: Lucide.Package },
+      { id: 'packages', label: 'Packages', icon: Lucide.Package },
       { id: 'planner', label: 'Rate planner', icon: Lucide.Layers3 },
-      { id: 'restrictions', label: 'Restrictions rule', icon: Lucide.LockKeyhole },
-      { id: 'deals', label: 'Deals and promo', icon: Lucide.BadgePercent },
-      { id: 'activity', label: 'Activity logs', icon: Lucide.History },
+      { id: 'restrictions', label: 'Restrictions', icon: Lucide.LockKeyhole },
+      { id: 'deals', label: 'Deals and promotions', icon: Lucide.BadgePercent },
+      { id: 'activity', label: 'Activity log', icon: Lucide.History },
     ],
   },
 ];
@@ -49,6 +47,15 @@ const SECTION_VIEW: Record<RateSectionId, RateViewId> = {
   restrictions: 'restrictions',
   deals: 'deals',
   activity: 'history',
+};
+
+const SUBTITLE: Record<RateSectionId, string> = {
+  bar: 'The rate plans you sell, and what each costs',
+  packages: 'Rooms sold together with extras',
+  planner: 'Which rate plan applies on each day of the year',
+  restrictions: 'Arrival, departure, stop-sell and length-of-stay rules',
+  deals: 'Discounts and promo codes',
+  activity: 'What you changed on these screens, kept in this browser until the page is reloaded',
 };
 
 export function RateManagement() {
@@ -120,30 +127,32 @@ export function RateManagement() {
   };
 
   return (
-    <div className="pms-page">
-      <PageHeader title="Rate management" subtitle="Rate plans, packages, restrictions and deals" />
+    <>
       <div className="pms-side">
         <SectionNav label="Rate management" groups={SECTIONS} active={activeSection} onSelect={showSection} />
 
         <div>
-          <div id="rate-view-panel" className={FRAMED.includes(activeView) ? 'pms-card pms-pad pms-fill min-w-0' : 'min-w-0'}>
-            {activeView === 'bar' && (ratesPlan
-              ? <PlanRateEditor key={ratesPlan.id} plan={ratesPlan} onBack={() => back(pathOf('rate-management'))} onEditPlan={() => setDetailsDialogOpen(true)} onSaved={(channel) => handleRatesSaved(ratesPlan, channel)} />
-              : plansResource.error
-                ? <p role="alert" className="text-label text-danger-text">Could not load rate plans: {plansResource.error}</p>
-                : plansResource.data === null
-                  ? <p className="text-label text-ink-secondary">Loading rate plans…</p>
-                  : <BarPlansPanel plans={ratePlans} connectedChannelIds={connectedChannelIds} onEdit={(plan) => open(pathOf('rate-management', 'bar', plan.id))} onToggleStatus={(plan) => { void handleTogglePlanStatus(plan); }} />)}
-            {activeView === 'yearly' && <YearCalendarPanel plans={ratePlans} onLogActivity={addHistory} />}
-            {activeView === 'restrictions' && <RateRestrictionsPanel dates={dates} minStays={openDays.minStays} maxStays={openDays.maxStays} closedToArrival={openDays.closed} closedToDeparture={openDays.closed} stopSell={openDays.closed} />}
-            {activeView === 'packages' && <PackagesPanel onOpenActivityLogs={() => showSection('activity')} onLogActivity={addHistory} />}
-            {activeView === 'deals' && <ComingSoonPanel title="Deals and promo" description="Discount deals and promo codes will be managed here" icon={Lucide.BadgePercent} />}
-            {activeView === 'history' && <HistoryPanel events={history} />}
-          </div>
+          {activeView !== 'packages' && <PageHeader title={SECTIONS[0]!.items.find((item) => item.id === activeSection)!.label} subtitle={SUBTITLE[activeSection]} />}
+          {activeView === 'packages' && <PackagesPanel subtitle={SUBTITLE.packages} onLogActivity={addHistory} />}
+          {(activeView === 'bar' || activeView === 'yearly') && (
+            <Card className="pms-fill">
+              {activeView === 'bar' && (ratesPlan
+                ? <PlanRateEditor key={ratesPlan.id} plan={ratesPlan} onBack={() => back(pathOf('rate-management'))} onEditPlan={() => setDetailsDialogOpen(true)} onSaved={(channel) => handleRatesSaved(ratesPlan, channel)} />
+                : plansResource.error
+                  ? <p role="alert" className="text-label text-danger-text">Could not load rate plans: {plansResource.error}</p>
+                  : plansResource.data === null
+                    ? <p className="text-label text-ink-secondary">Loading rate plans…</p>
+                    : <BarPlansPanel plans={ratePlans} connectedChannelIds={connectedChannelIds} onEdit={(plan) => open(pathOf('rate-management', 'bar', plan.id))} onToggleStatus={(plan) => { void handleTogglePlanStatus(plan); }} />)}
+              {activeView === 'yearly' && <YearCalendarPanel plans={ratePlans} onLogActivity={addHistory} />}
+            </Card>
+          )}
+          {activeView === 'restrictions' && <RateRestrictionsPanel dates={dates} minStays={openDays.minStays} maxStays={openDays.maxStays} closedToArrival={openDays.closed} closedToDeparture={openDays.closed} stopSell={openDays.closed} />}
+          {activeView === 'deals' && <OpsEmpty icon={Lucide.BadgePercent} title="Deals and promotions are not available yet" hint="Discounts and promo codes will be managed here" />}
+          {activeView === 'history' && <HistoryPanel events={history} />}
         </div>
       </div>
 
       {detailsDialogOpen && ratesPlan && <PlanDetailsDialog plan={ratesPlan} onClose={() => setDetailsDialogOpen(false)} onSave={(plan) => { void handleSaveDetails(plan); }} />}
-    </div>
+    </>
   );
 }

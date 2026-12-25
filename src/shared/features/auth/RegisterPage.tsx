@@ -6,7 +6,7 @@ import { toast } from '../../utils/toast';
 import { AuthLayout } from './AuthLayout';
 import { PasswordField } from './PasswordField';
 import { SIGN_IN_BUTTON, SIGN_IN_FIELD } from './authStyles';
-import { EYEBROW, HEADING, LABEL } from '../../components/brand/brandStyles';
+import { HEADING, LABEL } from '../../components/brand/brandStyles';
 import { MIN_PASSWORD, registrationProblem } from '../../utils/passwordRules';
 import { Button, TextField } from '../../components/ui/primitives';
 
@@ -43,15 +43,14 @@ export function RegisterPage({ onSignIn }: { onSignIn: () => void }) {
   return (
     <AuthLayout sectionLabel="Create account">
       <header>
-        <p className={`${EYEBROW} [@media(max-height:560px)]:hidden`}>Get started</p>
-        <h1 className={`mt-2 text-disp1 font-semibold leading-tight text-ink [@media(max-height:560px)]:mt-0 ${HEADING}`}>
+        <h1 className={`text-disp1 font-semibold leading-tight text-ink [@media(max-height:560px)]:mt-0 ${HEADING}`}>
           Create account
         </h1>
         <p className="mt-1 text-body text-ink-secondary sm:mt-2 sm:text-title [@media(max-height:560px)]:hidden">Set up your owner account for Hotel PMX.</p>
       </header>
 
-      <form onSubmit={(e) => void handleSubmit(e)} noValidate className="mt-2 flex flex-col gap-2 sm:mt-4 sm:gap-2 lg:[@media(max-height:600px)]:mt-2 lg:[@media(max-height:600px)]:gap-2">
-        <label className="flex flex-col gap-2" htmlFor="register-name">
+      <form onSubmit={(e) => void handleSubmit(e)} noValidate className="mt-4 flex flex-col gap-3 sm:mt-6 sm:gap-4 lg:[@media(max-height:600px)]:mt-2 lg:[@media(max-height:600px)]:gap-2">
+        <label className="flex flex-col gap-1" htmlFor="register-name">
           <span className={LABEL}>Name</span>
           <TextField
             id="register-name"
@@ -67,7 +66,7 @@ export function RegisterPage({ onSignIn }: { onSignIn: () => void }) {
           />
         </label>
 
-        <label className="flex flex-col gap-2" htmlFor="register-email">
+        <label className="flex flex-col gap-1" htmlFor="register-email">
           <span className={LABEL}>Email address</span>
           <TextField
             id="register-email"

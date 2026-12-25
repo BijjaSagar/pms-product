@@ -1,11 +1,29 @@
+import type { ReactNode } from 'react';
 import * as Lucide from 'lucide-react';
-import type { NavItem, NavTarget } from '../../config/navigation';
-import { toast } from '../../utils/toast';
+import type { NavItem, NavTarget, ViewId } from '../../config/navigation';
+import { Card } from '../ui/display';
 import { Button } from '../ui/primitives';
 
-/**
- * Premium 403 Forbidden / Restricted Access Page
- */
+/** One message in place of a page: what happened, what to do about it, and the way out. */
+function PageMessage({ icon: Icon, title, children, actions }: {
+  icon: Lucide.LucideIcon;
+  title: string;
+  children: ReactNode;
+  actions: ReactNode;
+}) {
+  return (
+    <div className="pms-page">
+      <Card className="flex flex-col items-center justify-center py-12 text-center">
+        <Icon size={24} className="text-ink-secondary" aria-hidden="true" />
+        <h1 className="mt-3">{title}</h1>
+        <div className="mt-1 max-w-[60ch] text-body text-ink-secondary">{children}</div>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">{actions}</div>
+      </Card>
+    </div>
+  );
+}
+
+/** The person's role does not include this screen. */
 export function ForbiddenPage({
   permission,
   userRole,
@@ -21,135 +39,46 @@ export function ForbiddenPage({
   onGo: (t: NavTarget) => void;
 }) {
   return (
-    <div className="flex min-h-[75vh] items-center justify-center p-3 sm:p-4 pms-animate-fade-in">
-      <div
-        className="relative w-full max-w-[560px] overflow-hidden rounded-modal border p-4 sm:p-4 text-center bg-surface border-border"
-        style={{ boxShadow: 'var(--shadow-xl), 0 0 0 1px var(--color-border)' }}
-      >
-
-        {/* Central Icon Badge */}
-        <Lucide.ShieldAlert size={20} className="mx-auto mb-2 flex-none text-ink-secondary" aria-hidden="true" />
-
-        {/* Status Pill */}
-        <div className="inline-flex items-center gap-2 rounded-control px-2 py-1 text-label font-semibold mb-2 bg-warning-bg text-warning-text"
-          style={{ border: '1px solid var(--color-warning-border)' }}
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-warning-text" />
-          <span>Security & Governance · 403 Forbidden</span>
-        </div>
-
-        {/* Title & Body */}
-        <h1 className="text-disp2 sm:text-disp3 font-semibold text-ink">
-          Access restricted to this view
-        </h1>
-
-        <p className="mt-1 text-body leading-relaxed text-ink-secondary max-w-[440px] mx-auto">
-          Your staff role at <strong className="text-ink">{propertyName || 'this property'}</strong> does not include the required permission{' '}
-          <code className="rounded px-2 py-0.5 font-mono text-label bg-muted text-ink font-medium border border-border">
-            {permission}
-          </code>.
-        </p>
-
-        {/* User Identity Chip */}
-        <div
-          className="pms-panel pms-panel-sunken my-3 flex items-center justify-center gap-2 max-w-[360px] mx-auto text-label"
-        >
-          <Lucide.UserCheck size={16} className="text-ink-secondary" />
-          <span className="text-ink-secondary">Your role:</span>
-          <span className="font-semibold text-ink">{userRole || 'Staff member'}</span>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
-          <Button variant="primary"
-            type="button"
-            onClick={() => onGo({ view: home.id })}
-            className="w-full sm:w-auto flex items-center justify-center gap-2"
-          >
-            <Lucide.LayoutDashboard size={16} />
-            <span>Go to {home.label}</span>
-          </Button>
-
-          <Button variant="secondary"
-            type="button"
-            onClick={() => {
-              toast('Access request dispatched', {
-                detail: `Permission request for "${permission}" sent to the property manager.`,
-                tone: 'info',
-              });
-            }}
-            className="w-full sm:w-auto transition-colors border-border bg-surface"
-          >
-            Request access
-          </Button>
-        </div>
-      </div>
-    </div>
+    <PageMessage
+      icon={Lucide.ShieldAlert}
+      title="You cannot open this page"
+      actions={<Button variant="primary" onClick={() => onGo({ view: home.id })}>Go to {home.label}</Button>}
+    >
+      <p>
+        Your role at {propertyName || 'this property'}, {userRole || 'staff member'}, does not include it. Ask the
+        property admin to add <span className="font-medium text-ink">{permission}</span> if you need it.
+      </p>
+    </PageMessage>
   );
 }
 
-/**
- * Premium 404 View Not Found Page
- */
-export function NotFoundPage({ onGo }: { onGo: (t: NavTarget) => void }) {
+const PLACES: { label: string; view: ViewId; icon: Lucide.LucideIcon }[] = [
+  { label: 'Reservations', view: 'reservations', icon: Lucide.CalendarDays },
+  { label: 'Room overview', view: 'room-overview', icon: Lucide.BedDouble },
+  { label: 'Guest directory', view: 'guests', icon: Lucide.BookUser },
+  { label: 'Settings', view: 'settings', icon: Lucide.Settings },
+];
+
+/** The address leads nowhere. Only screens this person may open are offered. */
+export function NotFoundPage({ home, canOpen, onGo }: {
+  home: NavItem;
+  canOpen: (view: ViewId) => boolean;
+  onGo: (t: NavTarget) => void;
+}) {
   return (
-    <div className="flex min-h-[75vh] items-center justify-center p-3 sm:p-4 pms-animate-fade-in">
-      <div
-        className="relative w-full max-w-[560px] overflow-hidden rounded-modal border p-4 sm:p-4 text-center bg-surface border-border"
-        style={{ boxShadow: 'var(--shadow-xl), 0 0 0 1px var(--color-border)' }}
-      >
-        {/* Central Icon Badge */}
-        <div className="relative mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-control text-primary"
-          style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, var(--color-surface))', borderColor: 'color-mix(in srgb, var(--color-primary) 30%, transparent)' }}
-        >
-          <Lucide.Compass size={40} />
-                  </div>
-
-        {/* Status Pill */}
-        <div className="inline-flex items-center gap-2 rounded-control px-2 py-1 text-label font-semibold mb-2 text-primary"
-          style={{ background: 'color-mix(in srgb, var(--color-primary) 14%, transparent)', border: '1px solid color-mix(in srgb, var(--color-primary) 25%, transparent)' }}
-        >
-          <span>Page not found</span>
-        </div>
-
-        <h1 className="text-disp2 sm:text-disp3 font-semibold text-ink">
-          Page or view unavailable
-        </h1>
-
-        <p className="mt-1 text-body leading-relaxed text-ink-secondary max-w-[440px] mx-auto">
-          This page does not exist, or it has moved. Choose where to go next.
-        </p>
-
-        {/* Quick Nav Suggestions */}
-        <div className="my-3 grid grid-cols-2 gap-3 text-left">
-          {[
-            { label: 'Front desk bookings', view: 'reservations' as const, icon: Lucide.CalendarDays },
-            { label: 'Live room overview', view: 'room-overview' as const, icon: Lucide.BedDouble },
-            { label: 'Guest directory', view: 'guests' as const, icon: Lucide.BookUser },
-            { label: 'System settings', view: 'settings' as const, icon: Lucide.Settings },
-          ].map((item) => (
-            <Button variant="secondary"
-              key={item.label}
-              type="button"
-              onClick={() => onGo({ view: item.view })}
-              className="flex items-center gap-2 transition-colors border-border bg-surface"
-            >
-              <item.icon size={16} className="text-primary flex-none" />
-              <span className="truncate">{item.label}</span>
-            </Button>
+    <PageMessage
+      icon={Lucide.Compass}
+      title="Page not found"
+      actions={
+        <>
+          <Button variant="primary" onClick={() => onGo({ view: home.id })}>Go to {home.label}</Button>
+          {PLACES.filter(({ view }) => view !== home.id && canOpen(view)).map(({ label, view, icon: Icon }) => (
+            <Button key={view} icon={<Icon size={16} aria-hidden="true" />} onClick={() => onGo({ view })}>{label}</Button>
           ))}
-        </div>
-
-        {/* Action Button */}
-        <Button variant="primary"
-          type="button"
-          onClick={() => onGo({ view: 'dashboard' })}
-          className="inline-flex items-center gap-2"
-        >
-          <Lucide.Home size={16} />
-          <span>Back to dashboard</span>
-        </Button>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <p>This page does not exist, or it has moved. Choose where to go next.</p>
+    </PageMessage>
   );
 }

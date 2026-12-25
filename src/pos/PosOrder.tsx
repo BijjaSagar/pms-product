@@ -463,7 +463,7 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
                 </div>
               )}
               <div className="flex flex-none flex-wrap items-center justify-center gap-2 border-t border-hairline px-2 py-2">
-                <Checkbox label={method === 'Room' ? `Charge to ${table.room ?? 'room'}` : "It's Paid"} checked={paid} onChange={(e) => setPaid(e.target.checked)} />
+                <Checkbox label={method === 'Room' ? `Charge to ${table.room ?? 'room'}` : "It's paid"} checked={paid} onChange={(e) => setPaid(e.target.checked)} />
                 <span title={soon} className="opacity-60">
                   <Checkbox label="Loyalty" disabled checked={false} readOnly />
                 </span>

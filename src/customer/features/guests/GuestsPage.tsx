@@ -131,14 +131,14 @@ function DoNotAccept({ g, propertyId, onChanged }: { g: GuestDirectoryRow; prope
   }
   if (!manager) return null;
   return asking ? (
-    <div className="flex flex-wrap items-end gap-2">
+    <div className="flex basis-full flex-wrap items-end gap-2">
       <Field label="Why does the hotel not accept this guest?" className="min-w-0 flex-1">
         <TextField autoFocus maxLength={450} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Field>
       <Button variant="secondary" disabled={busy} onClick={() => setAsking(false)}>Go back</Button>
       <Button variant="danger" disabled={busy || reason.trim().length < 3} onClick={() => void save(reason.trim())}>Do not accept</Button>
     </div>
-  ) : <Button variant="secondary" className="self-start" onClick={() => setAsking(true)}>Do not accept this guest</Button>;
+  ) : <Button variant="secondary" onClick={() => setAsking(true)}>Do not accept this guest</Button>;
 }
 
 function GuestProfile({
@@ -176,7 +176,7 @@ function GuestProfile({
           <Button variant="primary" type="button" icon={<Lucide.Plus size={16} />} onClick={() => go({ view: 'new-reservation' })}>New booking</Button>
         </>}
       />
-      <DoNotAccept key={g.blockedReason ?? ''} g={g} propertyId={propertyId} onChanged={onChanged} />
+      {g.blockedReason ? <DoNotAccept key={g.blockedReason} g={g} propertyId={propertyId} onChanged={onChanged} /> : null}
       <SummaryStrip
         label="This guest in numbers"
         items={[
@@ -210,19 +210,20 @@ function GuestProfile({
                   </div>
                 ))}
               </dl>
-              <div className="mt-2">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Button variant="secondary" type="button" onClick={() => {
                   if (!editing) { setEditing(true); return; }
                   void onSave({ phone, preferences: prefs }).then(() => setEditing(false)).catch(() => undefined);
                 }}>
                   {editing ? 'Save guest' : 'Edit guest'}
                 </Button>
+                {g.blockedReason ? null : <DoNotAccept g={g} propertyId={propertyId} onChanged={onChanged} />}
               </div>
             </>
           )}
           {tab === 'stays' && <StaysList propertyId={propertyId} guestId={g.id} currency={currency} />}
           {tab === 'payments' && <PaymentsList propertyId={propertyId} guestId={g.id} />}
-          {tab === 'notes' && <p className="text-body text-ink">{g.internalNotes || 'No notes yet.'}</p>}
+          {tab === 'notes' && <p className="text-body text-ink">{g.internalNotes || 'No notes yet'}</p>}
         </div>
       </Card>
     </div>
@@ -323,7 +324,7 @@ export function Guests({ initialQuery = '', openId, go }: { initialQuery?: strin
               <Button variant="bare"
                 onClick={() => openGuest(g.id)}
                 aria-label={`View details for ${g.name}`}
-                className="flex w-full cursor-pointer items-start gap-2 rounded-control text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                className="flex w-full cursor-pointer items-start gap-2 rounded-control text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <Avatar name={g.name} size={24} />
                 <span className="min-w-0 flex-1">
@@ -331,11 +332,11 @@ export function Guests({ initialQuery = '', openId, go }: { initialQuery?: strin
                     <span className="truncate text-body font-medium text-ink">{g.name}</span>
                     <Badge tone={tierTone(g.tier)}>{g.tier}</Badge>
                   </span>
-                  <span className="block truncate text-label text-ink-secondary">{g.email ?? '—'}</span>
-                  <span className="tnum block text-label text-ink-secondary">{g.phone ?? '—'}</span>
+                  {g.email ? <span className="block truncate text-label text-ink-secondary">{g.email}</span> : null}
+                  {g.phone ? <span className="tnum block text-label text-ink-secondary">{g.phone}</span> : null}
                   {g.companyName ? <span className="block truncate text-label text-ink">{g.companyName}</span> : null}
                   <span className="mt-1 block text-label text-ink-secondary">
-                    {g.stayCount} {g.stayCount === 1 ? 'stay' : 'stays'} · Last stay {formatDay(g.lastStayAt)}
+                    {g.stayCount === 0 ? 'No stay yet' : `${g.stayCount} ${g.stayCount === 1 ? 'stay' : 'stays'} · Last stay ${formatDay(g.lastStayAt)}`}
                   </span>
                 </span>
               </Button>
@@ -400,7 +401,7 @@ export function Guests({ initialQuery = '', openId, go }: { initialQuery?: strin
             page={safe}
             totalPages={pages}
             onChange={setPage}
-            summary={`Showing ${total > 0 ? safe * PAGE_SIZE + 1 : 0} to ${Math.min((safe + 1) * PAGE_SIZE, total)} of ${total} guests`}
+            summary={total === 0 ? '' : `Showing ${safe * PAGE_SIZE + 1} to ${Math.min((safe + 1) * PAGE_SIZE, total)} of ${total} guests`}
           />
         </div>
       </Card>

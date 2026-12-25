@@ -1,6 +1,7 @@
 import * as Lucide from 'lucide-react';
 import type { CalendarDate } from './types';
 import { OpsEmpty } from '../../../../shared/components/ui/ops';
+import { SummaryStrip } from '../../../../shared/components/ui/SummaryStrip';
 import { Card, CardTitle } from '../../../../shared/components/ui/display';
 
 interface Props {
@@ -23,29 +24,19 @@ export function RateRestrictionsPanel({ dates, minStays, maxStays, closedToArriv
   });
 
   const counts = [
-    { label: 'Stop sell', count: stopSell.filter(Boolean).length, icon: Lucide.Ban, tone: 'danger' },
-    { label: 'Closed to arrival', count: closedToArrival.filter(Boolean).length, icon: Lucide.LogIn, tone: 'warning' },
-    { label: 'Closed to departure', count: closedToDeparture.filter(Boolean).length, icon: Lucide.LogOut, tone: 'info' },
+    { label: 'Stop sell', count: stopSell.filter(Boolean).length, tone: 'danger' as const },
+    { label: 'Closed to arrival', count: closedToArrival.filter(Boolean).length, tone: 'warning' as const },
+    { label: 'Closed to departure', count: closedToDeparture.filter(Boolean).length, tone: 'info' as const },
   ];
 
   return (
-    <Card role="region" aria-label="Restrictions & availability">
-      <CardTitle title="Restrictions & availability" subtitle="Review arrival, departure, stop-sell and stay-length rules in the selected date window" />
-
-      <div className="grid gap-3 pb-(--card-pad) sm:grid-cols-3">
-        {counts.map(({ label, count, icon: Icon, tone }) => (
-          <div key={label} className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-control" style={{ color: `var(--color-${tone}-text)`, background: `var(--color-${tone}-bg)` }}><Icon size={16} /></span>
-            <div><div className="tnum text-disp2 font-semibold text-ink">{count}</div><div className="text-label text-ink-secondary">{label} dates</div></div>
-          </div>
-        ))}
-      </div>
-
-      <div className="border-t border-hairline">
-        <div className="flex items-center justify-between py-2">
-          <h3 className="text-body font-semibold text-ink">Active rules in this window</h3>
-          <span className="text-label text-ink-secondary">{restrictions.length} rules</span>
-        </div>
+    <>
+      <SummaryStrip
+        label="Restrictions in the selected dates"
+        items={counts.map(({ label, count, tone }) => ({ label: `${label} dates`, value: String(count), tone }))}
+      />
+      <Card>
+        <CardTitle title="Active rules in this window" subtitle={`${restrictions.length} ${restrictions.length === 1 ? 'rule' : 'rules'}`} />
         {restrictions.length ? (
           <ul className="pms-rows">
             {restrictions.map(({ id, date, label, detail, tone, icon: Icon }) => (
@@ -61,7 +52,7 @@ export function RateRestrictionsPanel({ dates, minStays, maxStays, closedToArriv
         ) : (
           <OpsEmpty icon={Lucide.CalendarCheck} title="No restrictions scheduled" hint="All dates in the current window are open for standard stays" />
         )}
-      </div>
-    </Card>
+      </Card>
+    </>
   );
 }

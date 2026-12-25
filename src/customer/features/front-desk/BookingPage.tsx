@@ -84,6 +84,9 @@ function Loaded({ row, refresh, go }: { row: Booking; refresh: () => void; go: (
     { label: row.status === 'DRAFT' ? 'Release the hold' : early ? 'Drop it' : 'Cancel booking', icon: Lucide.CircleX, show: before && can('reservation.cancel'), run: () => ask('cancel'), danger: true },
   ];
   const at = progressOf(row);
+  const ended = row.status === 'CANCELLED' || row.status === 'NO_SHOW';
+  const shown = actions.filter((action) => action.show);
+  const hasSide = shown.length > 0 || row.status === 'CONFIRMED';
 
   return (
     <div className="pms-page">
@@ -93,11 +96,11 @@ function Loaded({ row, refresh, go }: { row: Booking; refresh: () => void; go: (
         {nextStep()}
       </>} />
 
-      {row.closing ? <StepNotice tone="warning" text={`${row.closing.reason ?? 'No reason was given'}. ${Number(row.closing.charge) > 0 ? `Charge ${rupees(Number(row.closing.charge) + Number(row.closing.tax))} with GST` : 'Free of charge'}${row.closing.by ? ` · ${row.closing.by}` : ''} · ${when(row.closing.at)}`} /> : (
+      {row.closing ? <StepNotice tone="warning" text={`${row.closing.reason ?? 'No reason was given'}. ${Number(row.closing.charge) > 0 ? `Charge ${rupees(Number(row.closing.charge) + Number(row.closing.tax))} with GST` : 'Free of charge'}${row.closing.by ? ` · ${row.closing.by}` : ''} · ${when(row.closing.at)}`} /> : ended ? null : (
         <ol className="grid grid-cols-4 gap-3" aria-label="Progress">
           {PROGRESS.map((name, index) => (
             <li key={name} aria-current={index === at ? 'step' : undefined} className="min-w-0">
-              <span className={`block h-1.5 rounded-full ${index <= at ? 'bg-primary' : 'bg-divider'}`} />
+              <span className={`block h-1 rounded-full ${index <= at ? 'bg-primary' : 'bg-hairline'}`} />
               <span className={`mt-1 block text-label ${index === at ? 'font-semibold text-ink' : 'text-ink-secondary'}`}>{name}</span>
             </li>
           ))}
@@ -109,26 +112,26 @@ function Loaded({ row, refresh, go }: { row: Booking; refresh: () => void; go: (
         tabs={[{ id: 'overview', label: 'Overview' }, { id: 'guests', label: 'Guests' }, { id: 'bill', label: 'Bill and payments' }, { id: 'history', label: 'History' }]}
       />
 
-      <div className="pms-fill grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className={`pms-fill grid gap-3 ${hasSide ? 'lg:grid-cols-[minmax(0,1fr)_20rem]' : ''}`}>
         <div id="booking-panel" role="tabpanel" aria-labelledby={`booking-tab-${tab}`} className="flex min-w-0 flex-col gap-3">
           {tab === 'overview' ? <Overview row={row} edit={edit && open} canChoose={edit && keepsRoom} onNotes={() => ask('notes')} onRoom={(line) => { setLineId(line); ask('room'); }} />
             : tab === 'guests' ? <><Guests row={row} />{!early && can('stay.check-in') ? <IdRecords reservationId={row.id} version={row.version} /> : null}</>
               : tab === 'bill' ? <><Bill row={row} go={go} mayOpen={can('folio.read')} />{can('folio.read') && !early ? <InvoicesCard reservationId={row.id} bookingCode={row.bookingCode} version={row.version} /> : null}</>
                 : can('guest.read') ? <GuestActivityLog guestId={row.guestId} booking={{ id: row.id, code: row.bookingCode, status: `${row.status} ${row.version}` }} /> : <Card><EmptyNote>You may not see the history</EmptyNote></Card>}
         </div>
-        <div className="flex min-w-0 flex-col gap-3">
-          {actions.some((action) => action.show) ? (
+        {hasSide ? <div className="flex min-w-0 flex-col gap-3">
+          {shown.length > 0 ? (
             <Card>
               <CardTitle title="Change this booking" />
-              <div className="flex flex-col gap-1">
-                {actions.filter((action) => action.show).map(({ label, icon: Icon, run, danger }) => (
+              <div className="flex flex-col gap-2">
+                {shown.map(({ label, icon: Icon, run, danger }) => (
                   <Button key={label} variant="secondary" className={`w-full !justify-start ${danger ? '!text-danger-text' : ''}`} icon={<Icon size={16} aria-hidden="true" />} onClick={run}>{label}</Button>
                 ))}
               </div>
             </Card>
           ) : null}
           {row.status === 'CONFIRMED' ? <BeforeArrival row={row} advanceOpen={advanceOpen} /> : null}
-        </div>
+        </div> : null}
       </div>
 
       {asking === 'confirm' ? <ConfirmBookingDialog row={row} onDone={refresh} onClose={close} /> : null}
@@ -146,8 +149,9 @@ function Loaded({ row, refresh, go }: { row: Booking; refresh: () => void; go: (
 }
 
 function BeforeArrival({ row, advanceOpen }: { row: Booking; advanceOpen: number }) {
+  const paidUp = Number(row.paid) > 0 && Number(row.balance) <= 0;
   const items = [
-    { done: advanceOpen === 0 && row.guarantee !== 'NONE' && row.guarantee !== null, text: advanceOpen > 0 ? `${rupees(advanceOpen)} advance is open` : row.guarantee && row.guarantee !== 'NONE' ? 'The booking is guaranteed' : 'No guarantee yet' },
+    { done: paidUp || (advanceOpen === 0 && row.guarantee !== 'NONE' && row.guarantee !== null), text: paidUp ? 'Paid in full' : advanceOpen > 0 ? `${rupees(advanceOpen)} advance is open` : row.guarantee && row.guarantee !== 'NONE' ? 'The booking is guaranteed' : 'No guarantee yet' },
     { done: !needsRoom(row), text: needsRoom(row) ? 'No room chosen yet' : `Room ${roomText(row).main} is chosen` },
     { done: !!row.checkInTime, text: row.checkInTime ? `Comes at about ${row.checkInTime}` : 'Arrival time is not known' },
     { done: !!row.guestPhone, text: row.guestPhone ? `Phone ${row.guestPhone}` : 'No phone number' },
@@ -241,9 +245,9 @@ function Guests({ row }: { row: Booking }) {
         <Line label="Nationality">{row.guestNationality ?? 'Not known'}</Line>
         {row.bookerName ? <Line label="Booked by">{row.bookerName}</Line> : null}
       </dl>
-      <ul className="pms-rows">
+      <ul className="pms-rows mt-3 border-t border-hairline pt-3">
         {row.rooms.map((line) => (
-          <li key={line.id} className=" text-body">
+          <li key={line.id} className="text-body">
             <p className="font-medium text-ink">{line.roomNumber && line.roomChosen ? <RoomTag className="mr-1">{line.roomNumber}</RoomTag> : `${line.roomCategory ?? 'Room'} · `}{guestsText(line)}</p>
             <p className="break-words text-label text-ink-secondary">{line.occupants.map((person) => person.name).filter(Boolean).join(', ') || 'No other names yet'}</p>
           </li>

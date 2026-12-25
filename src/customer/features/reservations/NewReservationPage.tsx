@@ -53,6 +53,7 @@ import type {
 } from "./new-reservation/types";
 import { Card, CardTitle } from '../../../shared/components/ui/display';
 import { SegmentedControl } from '../../../shared/components/ui/SegmentedControl';
+import { OpsEmpty } from '../../../shared/components/ui/ops';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { showTime } from '../../../shared/utils/date';
 import { formatINR } from '../../../shared/utils/currency';
@@ -155,10 +156,10 @@ export function NewReservation({
   if (editId && !existingResource.data) {
     return (
       <div className="pms-page">
-        <div className="pms-notice pms-notice-danger flex items-center gap-2">
-          <Lucide.AlertCircle size={16} />
-          <span>Could not load this reservation{existingResource.error ? `: ${existingResource.error}` : "."}</span>
-        </div>
+        <PageHeader title="Booking" action={<Button onClick={() => go({ view: "reservations" })}><Lucide.ArrowLeft size={16} aria-hidden="true" /> Back to reservations</Button>} />
+        <Card>
+          <OpsEmpty icon={Lucide.CalendarX2} title="This booking could not be opened" hint={existingResource.error ?? "It may have been removed"} />
+        </Card>
       </div>
     );
   }
@@ -892,8 +893,8 @@ function ReservationForm({
   // An edited booking keeps its own dates; someone who may allow exceptions can enter a past stay.
   const earliestDay = editRow || can("stay.override") ? undefined : todayIso();
   /** A rule this person may go past with a reason, such as a price below the limit. */
-  const [allowing, setAllowing] = useState<{ problem: string; withEmail: boolean } | null>(null);
-  const handleConfirmReservation = async (withEmail = false, overrideReason?: string) => {
+  const [allowing, setAllowing] = useState<{ problem: string } | null>(null);
+  const handleConfirmReservation = async (overrideReason?: string) => {
     if (!guestName.trim()) {
       toast.error("Guest name required", {
         detail: "Please provide guest name before confirming.",
@@ -1144,12 +1145,12 @@ function ReservationForm({
         nights: nightsCount,
       });
       toast.success(SAVED_AS[bookingType] ?? "Booking saved", {
-        detail: `${guestName} · Booking ID ${code}${externalReferenceId.trim() ? ` · Ref ${externalReferenceId.trim()}` : ""} ${withEmail ? "· Email was not sent: email delivery is not set up yet" : ""}`,
+        detail: `${guestName} · Booking ID ${code}${externalReferenceId.trim() ? ` · Ref ${externalReferenceId.trim()}` : ""}`,
       });
     } catch (error) {
       const refusal = displayError(error);
       if (needsReason(refusal)) {
-        setAllowing({ problem: withoutHint(refusal), withEmail });
+        setAllowing({ problem: withoutHint(refusal) });
         return;
       }
       toast.error("Booking not saved", {
@@ -1356,7 +1357,7 @@ function ReservationForm({
             <div className="flex flex-col gap-2">
               <Card className="flex flex-col gap-3">
                 <CardTitle
-                  title="1. Booking details and rate plan"
+                  title="Booking details and rate plan"
                   action={editRow && !["DRAFT", "CONFIRMED"].includes(editRow.status) ? <StatusPill status={bookingStatus} /> : (
                     <>
                       <span className="text-label text-ink-secondary" aria-hidden="true">Status</span>
@@ -1529,7 +1530,7 @@ function ReservationForm({
               />
 
               <Card className="flex flex-col gap-3">
-                <CardTitle title="3. Guest reservation card" action={<Badge tone="neutral">Primary resident</Badge>} />
+                <CardTitle title="Guest reservation card" action={<Badge tone="neutral">Primary resident</Badge>} />
 
                 {primaryGuestId && (
                   <div className="pms-panel flex items-center gap-2 !py-2">
@@ -1624,7 +1625,7 @@ function ReservationForm({
 
               <Card className="flex flex-col gap-3">
                 <CardTitle
-                  title="4. Payments and master folio summary"
+                  title="Payments and master folio summary"
                   action={<Button onClick={openPayment}><Lucide.Banknote size={16} aria-hidden="true" /> Collect payment</Button>}
                 />
 
@@ -1756,7 +1757,7 @@ function ReservationForm({
       </div>
 
       {viewOnly ? (
-        <div className="sticky bottom-3 z-30 mx-auto w-full max-w-4xl">
+        <div className="sticky bottom-3 z-30 w-full">
           <div className="pms-dock">
             <BookingTotal rooms={requirements.length} nights={nightsCount} total={amountDue} />
             <div className="ml-auto flex items-center gap-2">
@@ -1784,14 +1785,13 @@ function ReservationForm({
           </div>
         </div>
       ) : (
-      <div className="sticky bottom-3 z-30 mx-auto w-full max-w-4xl">
+      <div className="sticky bottom-3 z-30 w-full">
         <div className="pms-dock">
           <BookingTotal rooms={requirements.length} nights={nightsCount} total={amountDue} />
 
           <div className="ml-auto flex w-full items-center justify-end gap-2 md:w-auto max-md:[&_svg]:hidden max-md:[&>button]:flex-1 max-md:[&>button]:justify-center max-md:[&>button]:whitespace-nowrap max-md:[&>button]:px-2">
             <Button
               onClick={() => back("/reservations")}
-             
             >
               Cancel
             </Button>
@@ -1802,8 +1802,7 @@ function ReservationForm({
             )}
             <Button variant="primary"
               disabled={savingReservation}
-              onClick={() => void handleConfirmReservation(true)}
-             
+              onClick={() => void handleConfirmReservation()}
             >
               {savingReservation ? (
                 <Lucide.LoaderCircle size={16} className="animate-spin" />
@@ -1811,7 +1810,7 @@ function ReservationForm({
                 <Lucide.CheckCircle2 size={16} />
               )}
               <span className="md:hidden">{savingReservation ? "Saving…" : isEdit ? "Save" : "Confirm"}</span>
-              <span className="hidden md:inline">{savingReservation ? "Saving…" : isEdit ? "Save changes" : "Confirm and email"}</span>
+              <span className="hidden md:inline">{savingReservation ? "Saving…" : isEdit ? "Save changes" : "Confirm booking"}</span>
             </Button>
           </div>
         </div>
@@ -1871,7 +1870,7 @@ function ReservationForm({
           onClose={() => setAllowing(null)}
           onAllow={(reason) => {
             setAllowing(null);
-            void handleConfirmReservation(allowing.withEmail, reason);
+            void handleConfirmReservation(reason);
           }}
         />
       )}

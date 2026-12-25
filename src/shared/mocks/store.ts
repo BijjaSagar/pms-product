@@ -249,7 +249,8 @@ function occupancyReport(from: string, to: string): OccupancyReportRow {
       reservationRoomLines: roomLines,
       expectedRoomNights: availableRoomNights,
       claimedRoomNights: sold,
-      matches: true,
+      // More nights sold than there are rooms means a room was sold twice.
+      matches: sold <= availableRoomNights,
     },
   };
 }

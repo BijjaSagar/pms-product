@@ -1,5 +1,5 @@
 import { useCallback, useMemo, type ReactNode } from 'react';
-import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
+import { ShellSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { store } from '../../../shared/mocks/store';
 import { Button } from '../../../shared/components/ui/primitives';
 import { displayError } from '../../../shared/services/errors';
@@ -52,11 +52,7 @@ export function InventoryProvider({ propertyId, children }: { propertyId: string
   }
 
   if (initial.data === null) {
-    return (
-      <main className="flex h-dvh items-center justify-center bg-page text-ink">
-        <div className="w-full max-w-md px-3"><CardSkeleton lines={4} label="Loading rooms" /></div>
-      </main>
-    );
+    return <ShellSkeleton rail="w-(--rail-min-w)" />;
   }
 
   return <InventoryContext.Provider value={value}>{children}</InventoryContext.Provider>;

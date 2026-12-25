@@ -64,7 +64,7 @@ function ConditionToggle({
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
         checked
-          ? 'border-[var(--color-primary)] bg-[var(--color-primary)]'
+          ? 'border-primary bg-primary'
           : 'border-border bg-subtle'
       }`}
     >
@@ -230,7 +230,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
       open
       wide
       onClose={onClose}
-      title={initial ? 'Edit package' : 'Packages'}
+      title={initial ? 'Edit package' : 'New package'}
       footer={(
         <>
           <Button variant="secondary" type="button" onClick={onClose} disabled={saving}>Cancel</Button>
@@ -242,7 +242,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
     >
       <form id="package-form" onSubmit={(event) => { void handleSubmit(event); }} className="flex flex-col gap-2">
         <p className="text-body text-ink-secondary">
-          Please select the occupancies and meal plans for the Rates need to be defined:
+          Choose the room categories, occupancies and meal plans this package has prices for
         </p>
 
         <div className="flex flex-col gap-2">
@@ -257,16 +257,13 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
 
           <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-3 text-label font-medium text-ink">
             <label htmlFor="package-color-code">Colour code</label>
-            <div className="flex items-center gap-2">
-              <input
-                id="package-color-code"
-                type="color"
-                value={color}
-                onChange={(event) => setColor(event.target.value)}
-                className="h-8 w-10 cursor-pointer rounded border border-border bg-surface p-0.5"
-              />
-              <span aria-hidden="true" className="h-6 w-6 rounded border border-border" style={{ background: color }} />
-            </div>
+            <input
+              id="package-color-code"
+              type="color"
+              value={color}
+              onChange={(event) => setColor(event.target.value)}
+              className="h-8 w-10 cursor-pointer rounded border border-border bg-surface p-0.5"
+            />
           </div>
         </div>
 
@@ -361,7 +358,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
                       />
                       <Button variant="bare"
                         onClick={() => setExpandedCategoryId(expanded ? null : category.id)}
-                        className="cursor-pointer bg-transparent p-0 text-left text-label font-medium text-[var(--color-primary)] hover:underline"
+                        className="cursor-pointer bg-transparent p-0 text-left text-label font-medium text-ink hover:underline"
                       >
                         {category.name}
                       </Button>
@@ -543,7 +540,7 @@ export function PackageFormDialog({ initial, onClose, onSubmit }: Props) {
                       onClick={() => toggleStayDay(day)}
                       className={`cursor-pointer min-h-(--control-h) rounded-control border px-3 text-body font-semibold transition-colors ${
                         active
-                          ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
+                          ? 'border-primary bg-primary text-primary-foreground'
                           : 'border-border bg-surface text-ink-secondary hover:bg-subtle'
                       }`}
                     >

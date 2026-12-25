@@ -222,7 +222,7 @@ export function Payments() {
             page={safe}
             totalPages={pages}
             onChange={setPage}
-            summary={`Showing ${filtered.length > 0 ? safe * PAGE_SIZE + 1 : 0} to ${Math.min((safe + 1) * PAGE_SIZE, filtered.length)} of ${filtered.length} payments`}
+            summary={filtered.length === 0 ? '' : `Showing ${safe * PAGE_SIZE + 1} to ${Math.min((safe + 1) * PAGE_SIZE, filtered.length)} of ${filtered.length} payments`}
           />
         </div>
       </Card>

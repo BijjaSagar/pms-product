@@ -392,7 +392,7 @@ export function TicketWorkspace({ mode, onChanged }: { mode: TicketMode; /** Cal
                   <Button variant="bare"
                     aria-pressed={selected === t.id}
                     onClick={() => choose(t.id)}
-                    className={`pms-card pms-pad flex w-full min-w-0 cursor-pointer flex-col gap-1 text-left transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${selected === t.id ? 'ring-2 ring-[var(--color-primary)]' : ''}`}
+                    className={`pms-card pms-pad flex w-full min-w-0 cursor-pointer flex-col gap-1 text-left transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected === t.id ? 'ring-2 ring-primary' : ''}`}
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="tnum text-label font-medium text-ink-secondary">#{t.number}</span>

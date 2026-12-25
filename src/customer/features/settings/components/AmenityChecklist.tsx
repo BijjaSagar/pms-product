@@ -68,7 +68,7 @@ export function AmenityChecklist({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative w-full lg:max-w-xs">
           <TextField icon={<Lucide.Search size={16} aria-hidden="true" />}
@@ -77,7 +77,6 @@ export function AmenityChecklist({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Search ${noun}`}
             aria-label={`Search ${noun}`}
-            
           />
         </div>
         <FilterChips
@@ -98,7 +97,7 @@ export function AmenityChecklist({
         [...groups.entries()].map(([group, list]) => (
           <section key={group || 'all'} aria-label={group || noun}>
             {group ? (
-              <div className="mb-1 flex items-baseline justify-between gap-2">
+              <div className="mb-2 flex items-baseline justify-between gap-2">
                 <h3 className="text-label font-semibold text-ink-secondary">{group}</h3>
                 <span className="text-label text-ink-secondary tnum">
                   {list.filter((i) => i.active).length} of {list.length} {onLabel.toLowerCase()}

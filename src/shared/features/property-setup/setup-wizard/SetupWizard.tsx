@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import * as Lucide from 'lucide-react';
-import { BODY, EYEBROW, HEADING } from '../../../components/brand/brandStyles';
+import { BODY, HEADING } from '../../../components/brand/brandStyles';
 import { Button } from '../../../components/ui/primitives';
 import { displayError } from '../../../services/errors';
 import { ownerApi } from '../../../services/ownerApi';
@@ -170,11 +170,8 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
           {/* Only this area scrolls; the header, step bar, folio and footer stay put. */}
           <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4">
             <div className="w-full">
-              <p className={EYEBROW}>
-                Step {step + 1} of {SETUP_STEPS.length}
-              </p>
-              <h1 className={`mt-1 text-disp3 font-semibold text-ink ${HEADING}`}>{SETUP_STEPS[step]}</h1>
-              <p className="mb-2 mt-1 text-body text-ink-secondary">{STEP_HINTS[step]}</p>
+              <h1 className={`text-disp3 font-semibold text-ink ${HEADING}`}>{SETUP_STEPS[step]}</h1>
+              <p className="mb-2 mt-1 text-body text-ink-secondary">Step {step + 1} of {SETUP_STEPS.length} · {STEP_HINTS[step]}</p>
 
               {step === 0 && (
                 <PropertyStep value={property} onChange={(patch) => setProperty((p) => ({ ...p, ...patch }))} errors={tried ? errors : {}} />

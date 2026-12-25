@@ -57,6 +57,9 @@ function pickActiveProperty(role: UserRoleKey, serverActiveId: string | null, me
   return saved && memberships.some((m) => m.propertyId === saved && (role === 'SUPER_ADMIN' || m.property.status === 'ACTIVE')) ? saved : null;
 }
 
+/** Turn on when the server can send reset codes; until then the page says who can help instead of asking for an email. */
+export const CAN_RESET_BY_EMAIL: boolean = false;
+
 const NO_RESET = 'Password reset is not available yet. Ask your administrator for help.';
 
 /** Accounts live on the server; each person only ever sees what is below them in the chain. */

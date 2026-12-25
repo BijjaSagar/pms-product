@@ -33,6 +33,9 @@
   --color-primary: var(--color-primary);
   --color-primary-hover: var(--color-primary-hover);
   --color-primary-active: var(--color-primary-active);
+  --background-color-primary: var(--color-primary-fill);
+  --background-color-primary-hover: var(--color-primary-fill-hover);
+  --text-color-primary: var(--color-primary-text);
   --color-primary-foreground: var(--color-primary-foreground);
   --color-dark-accent: var(--color-dark-accent);
   --color-soft: var(--color-soft);
@@ -239,7 +242,7 @@ textarea {
 
   /* A long subtitle wraps under the title instead of pushing the actions to a line of their own. */
   .pms-page-header > :first-child {
-    flex: 1 1 280px;
+    flex: 1 1 170px;
   }
 
   main h2,
@@ -270,6 +273,11 @@ textarea {
     min-height: 40px;
     padding: 4px var(--card-pad, 12px);
     border-bottom: 1px solid var(--color-hairline);
+  }
+
+  /* The title gives way before the actions do, so a button stays at the far end on a phone too. */
+  .pms-card-head > :first-child {
+    flex: 1 1 120px;
   }
 
   .pms-pad > .pms-card-head,
@@ -309,6 +317,14 @@ textarea {
     padding-block: 4px;
     border: 0;
     background: transparent;
+  }
+
+  /* A loading placeholder inside a card is part of that card, not a second one. */
+  .pms-card .pms-card[aria-busy='true'] {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
   /* One message box inside a page, card or dialog. Pick the tone with a second class. */
@@ -459,6 +475,8 @@ textarea {
     --color-hover-surface: color-mix(in srgb, white 9%, var(--color-rail));
     --color-primary: #ffffff; /* palette-allow */
     --color-primary-foreground: var(--color-rail);
+    --color-primary-fill: var(--color-primary);
+    --color-primary-text: var(--color-primary);
     --color-focus: #ffffff; /* palette-allow */
     background: var(--color-rail);
     color: var(--color-ink);
@@ -531,12 +549,12 @@ textarea {
   }
 
   .pms-btn-primary {
-    background: var(--color-primary);
+    background: var(--color-primary-fill);
     color: var(--color-primary-foreground);
   }
 
   .pms-btn-primary:hover {
-    background: var(--color-primary-hover);
+    background: var(--color-primary-fill-hover);
   }
 
   .pms-btn-primary:active {
@@ -793,13 +811,33 @@ textarea {
 }
 
 /* Touch targets + small-screen density */
-@media (max-width: 640px) {
-
-
+@media (max-width: 767px) {
   .pms-table tbody td,
   .pms-table thead th {
     padding-left: 12px;
     padding-right: 12px;
+  }
+
+  /* A table on a phone scrolls sideways, so its columns keep their natural width instead of
+     breaking a name into one word a line. */
+  .pms-table-scroll .pms-table {
+    width: max-content !important;
+    min-width: 100%;
+  }
+
+  /* With no rows, the message stays in view instead of sitting in the middle of columns that run off the screen. */
+  .pms-table-container:has(td .pms-empty) {
+    container-type: inline-size;
+  }
+
+  .pms-table td .pms-empty {
+    position: sticky;
+    left: 12px;
+    width: calc(100cqw - 24px);
+  }
+
+  .pms-table tbody td {
+    max-width: 260px;
   }
 }
 
@@ -1176,7 +1214,7 @@ main {
   /* The last block of a page takes the height that is left, so every page ends on the same line as its
      window. When a save bar stands under that block, the block says so itself with `pms-fill`. */
   :is(.pms-page, .pms-side > :last-child) > .pms-fill,
-  :is(.pms-page, .pms-side > :last-child) > :is(.pms-card, .pms-empty, .pms-table-container, .grid:has(> .pms-card, > li > .pms-card, > .flex-col > .pms-card)):nth-last-child(1 of .pms-card, .pms-empty, .pms-table-container, .grid, .flex, .pms-side, .pms-page, fieldset) {
+  :is(.pms-page, .pms-side > :last-child):not(:has(> .pms-fill)) > :is(.pms-card, .pms-empty, .pms-table-container, .grid:has(> .pms-card, > li > .pms-card, > .flex-col > .pms-card)):nth-last-child(1 of .pms-card, .pms-empty, .pms-table-container, .grid, .flex, .pms-side, .pms-page, fieldset) {
     flex: 1 0 auto;
   }
 
@@ -1197,6 +1235,28 @@ main {
 
   :is(.pms-page, .pms-side > :last-child) > .pms-card:nth-last-child(1 of .pms-card, .pms-empty, .pms-table-container, .grid, .flex, .pms-side, .pms-page, fieldset) > .pms-empty:last-child {
     flex: 1 0 auto;
+  }
+
+  /* A card with room to spare holds its "nothing here" line in the middle of that room, alone in the page, beside
+     another card or behind a tab. */
+  :is(.pms-page, .pms-side > :last-child) > .pms-card.pms-fill > [role='tabpanel']:last-child,
+  .grid > .pms-card:has(> .pms-empty:last-child),
+  .grid > .flex-col > .pms-card:has(> .pms-empty:last-child) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :is(.pms-page, .pms-side > :last-child) > .pms-card.pms-fill > [role='tabpanel']:last-child,
+  :is(.pms-page, .pms-side > :last-child) > .pms-card.pms-fill > .pms-empty:last-child,
+  .pms-card.pms-fill > [role='tabpanel']:last-child > .pms-empty:last-child,
+  .grid > .pms-card > .pms-empty:last-child,
+  .grid > .flex-col > .pms-card > .pms-empty:last-child {
+    flex: 1 0 auto;
+  }
+
+  /* Under column headings or filters the line cannot fill the card, so it gets a tall band to stand in the middle of. */
+  :is(.pms-page, .pms-side > :last-child) > .pms-card:nth-last-child(1 of .pms-card, .pms-empty, .pms-table-container, .grid, .flex, .pms-side, .pms-page, fieldset) :is(td, .pms-bleed, .pms-table-container) .pms-empty {
+    min-height: clamp(96px, 32vh, 320px);
   }
 
   /* 16px between cards, everywhere cards stand together. Fields inside a card keep 12px. */

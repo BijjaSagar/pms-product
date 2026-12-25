@@ -83,8 +83,8 @@ export function LostFound() {
       <SummaryStrip
         label="Lost and found summary"
         items={[
-          { label: current, value: String(items.length), hint: 'items in this list', tone: 'primary' },
-          { label: 'Not matched', value: String(items.filter((item) => !item.guestName).length), hint: 'no guest named yet', tone: 'neutral' },
+          { label: current, value: String(items.length), hint: 'Items in this list', tone: 'primary' },
+          { label: 'Not matched', value: String(items.filter((item) => !item.guestName).length), hint: 'No guest named yet', tone: 'neutral' },
         ]}
       />
 

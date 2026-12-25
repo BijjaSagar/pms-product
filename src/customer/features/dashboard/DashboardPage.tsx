@@ -219,7 +219,8 @@ export function Dashboard({ go }: { go: (t: NavTarget) => void }) {
     );
   }
 
-  const openBooking = (stay: Stay) => go({ view: 'reservations', query: stay.bookingCode });
+  const openBooking = (stay: Stay) =>
+    go(canOpen('booking') ? { view: 'booking', focusId: stay.recordId } : { view: 'reservations', query: stay.bookingCode });
   const openDesk = () => go({ view: canOpen('front-desk') ? 'front-desk' : 'arrivals-departures' });
   const openReservations = () => go({ view: 'reservations' });
 

@@ -25,7 +25,7 @@ export function PasswordField({
   const trackCapsLock = (e: KeyboardEvent<HTMLInputElement>) => setCapsLock(e.getModifierState('CapsLock'));
 
   return (
-    <label className="flex flex-col gap-2" htmlFor={id}>
+    <label className="flex flex-col gap-1" htmlFor={id}>
       <span className={LABEL}>{label}</span>
       <span className="relative">
         <TextField

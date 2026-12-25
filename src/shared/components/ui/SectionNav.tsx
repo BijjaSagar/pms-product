@@ -73,7 +73,7 @@ export function SectionNav<T extends string>({
 
       <div id={listId} className={`${open ? 'block' : 'hidden'} lg:block`}>
         {searchLabel ? (
-          <div className="px-1 pb-2 pt-2 lg:pt-0">
+          <div className="px-1 pb-3 pt-2 lg:pt-0">
             <div className="relative">
               <TextField icon={<Lucide.Search size={16} aria-hidden="true" />}
                 type="search"
@@ -81,7 +81,6 @@ export function SectionNav<T extends string>({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={searchLabel}
                 aria-label={searchLabel}
-                
               />
             </div>
           </div>
@@ -100,18 +99,14 @@ export function SectionNav<T extends string>({
                       <Button variant="bare"
                         onClick={() => choose(item.id)}
                         aria-current={isActive ? 'page' : undefined}
-                        className={`relative flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-left text-body transition-colors ${
+                        className={`flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-left text-body transition-colors ${
                           isActive
-                            ? 'bg-primary/10 font-medium text-primary'
+                            ? 'bg-primary/10 font-semibold text-primary'
                             : 'font-medium text-ink-secondary hover:bg-subtle hover:text-ink'
                         }`}
                       >
-                        {isActive ? (
-                          <span className="absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-r-full bg-primary" aria-hidden="true" />
-                        ) : null}
                         <Icon
                           size={16}
-                         
                           aria-hidden="true"
                           className={`flex-none ${isActive ? 'text-primary' : 'text-ink-secondary'}`}
                         />

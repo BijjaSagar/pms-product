@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { EYEBROW, HEADING } from '../../../components/brand/brandStyles';
+import { HEADING, LABEL } from '../../../components/brand/brandStyles';
 import type { CategoryDraft, PropertyDraft } from './draft';
 
 /** What has been filled in so far, beside the steps. */
@@ -22,7 +22,7 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-b border-hairline px-3 py-2 last:border-b-0">
-      <h3 className={`${EYEBROW}`}>{title}</h3>
+      <h3 className={LABEL}>{title}</h3>
       <dl className="mt-1 flex flex-col gap-1">{children}</dl>
     </section>
   );

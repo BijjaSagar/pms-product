@@ -409,7 +409,11 @@ export const reservationApi = {
     );
     return { data: rows.slice((page - 1) * pageSize, page * pageSize), page, pageSize, hasMore: page * pageSize < rows.length, total: rows.length };
   },
-  get: async (id: string) => requireReservation(id),
+  get: async (id: string) => {
+    // Opened by its address, before any list has read it.
+    if (!store.getReservation(id)) await syncReservations(requireActivePropertyId(), {});
+    return requireReservation(id);
+  },
   options: async (): Promise<ReservationOptions> => {
     const settings = structuredClone(settingsFor(requireActivePropertyId()));
     const { reservationSettings: rules, terms } = settings;

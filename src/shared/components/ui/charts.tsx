@@ -4,21 +4,24 @@ export function BarChart({
   data,
   height = 168,
   label,
+  format = String,
 }: {
   data: { label: string; value: number; highlight?: boolean }[];
   height?: number;
   label: string;
+  /** How a value is written above its bar. */
+  format?: (value: number) => string;
 }) {
   const max = Math.max(...data.map((d) => d.value), 1);
   return (
-    <div role="img" aria-label={label} className="w-full overflow-x-auto pb-1">
-      <div className="flex min-w-[320px] items-end gap-2 sm:gap-2" style={{ height: `${height + 38}px` }}>
+    <div role="img" aria-label={label} className="w-full">
+      <div className="flex items-end gap-2" style={{ height: `${height + 38}px` }}>
         {data.map((d) => (
           <div key={d.label} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
-            <span className={`tnum text-label font-medium ${d.highlight ? 'text-primary' : 'text-ink-secondary'}`}>{d.value}</span>
+            <span className={`tnum text-label font-medium ${d.highlight ? 'text-primary' : 'text-ink-secondary'}`}>{format(d.value)}</span>
             <div
               className="w-full max-w-[52px] rounded-t-md"
-              title={`${d.label}: ${d.value}`}
+              title={`${d.label}: ${format(d.value)}`}
               style={{
                 height: `${Math.max(8, (d.value / max) * height)}px`,
                 background: d.highlight ? 'var(--color-primary)' : 'color-mix(in srgb, var(--color-ink) 16%, var(--color-surface))',
