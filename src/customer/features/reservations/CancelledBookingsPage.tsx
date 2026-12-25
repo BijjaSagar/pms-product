@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import * as Lucide from 'lucide-react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { TableContainer } from '../../../shared/components/ui/display';
@@ -11,6 +11,7 @@ import { formatCurrency } from '../../../shared/utils/currency';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 import { showRange } from '../../../shared/utils/date';
+import { useKept } from '../../../shared/navigation/address';
 
 const PAGE_SIZE = 200;
 const MAX_PAGES = 25;
@@ -31,7 +32,7 @@ const closedText = (row: ReservationRow): string => {
 
 /** Every booking that was cancelled, with the reason and charge written when it was cancelled. */
 export function CancelledBookings() {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useKept('query', '');
   const load = useCallback(async () => {
     const all: ReservationRow[] = [];
     for (let page = 1; page <= MAX_PAGES; page += 1) {

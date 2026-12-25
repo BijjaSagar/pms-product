@@ -8,11 +8,12 @@ import { PosPage } from './PosPage';
 import { RemoveDialog, TableDialog } from './PosSetupDialogs';
 import { STATE_LABEL, STATE_TONE, stateOf } from './tableState';
 import { EmptyNote, FilterChips, OpsEmpty } from '../shared/components/ui/ops';
+import { useKept } from '../shared/navigation/address';
 
 /** The tables of each outlet. Orders are taken on the Terminal; here tables are set up. */
 export function PosTablesPage({ outletId, onOutlets }: { outletId?: string; onOutlets: () => void }) {
   const { outlets, tables, loaded } = usePos();
-  const [picked, setPicked] = useState(outletId ?? '');
+  const [picked, setPicked] = useKept('outlet', outletId ?? '');
   /** The outlet a new table is being added to. */
   const [addingTo, setAddingTo] = useState<string | null>(null);
   const [editing, setEditing] = useState<PosTable | null>(null);

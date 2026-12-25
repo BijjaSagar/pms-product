@@ -16,6 +16,7 @@ import { guestsText, roomText, rupees, stayBooking, stayText, timeLeft, when } f
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 import { EmptyNote } from '../../../shared/components/ui/ops';
+import { useKept } from '../../../shared/navigation/address';
 
 type Tab = 'holds' | 'waitlist' | 'quotes';
 type Asking = { row: Booking; what: 'confirm' | 'time' | 'release'; latest?: string };
@@ -30,7 +31,7 @@ const BY_ITSELF = [
 export function HoldsPage({ go }: { go: (target: NavTarget) => void }) {
   const { can } = useAuth();
   const lists = useApiResource(() => deskApi.pipeline(), []);
-  const [tab, setTab] = useState<Tab>('holds');
+  const [tab, setTab] = useKept<Tab>('tab', 'holds');
   const [asking, setAsking] = useState<Asking | null>(null);
   const now = useNow();
   const data = lists.data;

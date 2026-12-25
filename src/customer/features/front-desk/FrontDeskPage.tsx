@@ -20,6 +20,7 @@ import { day as shortDay, longDay, needsRoom, plural, roomText, rupees, stayBook
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 import { EmptyNote } from '../../../shared/components/ui/ops';
+import { useKept } from '../../../shared/navigation/address';
 
 type Tab = 'arrivals' | 'departures' | 'inHouse' | 'holds';
 type Asking = { row: Booking; what: 'room' | 'extend' | 'confirm' };
@@ -27,7 +28,7 @@ type Asking = { row: Booking; what: 'room' | 'extend' | 'confirm' };
 export function FrontDeskPage({ go }: { go: (target: NavTarget) => void }) {
   const { can } = useAuth();
   const desk = useApiResource(() => deskApi.today(), []);
-  const [tab, setTab] = useState<Tab>('arrivals');
+  const [tab, setTab] = useKept<Tab>('tab', 'arrivals');
   const [asking, setAsking] = useState<Asking | null>(null);
   const day = desk.data;
   const open = (row: Booking) => go({ view: 'booking', focusId: row.id });

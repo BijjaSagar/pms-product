@@ -59,6 +59,7 @@ import { formatINR } from '../../../shared/utils/currency';
 import { Field } from '../../../shared/components/ui/controls';
 import { Line } from '../front-desk/DeskParts';
 import { day, plural } from '../front-desk/deskText';
+import { pathOf, useAddress } from "../../../shared/navigation/address";
 
 /** ISO date (YYYY-MM-DD) for the day after the given ISO date. */
 function nextDayIso(iso: string): string {
@@ -202,6 +203,7 @@ function ReservationForm({
   const editRow = existing?.row;
   const isEdit = Boolean(editRow);
   const bookingStatus = editRow ? reservationFromApi(editRow).status : "Confirmed";
+  const { back, leave } = useAddress();
   const [activeTab, setActiveTab] = useState<"general" | "outlet">("general");
 
   // Prefill from the room calendar (room + night clicked on the rack).
@@ -1077,7 +1079,7 @@ function ReservationForm({
         toast.success("Reservation updated", {
           detail: `${guestName} · Booking ID ${editRow.bookingCode}`,
         });
-        go(isServerProperty(requireActivePropertyId()) ? { view: "booking", focusId: editRow.id } : { view: "reservations" });
+        leave(isServerProperty(requireActivePropertyId()) ? pathOf("booking", editRow.id) : "/reservations");
         return;
       }
       const saved = await reservationApi.create({
@@ -1199,7 +1201,7 @@ function ReservationForm({
             </dl>
 
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button variant="primary" onClick={() => go({ view: "reservations" })}>
+              <Button variant="primary" onClick={() => leave("/reservations")}>
                 <Lucide.CalendarDays size={16} aria-hidden="true" /> View all reservations
               </Button>
               <Button onClick={() => window.print()}>
@@ -1758,7 +1760,7 @@ function ReservationForm({
           <div className="pms-dock">
             <BookingTotal rooms={requirements.length} nights={nightsCount} total={amountDue} />
             <div className="ml-auto flex items-center gap-2">
-              <Button onClick={() => go({ view: "reservations" })} className="cursor-pointer">
+              <Button onClick={() => leave("/reservations")} className="cursor-pointer">
                 Back to reservations
               </Button>
               {editRow && (
@@ -1788,7 +1790,7 @@ function ReservationForm({
 
           <div className="ml-auto flex w-full items-center justify-end gap-2 md:w-auto max-md:[&_svg]:hidden max-md:[&>button]:flex-1 max-md:[&>button]:justify-center max-md:[&>button]:whitespace-nowrap max-md:[&>button]:px-2">
             <Button
-              onClick={() => go({ view: "reservations" })}
+              onClick={() => back("/reservations")}
              
             >
               Cancel

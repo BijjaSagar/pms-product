@@ -1,10 +1,11 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PageSkeleton } from '../shared/components/feedback/Skeleton';
 import { AppFooter, SkipLink } from '../shared/components/layout/Rail';
 import { Header } from './layout/Header';
 import { Sidebar } from './layout/Sidebar';
-import type { NavTarget } from '../shared/config/navigation';
-import { viewPermission } from '../shared/config/navigation';
+import type { NavTarget, ViewId } from '../shared/config/navigation';
+import { viewPermission, viewTitle } from '../shared/config/navigation';
+import { pathOf, useAddress, useKeptScroll, useLanding, usePageTitle } from '../shared/navigation/address';
 import { ThemeSwatcher } from '../shared/theme/ThemeSwatcher';
 import { AppCrashFallback, ErrorBoundary, PanelCrashFallback } from '../shared/components/feedback/ErrorBoundary';
 import { ForbiddenPage, NotFoundPage } from '../shared/components/feedback/ErrorPages';
@@ -48,23 +49,27 @@ const PREVIEW_VIEWS: ReadonlySet<string> = new Set([
   'reports', 'occupancy-report', 'revenue-report', 'arrivals-departures',
 ]);
 
+/** Screens that open their own sections or records: moving inside one keeps the screen, and what it has loaded, in place. */
+const OPENS_WITHIN: ReadonlySet<string> = new Set(['settings', 'room-types', 'reports', 'occupancy-report', 'revenue-report', 'arrivals-departures', 'rate-management', 'channel-manager', 'guests', 'support']);
+
 function Shell({ posDashboard }: { posDashboard: ReactNode }) {
   const { me, canOpen, home } = useAuth();
-  const [target, setTarget] = useState<NavTarget>({ view: home.id });
+  const { parts, given, open } = useAddress();
   const [navOpen, setNavOpen] = useState(false);
   const [swatcherOpen, setSwatcherOpen] = useState(false);
   const { preset } = useTheme();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const view = target.view;
+  const view = (parts[0] ?? home.id) as ViewId;
+  const focusId = parts[1];
+  const target = (given ?? {}) as Pick<NavTarget, 'query' | 'draft' | 'mode'>;
+  useLanding(pathOf(home.id), parts.length > 0);
+  useKeptScroll(scrollRef);
+  usePageTitle(viewTitle(view, focusId));
 
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
-  }, [view, target.focusId]);
-
-  const go = useCallback((t: NavTarget) => {
-    setTarget(t);
+  const go = useCallback(({ view: next, focusId: record, ...rest }: NavTarget) => {
+    open(record ? pathOf(next, record) : pathOf(next), { given: Object.keys(rest).length > 0 ? rest : undefined });
     setNavOpen(false);
-  }, []);
+  }, [open]);
 
   const page = useMemo(() => {
     // Presentation-level guard. The data layer still enforces every permission; this
@@ -86,13 +91,13 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
       case 'dashboard':
         return <Dashboard go={go} />;
       case 'reservations':
-        return <Reservations initialViewMode="calendar" initialQuery={target.query} focusId={target.focusId} go={go} />;
+        return <Reservations initialViewMode="calendar" initialQuery={target.query} focusId={focusId} go={go} />;
       case 'room-calendar':
-        return <Reservations initialViewMode="calendar" initialQuery={target.query} focusId={target.focusId} go={go} />;
+        return <Reservations initialViewMode="calendar" initialQuery={target.query} focusId={focusId} go={go} />;
       case 'front-desk':
         return <FrontDesk go={go} />;
       case 'booking':
-        return target.focusId ? <BookingDetails id={target.focusId} go={go} /> : <NotFoundPage onGo={go} />;
+        return focusId ? <BookingDetails id={focusId} go={go} /> : <NotFoundPage onGo={go} />;
       case 'holds':
         return <Holds go={go} />;
       case 'form-iii':
@@ -100,17 +105,17 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
       case 'arrival-rooms':
         return <ArrivalRooms go={go} />;
       case 'new-reservation':
-        return <NewReservation go={go} initialDraft={target.draft} editId={target.focusId} viewOnly={target.mode === 'view'} />;
+        return <NewReservation go={go} initialDraft={target.draft} editId={focusId} viewOnly={target.mode === 'view'} />;
       case 'rate-management':
         return <RateManagement />;
       case 'channel-manager':
         return <ChannelManager />;
       case 'guests':
-        return <Guests initialQuery={target.query} focusId={target.focusId} go={go} />;
+        return <Guests initialQuery={target.query} openId={focusId ?? null} go={go} />;
       case 'cancelled-bookings':
         return <CancelledBookings />;
       case 'room-overview':
-        return <Rooms focusId={target.focusId} />;
+        return <Rooms focusId={focusId} />;
       case 'room-types':
         return <Settings initialTab="room-setup-2" />;
       case 'lost-found':
@@ -149,7 +154,7 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
       default:
         return <NotFoundPage onGo={go} />;
     }
-  }, [view, target.query, target.focusId, target.draft, target.mode, go, canOpen, home, me, posDashboard]);
+  }, [view, focusId, target.query, target.draft, target.mode, go, canOpen, home, me, posDashboard]);
 
   return (
     <div className="pms-app-shell flex h-dvh min-h-0 bg-page text-ink">
@@ -173,7 +178,7 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
           data-app-scroll
           className="pms-app-scroll flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto"
         >
-          <main id="pms-main" tabIndex={-1} key={`${me?.activePropertyId ?? ''}-${view}-${target.focusId ?? ''}-${target.query ?? ''}-${target.draft?.roomNumber ?? ''}-${target.draft?.checkIn ?? ''}`} className="pms-animate-fade-in mx-auto w-full flex-1 bg-page p-3 sm:p-4">
+          <main id="pms-main" tabIndex={-1} key={`${me?.activePropertyId ?? ''}-${view}-${OPENS_WITHIN.has(view) ? '' : (focusId ?? '')}-${target.query ?? ''}-${target.draft?.roomNumber ?? ''}-${target.draft?.checkIn ?? ''}`} className="pms-animate-fade-in mx-auto w-full flex-1 bg-page p-3 sm:p-4">
             {PREVIEW_VIEWS.has(view) && canOpen(view) && !(view === 'folios' && me?.activePropertyId && isServerProperty(me.activePropertyId)) && (
               <p role="note" className="pms-notice pms-notice-warning mb-3">
                 Preview screen: the figures here may be sample data, and nothing you change on it is saved.

@@ -15,6 +15,7 @@ import { KIND, counterparty, day, money } from './pettyCashFormat';
 import { showTime } from '../../../shared/utils/date';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 import { EmptyNote } from '../../../shared/components/ui/ops';
+import { useKept } from '../../../shared/navigation/address';
 
 const TYPE_TONE: Record<EntryKind, 'success' | 'info' | 'warning'> = { CASH_IN: 'success', CASH_OUT: 'info', EXPENSE: 'warning' };
 
@@ -40,9 +41,9 @@ export function EntriesPanel({
   action?: ReactNode;
   onChanged: () => void;
 }) {
-  const [from, setFrom] = useState(shiftDate(today, -29));
-  const [to, setTo] = useState(today);
-  const [kind, setKind] = useState<EntryKind | ''>('');
+  const [from, setFrom] = useKept('from', shiftDate(today, -29));
+  const [to, setTo] = useKept('to', today);
+  const [kind, setKind] = useKept<EntryKind | ''>('kind', '');
   const [voiding, setVoiding] = useState<BookEntry | null>(null);
   const book = useApiResource(() => pettyCashApi.entries(propertyId, { kind: kind || undefined, from, to }), [propertyId, kind, from, to, revision]);
   const data = book.data;

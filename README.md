@@ -35,7 +35,7 @@ npm run check:palette  # check colours only
 npm run preview        # serve the production bundle locally
 ```
 
-The production bundle in `dist/` is self-contained and can be served from any static host.
+The production bundle in `dist/` is self-contained and can be served from any static host. Every page has its own address, so the host must answer an address it does not know, such as `/reservations`, with `index.html`.
 
 ## Colour palette
 

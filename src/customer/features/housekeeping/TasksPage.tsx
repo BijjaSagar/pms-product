@@ -16,6 +16,7 @@ import { useApiResource } from '../../../shared/services/useApiResource';
 import { toast } from '../../../shared/utils/toast';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { Field } from '../../../shared/components/ui/controls';
+import { useKept } from '../../../shared/navigation/address';
 
 const REFRESH_MS = 30_000;
 const KIND_LABEL: Record<HousekeepingTask['kind'], string> = { DEPARTURE: 'Departure clean', STAYOVER: 'Stay-over clean', MANUAL: 'Extra job' };
@@ -36,8 +37,8 @@ export function HousekeepingTasks() {
   const onServer = propertyId !== '' && isServerProperty(propertyId);
   const supervisor = can('housekeeping.assign');
   const inspector = can('housekeeping.inspect');
-  const [scope, setScope] = useState<Scope>(supervisor ? 'all' : 'mine');
-  const [stage, setStage] = useState<Stage>('any');
+  const [scope, setScope] = useKept<Scope>('scope', supervisor ? 'all' : 'mine');
+  const [stage, setStage] = useKept<Stage>('stage', 'any');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 

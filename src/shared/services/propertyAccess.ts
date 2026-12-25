@@ -11,6 +11,9 @@ export function setActivePropertyId(id: string | null): void {
   activePropertyId = id;
 }
 
+/** The current property's id, or null in the console and while signed out. */
+export const getActivePropertyId = (): string | null => activePropertyId;
+
 /** The current property's id, or an error the screens can show when none is selected. */
 export function requireActivePropertyId(): string {
   if (!activePropertyId) throw new Error('Select a property before continuing.');

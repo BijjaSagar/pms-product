@@ -16,6 +16,7 @@ import { useApiResource } from '../../../shared/services/useApiResource';
 import { toast } from '../../../shared/utils/toast';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { Field } from '../../../shared/components/ui/controls';
+import { useKept } from '../../../shared/navigation/address';
 
 const REFRESH_MS = 30_000;
 
@@ -37,7 +38,7 @@ export function Maintenance() {
   const canResolve = can('maintenance.resolve');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [stage, setStage] = useState<Stage>('any');
+  const [stage, setStage] = useKept<Stage>('stage', 'any');
 
   const load = useCallback(async (): Promise<Tickets> => {
     if (!onServer) return { tickets: [], staff: [], rooms: [] };

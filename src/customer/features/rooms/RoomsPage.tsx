@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import * as Lucide from 'lucide-react';
 import { Drawer } from '../../../shared/components/ui/overlays';
@@ -13,6 +13,7 @@ import { RoomFilterBar } from './RoomFilterBar';
 import { EMPTY_ROOM_FILTERS, filterRooms, type RoomFilters } from './roomFilters';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { OpsEmpty } from '../../../shared/components/ui/ops';
+import { useKept } from '../../../shared/navigation/address';
 
 export function Rooms({ focusId }: { focusId?: string } = {}) {
   const inventory = useInventory();
@@ -33,7 +34,7 @@ export function Rooms({ focusId }: { focusId?: string } = {}) {
   const resource = useApiResource(loadData);
   const all = useMemo(() => resource.data ?? [], [resource.data]);
 
-  const [filters, setFilters] = useState<RoomFilters>(EMPTY_ROOM_FILTERS);
+  const [filters, setFilters] = useKept<RoomFilters>('filters', EMPTY_ROOM_FILTERS);
   const visibleRooms = useMemo(() => filterRooms(all, filters), [all, filters]);
   const floors = useMemo(() => {
     const byFloor = new Map<number, RoomInfo[]>();
@@ -47,7 +48,7 @@ export function Rooms({ focusId }: { focusId?: string } = {}) {
   }, [visibleRooms]);
   const roomTypes = useMemo(() => Array.from(new Set(all.map((room) => room.type))).sort(), [all]);
 
-  const [openNo, setOpenNo] = useState<string | null>(focusId ?? null);
+  const [openNo, setOpenNo] = useKept<string | null>('open', focusId ?? null);
   const openRoom = all.find((room) => room.number === openNo) ?? null;
 
   if (resource.initialLoading) return <PageSkeleton />;

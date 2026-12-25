@@ -27,6 +27,7 @@ import { OpsEmpty } from '../../../shared/components/ui/ops';
 import { Pagination } from '../../../shared/components/ui/controls';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 import { showDateTime } from '../../../shared/utils/date';
+import { useKept } from '../../../shared/navigation/address';
 
 type SortKey = 'checkIn' | 'guest' | 'amount';
 
@@ -54,7 +55,7 @@ export function Reservations({
   focusId?: string;
   go: (t: NavTarget) => void;
 }) {
-  const [viewMode, setViewMode] = useState<'list' | 'calendar'>(initialViewMode);
+  const [viewMode, setViewMode] = useKept<'list' | 'calendar'>('viewMode', initialViewMode);
 
   const loadRows = useCallback(async () => {
     // The data layer pages at 200 rows; read every page (bounded) so the list and calendar are not cut at the newest 100.
@@ -70,11 +71,11 @@ export function Reservations({
   const resource = useApiResource(loadRows);
   const rows = useMemo(() => resource.data ?? [], [resource.data]);
 
-  const [filters, setFilters] = useState<ReservationFilters>(() => ({ ...EMPTY_RESERVATION_FILTERS, q: initialQuery }));
-  const [sort, setSort] = useState<SortKey>('checkIn');
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
-  const [openId, setOpenId] = useState<string | null>(focusId ?? null);
+  const [filters, setFilters] = useKept<ReservationFilters>('filters', { ...EMPTY_RESERVATION_FILTERS, q: initialQuery });
+  const [sort, setSort] = useKept<SortKey>('sort', 'checkIn');
+  const [page, setPage] = useKept('page', 0);
+  const [pageSize, setPageSize] = useKept('pageSize', 10);
+  const [openId, setOpenId] = useKept<string | null>('open', focusId ?? null);
   const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
 
   const filtered = useMemo(() => {

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { SectionNav, type NavGroup } from '../shared/components/ui/SectionNav';
 import { useAuth } from '../shared/features/auth/AuthContext';
@@ -6,6 +5,7 @@ import { PosCategoriesPage } from './PosCategories';
 import { PosOutletsPage } from './PosOutlets';
 import { PosStationsPage } from './PosStations';
 import { PosTablesPage } from './PosTables';
+import { pathOf, useAddress, useSection } from '../shared/navigation/address';
 
 type Section = 'categories' | 'outlets' | 'tables' | 'stations';
 
@@ -26,18 +26,17 @@ export function PosSettingsPage() {
   const { can } = useAuth();
   // The menu's categories go with the menu; the rest is the set-up of the place.
   const groups = SECTIONS.filter((group) => can(group.title === 'Menu' ? 'pos.menu' : 'pos.setup'));
-  /** The page on show, and the outlet whose tables were asked for. */
-  const [target, setTarget] = useState<{ section: Section; outletId?: string }>(() => ({ section: can('pos.setup') ? 'outlets' : 'categories' }));
-  const show = (section: Section, outletId?: string) => setTarget({ section, outletId });
+  const { parts, open } = useAddress();
+  const [section, show] = useSection<Section>(can('pos.setup') ? 'outlets' : 'categories', groups.flatMap((group) => group.items.map((item) => item.id)));
 
   return (
     <div className="pms-side">
-      <SectionNav label="POS settings" groups={groups} active={target.section} onSelect={(section) => show(section)} />
+      <SectionNav label="POS settings" groups={groups} active={section} onSelect={show} />
       <div>
-        {target.section === 'outlets' && <PosOutletsPage onTables={(outletId) => show('tables', outletId)} />}
-        {target.section === 'tables' && <PosTablesPage outletId={target.outletId} onOutlets={() => show('outlets')} />}
-        {target.section === 'categories' && <PosCategoriesPage />}
-        {target.section === 'stations' && <PosStationsPage />}
+        {section === 'outlets' && <PosOutletsPage onTables={(outletId) => open(pathOf('settings', 'tables', outletId))} />}
+        {section === 'tables' && <PosTablesPage outletId={parts[2]} onOutlets={() => show('outlets')} />}
+        {section === 'categories' && <PosCategoriesPage />}
+        {section === 'stations' && <PosStationsPage />}
       </div>
     </div>
   );

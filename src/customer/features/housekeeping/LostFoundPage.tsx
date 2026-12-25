@@ -16,6 +16,7 @@ import { toast } from '../../../shared/utils/toast';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { Field } from '../../../shared/components/ui/controls';
 import { showDate } from '../../../shared/utils/date';
+import { useKept } from '../../../shared/navigation/address';
 
 const FILTERS: Array<{ value: LostItem['status']; label: string }> = [
   { value: 'KEPT', label: 'Being kept' },
@@ -34,7 +35,7 @@ export function LostFound() {
   const propertyId = me?.activePropertyId ?? '';
   const onServer = propertyId !== '' && isServerProperty(propertyId);
   const canManage = can('lostfound.manage');
-  const [status, setStatus] = useState<LostItem['status']>('KEPT');
+  const [status, setStatus] = useKept<LostItem['status']>('status', 'KEPT');
   const [adding, setAdding] = useState(false);
   const [closing, setClosing] = useState<Closing | null>(null);
 

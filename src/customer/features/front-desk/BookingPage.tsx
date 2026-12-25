@@ -22,6 +22,7 @@ import { printRegistrationCard } from './registrationCard';
 import { IdRecords, InvoicesCard } from './StayPapers';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { EmptyNote } from '../../../shared/components/ui/ops';
+import { useAddress, useKept } from '../../../shared/navigation/address';
 
 type Tab = 'overview' | 'guests' | 'bill' | 'history';
 type What = 'confirm' | 'time' | 'pay' | 'dates' | 'stay' | 'type' | 'notes' | 'late' | 'room' | 'cancel' | 'no-show';
@@ -33,10 +34,11 @@ const progressOf = (row: Booking): number =>
 /** One booking: what it is, what comes next, and everything that can still be done with it. */
 export function BookingPage({ id, go }: { id: string; go: (target: NavTarget) => void }) {
   const booking = useApiResource(() => deskApi.get(id), [id]);
+  const { back } = useAddress();
   if (!booking.data) {
     return (
       <div className="pms-page">
-        <PageHeader title="Booking" action={<><Button variant="secondary" onClick={() => go({ view: 'front-desk' })}>Back to the front desk</Button></>} />
+        <PageHeader title="Booking" action={<><Button variant="secondary" onClick={() => back('/front-desk')} icon={<Lucide.ArrowLeft size={16} />}>Back</Button></>} />
         {booking.error ? <StepNotice tone="danger" text={booking.error} /> : <PanelLoadState label="Reading the booking" lines={6} />}
       </div>
     );
@@ -46,7 +48,8 @@ export function BookingPage({ id, go }: { id: string; go: (target: NavTarget) =>
 
 function Loaded({ row, refresh, go }: { row: Booking; refresh: () => void; go: (target: NavTarget) => void }) {
   const { can } = useAuth();
-  const [tab, setTab] = useState<Tab>('overview');
+  const { back } = useAddress();
+  const [tab, setTab] = useKept<Tab>('tab', 'overview');
   const [asking, setAsking] = useState<What | null>(null);
   const [lineId, setLineId] = useState<string | undefined>();
   const edit = can('reservation.update');
@@ -85,7 +88,7 @@ function Loaded({ row, refresh, go }: { row: Booking; refresh: () => void; go: (
   return (
     <div className="pms-page">
       <PageHeader title={row.guestName} subtitle={<span className="flex flex-wrap items-center gap-2"><span>{row.bookingCode}</span><StatusTag status={row.status} /><GuaranteeTag row={row} />{row.releaseAt && !row.closing ? <Badge tone="warning">{row.status === 'QUOTE' ? 'Good until' : 'Room kept until'} {when(row.releaseAt)}</Badge> : null}</span>} action={<>
-        <Button variant="secondary" onClick={() => go({ view: 'front-desk' })} icon={<Lucide.ArrowLeft size={16} />}>Front desk</Button>
+        <Button variant="secondary" onClick={() => back('/front-desk')} icon={<Lucide.ArrowLeft size={16} />}>Back</Button>
         <UndoStepButton booking={stayBooking(row)} onDone={refresh} />
         {nextStep()}
       </>} />

@@ -20,6 +20,8 @@ Screens call `<domain>Api` objects in `src/shared/services/`. Server-backed ones
 - lucide-react for icons
 - ESLint 10 with react-hooks and react-refresh plugins
 
+Every page has its own address, held by the browser's history through `src/shared/navigation/address.ts`: `/reservations`, `/booking/<id>`, `/settings/<section>`. A page never keeps which page, section or record is open in `useState`: a shell reads it with `useAddress`, a page with sections uses `useSection`, and an opened record goes in the address with `open(pathOf(...))`. Tabs inside a page, filters and page numbers use `useKept`, so they are as they were after Back. A button that returns uses `back`, and a finished form uses `leave`. There are no breadcrumbs.
+
 Do not add dependencies for something the project already does. Do not add a state library, a router or a second component library, and do not write StyleX in this project. Do not add network calls beyond the account and setup ones unless the task asks.
 
 ## Commands
@@ -54,6 +56,7 @@ src/
   pos/                    the point-of-sale interface (own title bar); only POS accounts use it, signing in on the same page as everyone
   shared/                 used by all sides
     components/           brand, feedback, layout (account menu), ui
+    navigation/           the address of the page on show, Back and Forward
     features/             activity-log (one screen for every role), auth (one sign-in for everyone), property-setup (setup wizard), staff (team and roles)
     config/               hotel views, sections, permissions
     services/             one <domain>Api.ts per domain, over the in-memory store

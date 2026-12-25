@@ -13,6 +13,7 @@ import { usePos } from './posContext';
 import { DISCOUNT_LIMIT, billOf, placeOf, saleTotal, type Named, type PayMethod, type Payment, type PosTable, type Sale, type Shift } from './posData';
 import { PosPage } from './PosPage';
 import { EmptyNote, OpsEmpty } from '../shared/components/ui/ops';
+import { useKept } from '../shared/navigation/address';
 
 const METHODS: PayMethod[] = ['Cash', 'Card', 'UPI'];
 const KINDS: { id: CashKind; label: string }[] = [
@@ -435,7 +436,7 @@ export function PosBillingPage({ focusId }: { focusId?: string }) {
   const { can } = useAuth();
   const { tables, takeaways, sales, refund } = usePos();
   const [refunding, setRefunding] = useState<Sale | null>(null);
-  const [tableId, setTableId] = useState(focusId ?? '');
+  const [tableId, setTableId] = useKept('table', focusId ?? '');
   const [receipt, setReceipt] = useState<Sale | null>(null);
 
   // Tables that asked for the bill come first.

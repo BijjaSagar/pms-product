@@ -21,6 +21,7 @@ import { SummaryStrip } from '../../../shared/components/ui/SummaryStrip';
 import { FilterToolbar } from '../../../shared/components/ui/FilterToolbar';
 import { EmptyNote, FilterChips } from '../../../shared/components/ui/ops';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
+import { useKept } from '../../../shared/navigation/address';
 
 const PAGE_SIZE = 8;
 
@@ -29,9 +30,9 @@ export function Payments() {
   const resource = useApiResource(loadPayments);
   const rows = useMemo(() => resource.data ?? [], [resource.data]);
   const { can } = useAuth();
-  const [q, setQ] = useState('');
-  const [status, setStatus] = useState('All');
-  const [page, setPage] = useState(0);
+  const [q, setQ] = useKept('query', '');
+  const [status, setStatus] = useKept('status', 'All');
+  const [page, setPage] = useKept('page', 0);
 
   // Refund Modal State
   const [refundModal, setRefundModal] = useState<{ payment: Payment; amount: string; reason: string } | null>(null);

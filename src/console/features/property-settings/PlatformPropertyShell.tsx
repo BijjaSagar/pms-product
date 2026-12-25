@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import * as Lucide from 'lucide-react';
 import { ErrorBoundary, AppCrashFallback, PanelCrashFallback } from '../../../shared/components/feedback/ErrorBoundary';
@@ -13,6 +13,7 @@ import { useDismiss } from '../../../shared/hooks/useDismiss';
 import { displayError } from '../../../shared/services/errors';
 import { platformSettingsApi } from '../../../shared/services/platformSettingsApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
+import { pathOf, useAddress, useKeptScroll, useLanding, usePageTitle, useSection } from '../../../shared/navigation/address';
 import { ThemeSwatcher } from '../../../shared/theme/ThemeSwatcher';
 import { toast } from '../../../shared/utils/toast';
 import { CONSOLE_NAMES } from '../../layout/consoleNav';
@@ -27,6 +28,9 @@ export interface ShellNavGroup {
 
 /** The last group of the one sidebar: what only the platform sets. */
 const PLATFORM_GROUP: ShellNavGroup = { title: 'Platform settings', items: SETTINGS_AREAS };
+
+/** Where the sections live in the address: /property-settings/<section>. */
+const HOME = 'property-settings';
 
 /** The property's departments and their permissions: the Super Super Admin's and its Relationship Manager's to set. */
 const DEPARTMENTS_ID = 'departments';
@@ -53,7 +57,13 @@ function Shell({
   const { me, logout, switchProperty } = useAuth();
   const groups = platformSettings ? [...settingsGroups, ACCESS_GROUP, PLATFORM_GROUP] : [...settingsGroups, ACCESS_GROUP];
   const names = CONSOLE_NAMES[me?.user.role === 'RM' ? 'RM' : 'SUPER_ADMIN'];
-  const [active, setActive] = useState<string>(() => settingsGroups[0]?.items[0]?.id ?? SETTINGS_AREAS[0]!.id);
+  const { parts } = useAddress();
+  const sections = groups.flatMap((group) => group.items);
+  const [active, setActive] = useSection(sections[0]!.id, sections.map((item) => item.id));
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useLanding(pathOf(HOME), parts[0] === HOME);
+  useKeptScroll(scrollRef);
+  usePageTitle(sections.find((item) => item.id === active)!.label);
   const [navOpen, setNavOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -169,7 +179,7 @@ function Shell({
           </div>
         </header>
 
-        <div data-app-scroll className="pms-app-scroll flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto">
+        <div ref={scrollRef} data-app-scroll className="pms-app-scroll flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto">
           <main id="platform-property-main" tabIndex={-1} key={active} className="pms-animate-fade-in mx-auto w-full flex-1 bg-page p-3 sm:p-4">
             {active === DEPARTMENTS_ID ? (
               <div className="pms-page">

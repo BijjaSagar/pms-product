@@ -16,6 +16,7 @@ import { toast } from '../../utils/toast';
 import { useAuth } from '../auth/AuthContext';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { showDay, showTime } from '../../utils/date';
+import { pathOf, useAddress, useKept } from '../../../shared/navigation/address';
 
 /** `desk`: the people who work tickets (the support desk, managers, and the platform owner watching). `raiser`: owners and staff. */
 export type TicketMode = 'desk' | 'raiser';
@@ -345,9 +346,11 @@ export function TicketWorkspace({ mode, onChanged }: { mode: TicketMode; /** Cal
   const meId = me?.user.id ?? '';
   const canAct = me?.user.role === 'SUPPORT' || me?.user.role === 'RM';
   const tickets = useApiResource(() => ticketApi.list(), []);
-  const [deskTab, setDeskTab] = useState<DeskTab>('unassigned');
-  const [raiserTab, setRaiserTab] = useState<RaiserTab>('open');
-  const [selected, setSelected] = useState<string | null>(null);
+  const [deskTab, setDeskTab] = useKept<DeskTab>('deskTab', 'unassigned');
+  const [raiserTab, setRaiserTab] = useKept<RaiserTab>('raiserTab', 'open');
+  // The open ticket is in the address, after the page's own name.
+  const { parts: [page = '', selected = null], open, back } = useAddress();
+  const choose = (id: string | null) => open(id ? pathOf(page, id) : pathOf(page));
   const [raising, setRaising] = useState(false);
 
   const all = useMemo(() => tickets.data ?? [], [tickets.data]);
@@ -370,9 +373,9 @@ export function TicketWorkspace({ mode, onChanged }: { mode: TicketMode; /** Cal
       />
       {tickets.error && !tickets.data ? <OpsError message={tickets.error} onRetry={tickets.refresh} /> : null}
       {mode === 'desk' ? (
-        <FilterChips label="Ticket queue" options={chips as ChipOption<DeskTab>[]} value={deskTab} onChange={(tab) => { setDeskTab(tab); setSelected(null); }} />
+        <FilterChips label="Ticket queue" options={chips as ChipOption<DeskTab>[]} value={deskTab} onChange={(tab) => { setDeskTab(tab); choose(null); }} />
       ) : (
-        <FilterChips label="Your tickets" options={chips as ChipOption<RaiserTab>[]} value={raiserTab} onChange={(tab) => { setRaiserTab(tab); setSelected(null); }} />
+        <FilterChips label="Your tickets" options={chips as ChipOption<RaiserTab>[]} value={raiserTab} onChange={(tab) => { setRaiserTab(tab); choose(null); }} />
       )}
 
       {nothing ? (
@@ -388,7 +391,7 @@ export function TicketWorkspace({ mode, onChanged }: { mode: TicketMode; /** Cal
                 <li key={t.id}>
                   <Button variant="bare"
                     aria-pressed={selected === t.id}
-                    onClick={() => setSelected(t.id)}
+                    onClick={() => choose(t.id)}
                     className={`pms-card pms-pad flex w-full min-w-0 cursor-pointer flex-col gap-1 text-left transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${selected === t.id ? 'ring-2 ring-[var(--color-primary)]' : ''}`}
                   >
                     <span className="flex items-center justify-between gap-2">
@@ -408,7 +411,7 @@ export function TicketWorkspace({ mode, onChanged }: { mode: TicketMode; /** Cal
         </div>
         <div className={selected ? 'min-w-0' : 'hidden min-w-0 lg:block'}>
           {selected ? (
-            <TicketPanel key={selected} id={selected} mode={mode} canAct={canAct} onChanged={reload} onBack={() => setSelected(null)} />
+            <TicketPanel key={selected} id={selected} mode={mode} canAct={canAct} onChanged={reload} onBack={() => back(pathOf(page))} />
           ) : (
             <OpsEmpty icon={Lucide.MessagesSquare} title="Choose a ticket" hint="Its details and conversation open here" />
           )}
@@ -416,7 +419,7 @@ export function TicketWorkspace({ mode, onChanged }: { mode: TicketMode; /** Cal
       </div>
       )}
 
-      {raising ? <RaiseDialog onClose={() => setRaising(false)} onRaised={(t) => { setRaising(false); setRaiserTab('open'); setSelected(t.id); reload(); }} /> : null}
+      {raising ? <RaiseDialog onClose={() => setRaising(false)} onRaised={(t) => { setRaising(false); setRaiserTab('open'); choose(t.id); reload(); }} /> : null}
     </div>
   );
 }
