@@ -15,6 +15,7 @@ import { useApiResource } from '../../../shared/services/useApiResource';
 import { showDate, todayIso } from '../../../shared/utils/date';
 import { toast } from '../../../shared/utils/toast';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { useKept } from '../../../shared/navigation/address';
 
 type Tab = 'open' | 'done';
 
@@ -99,7 +100,7 @@ function TaskDialog({ task, onClose, onSaved }: { task: RmTask | null; onClose: 
  */
 export function RmTasksPage({ mode, onChanged }: { mode: 'rm' | 'owner'; /** Called after a change, so a badge elsewhere is read again. */ onChanged?: () => void }) {
   const tasks = useApiResource(() => rmTaskApi.list(), []);
-  const [tab, setTab] = useState<Tab>('open');
+  const [tab, setTab] = useKept<Tab>('tab', 'open');
   const [editing, setEditing] = useState<RmTask | 'new' | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const today = todayIso();

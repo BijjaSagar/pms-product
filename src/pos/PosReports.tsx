@@ -13,6 +13,7 @@ import { clock } from './posData';
 import { PosPage } from './PosPage';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../shared/components/ui/table';
 import { EmptyNote, OpsEmpty } from '../shared/components/ui/ops';
+import { useKept } from '../shared/navigation/address';
 
 type Table = { title: string; head: string[]; rows: (string | number)[][] };
 
@@ -83,9 +84,9 @@ export function PosReportsPage() {
   const { me, can } = useAuth();
   const { outlets } = usePos();
   const propertyId = me?.activePropertyId ?? '';
-  const [from, setFrom] = useState(todayIso);
-  const [to, setTo] = useState(todayIso);
-  const [outletId, setOutletId] = useState('');
+  const [from, setFrom] = useKept('from', todayIso());
+  const [to, setTo] = useKept('to', todayIso());
+  const [outletId, setOutletId] = useKept('outlet', '');
   /** The answer and what was asked for it, so an old answer is never shown under new dates. */
   const [answer, setAnswer] = useState<{ asked: string; report?: PosReport; problem?: string }>({ asked: '' });
   const asked = JSON.stringify([propertyId, from, to, outletId]);

@@ -19,6 +19,7 @@ import { ManagerSelect, NO_MANAGER } from '../owners/ManagerSelect';
 import { OpsEmpty } from '../../../shared/components/ui/ops';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
+import { useKept } from '../../../shared/navigation/address';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DEFAULT_LIMIT = '10';
@@ -217,7 +218,7 @@ function relationship(user: UserRow): string {
 
 /** Super Super Admin only: everyone who can sign in, with the role each holds. The Relationship Manager and Owner roles are handed out here. */
 export function UsersPage() {
-  const [role, setRole] = useState<UserRoleKey | typeof ALL_ROLES>(ALL_ROLES);
+  const [role, setRole] = useKept<UserRoleKey | typeof ALL_ROLES>('role', ALL_ROLES);
   const users = useApiResource(() => userApi.list(role || undefined), [role]);
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' });
   const [busy, setBusy] = useState<string | null>(null);

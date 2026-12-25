@@ -14,6 +14,7 @@ import { TableStateRows } from '../../../../shared/components/feedback/Skeleton'
 import { PageHeader } from '../../../../shared/components/layout/PageHeader';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../../shared/components/ui/table';
 import { EmptyNote } from '../../../../shared/components/ui/ops';
+import { useKept } from '../../../../shared/navigation/address';
 
 type HkTab = 'configuration' | 'room-assignment';
 
@@ -320,7 +321,7 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
 }
 
 export function HouseKeepingTab({ propertyId, canEdit }: { propertyId: string; canEdit: boolean }) {
-  const [tab, setTab] = useState<HkTab>('configuration');
+  const [tab, setTab] = useKept<HkTab>('tab', 'configuration');
   return (
     <div className="pms-page">
       <PageHeader title="Housekeeping" subtitle="Room statuses and who cleans which room" />

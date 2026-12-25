@@ -1,10 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { canOpenView, homeView, SERVER_VIEWS } from '../../config/navigation';
 import type { NavItem, ViewId } from '../../config/navigation';
 import { setActivePropertyId } from '../../services/propertyAccess';
 import { isServerProperty } from '../../services/serverProperty';
 import { hasSession } from '../../services/session';
+import { toast } from '../../utils/toast';
 import { authApi, type AuthMe } from '../../services/authApi';
+import { useAddress } from '../../navigation/address';
 
 interface AuthContextValue {
   me: AuthMe | null;
@@ -44,6 +46,7 @@ export interface SignOutMessage {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { property: addressed, open, restart } = useAddress();
   const [me, setMe] = useState<AuthMe | null>(null);
   // Everything that sets the session also tells the data layer which property it is for, before any screen
   // below has a chance to ask for its data.
@@ -100,6 +103,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [me, applyMe]);
 
+  // Back and Forward can lead to a page of another property, or of the console: that one is opened first.
+  const elsewhere = me !== null && addressed !== undefined && addressed !== me.activePropertyId;
+  // One at a time: when Back is pressed again meanwhile, the account just read makes this look at the address again.
+  const following = useRef(false);
+  useEffect(() => {
+    if (!elsewhere || following.current) return;
+    following.current = true;
+    const follow = async () => {
+      try {
+        await authApi.switchProperty(addressed);
+        const session = await authApi.me();
+        applyMe(session);
+        // One they may no longer open: they get the first page of where they are instead.
+        if (session.activePropertyId !== addressed) open('/', { replace: true });
+      } catch (cause) {
+        const message = cause instanceof Error ? cause.message : 'Could not load your session.';
+        if (hasSession()) {
+          await authApi.switchProperty(me.activePropertyId);
+          open('/', { replace: true });
+          toast('Could not open the property', { detail: message, tone: 'danger' });
+        } else {
+          applyMe(null);
+          setSessionNotice(message);
+        }
+      } finally {
+        following.current = false;
+      }
+    };
+    void follow();
+  }, [elsewhere, addressed, me, applyMe, open]);
+
   // `loading` is not raised here: it swaps the sign-in page for a splash, which would throw away the
   // page's own error message when the sign-in fails. The page shows its own busy state instead.
   const login = useCallback(async (email: string, password: string) => {
@@ -128,13 +162,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setSignOutMessage(message ?? null);
       applyMe(null);
+      restart();
     }
-  }, [applyMe]);
+  }, [applyMe, restart]);
 
   const switchProperty = useCallback(async (propertyId: string | null) => {
     await authApi.switchProperty(propertyId);
     applyMe(await authApi.me());
-  }, [applyMe]);
+    open('/');
+  }, [applyMe, open]);
 
   // Changing the password lifts the must-change restriction, so the account is read again: it now includes the properties that were withheld until now.
   const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
@@ -156,7 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const home = homeView(canOpen);
     return {
       me,
-      loading,
+      loading: loading || elsewhere,
       error,
       sessionNotice,
       login,
@@ -173,7 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       home,
       changePassword,
     };
-  }, [me, loading, error, sessionNotice, login, register, logout, signOutMessage, dismissSignOutMessage, switchProperty, reload, changePassword]);
+  }, [me, loading, elsewhere, error, sessionNotice, login, register, logout, signOutMessage, dismissSignOutMessage, switchProperty, reload, changePassword]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

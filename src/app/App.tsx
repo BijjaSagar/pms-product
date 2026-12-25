@@ -5,6 +5,8 @@ import { Toaster } from '../shared/components/feedback/Toaster';
 import { AuthProvider, useAuth } from '../shared/features/auth/AuthContext';
 import { PropertyPickerPage } from '../customer/features/property-picker/PropertyPickerPage';
 import { useAuthPage } from '../shared/features/auth/authPage';
+import { AddressProvider } from '../shared/navigation/AddressProvider';
+import { useAddress } from '../shared/navigation/address';
 import { useServerTheme } from '../shared/theme/useServerTheme';
 import { HotelWorkspace } from '../customer/HotelWorkspace';
 import { PosProvider } from '../pos/PosProvider';
@@ -25,12 +27,13 @@ const ChangePasswordPage = lazy(() => import('../shared/features/auth/ChangePass
 
 function AuthenticatedApp() {
   const { me, loading, can } = useAuth();
-  const { page: authPage, go: setAuthPage, reset: resetAuthPage } = useAuthPage();
-  // Once signed in, the address (/forgot-password) means nothing.
-  const signedIn = me !== null;
+  const { page: authPage, go: setAuthPage } = useAuthPage();
+  const { open } = useAddress();
+  // Once signed in, the address of a signed-out page (/forgot-password) means nothing.
+  const misplaced = me !== null && authPage !== 'login';
   useEffect(() => {
-    if (signedIn) resetAuthPage();
-  }, [signedIn, resetAuthPage]);
+    if (misplaced) open('/', { replace: true });
+  }, [misplaced, open]);
   useServerTheme(me ? `${me.user.id}:${me.activePropertyId ?? 'console'}` : null);
 
   if (loading) {
@@ -134,9 +137,11 @@ function AuthenticatedApp() {
 function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <AuthenticatedApp />
-      </AuthProvider>
+      <AddressProvider>
+        <AuthProvider>
+          <AuthenticatedApp />
+        </AuthProvider>
+      </AddressProvider>
     </ThemeProvider>
   );
 }

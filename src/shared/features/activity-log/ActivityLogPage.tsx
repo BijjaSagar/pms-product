@@ -14,6 +14,7 @@ import { ActivityRow } from './ActivityRow';
 import { CATEGORY_NAMES, SCOPE_TEXT, categoriesFor, dayName } from './activityMeta';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { FilterChips, OpsEmpty } from '../../components/ui/ops';
+import { useKept } from '../../../shared/navigation/address';
 
 const PAGE_SIZE = 25;
 /** Select value for "changes that belong to no property". */
@@ -62,14 +63,14 @@ function byDay(entries: readonly ActivityEntry[]): Array<{ day: string; entries:
  */
 export function ActivityLogPage({ propertyId }: { propertyId?: string }) {
   const { me } = useAuth();
-  const [property, setProperty] = useState('');
-  const [category, setCategory] = useState<ActivityCategory | ''>('');
-  const [show, setShow] = useState<Show>('all');
-  const [query, setQuery] = useState('');
-  const [range, setRange] = useState<Range>('week');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [page, setPage] = useState(0);
+  const [property, setProperty] = useKept('property', '');
+  const [category, setCategory] = useKept<ActivityCategory | ''>('category', '');
+  const [show, setShow] = useKept<Show>('show', 'all');
+  const [query, setQuery] = useKept('query', '');
+  const [range, setRange] = useKept<Range>('range', 'week');
+  const [from, setFrom] = useKept('from', '');
+  const [to, setTo] = useKept('to', '');
+  const [page, setPage] = useKept('page', 0);
   const [selected, setSelected] = useState<ActivityEntry | null>(null);
   const [exporting, setExporting] = useState(false);
   const search = useDebouncedValue(query.trim());

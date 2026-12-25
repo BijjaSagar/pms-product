@@ -17,6 +17,7 @@ import { FilterChips, OpsEmpty } from '../../../shared/components/ui/ops';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 import { showDate } from '../../../shared/utils/date';
+import { useKept } from '../../../shared/navigation/address';
 
 type Filter = 'PENDING_REVIEW' | 'PENDING_ACTIVATION' | 'REJECTED' | 'ALL';
 
@@ -312,7 +313,7 @@ const TAB_ORDER: Array<{ id: Filter; status: PropertyStatus | null; label: strin
 /** SUPER_ADMIN only: properties that owners have submitted, the review of each, and the approval that issues its key. */
 export function ApprovalsPage() {
   const queue = useApiResource(() => approvalApi.queue(), []);
-  const [filter, setFilter] = useState<Filter>('PENDING_REVIEW');
+  const [filter, setFilter] = useKept<Filter>('filter', 'PENDING_REVIEW');
   const [open, setOpen] = useState<string | null>(null);
   const rows: ApprovalRow[] | null = queue.data;
 

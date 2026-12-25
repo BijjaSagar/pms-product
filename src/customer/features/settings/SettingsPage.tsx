@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { ComponentType } from 'react';
 import { PanelLoadState } from '../../../shared/components/feedback/Skeleton';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
@@ -24,6 +24,7 @@ import { TaxCategoryTab } from './tabs/TaxCategoryTab';
 import { TaxGeneralSettingTab } from './tabs/TaxGeneralSettingTab';
 import { TaxRuleTab } from './tabs/TaxRuleTab';
 import { TermsInclusionsTab } from './tabs/TermsInclusionsTab';
+import { useSection } from '../../../shared/navigation/address';
 
 /** Tabs that have no screen yet; they show a placeholder card. */
 const PLACEHOLDER_TABS: SettingsTab[] = ['payment-terms'];
@@ -77,7 +78,7 @@ export function Settings({
   const propertyResource = useApiResource(loadProperty);
   const property = propertyResource.data;
 
-  const [ownTab, setOwnTab] = useState<SettingsTab>(initialTab);
+  const [ownTab, setOwnTab] = useSection<SettingsTab>(initialTab, navGroups.flatMap((group) => group.items.map((item) => item.id)));
   const activeTab = chosenTab ?? ownTab;
   const setActiveTab = (tab: SettingsTab) => (onTabChange ? onTabChange(tab) : setOwnTab(tab));
   const activeGroup = navGroups.find((g) => g.items.some((i) => i.id === activeTab));

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ErrorBoundary, PanelCrashFallback } from '../shared/components/feedback/ErrorBoundary';
 import { Toaster } from '../shared/components/feedback/Toaster';
 import { Button } from '../shared/components/ui/primitives';
@@ -21,6 +21,7 @@ import { ActivityLogPage } from '../shared/features/activity-log/ActivityLogPage
 import { TicketWorkspace } from '../shared/features/support/TicketWorkspace';
 import { rmTaskApi } from '../shared/services/rmTaskApi';
 import { ticketApi } from '../shared/services/ticketApi';
+import { pathOf, useAddress, useKeptScroll, useLanding, usePageTitle } from '../shared/navigation/address';
 import { ConsoleHeader } from './layout/ConsoleHeader';
 import { ConsoleSidebar } from './layout/ConsoleSidebar';
 import { CONSOLE_NAMES, consoleNav, consoleTitle } from './layout/consoleNav';
@@ -38,10 +39,19 @@ export function ConsoleShell() {
   const role = me?.user.role === 'RM' || me?.user.role === 'OWNER' || me?.user.role === 'SUPPORT' ? me.user.role : 'SUPER_ADMIN';
   // An owner with no property yet (one who has just signed up) starts in Add a property rather than an empty dashboard.
   const startInSetup = role === 'OWNER' && !!me?.user.ownerId && me.user.propertyMemberships.length === 0;
-  const [view, setView] = useState<ConsoleView>(startInSetup ? 'new-property' : role === 'SUPPORT' ? 'tickets' : 'overview');
-  // The owner company a property is being added to, while the wizard is open.
-  const [newPropertyOwner, setNewPropertyOwner] = useState<string | null>(startInSetup ? (me?.user.ownerId ?? null) : null);
+  const { parts, open, leave } = useAddress();
   const [navOpen, setNavOpen] = useState(false);
+  const closeNav = useCallback(() => setNavOpen(false), []);
+  const go = useCallback((next: ConsoleView) => {
+    open(pathOf(next));
+    setNavOpen(false);
+  }, [open]);
+  // Adding a property is at /new-property/<owner company>; every other page is in the side menu.
+  const pages = consoleNav(role).map((item) => item.id);
+  const newPropertyOwner = parts[0] === 'new-property' && pages.includes('properties') ? parts[1] : undefined;
+  const named = newPropertyOwner ? 'new-property' : pages.find((id) => id === parts[0]);
+  const home: ConsoleView = role === 'SUPPORT' ? 'tickets' : 'overview';
+  const view: ConsoleView = named ?? home;
   const [swatcherOpen, setSwatcherOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   // The platform owner sees how many properties are waiting for review next to Approvals; it is read again on every screen change.
@@ -57,15 +67,10 @@ export function ConsoleShell() {
   const tickets = ticketCount.data ?? [];
   const attention = role === 'OWNER' ? tickets.filter((t) => t.status === 'RESOLVED').length : tickets.filter((t) => t.status === 'OPEN' || t.status === 'ESCALATED').length;
 
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
-  }, [view]);
+  useLanding(startInSetup ? pathOf('new-property', me?.user.ownerId ?? '') : pathOf(home), named !== undefined);
+  useKeptScroll(scrollRef);
+  usePageTitle(consoleTitle(role, view));
 
-  const go = useCallback((next: ConsoleView) => {
-    setView(next);
-    setNavOpen(false);
-  }, []);
-  const closeNav = useCallback(() => setNavOpen(false), []);
 
   // An owner whose every property is still waiting for the platform (or was sent back) reaches nothing else until one is approved.
   const memberships = me?.user.propertyMemberships ?? [];
@@ -79,7 +84,7 @@ export function ConsoleShell() {
     );
   }
 
-  if (view === 'new-property' && newPropertyOwner) {
+  if (newPropertyOwner) {
     return (
       <>
         <SetupWizard
@@ -91,14 +96,14 @@ export function ConsoleShell() {
                 Sign out
               </Button>
             ) : (
-              <Button variant="ghost" onClick={() => go('properties')}>
+              <Button variant="ghost" onClick={() => leave('/properties')}>
                 Exit setup
               </Button>
             )
           }
           // The property now waits for approval. Read the account again first, so an owner with nothing else sees the
           // review screen, and one with an active property sees the new one in the list with its status.
-          onDone={() => void reload().finally(() => go('properties'))}
+          onDone={() => void reload().finally(() => leave('/properties'))}
         />
         <Toaster />
       </>
@@ -127,10 +132,7 @@ export function ConsoleShell() {
             {view === 'owners' && role === 'RM' ? <OwnersPage /> : null}
             {view === 'properties' ? (
               <PropertiesPage
-                onAddProperty={(ownerId) => {
-                  setNewPropertyOwner(ownerId);
-                  setView('new-property');
-                }}
+                onAddProperty={(ownerId) => open(pathOf('new-property', ownerId))}
               />
             ) : null}
             {view === 'approvals' && role === 'SUPER_ADMIN' ? <ApprovalsPage /> : null}

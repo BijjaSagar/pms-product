@@ -22,6 +22,7 @@ import { SectionNav } from '../../../shared/components/ui/SectionNav';
 import type { NavGroup } from '../../../shared/components/ui/SectionNav';
 import { ComingSoonPanel } from './rate-management/ComingSoonPanel';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { pathOf, useAddress, useSection } from '../../../shared/navigation/address';
 
 /** The views framed as one card here; the others bring their own cards. */
 const FRAMED: RateViewId[] = ['bar', 'packages', 'yearly'];
@@ -51,18 +52,19 @@ const SECTION_VIEW: Record<RateSectionId, RateViewId> = {
 };
 
 export function RateManagement() {
-  const [activeView, setActiveView] = useState<RateViewId>('bar');
+  const { parts, open, back } = useAddress();
+  const [activeSection, showSection] = useSection<RateSectionId>('bar', SECTIONS[0]!.items.map((section) => section.id));
+  const activeView = SECTION_VIEW[activeSection];
   const { me } = useAuth();
   const [history, setHistory] = useState<RateHistoryEvent[]>([]);
-  const [ratesPlanId, setRatesPlanId] = useState<string | null>(null);
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
 
   const loadPlans = useCallback(() => rateManagementApi.listPlans(requireActivePropertyId()), []);
   const plansResource = useApiResource(loadPlans);
   const ratePlans: RatePlan[] = useMemo(() => plansResource.data ?? [], [plansResource.data]);
 
-  const ratesPlan = ratePlans.find((plan) => plan.id === ratesPlanId);
-  const activeSection = SECTIONS[0]!.items.find((section) => SECTION_VIEW[section.id] === activeView)!.id;
+  // The rates of one plan are at /rate-management/bar/<plan>.
+  const ratesPlan = ratePlans.find((plan) => plan.id === parts[2]);
   const dates = useMemo(() => buildDateRange(INITIAL_RANGE_START), []);
   // No restriction is set on any day until restrictions are kept on the server: every day is open for a standard stay.
   const openDays = useMemo(() => ({
@@ -121,20 +123,20 @@ export function RateManagement() {
     <div className="pms-page">
       <PageHeader title="Rate management" subtitle="Rate plans, packages, restrictions and deals" />
       <div className="pms-side">
-        <SectionNav label="Rate management" groups={SECTIONS} active={activeSection} onSelect={(section) => { setRatesPlanId(null); setActiveView(SECTION_VIEW[section]); }} />
+        <SectionNav label="Rate management" groups={SECTIONS} active={activeSection} onSelect={showSection} />
 
         <div>
           <div id="rate-view-panel" className={FRAMED.includes(activeView) ? 'pms-card pms-pad pms-fill min-w-0' : 'min-w-0'}>
             {activeView === 'bar' && (ratesPlan
-              ? <PlanRateEditor key={ratesPlan.id} plan={ratesPlan} onBack={() => setRatesPlanId(null)} onEditPlan={() => setDetailsDialogOpen(true)} onSaved={(channel) => handleRatesSaved(ratesPlan, channel)} />
+              ? <PlanRateEditor key={ratesPlan.id} plan={ratesPlan} onBack={() => back(pathOf('rate-management'))} onEditPlan={() => setDetailsDialogOpen(true)} onSaved={(channel) => handleRatesSaved(ratesPlan, channel)} />
               : plansResource.error
                 ? <p role="alert" className="text-label text-danger-text">Could not load rate plans: {plansResource.error}</p>
                 : plansResource.data === null
                   ? <p className="text-label text-ink-secondary">Loading rate plans…</p>
-                  : <BarPlansPanel plans={ratePlans} connectedChannelIds={connectedChannelIds} onEdit={(plan) => setRatesPlanId(plan.id)} onToggleStatus={(plan) => { void handleTogglePlanStatus(plan); }} />)}
+                  : <BarPlansPanel plans={ratePlans} connectedChannelIds={connectedChannelIds} onEdit={(plan) => open(pathOf('rate-management', 'bar', plan.id))} onToggleStatus={(plan) => { void handleTogglePlanStatus(plan); }} />)}
             {activeView === 'yearly' && <YearCalendarPanel plans={ratePlans} onLogActivity={addHistory} />}
             {activeView === 'restrictions' && <RateRestrictionsPanel dates={dates} minStays={openDays.minStays} maxStays={openDays.maxStays} closedToArrival={openDays.closed} closedToDeparture={openDays.closed} stopSell={openDays.closed} />}
-            {activeView === 'packages' && <PackagesPanel onOpenActivityLogs={() => setActiveView('history')} onLogActivity={addHistory} />}
+            {activeView === 'packages' && <PackagesPanel onOpenActivityLogs={() => showSection('activity')} onLogActivity={addHistory} />}
             {activeView === 'deals' && <ComingSoonPanel title="Deals and promo" description="Discount deals and promo codes will be managed here" icon={Lucide.BadgePercent} />}
             {activeView === 'history' && <HistoryPanel events={history} />}
           </div>

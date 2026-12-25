@@ -135,6 +135,13 @@ export const NAV_SECTIONS: NavSection[] = [
 /** Flat lookup of every item, in sidebar order. */
 export const NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((s) => s.items);
 
+/** A page's name, for the browser tab: its menu entry, or for a page that is not in the menu, its own. */
+export function viewTitle(view: ViewId, focusId?: string): string {
+  if (view === 'booking') return 'Booking';
+  if (view === 'new-reservation') return focusId ? 'Edit booking' : 'New booking';
+  return NAV_ITEMS.find((item) => item.id === view)?.label ?? 'Page';
+}
+
 export function sectionOf(view: ViewId): string {
   const found = NAV_SECTIONS.find((s) => s.items.some((i) => i.id === view));
   return found ? found.title : '';

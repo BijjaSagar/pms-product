@@ -26,6 +26,7 @@ import { FilterToolbar } from '../../../shared/components/ui/FilterToolbar';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 import { Field } from '../../../shared/components/ui/controls';
 import { showDate, showDateTime } from '../../../shared/utils/date';
+import { useKept } from '../../../shared/navigation/address';
 
 const STAY: Record<string, { label: string; tone: BadgeTone }> = {
   DRAFT: { label: 'On hold', tone: 'warning' },
@@ -50,9 +51,9 @@ export function ServerFolios({ propertyId }: { propertyId: string }) {
   const list = useApiResource(() => serverFolioApi.list(propertyId), [propertyId]);
   const unpaid = useApiResource(() => serverFolioApi.unpaid(propertyId), [propertyId]);
   const property = useApiResource(() => propertyApi.get(propertyId), [propertyId]);
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState('');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [query, setQuery] = useKept('query', '');
+  const [status, setStatus] = useKept('status', '');
+  const [openId, setOpenId] = useKept<string | null>('open', null);
   const [invoiceId, setInvoiceId] = useState<string | null>(null);
 
   if (list.error && !list.data) {

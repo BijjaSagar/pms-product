@@ -19,6 +19,7 @@ import { guestsText, hotelToday, longDay, plural, stayText } from './deskText';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 import { EmptyNote } from '../../../shared/components/ui/ops';
+import { useKept } from '../../../shared/navigation/address';
 
 type Room = Arrival['rooms'][number];
 
@@ -26,7 +27,7 @@ export function ArrivalRoomsPage({ go }: { go: (target: NavTarget) => void }) {
   const { can } = useAuth();
   const today = hotelToday();
   const tomorrow = shiftDate(today, 1);
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useKept('date', today);
   const rooms = useApiResource(() => deskApi.arrivalRooms(date), [date]);
   const [open, setOpen] = useState<{ arrival: Arrival; lineId: string } | null>(null);
   const { busy, error, run, dialog } = useDeskChange();

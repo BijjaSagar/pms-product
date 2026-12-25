@@ -25,6 +25,7 @@ import { SummaryStrip } from '../../../shared/components/ui/SummaryStrip';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 import { showDate, showRange } from '../../../shared/utils/date';
 import { EmptyNote } from '../../../shared/components/ui/ops';
+import { useKept, useSection } from '../../../shared/navigation/address';
 
 const RANGES = ['7 days', '14 days', '30 days'] as const;
 /** Circumference of the room status ring. */
@@ -63,14 +64,14 @@ export function Reports({
   initialTab?: AnalyticsTab;
 }) {
   const { can, me } = useAuth();
-  const [activeTab, setActiveTab] = useState<AnalyticsTab>(initialTab);
+  const [activeTab, setActiveTab] = useSection(initialTab, ANALYTICS_TABS.map((tab) => tab.id));
   const [reopenModal, setReopenModal] = useState(false);
 
   // Range and Date Filters
-  const [occRange, setOccRange] = useState<(typeof RANGES)[number]>('14 days');
-  const [hkRange, setHkRange] = useState<(typeof RANGES)[number]>('7 days');
-  const [revRange, setRevRange] = useState<(typeof RANGES)[number]>('14 days');
-  const [movementDay, setMovementDay] = useState(BUSINESS_DATE);
+  const [occRange, setOccRange] = useKept<(typeof RANGES)[number]>('occupancyRange', '14 days');
+  const [hkRange, setHkRange] = useKept<(typeof RANGES)[number]>('housekeepingRange', '7 days');
+  const [revRange, setRevRange] = useKept<(typeof RANGES)[number]>('revenueRange', '14 days');
+  const [movementDay, setMovementDay] = useKept('movementDay', BUSINESS_DATE);
 
   const currencyCode =
     me?.user.propertyMemberships.find((m) => m.propertyId === me.activePropertyId)?.property.currencyCode ?? 'INR';

@@ -17,13 +17,14 @@ import { SummaryStrip } from '../../../shared/components/ui/SummaryStrip';
 import { FilterToolbar } from '../../../shared/components/ui/FilterToolbar';
 import { EmptyNote, FilterChips } from '../../../shared/components/ui/ops';
 import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
+import { useKept } from '../../../shared/navigation/address';
 
 export function Invoices() {
   const loadInvoices = useCallback(async () => (await folioApi.listInvoices()).map(invoiceFromApi), []);
   const resource = useApiResource(loadInvoices);
-  const [q, setQ] = useState('');
-  const [status, setStatus] = useState('All');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [q, setQ] = useKept('query', '');
+  const [status, setStatus] = useKept('status', 'All');
+  const [openId, setOpenId] = useKept<string | null>('open', null);
   const [voidOpen, setVoidOpen] = useState(false);
 
   const rows: Invoice[] = useMemo(() => {

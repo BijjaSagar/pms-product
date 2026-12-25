@@ -8,13 +8,14 @@ import { usePos } from './posContext';
 import { billOf, minutesSince, placeOf, seatsOf, waited } from './posData';
 import { STATE_LABEL, STATE_TONE, stateOf } from './tableState';
 import { EmptyNote, FilterChips } from '../shared/components/ui/ops';
+import { useKept } from '../shared/navigation/address';
 
 /** The floor: pick an outlet, then a table to open its order. */
 export function PosTerminal({ onOpen }: { onOpen: (tableId: string) => void }) {
   const { can } = useAuth();
   const { outlets, tables, takeaways, loaded, startOrder } = usePos();
   const [pickingRoom, setPickingRoom] = useState(false);
-  const [outletId, setOutletId] = useState(outlets[0]?.id ?? '');
+  const [outletId, setOutletId] = useKept('outlet', outlets[0]?.id ?? '');
   const current = outlets.some((outlet) => outlet.id === outletId) ? outletId : (outlets[0]?.id ?? '');
   // Merged tables show once, as their main table.
   const own = tables.filter((entry) => entry.outletId === current && !entry.joinedTo);

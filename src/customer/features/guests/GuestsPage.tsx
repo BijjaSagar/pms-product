@@ -21,6 +21,7 @@ import { FilterToolbar } from '../../../shared/components/ui/FilterToolbar';
 import { OpsError, OpsEmpty } from '../../../shared/components/ui/ops';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 import { showDate } from '../../../shared/utils/date';
+import { pathOf, useAddress, useKept } from '../../../shared/navigation/address';
 
 const PAGE_SIZE = 6;
 type Sort = 'name' | 'stays' | 'spent' | 'recent';
@@ -157,7 +158,7 @@ function GuestProfile({
   onSave: (patch: Record<string, unknown>) => Promise<void>;
   onChanged: () => void;
 }) {
-  const [tab, setTab] = useState<'overview' | 'stays' | 'payments' | 'notes'>('overview');
+  const [tab, setTab] = useKept<'overview' | 'stays' | 'payments' | 'notes'>('tab', 'overview');
   const [editing, setEditing] = useState(false);
   const [phone, setPhone] = useState(g.phone ?? '');
   const [prefs, setPrefs] = useState(g.preferences ?? '');
@@ -170,7 +171,7 @@ function GuestProfile({
         subtitle={g.companyName ?? g.email ?? 'No company or email on file'}
         badge={<Badge tone={tierTone(g.tier)}>{g.tier}</Badge>}
         action={<>
-          <Button variant="secondary" type="button" icon={<Lucide.ArrowLeft size={16} />} onClick={onClose}>Back to directory</Button>
+          <Button variant="secondary" type="button" icon={<Lucide.ArrowLeft size={16} />} onClick={onClose}>Back</Button>
           <Button variant="secondary" type="button" onClick={() => go({ view: 'folios' })}>View folio</Button>
           <Button variant="primary" type="button" icon={<Lucide.Plus size={16} />} onClick={() => go({ view: 'new-reservation' })}>New booking</Button>
         </>}
@@ -228,15 +229,18 @@ function GuestProfile({
   );
 }
 
-export function Guests({ initialQuery = '', focusId, go }: { initialQuery?: string; focusId?: string; go: (t: NavTarget) => void }) {
+/** The guest list, or with `openId` one guest's profile. */
+export function Guests({ initialQuery = '', openId, go }: { initialQuery?: string; openId: string | null; go: (t: NavTarget) => void }) {
   const { me } = useAuth();
+  const { back, open } = useAddress();
+  const toDirectory = () => back(pathOf('guests'));
+  const openGuest = (id: string) => open(pathOf('guests', id));
   const propertyId = me?.activePropertyId ?? null;
 
-  const [q, setQ] = useState(initialQuery);
-  const [search, setSearch] = useState(initialQuery);
-  const [sort, setSort] = useState<Sort>('name');
-  const [page, setPage] = useState(0);
-  const [openId, setOpenId] = useState<string | null>(focusId ?? null);
+  const [q, setQ] = useKept('query', initialQuery);
+  const [search, setSearch] = useState(q.trim());
+  const [sort, setSort] = useKept<Sort>('sort', 'name');
+  const [page, setPage] = useKept('page', 0);
 
   // The search runs on the data layer, so wait for a pause in typing before asking.
   useEffect(() => {
@@ -278,13 +282,13 @@ export function Guests({ initialQuery = '', focusId, go }: { initialQuery?: stri
       return (
         <Card>
           <p role="alert" className="text-label text-danger-text">Could not load this guest: {profileResource.error}</p>
-          <Button variant="secondary" type="button" className="mt-2 w-full" onClick={() => setOpenId(null)}>Back to directory</Button>
+          <Button variant="secondary" type="button" className="mt-2 w-full" onClick={toDirectory}>Back</Button>
         </Card>
       );
     }
     if (!profile) return <PanelLoadState label="Loading guest profile" />;
     return (
-      <GuestProfile key={profile.id} g={profile} propertyId={propertyId} currency={currency} onClose={() => setOpenId(null)} go={go} onChanged={() => { profileResource.refresh(); list.refresh(); }} onSave={async (patch) => {
+      <GuestProfile key={profile.id} g={profile} propertyId={propertyId} currency={currency} onClose={toDirectory} go={go} onChanged={() => { profileResource.refresh(); list.refresh(); }} onSave={async (patch) => {
           try {
             await guestDirectoryApi.update(propertyId, profile.id, patch);
             profileResource.refresh();
@@ -317,7 +321,7 @@ export function Guests({ initialQuery = '', focusId, go }: { initialQuery?: stri
           {rows.map((g) => (
             <li key={g.id}>
               <Button variant="bare"
-                onClick={() => setOpenId(g.id)}
+                onClick={() => openGuest(g.id)}
                 aria-label={`View details for ${g.name}`}
                 className="flex w-full cursor-pointer items-start gap-2 rounded-control text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               >
@@ -378,7 +382,7 @@ export function Guests({ initialQuery = '', focusId, go }: { initialQuery?: stri
                     <TableCell className="hidden lg:table-cell"><span className="text-ink-secondary text-label">{formatDay(g.lastStayAt)}</span></TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <TableActionBtn icon={Lucide.Eye} title={`View details for ${g.name}`} onClick={() => setOpenId(g.id)} />
+                        <TableActionBtn icon={Lucide.Eye} title={`View details for ${g.name}`} onClick={() => openGuest(g.id)} />
                       </div>
                     </TableCell>
                   </TableRow>

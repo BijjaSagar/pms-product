@@ -23,12 +23,16 @@ import {
   roomsOnFloors,
 } from './draft';
 import type { CategoryDraft, FloorRooms, PropertyDraft } from './draft';
+import { pathOf, useAddress, useKeptScroll } from '../../../../shared/navigation/address';
 
 const STEP_HINTS = [
   'Tell us the basics about the property.',
   'List the room types it offers. Room numbers come next.',
   'Add rooms to each floor and choose a category for every room. When you submit, Hotel PMX reviews the whole property.',
 ];
+
+/** Each step has its own address after the wizard's, so Back goes to the step before. The first one is the wizard's own. */
+const STEP_PATHS = ['', 'categories', 'floors'];
 
 interface SetupWizardProps {
   /** The owner company the new property belongs to. */
@@ -44,9 +48,13 @@ interface SetupWizardProps {
  * Super Super Admin for review; it is switched on later with the activation key issued when it is approved.
  */
 export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
-  const [step, setStep] = useState(0);
+  const { parts, open, leave } = useAddress();
   const [reached, setReached] = useState(0);
+  // After a reload the answers are gone, so an address further on starts at the first step again.
+  const step = Math.min(reached, Math.max(0, STEP_PATHS.indexOf(parts[2] ?? '')));
+  const stepPath = (index: number) => pathOf(...parts.slice(0, 2), ...STEP_PATHS.slice(index, index + 1).filter(Boolean));
   const scroller = useRef<HTMLDivElement>(null);
+  useKeptScroll(scroller);
   const [property, setProperty] = useState<PropertyDraft>(emptyProperty);
   const [categories, setCategories] = useState<CategoryDraft[]>(() => [newCategory()]);
   const [floors, setFloors] = useState<FloorRooms>({});
@@ -59,10 +67,9 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
   const placed = roomsOnFloors(floors, property.floors).filter((r) => r.categoryId).length;
 
   const goTo = (next: number) => {
-    setStep(next);
+    open(stepPath(next));
     setReached((r) => Math.max(r, next));
     setTried(false);
-    scroller.current?.scrollTo({ top: 0 });
   };
 
   const toCategories = () => {
@@ -187,7 +194,7 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
           </div>
 
           <footer className="flex flex-none items-center justify-between gap-2 border-t border-border bg-surface px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-4">
-            <Button variant="ghost" disabled={step === 0 || saving} onClick={() => goTo(step - 1)} icon={<Lucide.ArrowLeft size={16} />}>
+            <Button variant="ghost" disabled={step === 0 || saving} onClick={() => leave(stepPath(step - 1))} icon={<Lucide.ArrowLeft size={16} />}>
               Back
             </Button>
             {step === 0 && (

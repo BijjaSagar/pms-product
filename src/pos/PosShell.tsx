@@ -11,6 +11,7 @@ import { ActivityLogPage } from '../shared/features/activity-log/ActivityLogPage
 import { ChangePasswordDialog } from '../shared/features/auth/ChangePasswordDialog';
 import { ThemeSwatcher } from '../shared/theme/ThemeSwatcher';
 import { showDate, todayIso } from '../shared/utils/date';
+import { pathOf, useAddress, useKeptScroll, useLanding, usePageTitle } from '../shared/navigation/address';
 import { usePos } from './posContext';
 import { PosHome } from './PosHome';
 import { posHome, posViews, type PosView } from './posAccess';
@@ -47,8 +48,9 @@ export function PosShell() {
   const { me, can, logout } = useAuth();
   const { tables, takeaways } = usePos();
   const views = posViews(can);
-  /** The screen on show, and the table it was opened for. */
-  const [target, setTarget] = useState<{ view: PosView; focusId?: string }>(() => ({ view: posHome(can) }));
+  /** The address holds the screen on show and the table it was opened for: /terminal/<table>. */
+  const { parts, open, leave } = useAddress();
+  const scrollRef = useRef<HTMLElement>(null);
   const [themes, setThemes] = useState(false);
   const [password, setPassword] = useState(false);
   const [profile, setProfile] = useState(false);
@@ -67,13 +69,17 @@ export function PosShell() {
     };
   }, [profile]);
   // A role changed while signed in may have lost the screen on show.
-  const view = views.some((entry) => entry.id === target.view) ? target.view : posHome(can);
-  const go = (next: PosView, focusId?: string) => setTarget({ view: next, focusId });
+  const known = views.find((entry) => entry.id === parts[0]);
+  const view = known?.id ?? posHome(can);
+  useLanding(pathOf(posHome(can)), known !== undefined);
+  useKeptScroll(scrollRef);
+  usePageTitle(known?.label ?? 'Point of sale');
+  const go = (next: PosView, focusId?: string) => open(focusId ? pathOf(next, focusId) : pathOf(next));
   const membership = me?.user.propertyMemberships.find((m) => m.propertyId === me.activePropertyId);
 
   // An open order takes the whole width: its own menu categories replace the side rail.
   // A merged table opens the order of its main one.
-  const focusId = tables.find((table) => table.id === target.focusId)?.joinedTo ?? target.focusId;
+  const focusId = tables.find((table) => table.id === parts[1])?.joinedTo ?? parts[1];
   const order = view === 'terminal' ? [...tables, ...takeaways].find((table) => table.id === focusId) : undefined;
 
   const page = {
@@ -167,9 +173,9 @@ export function PosShell() {
             </div>
           )}
 
-          <main id="pos-panel" className={`min-h-0 flex-1 overflow-y-auto overflow-x-clip ${order ? '' : 'p-3 sm:p-4'}`}>
+          <main ref={scrollRef} id="pos-panel" className={`min-h-0 flex-1 overflow-y-auto overflow-x-clip ${order ? '' : 'p-3 sm:p-4'}`}>
             <ErrorBoundary resetKeys={[view]} fallback={(reset) => <AppCrashFallback reset={reset} />}>
-              {order ? <PosOrder key={order.id} table={order} onBack={() => go('terminal')} onMoved={(tableId) => go('terminal', tableId)} onBill={(tableId) => go('bills', tableId)} /> : page}
+              {order ? <PosOrder key={order.id} table={order} onBack={() => leave(pathOf('terminal'))} onMoved={(tableId) => open(pathOf('terminal', tableId), { replace: true })} onBill={(tableId) => go('bills', tableId)} /> : page}
             </ErrorBoundary>
           </main>
         </div>

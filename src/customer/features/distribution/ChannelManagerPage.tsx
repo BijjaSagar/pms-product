@@ -38,6 +38,7 @@ import { Badge, Card } from '../../../shared/components/ui/display';
 import type { BadgeTone } from '../../../shared/utils/status';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
+import { useKept, useSection } from '../../../shared/navigation/address';
 
 const TABS: PageTab<ChannelTabId>[] = [
   { id: 'inventory', label: 'Inventory', icon: Lucide.CalendarDays },
@@ -64,11 +65,11 @@ export function ChannelManager() {
   const [inventory, setInventory] = useState<InventoryRow[]>(() => INITIAL_INVENTORY.map((row) => ({ ...row, availability: [...row.availability] })));
   const [settings, setSettings] = useState<SyncSettings>(() => ({ ...INITIAL_SYNC_SETTINGS }));
 
-  const [activeTab, setActiveTab] = useState<ChannelTabId>('inventory');
-  const [selectedChannelId, setSelectedChannelId] = useState('goibibo');
-  const [channelFilter, setChannelFilter] = useState('all');
-  const [roomFilter, setRoomFilter] = useState('all');
-  const [rangeStart, setRangeStart] = useState(INITIAL_RANGE_START);
+  const [activeTab, setActiveTab] = useSection<ChannelTabId>('inventory', TABS.map((tab) => tab.id));
+  const [selectedChannelId, setSelectedChannelId] = useKept('channel', 'goibibo');
+  const [channelFilter, setChannelFilter] = useKept('channelFilter', 'all');
+  const [roomFilter, setRoomFilter] = useKept('roomFilter', 'all');
+  const [rangeStart, setRangeStart] = useKept('rangeStart', INITIAL_RANGE_START);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncingChannelIds, setSyncingChannelIds] = useState<string[]>([]);
   const [lastGlobalSync, setLastGlobalSync] = useState('10:48 AM');
