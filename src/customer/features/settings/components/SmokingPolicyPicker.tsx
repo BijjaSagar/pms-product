@@ -18,24 +18,23 @@ export function SmokingPolicyPicker({
   onChange: (next: SmokingPolicyKey | null) => void;
 }) {
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Smoking policy">
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Smoking policy">
         {POLICIES.map(({ key, name, description, icon: Icon }) => {
           const selected = value === key;
           return (
-            <button
+            <Button variant="bare"
               key={key}
-              type="button"
               role="radio"
               aria-checked={selected}
               disabled={disabled}
               onClick={() => onChange(selected ? null : key)}
-              className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${
-                selected ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border bg-surface hover:bg-hover-surface'
+              className={`flex items-center gap-2 pms-choice text-left disabled:cursor-not-allowed disabled:opacity-70 ${
+                selected ? 'is-on ring-1 ring-primary' : ''
               }`}
             >
               <span
-                className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg ${
+                className={`flex h-8 w-8 flex-none items-center justify-center rounded-control ${
                   selected ? 'bg-primary text-primary-foreground' : 'bg-subtle text-ink-secondary'
                 }`}
               >
@@ -46,13 +45,13 @@ export function SmokingPolicyPicker({
                 <span className="block text-label text-ink-secondary">{description}</span>
               </span>
               {selected ? <Lucide.CheckCircle2 size={16} className="flex-none text-primary" aria-hidden="true" /> : null}
-            </button>
+            </Button>
           );
         })}
       </div>
       {value !== null ? (
         <div>
-          <Button variant="link" onClick={() => onChange(null)} disabled={disabled}>
+          <Button variant="secondary" onClick={() => onChange(null)} disabled={disabled}>
             Clear policy
           </Button>
         </div>

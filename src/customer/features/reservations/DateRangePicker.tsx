@@ -70,15 +70,14 @@ export function DateRangePicker({ from, to, onChange }: DateRange & { onChange: 
 
   const label =
     from && to
-      ? `${formatRangeDate(from)} → ${formatRangeDate(to)}`
+      ? `${formatRangeDate(from)} – ${formatRangeDate(to)}`
       : from
         ? `${formatRangeDate(from)} → Select end date`
         : 'Stay dates';
 
   return (
     <div ref={rootRef} className="relative w-full min-w-0">
-      <button
-        type="button"
+      <Button variant="bare"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={`Stay dates: ${label}`}
@@ -87,16 +86,16 @@ export function DateRangePicker({ from, to, onChange }: DateRange & { onChange: 
       >
         <Lucide.CalendarRange size={16} aria-hidden="true" className="shrink-0 text-ink-secondary" />
         <span className={`min-w-0 truncate ${from ? '' : 'text-ink-secondary'}`}>{label}</span>
-      </button>
+      </Button>
 
       {open && (
         <div
           role="dialog"
           aria-label="Choose stay dates"
-          className="absolute left-0 top-full z-40 mt-2 w-[296px] max-w-[calc(100vw-2.5rem)] rounded-xl border border-border bg-surface p-3 shadow-lg"
+          className="absolute left-0 top-full z-40 mt-1 w-[296px] max-w-[calc(100vw-2.5rem)] rounded-card border border-border bg-surface p-2 shadow-lg"
           onMouseLeave={() => setHovered(null)}
         >
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-1 flex items-center justify-between">
             <IconButton variant="ghost" type="button" aria-label="Previous month" onClick={() => setViewMonth((m) => addMonthsIso(m, -1))}>
               <Lucide.ChevronLeft size={16} />
             </IconButton>
@@ -108,7 +107,7 @@ export function DateRangePicker({ from, to, onChange }: DateRange & { onChange: 
 
           <div className="grid grid-cols-7 gap-y-0.5 text-center">
             {WEEKDAYS.map((weekday) => (
-              <span key={weekday} className="py-1 text-micro font-medium text-ink-secondary">
+              <span key={weekday} className="py-1 text-label font-medium text-ink-secondary">
                 {weekday}
               </span>
             ))}
@@ -118,28 +117,27 @@ export function DateRangePicker({ from, to, onChange }: DateRange & { onChange: 
               const inRange = Boolean(rangeStart && rangeEnd && day >= rangeStart && day <= rangeEnd);
               const isToday = day === today;
               return (
-                <button
+                <Button variant="bare"
                   key={day}
-                  type="button"
                   aria-label={formatRangeDate(day)}
                   aria-pressed={isEndpoint}
                   onClick={() => pickDay(day)}
                   onMouseEnter={() => setHovered(day)}
                   className={`h-8 w-full text-label tnum transition-colors cursor-pointer ${
                     isEndpoint
-                      ? 'rounded-lg bg-[var(--color-primary)] font-semibold text-primary-foreground'
+                      ? 'rounded-control bg-[var(--color-primary)] font-semibold text-primary-foreground'
                       : inRange
                         ? 'bg-[var(--color-muted-surface)] text-ink'
-                        : 'rounded-lg text-ink hover:bg-page'
+                        : 'rounded-control text-ink hover:bg-page'
                   } ${isToday && !isEndpoint ? 'ring-1 ring-inset ring-[var(--color-primary)]/50' : ''}`}
                 >
                   {Number(day.slice(8))}
-                </button>
+                </Button>
               );
             })}
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-divider pt-3 text-micro text-ink-secondary">
+          <div className="mt-2 flex items-center justify-between gap-2 border-t border-hairline pt-2 text-label text-ink-secondary">
             <span>{awaitingEnd ? 'Select end date' : 'Select start date'}</span>
             <Button variant="ghost" type="button" onClick={() => onChange({ from: '', to: '' })} disabled={!from && !to}>
               Clear

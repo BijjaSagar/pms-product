@@ -59,7 +59,7 @@ export function GuestIdForm({ reservationId, guest, needed, onSaved }: { reserva
   };
 
   return (
-    <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+    <form className="flex flex-col gap-2" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       {foreign ? <div><Badge tone="warning">Not Indian: Form III needed</Badge></div> : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Field label="Full name as on the ID" required><TextField maxLength={150} value={draft.fullName} onChange={set('fullName')} /></Field>

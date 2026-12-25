@@ -4,6 +4,8 @@ import { Modal } from '../../../../shared/components/ui/overlays';
 import { dayLogApi, type DayEnquiryRow } from '../../../../shared/services/dayLogApi';
 import { toast } from '../../../../shared/utils/toast';
 import { formatCalendarDate } from '../room-calendar/calendarData';
+import { Button } from '../../../../shared/components/ui/primitives';
+import { EmptyNote } from '../../../../shared/components/ui/ops';
 
 /** The day's enquiries as a read-only list, with a remove action per row. */
 export function DayEnquiriesModal({
@@ -49,17 +51,17 @@ export function DayEnquiriesModal({
 
   return (
     <Modal open onClose={onClose} title={`Enquiries · ${heading}`} subtitle="Guest enquiries received for this date" wide>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <span
-          className={`self-start rounded-md px-2 py-0.5 text-micro font-semibold ${enquiries.length > 0 ? 'bg-info-bg text-info-text' : 'bg-subtle text-ink-secondary'}`}
+          className={`self-start rounded-control px-2 py-0.5 text-label font-semibold ${enquiries.length > 0 ? 'bg-info-bg text-info-text' : 'bg-subtle text-ink-secondary'}`}
         >
           {enquiries.length > 0 ? `${enquiries.length} enquir${enquiries.length === 1 ? 'y' : 'ies'}` : 'No enquiries'}
         </span>
 
         {enquiries.length > 0 ? (
-          <ul className="flex max-h-[50vh] flex-col divide-y divide-border overflow-y-auto rounded-lg border border-border">
+          <ul className="flex max-h-[50vh] flex-col divide-y divide-border overflow-y-auto rounded-control border border-border">
             {enquiries.map((row) => (
-              <li key={row.id} className="flex items-start justify-between gap-3 px-3 py-2">
+              <li key={row.id} className="flex items-start justify-between gap-2 px-2 py-2">
                 <div className="min-w-0">
                   <p className="text-label font-medium text-ink">
                     {row.guestName}
@@ -67,20 +69,19 @@ export function DayEnquiriesModal({
                   </p>
                   <p className="text-label text-ink-secondary text-pretty">{row.detail}</p>
                 </div>
-                <button
-                  type="button"
+                <Button variant="bare"
                   onClick={() => removeEnquiry(row)}
                   aria-label={`Remove enquiry from ${row.guestName}`}
                   title="Remove enquiry"
-                  className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-secondary hover:text-danger-text"
+                  className="pms-icon-quiet"
                 >
                   <Lucide.Trash2 size={16} aria-hidden="true" />
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
         ) : (
-          isLoaded && <p className="py-6 text-center text-label text-ink-secondary">No enquiries recorded for this date.</p>
+          isLoaded && <EmptyNote>No enquiries recorded for this date</EmptyNote>
         )}
       </div>
     </Modal>

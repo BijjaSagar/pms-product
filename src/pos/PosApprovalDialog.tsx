@@ -58,7 +58,7 @@ export function ApprovalDialog({ title, own, initialReason = '', onConfirm, onAs
         </>
       }
     >
-      <div className="flex flex-col gap-3 py-2">
+      <div className="flex flex-col gap-2 py-2">
         <Field label="Reason">
           <TextField autoFocus value={reason} maxLength={100} onChange={(e) => setReason(e.target.value)} />
         </Field>

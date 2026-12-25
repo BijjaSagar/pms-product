@@ -52,7 +52,7 @@ export function DonutChart({
     return acc + s.value;
   }, 0);
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row sm:flex-wrap">
+    <div className="flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap">
       <div className="relative flex-none">
         <svg width={size} height={size} viewBox="0 0 140 140" role="img" aria-label={label} className="h-auto w-full max-w-[180px] sm:max-w-none">
           <circle cx="70" cy="70" r={R} fill="none" stroke="var(--color-divider)" strokeWidth="18" />
@@ -75,15 +75,15 @@ export function DonutChart({
               />
             );
           })}
-          <text x="70" y="67" textAnchor="middle" fontSize="20" fontWeight="600" fill="var(--color-ink)">
+          <text x="70" y="67" textAnchor="middle" fontSize="16" fontWeight="600" fill="var(--color-ink)">
             {total}
           </text>
-          <text x="70" y="84" textAnchor="middle" fontSize="11" fill="var(--color-ink-secondary)">
+          <text x="70" y="84" textAnchor="middle" fontSize="12" fill="var(--color-ink-secondary)">
             Total
           </text>
         </svg>
       </div>
-      <ul className="grid w-full min-w-0 flex-1 grid-cols-1 gap-2 xs:grid-cols-2 sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-1">
+      <ul className="grid w-full min-w-0 flex-1 grid-cols-1 gap-3 xs:grid-cols-2 sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-1">
         {slices.map((s) => (
           <li
             key={s.label}

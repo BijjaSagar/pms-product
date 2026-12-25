@@ -1,46 +1,41 @@
 import type { ReactNode } from 'react';
-import * as Lucide from 'lucide-react';
+import { Banner } from '@astryxdesign/core/Banner';
+import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import type { LucideIcon } from 'lucide-react';
 import type { Tone } from '../../theme/tone';
 import { TONE_CLASSES } from '../../theme/tone';
+import { Button } from './primitives';
 
 /*
- * Building blocks for the working pages (housekeeping, maintenance, lost and found): a header, an
+ * Building blocks for the working pages (housekeeping, maintenance, lost and found): an
  * empty state, an error banner, filter chips and a work card. They keep those pages the same shape.
  */
 
-/** Page title with the primary action at the far end. */
-export function OpsHeader({ title, subtitle, action }: { title: string; subtitle: string; action?: ReactNode }) {
+/** A centred message: nothing to show yet, or a feature this property does not have. */
+export function OpsEmpty({ icon: Icon, title, hint, action }: { icon: LucideIcon; title: string; hint?: string; action?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-disp3 font-semibold leading-tight text-ink">{title}</h1>
-        <p className="text-body text-ink-secondary">{subtitle}</p>
-      </div>
-      {action}
-    </header>
+    <EmptyState
+      role="status"
+      isCompact
+      title={title}
+      description={hint}
+      icon={<Icon size={20} aria-hidden="true" />}
+      actions={action}
+      className="pms-empty"
+    />
   );
 }
 
-/** A centred message: nothing to show yet, or a feature this property does not have. */
-export function OpsEmpty({ icon: Icon, title, hint }: { icon: LucideIcon; title: string; hint?: string }) {
-  return (
-    <div className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-6 py-10 text-center" role="status">
-      <Icon size={20} className="text-ink-secondary" aria-hidden="true" />
-      <p className="text-body font-medium text-ink">{title}</p>
-      {hint ? <p className="max-w-sm text-label text-ink-secondary">{hint}</p> : null}
-    </div>
-  );
+/** The same message as one quiet line, for a list inside a card. */
+export function EmptyNote({ children, tone }: { children: string; tone?: 'danger' }) {
+  return <EmptyState isCompact role={tone ? 'alert' : undefined} title={children} className={`pms-empty pms-empty-note ${tone ? 'is-danger' : ''}`} />;
 }
 
 /** The page could not be loaded; the last good data stays on screen under it. */
 export function OpsError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-body text-danger-text" role="alert">
-      <Lucide.AlertCircle size={16} aria-hidden="true" />
-      <span className="min-w-0 flex-1">{message}</span>
-      <button type="button" onClick={onRetry} className="cursor-pointer text-label font-medium underline">Try again</button>
-    </div>
+    <Banner status="error" title={message} className="pms-banner" endContent={<Button variant="secondary" onClick={onRetry}>Try again</Button>} />
   );
 }
 
@@ -66,26 +61,16 @@ export function FilterChips<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
-      {options.map((option) => {
-        const active = option.id === value;
-        return (
-          <button
-            key={option.id}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(option.id)}
-            className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border px-4 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
-              active ? 'border-transparent bg-primary/10 text-primary' : 'border-border bg-surface text-ink-secondary hover:bg-subtle hover:text-ink'
-            }`}
-          >
-            {option.color ? <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full ring-1 ring-surface" style={{ backgroundColor: option.color }} /> : null}
-            {option.label}
-            {option.count !== undefined ? <span className="tnum opacity-80">{option.count}</span> : null}
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedControl label={label} value={value} onChange={(id) => onChange(id as T)} className="max-w-full">
+      {options.map((option) => (
+        <SegmentedControlItem
+          key={option.id}
+          value={option.id}
+          label={option.count === undefined ? option.label : `${option.label} ${option.count}`}
+          icon={option.color ? <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full ring-1 ring-surface" style={{ backgroundColor: option.color }} /> : undefined}
+        />
+      ))}
+    </SegmentedControl>
   );
 }
 
@@ -100,8 +85,8 @@ export function WorkCard({ tone, title, subtitle, badges, children, footer }: {
 }) {
   const dot = tone === 'primary' ? 'bg-primary' : TONE_CLASSES[tone].dot;
   return (
-    <li className="pms-card relative flex min-w-0 flex-col gap-3 p-4">
-      <div className="flex items-start justify-between gap-3">
+    <li className="pms-card pms-pad relative flex min-w-0 flex-col gap-2">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center gap-2 break-words text-title font-semibold leading-snug text-ink"><span aria-hidden="true" className={`h-2 w-2 flex-none rounded-full ${dot}`} />{title}</p>
           {subtitle ? <p className="mt-0.5 text-label text-ink-secondary">{subtitle}</p> : null}
@@ -109,7 +94,7 @@ export function WorkCard({ tone, title, subtitle, badges, children, footer }: {
         {badges ? <div className="flex flex-none flex-wrap justify-end gap-2">{badges}</div> : null}
       </div>
       {children}
-      {footer ? <div className="mt-auto flex flex-wrap gap-2 border-t border-border pt-3">{footer}</div> : null}
+      {footer ? <div className="mt-auto flex flex-wrap gap-2 border-t border-border pt-2">{footer}</div> : null}
     </li>
   );
 }

@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import * as Lucide from 'lucide-react';
 import { postMasterSettingsApi, type PostMasterSettingsDetails } from '../../../../shared/services/postMasterSettingsApi';
 import { useApiResource } from '../../../../shared/services/useApiResource';
 import { displayError } from '../../../../shared/services/errors';
@@ -8,7 +7,8 @@ import { TextField } from '../../../../shared/components/ui/primitives';
 import { Field } from '../../../../shared/components/ui/controls';
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
 import { FormSection, ReadOnlyNotice } from '../components/SettingsKit';
-import { SettingsHeader, UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
+import { UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
 
 type LimitKey = keyof PostMasterSettingsDetails;
 type LimitForm = Record<LimitKey, string>;
@@ -95,15 +95,15 @@ function PostMasterForm({
 
   return (
     <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
-      <div className="flex flex-col gap-5">
-        <SettingsHeader title="Post master settings" description="Limits on open post master reservations and on a single reservation" />
+      <div className="pms-page">
+        <PageHeader title="Post master settings" subtitle="Limits on open post master reservations and on a single reservation" />
         {!canEdit ? <ReadOnlyNotice what="post master settings" /> : null}
 
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
-          <FormSection icon={Lucide.Building2} title="Property level" subtitle="Limits across the whole property">
+        <div className="pms-fill grid grid-cols-1 gap-3 xl:grid-cols-2">
+          <FormSection title="Property level" subtitle="Limits across the whole property">
             {fields(PROPERTY_LEVEL)}
           </FormSection>
-          <FormSection icon={Lucide.CalendarRange} title="Per reservation" subtitle="Limits on a single reservation">
+          <FormSection title="Per reservation" subtitle="Limits on a single reservation">
             {fields(RESERVATION_LEVEL)}
           </FormSection>
         </div>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { posApi, type CashKind, type PosApproval, type PosBillRow, type PosDay, type PosShiftRow } from '../shared/services/posApi';
 import { toast } from '../shared/utils/toast';
 import { clock, newId, taxIdOf, type Approval, type Sale, type Shift } from './posData';
+import { showDay } from '../shared/utils/date';
 
 const REFRESH_MS = 5_000;
 
@@ -34,7 +35,7 @@ const shiftOf = (row: PosShiftRow): Shift => ({
   sales: { cash: Number(row.sales.cash), card: Number(row.sales.card), upi: Number(row.sales.upi), room: Number(row.sales.room) },
   movements: row.movements.map((entry) => ({ ...entry, amount: Number(entry.amount) })),
   ...(row.open ? {} : { closedAt: clock(row.closedAt ?? undefined),
-        closedOn: new Date(row.closedAt ?? Date.now()).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+        closedOn: showDay(row.closedAt ?? Date.now()),
         handover: row.handover ? { amount: Number(row.handover.amount), entry: row.handover.entry } : undefined,
         counted: Number(row.counted), expected: Number(row.expected) }),
 });

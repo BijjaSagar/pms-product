@@ -40,7 +40,7 @@ export const SECTION_ICONS: Record<string, Lucide.LucideIcon> = {
   'Front office': Lucide.CalendarDays,
   Rooms: Lucide.BedDouble,
   Housekeeping: Lucide.SprayCan,
-  'Rates & Distribution': Lucide.SlidersHorizontal,
+  'Rates & distribution': Lucide.SlidersHorizontal,
   Finance: Lucide.ReceiptText,
   Analytics: Lucide.BarChart3,
   'Point of sale': Lucide.Store,

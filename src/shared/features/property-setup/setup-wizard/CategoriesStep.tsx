@@ -1,8 +1,10 @@
 import * as Lucide from 'lucide-react';
-import { CARD, FIELD, FIELD_INVALID, HEADING } from '../../../components/brand/brandStyles';
+import { FIELD, FIELD_INVALID, HEADING } from '../../../components/brand/brandStyles';
 import { categoryTone } from '../categoryTones';
 import { categoryIssues, newCategory } from './draft';
 import type { CategoryDraft } from './draft';
+import { Card, CardTitle } from '../../../components/ui/display';
+import { Button, TextField } from '../../../components/ui/primitives';
 
 const QUICK_ADD = ['Standard', 'Deluxe', 'Super Deluxe', 'Suite', 'Family', 'Executive'];
 
@@ -21,26 +23,22 @@ export function CategoriesStep({ categories, onChange, showErrors }: CategoriesS
   const named = categories.filter((c) => c.name.trim()).length;
 
   return (
-    <div className="flex flex-col gap-4">
-      <section className={CARD}>
-        <header className="flex items-center gap-3 border-b border-border/70 px-5 py-4">
-          <Lucide.BedDouble size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <h3 className={`text-[15px] font-medium leading-tight text-ink ${HEADING}`}>Your room categories</h3>
-            <p className="text-[12px] text-ink-secondary">Add each room type you offer — you'll assign rooms to them next</p>
-          </div>
-          <span className="flex-none rounded-md bg-primary/10 px-3 py-0.5 text-[12px] font-medium text-primary">{named} added</span>
-        </header>
-
-        <div className="flex flex-col gap-2 p-5">
+    <div className="flex flex-col gap-2">
+      <Card>
+        <CardTitle
+          title="Your room categories"
+          subtitle="Add each room type you offer. You assign rooms to them next"
+          action={<span className="tnum text-label text-ink-secondary">{named} added</span>}
+        />
+        <div className="flex flex-col gap-2">
           <ul className="flex flex-col gap-2">
             {categories.map((c, i) => {
               const error = showErrors ? issues.rows[i] : '';
               return (
                 <li key={c.id}>
                   <div className="flex items-center gap-2">
-                    <span className={`flex h-7 w-7 flex-none items-center justify-center rounded-lg text-[12px] font-semibold ${HEADING} ${categoryTone(i).tile}`}>{i + 1}</span>
-                    <input
+                    <span className={`flex h-7 w-7 flex-none items-center justify-center rounded-control text-label font-semibold ${HEADING} ${categoryTone(i).tile}`}>{i + 1}</span>
+                    <TextField
                       className={`min-w-0 flex-1 ${error ? FIELD_INVALID : FIELD}`}
                       value={c.name}
                       maxLength={100}
@@ -48,19 +46,18 @@ export function CategoriesStep({ categories, onChange, showErrors }: CategoriesS
                       placeholder="Category name, e.g. Deluxe"
                       onChange={(e) => update(c.id, { name: e.target.value })}
                     />
-                    <button
-                      type="button"
+                    <Button variant="bare"
                       title="Remove category"
                       aria-label={`Remove ${c.name || `category ${i + 1}`}`}
                       disabled={categories.length === 1}
                       onClick={() => onChange(categories.filter((o) => o.id !== c.id))}
-                      className="flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-danger-bg hover:text-danger-text disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-ink-muted"
+                      className="pms-icon-quiet"
                     >
                       <Lucide.Trash2 size={16} />
-                    </button>
+                    </Button>
                   </div>
                   {error && (
-                    <p className="mt-1 pl-[38px] text-[12px] font-medium text-danger-text" role="alert">
+                    <p className="mt-1 pl-[38px] text-label font-medium text-danger-text" role="alert">
                       {error}
                     </p>
                   )}
@@ -69,26 +66,23 @@ export function CategoriesStep({ categories, onChange, showErrors }: CategoriesS
             })}
           </ul>
 
-          <button
-            type="button"
+          <Button
             onClick={() => add()}
-            className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border py-2 text-[13px] font-medium text-primary transition-colors hover:border-primary/50 hover:bg-primary/10"
+            className="justify-center"
           >
             <Lucide.Plus size={16} aria-hidden="true" /> Add category
-          </button>
+          </Button>
         </div>
-      </section>
+      </Card>
 
-      <section className={`${CARD} p-5`}>
-        <h3 className={`text-[14px] font-medium text-ink ${HEADING}`}>Quick add</h3>
-        <p className="text-[12px] text-ink-secondary">Common room types — tap to add</p>
-        <div className="mt-3 flex flex-wrap gap-2">
+      <Card>
+        <CardTitle title="Quick add" subtitle="Common room types. Tap one to add it" />
+        <div className="flex flex-wrap gap-2">
           {QUICK_ADD.map((name) => {
             const used = categories.some((c) => c.name.trim().toLowerCase() === name.toLowerCase());
             return (
-              <button
+              <Button
                 key={name}
-                type="button"
                 disabled={used}
                 onClick={() => {
                   // Fill the first empty row instead of stacking a blank one above the new category.
@@ -96,14 +90,13 @@ export function CategoriesStep({ categories, onChange, showErrors }: CategoriesS
                   if (blank) update(blank.id, { name });
                   else add(name);
                 }}
-                className="flex cursor-pointer items-center gap-1 rounded-md border border-border bg-white px-3 py-2 text-[12px] font-medium text-ink transition-colors hover:border-primary/40 hover:text-primary disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-border disabled:hover:text-ink"
               >
                 <Lucide.Plus size={14} aria-hidden="true" /> {name}
-              </button>
+              </Button>
             );
           })}
         </div>
-      </section>
+      </Card>
     </div>
   );
 }

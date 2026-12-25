@@ -56,9 +56,9 @@ export function PanelCrashFallback({ reset, onClose }: { reset: () => void; onCl
         }}
       />
       <aside
-        className="pms-overlay-enter relative z-10 flex h-full w-full max-w-[440px] flex-col border-l p-6 bg-surface border-border"
+        className="pms-overlay-enter relative z-10 flex h-full w-full max-w-[440px] flex-col border-l p-4 bg-surface border-border"
       >
-        <div className="flex items-center justify-between border-b pb-4 mb-4 border-border">
+        <div className="flex items-center justify-between border-b pb-2 mb-2 border-border">
           <div className="flex items-center gap-2">
             <Lucide.AlertTriangle size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
             <h2 className="text-title font-semibold text-ink">Panel failed to render</h2>
@@ -80,7 +80,7 @@ export function PanelCrashFallback({ reset, onClose }: { reset: () => void; onCl
           This side panel encountered an unexpected rendering error. The primary PMS views and background sync continue operating normally.
         </p>
 
-        <div className="mt-auto flex flex-col gap-2 pt-4 border-t border-border">
+        <div className="mt-auto flex flex-col gap-2 pt-2 border-t border-border">
           <Button variant="primary"
             type="button"
             className="flex items-center justify-center gap-2"
@@ -110,39 +110,38 @@ export function AppCrashFallback({ reset }: { reset: () => void }) {
 
   return (
     <div
-      className="relative flex min-h-screen items-center justify-center p-4 sm:p-6 pms-animate-fade-in bg-page"
+      className="relative flex min-h-screen items-center justify-center p-3 sm:p-4 pms-animate-fade-in bg-page"
     >
 
       <div
-        className="relative w-full max-w-[540px] overflow-hidden rounded-modal border p-6 sm:p-8 text-center bg-surface border-border"
+        className="relative w-full max-w-[540px] overflow-hidden rounded-modal border p-4 sm:p-4 text-center bg-surface border-border"
         style={{ boxShadow: 'var(--shadow-xl), 0 0 0 1px var(--color-border)' }}
       >
         {/* Animated Badge Icon */}
-        <Lucide.ServerCrash size={20} className="mx-auto mb-5 flex-none text-ink-secondary" aria-hidden="true" />
+        <Lucide.ServerCrash size={20} className="mx-auto mb-2 flex-none text-ink-secondary" aria-hidden="true" />
 
         {/* Status Chip */}
         <div
-          className="inline-flex items-center gap-2 rounded-md px-3 py-1 text-label font-semibold mb-3 bg-danger-bg text-danger-text"
+          className="inline-flex items-center gap-2 rounded-control px-2 py-1 text-label font-semibold mb-2 bg-danger-bg text-danger-text"
           style={{ border: '1px solid var(--color-danger-border)' }}
         >
           <span className="h-1.5 w-1.5 rounded-full bg-danger-text" />
-          <span>System Exception Intercepted · 500 Error</span>
+          <span>Error</span>
         </div>
 
         <h1 className="text-disp2 sm:text-disp3 font-semibold text-ink">
-          Something went unexpectedly wrong
+          Something went wrong
         </h1>
 
-        <p className="mt-2 text-body leading-relaxed text-ink-secondary max-w-[420px] mx-auto">
-          The property management interface encountered an unhandled exception. Your property databases, local theme, and user session remain completely intact.
+        <p className="mt-1 text-body leading-relaxed text-ink-secondary max-w-[420px] mx-auto">
+          This screen could not be shown. Your saved data is safe and you are still signed in.
         </p>
 
         {/* Diagnostic Accordion Trigger */}
-        <div className="mt-4 mb-5">
-          <Button variant="text"
+        <div className="mt-2 mb-2">
+          <Button variant="secondary"
             type="button"
             onClick={() => setShowDetails((p) => !p)}
-            className="inline-flex items-center gap-2 text-ink-secondary hover:text-ink transition-colors"
           >
             <span>{showDetails ? 'Hide technical diagnostics' : 'Show technical diagnostics'}</span>
             <Lucide.ChevronDown size={16} className={`transition-transform ${showDetails ? 'rotate-180' : ''}`} />
@@ -150,7 +149,7 @@ export function AppCrashFallback({ reset }: { reset: () => void }) {
 
           {showDetails && (
             <div
-              className="mt-2 text-left rounded-xl border p-3 font-mono text-label text-ink-secondary overflow-x-auto max-h-36 bg-ink/5 border-border"
+              className="mt-1 text-left rounded-control border p-2 font-mono text-label text-ink-secondary overflow-x-auto max-h-36 bg-ink/5 border-border"
             >
               <p className="text-danger-text font-semibold mb-1">ComponentStack Error:</p>
               <p>Check browser console logs [Hotel PMX error boundary] for full stack trace.</p>

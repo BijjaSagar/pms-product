@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import * as Lucide from 'lucide-react';
 import { ErrorBoundary, AppCrashFallback, PanelCrashFallback } from '../../../shared/components/feedback/ErrorBoundary';
 import { Toaster } from '../../../shared/components/feedback/Toaster';
+import { AppFooter, RailBrand, RailGroupLabel, SkipLink } from '../../../shared/components/layout/Rail';
 import { ProfileMenu } from '../../../shared/components/layout/ProfileMenu';
-import { SettingsBreadcrumb } from '../../../shared/components/layout/SettingsLayout';
-import { IconButton } from '../../../shared/components/ui/primitives';
+import { Button, IconButton } from '../../../shared/components/ui/primitives';
 import { FullscreenToggle } from '../../../shared/components/layout/FullscreenToggle';
 import { ChangePasswordDialog } from '../../../shared/features/auth/ChangePasswordDialog';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
@@ -64,7 +64,6 @@ function Shell({
   // Only the Super Super Admin may read the platform settings; for anyone else the server refuses them.
   const summary = useApiResource(() => (platformSettings ? platformSettingsApi.summary(propertyId) : Promise.resolve(null)), [propertyId, platformSettings]);
   const propertyName = me?.user.propertyMemberships.find((m) => m.propertyId === propertyId)?.property.name ?? summary.data?.propertyName ?? 'Property';
-  const currentLabel = groups.flatMap((group) => group.items).find((item) => item.id === active)?.label ?? 'Property settings';
   const select = (id: string) => {
     setActive(id);
     setNavOpen(false);
@@ -83,51 +82,33 @@ function Shell({
 
   return (
     <div className="pms-app-shell flex h-dvh min-h-0 bg-page text-ink">
-      <a href="#platform-property-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[70] focus:rounded-control focus:border focus:px-4 focus:py-2 focus:text-body focus:font-medium bg-surface border-border text-ink">
-        Skip to main content
-      </a>
+      <SkipLink to="platform-property-main" />
 
       {navOpen ? <div className="fixed inset-0 z-40 bg-ink/40 lg:hidden" onClick={() => setNavOpen(false)} aria-hidden="true" /> : null}
       <aside
         aria-label="Property settings navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-none flex-col border-r border-border bg-sidebar transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0 ${navOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`pms-rail fixed inset-y-0 left-0 z-50 flex w-(--rail-w) flex-none flex-col transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0 ${navOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
-        <div className="border-b border-border px-4 pb-4 pt-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-primary text-primary-foreground" aria-hidden="true">
-              <Lucide.Crown size={16} />
-            </span>
-            <div className="min-w-0">
-              <p className="font-brand truncate text-disp2 font-semibold leading-none text-ink">Hotel PMX</p>
-              <p className="mt-1 text-label font-medium text-ink-secondary">{names.console}</p>
-            </div>
-          </div>
-          <p className="mt-4 flex items-center gap-2 rounded-lg bg-subtle px-3 py-2 text-label font-medium text-ink">
-            <Lucide.Building2 size={16} className="flex-none text-primary" aria-hidden="true" />
-            <span className="truncate" title={propertyName}>{propertyName}</span>
-          </p>
-        </div>
+        <RailBrand subtitle={names.console} />
 
-        <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3" aria-label="Property settings">
-          <div className="flex flex-col gap-4">
+        <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-label="Property settings">
+          <div className="flex flex-col gap-3">
             {groups.map((group) => (
               <div key={group.title}>
-                <p className="px-3 pb-2 text-micro font-semibold text-ink-secondary">{group.title}</p>
+                <RailGroupLabel>{group.title}</RailGroupLabel>
                 <ul className="flex flex-col gap-0.5">
                   {group.items.map(({ id, label, icon: Icon }) => {
                     const selected = id === active;
                     return (
                       <li key={id}>
-                        <button
-                          type="button"
+                        <Button variant="bare"
                           onClick={() => select(id)}
                           aria-current={selected ? 'page' : undefined}
-                          className={`relative flex min-h-[40px] w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-body transition-colors ${selected ? 'bg-primary/10 font-medium text-primary' : 'font-medium text-ink-secondary hover:bg-subtle hover:text-ink'}`}
+                          className="pms-nav-item"
                         >
-                          {selected ? <span className="absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-r-full bg-primary" aria-hidden="true" /> : null}
-                          <Icon size={16} className={`flex-none ${selected ? 'text-primary' : 'text-ink-secondary'}`} aria-hidden="true" />
+                          <Icon size={18} className="flex-none" aria-hidden="true" />
                           <span className="min-w-0 flex-1 truncate">{label}</span>
-                        </button>
+                        </Button>
                       </li>
                     );
                   })}
@@ -137,31 +118,28 @@ function Shell({
           </div>
         </nav>
 
-        <div className="flex flex-col gap-0.5 border-t border-border p-3">
-          <button type="button" onClick={backToConsole} className="flex min-h-[40px] w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-label font-medium text-ink transition-colors hover:bg-subtle">
-            <Lucide.ArrowLeft size={16} className="text-primary" aria-hidden="true" />
+        <div className="flex flex-col gap-0.5 border-t border-border p-2">
+          <Button variant="bare" onClick={backToConsole} className="pms-nav-item">
+            <Lucide.ArrowLeft size={18} aria-hidden="true" />
             Back to console
-          </button>
-          <button type="button" onClick={() => setSwatcherOpen(true)} className="flex min-h-[40px] w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-label font-medium text-ink transition-colors hover:bg-subtle">
-            <Lucide.Palette size={16} className="text-primary" aria-hidden="true" />
-            Theme colors
-          </button>
+          </Button>
+          <Button variant="bare" onClick={() => setSwatcherOpen(true)} className="pms-nav-item">
+            <Lucide.Palette size={18} aria-hidden="true" />
+            Theme colours
+          </Button>
         </div>
       </aside>
 
       <div className="pms-app-column flex min-h-0 min-w-0 flex-1 flex-col bg-page">
-        <header className="relative z-30 flex-none border-b border-border backdrop-blur-xl" style={{ background: 'color-mix(in srgb, var(--color-surface) 88%, transparent)', boxShadow: 'var(--shadow-sm)' }}>
-          <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3">
+        <header className="relative z-30 flex-none border-b border-hairline bg-surface">
+          <div className="flex h-(--bar-h) w-full items-center justify-between gap-2 px-3 sm:px-4">
+            <div className="flex min-w-0 items-center gap-2">
               <IconButton onClick={() => setNavOpen(true)} aria-label="Open menu" className="flex-none lg:hidden">
                 <Lucide.Menu size={20} />
               </IconButton>
-              <h1 className="truncate text-title font-semibold text-ink">
-                {currentLabel}
-                <span className="font-medium text-ink-secondary"> · {propertyName}</span>
-              </h1>
+              <p className="truncate text-title font-semibold text-ink">{propertyName}</p>
             </div>
-            <div className="flex flex-none items-center gap-2 sm:gap-2">
+            <div className="flex flex-none items-center gap-2">
               <FullscreenToggle />
               <ProfileMenu
                 open={menuOpen}
@@ -192,19 +170,17 @@ function Shell({
         </header>
 
         <div data-app-scroll className="pms-app-scroll flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto">
-          <main id="platform-property-main" tabIndex={-1} key={active} className="pms-animate-fade-in mx-auto w-full max-w-[1600px] flex-1 bg-page px-4 py-4 lg:px-6 lg:py-6 2xl:max-w-[1760px]">
+          <main id="platform-property-main" tabIndex={-1} key={active} className="pms-animate-fade-in mx-auto w-full flex-1 bg-page p-3 sm:p-4">
             {active === DEPARTMENTS_ID ? (
               <div className="pms-page">
-                <div className="flex min-w-0 flex-1 flex-col gap-4">
-                  <SettingsBreadcrumb group={ACCESS_GROUP.title} item={currentLabel} />
+                <div className="pms-page">
                   <DepartmentsPanel propertyId={propertyId} />
                 </div>
               </div>
             ) : platformArea ? (
               // The same frame as the hotel's Settings screen: breadcrumb, then the section's own header and cards.
               <div className="pms-page">
-                <div className="flex min-w-0 flex-1 flex-col gap-4">
-                  <SettingsBreadcrumb group={PLATFORM_GROUP.title} item={currentLabel} />
+                <div className="pms-page">
                   <AreaPanel area={active} propertyId={propertyId} summary={summary.data} error={summary.error} onRetry={summary.refresh} />
                 </div>
               </div>
@@ -212,9 +188,7 @@ function Shell({
               renderSettings(active, select)
             )}
           </main>
-          <footer className="border-t border-border bg-surface px-4 py-4 lg:px-6">
-            <p className="tnum mx-auto w-full max-w-[1600px] text-label font-normal text-ink-secondary 2xl:max-w-[1760px]">Hotel PMX · {names.console} · Property settings</p>
-          </footer>
+          <AppFooter>Hotel PMX · {names.console} · Property settings</AppFooter>
         </div>
       </div>
 

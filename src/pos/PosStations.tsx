@@ -5,8 +5,9 @@ import { Card, CardTitle } from '../shared/components/ui/display';
 import { Button, IconButton } from '../shared/components/ui/primitives';
 import { usePos } from './posContext';
 import type { Named } from './posData';
-import { Empty, PosPage } from './PosPage';
+import { PosPage } from './PosPage';
 import { NameDialog, RemoveDialog } from './PosSetupDialogs';
+import { EmptyNote, OpsEmpty } from '../shared/components/ui/ops';
 
 /** Where dishes are made: each station with the printers its tickets come out of. */
 export function PosStationsPage() {
@@ -17,7 +18,6 @@ export function PosStationsPage() {
 
   return (
     <PosPage
-      icon={Lucide.CookingPot}
       title="Kitchen stations"
       subtitle="Where dishes are made, and the printers each station uses"
       action={
@@ -28,11 +28,11 @@ export function PosStationsPage() {
     >
       {stations.length === 0 &&
         (loaded ? (
-          <Empty icon={Lucide.CookingPot} title="No stations yet" hint="Add one, such as Main kitchen or Bar. Every menu item is sent to a station." />
+          <OpsEmpty icon={Lucide.CookingPot} title="No stations yet" hint="Add one, such as Main kitchen or Bar. Every menu item is sent to a station" />
         ) : (
-          <p className="py-8 text-center text-label text-ink-secondary">Loading the stations…</p>
+          <EmptyNote>Loading the stations…</EmptyNote>
         ))}
-      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {stations.map((station) => {
           const items = menu.filter((item) => item.stationId === station.id).length;
           const own = printers.filter((printer) => printer.stationId === station.id);
@@ -49,7 +49,6 @@ export function PosStationsPage() {
                 <CardTitle
                   title={station.name}
                   subtitle={`${items} menu ${items === 1 ? 'item' : 'items'}`}
-                  icon={Lucide.CookingPot}
                   action={
                     <IconButton
                       title={locked ?? `Remove ${station.name}`}
@@ -63,9 +62,9 @@ export function PosStationsPage() {
                   }
                 />
                 {own.length === 0 && <p className="text-label text-ink-secondary">No printer. Tickets show on the Kitchen screen.</p>}
-                <ul className="divide-y divide-divider">
+                <ul className="pms-rows">
                   {own.map((printer) => (
-                    <li key={printer.id} className="flex items-center gap-2 py-2 text-label">
+                    <li key={printer.id} className="flex items-center gap-2">
                       <Lucide.Printer size={16} aria-hidden="true" className="flex-none text-ink-secondary" />
                       <span className="min-w-0 flex-1 truncate font-medium text-ink">{printer.name}</span>
                       <IconButton
@@ -78,7 +77,7 @@ export function PosStationsPage() {
                     </li>
                   ))}
                 </ul>
-                <Button className="mt-3" icon={<Lucide.Plus size={16} />} aria-label={`Add a printer to ${station.name}`} onClick={() => setPrinterFor(station)}>
+                <Button className="mt-2" icon={<Lucide.Plus size={16} />} aria-label={`Add a printer to ${station.name}`} onClick={() => setPrinterFor(station)}>
                   Add printer
                 </Button>
               </Card>

@@ -7,6 +7,8 @@ import { Badge } from '../../../../shared/components/ui/display';
 import { RoomCategoryDetails } from './RoomCategoryDetails';
 import { RoomImages } from './RoomImages';
 import { bedSummary } from './bedSummary';
+import { OpsEmpty } from '../../../../shared/components/ui/ops';
+import { Button } from '../../../../shared/components/ui/primitives';
 
 type DialogTab = 'category' | 'rooms' | 'images';
 
@@ -21,8 +23,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 /** What this room is at a glance, so the dialog says who you are editing before any field does. */
 function Summary({ room }: { room: RoomDetails }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-subtle p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-center gap-3">
+    <div className="pms-panel pms-panel-sunken flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-2">
         <Lucide.BedDouble size={20} className="flex-none text-ink-secondary" aria-hidden="true" />
         <div className="min-w-0">
           <p className="truncate text-title font-semibold leading-tight text-ink">{room.name}</p>
@@ -32,10 +34,10 @@ function Summary({ room }: { room: RoomDetails }) {
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone="neutral" size="sm">{plural(room.roomCount, 'room')}</Badge>
-        <Badge tone="info" size="sm">Up to {plural(room.maxOccupancy, 'guest')}</Badge>
+        <Badge tone="neutral">{plural(room.roomCount, 'room')}</Badge>
+        <Badge tone="info">Up to {plural(room.maxOccupancy, 'guest')}</Badge>
         {room.mealPlans.map((plan) => (
-          <Badge key={plan} tone="success" size="sm">{plan}</Badge>
+          <Badge key={plan} tone="success">{plan}</Badge>
         ))}
       </div>
     </div>
@@ -45,15 +47,12 @@ function Summary({ room }: { room: RoomDetails }) {
 function RoomsInCategory({ room, others }: { room: RoomDetails; others: RoomDetails[] }) {
   if (!room.categoryId) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-12 text-center">
-        <Lucide.Tag size={26} className="text-ink-secondary" aria-hidden="true" />
-        <p className="max-w-xs text-label text-ink-secondary">This room has no category yet, so it is not grouped with other rooms.</p>
-      </div>
+      <OpsEmpty icon={Lucide.Tag} title="This room has no category yet, so it is not grouped with other rooms." />
     );
   }
   const total = others.reduce((sum, r) => sum + r.roomCount, 0);
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       <p className="text-label text-ink-secondary">
         <span className="font-medium text-ink">{plural(others.length, 'offering')}</span> in{' '}
         {room.category?.name ?? 'this category'}, {plural(total, 'room')} in total.
@@ -62,14 +61,14 @@ function RoomsInCategory({ room, others }: { room: RoomDetails; others: RoomDeta
         {others.map((r) => (
           <li
             key={r.id}
-            className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 ${
-              r.id === room.id ? 'border-primary/40 bg-primary/5' : 'border-border bg-surface'
+            className={`flex items-center justify-between gap-2 pms-choice ${
+              r.id === room.id ? 'is-on' : ''
             }`}
           >
             <div className="min-w-0">
               <p className="flex items-center gap-2 truncate text-body font-medium text-ink">
                 <span className="truncate">{r.name}</span>
-                {r.id === room.id ? <Badge tone="info" size="sm">This room</Badge> : null}
+                {r.id === room.id ? <Badge tone="info">This room</Badge> : null}
               </p>
               <p className="truncate text-label text-ink-secondary">
                 {bedSummary(r)} · up to {plural(r.maxOccupancy, 'guest')}
@@ -119,10 +118,10 @@ export function RoomCategoryDialog({
   return (
     <Modal open={room !== null} onClose={onClose} title="Room category" subtitle={room ? room.name : undefined} xl>
       {room && (
-        <div className="flex flex-col gap-4 py-1">
+        <div className="flex flex-col gap-2 py-1">
           <Summary room={room} />
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-5">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-2">
             <div
               role="tablist"
               aria-label="Room sections"
@@ -133,18 +132,17 @@ export function RoomCategoryDialog({
               {TABS.map(({ id, label, hint, icon: Icon }) => {
                 const selected = tab === id;
                 return (
-                  <button
+                  <Button variant="bare"
                     key={id}
                     id={`room-tab-${id}`}
-                    type="button"
                     role="tab"
                     aria-selected={selected}
                     aria-controls={`room-panel-${id}`}
                     tabIndex={selected ? 0 : -1}
                     onClick={() => setTab(id)}
-                    className={`flex min-h-[44px] flex-none cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-left transition-colors md:w-full ${
+                    className={`flex flex-none items-center gap-2 pms-choice text-left md:w-full ${
                       selected
-                        ? 'border-primary/40 bg-primary/10 text-primary'
+                        ? 'is-on text-primary'
                         : 'border-transparent text-ink-secondary hover:bg-subtle hover:text-ink'
                     }`}
                   >
@@ -153,7 +151,7 @@ export function RoomCategoryDialog({
                       <span className="block whitespace-nowrap text-body font-medium leading-tight">{label}</span>
                       <span className="hidden truncate text-label font-normal text-ink-secondary md:block">{hint}</span>
                     </span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>

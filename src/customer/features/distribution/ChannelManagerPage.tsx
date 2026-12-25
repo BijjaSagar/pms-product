@@ -34,8 +34,10 @@ import { PageTabs } from '../../../shared/components/ui/PageTabs';
 import type { PageTab } from '../../../shared/components/ui/PageTabs';
 import { SummaryStrip } from '../../../shared/components/ui/SummaryStrip';
 import type { SummaryItem } from '../../../shared/components/ui/SummaryStrip';
-import { Badge } from '../../../shared/components/ui/display';
+import { Badge, Card } from '../../../shared/components/ui/display';
 import type { BadgeTone } from '../../../shared/utils/status';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 
 const TABS: PageTab<ChannelTabId>[] = [
   { id: 'inventory', label: 'Inventory', icon: Lucide.CalendarDays },
@@ -218,11 +220,11 @@ export function ChannelManager() {
   };
 
   const metrics: SummaryItem[] = [
-    { label: 'Connected channels', value: `${connectedCount}/${channels.length}`, hint: `${issueCount} require attention`, icon: Lucide.Link2, tone: issueCount ? 'warning' : 'success' },
-    { label: 'Room nights', value: String(performanceTotals.roomNights), hint: 'Next 30 days', icon: Lucide.BedDouble, tone: 'primary' },
-    { label: 'Bookings this month', value: String(monthlyBookings), hint: 'Across connected channels', icon: Lucide.CalendarDays, tone: 'info' },
-    { label: 'Channel revenue', value: formatMoney(performanceTotals.revenue), hint: 'Last 30 days', icon: Lucide.CircleDollarSign, tone: 'success' },
-    { label: 'Channel issues', value: String(issueCount), hint: issueCount ? 'Reconnect required' : 'All channels healthy', icon: Lucide.AlertCircle, tone: issueCount ? 'danger' : 'success' },
+    { label: 'Connected channels', value: `${connectedCount}/${channels.length}`, hint: `${issueCount} require attention`, tone: issueCount ? 'warning' : 'success' },
+    { label: 'Room nights', value: String(performanceTotals.roomNights), hint: 'Next 30 days', tone: 'primary' },
+    { label: 'Bookings this month', value: String(monthlyBookings), hint: 'All channels', tone: 'info' },
+    { label: 'Channel revenue', value: formatMoney(performanceTotals.revenue), hint: 'Last 30 days', tone: 'success' },
+    { label: 'Channel issues', value: String(issueCount), hint: issueCount ? 'To reconnect' : 'All channels healthy', tone: issueCount ? 'danger' : 'success' },
   ];
 
   const handleMappingChange = (id: string, field: keyof RateMapping, value: string) => {
@@ -286,22 +288,16 @@ export function ChannelManager() {
   const selectedStatus = selectedChannel ? STATUS[selectedChannel.status] : null;
 
   return (
-    <div className="pms-page gap-5">
+    <div className="pms-page">
       {/* Title and the actions, from most to least used */}
-      <header className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <Lucide.Globe size={20} className="mt-0.5 flex-none text-ink-secondary" aria-hidden="true" />
-          <div className="min-w-0">
-            <h1 className="text-disp3 font-semibold leading-tight text-ink">Channel manager</h1>
-            <p className="mt-0.5 text-label text-ink-secondary">OTA connections, inventory distribution and booking performance.</p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        title="Channel manager"
+        subtitle="Booking channels, rooms and rates"
+        action={<>
           <span role="status" className="mr-1">
             {hasUnpublishedChanges ? <Badge tone="warning" dot>Unpublished changes</Badge> : <Badge tone="success" dot>Up to date</Badge>}
           </span>
-          <label className="flex min-h-[34px] cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3 md:min-h-[32px]">
+          <label className="flex min-h-(--control-h) cursor-pointer items-center gap-2 rounded-control border border-border bg-surface px-2">
             <span className="text-label font-medium text-ink-secondary">Auto-sync</span>
             <Switch label="Auto-sync" checked={settings.autoSync} onChange={(next) => handleSettingsChange('autoSync', next)} />
           </label>
@@ -320,12 +316,12 @@ export function ChannelManager() {
           <Button variant="primary" onClick={() => setShowAddChannel(true)} icon={<Lucide.Plus size={16} />}>
             Add channel
           </Button>
-        </div>
-      </header>
+        </>}
+      />
 
       {issueCount > 0 && (
-        <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-danger-border bg-danger-bg p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
+        <div role="alert" className="pms-notice pms-notice-danger flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2">
             <Lucide.AlertCircle size={16} className="mt-0.5 flex-none text-danger-text" aria-hidden="true" />
             <div>
               <p className="text-body font-semibold text-danger-text">
@@ -336,7 +332,7 @@ export function ChannelManager() {
               </p>
             </div>
           </div>
-          <Button variant="danger" onClick={() => channelsWithErrors.forEach(handleReconnect)} icon={<Lucide.Link2 size={16} />} className="flex-none">
+          <Button variant="secondary" onClick={() => channelsWithErrors.forEach(handleReconnect)} icon={<Lucide.Link2 size={16} />} className="flex-none">
             Reconnect {issueCount === 1 ? 'channel' : 'all'}
           </Button>
         </div>
@@ -344,18 +340,18 @@ export function ChannelManager() {
 
       <SummaryStrip label="Channel manager summary" items={metrics} />
 
-      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.75fr)] xl:items-start">
+      <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
         <ChannelDirectoryPanel channels={channels} selectedChannelId={selectedChannel?.id ?? ''} syncingChannelIds={syncingChannelIds} globalSyncing={isSyncing} onSelect={setSelectedChannelId} onSync={handleChannelSync} onReconnect={handleReconnect} />
 
         {selectedChannel && selectedStatus ? (
-          <section className="pms-card flex min-w-0 flex-col p-4 sm:p-5" aria-labelledby="channel-detail-title">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
+          <Card className="flex flex-col" role="region" aria-labelledby="channel-detail-title">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
                 <ChannelLogo channel={selectedChannel} size="lg" />
                 <div className="min-w-0">
                   <h2 id="channel-detail-title" className="truncate text-title font-semibold text-ink">{selectedChannel.name}</h2>
                   <div className="mt-1">
-                    <Badge tone={selectedStatus.tone} size="sm" dot>{selectedStatus.label}</Badge>
+                    <Badge tone={selectedStatus.tone} dot>{selectedStatus.label}</Badge>
                   </div>
                 </div>
               </div>
@@ -365,44 +361,44 @@ export function ChannelManager() {
             </div>
 
             {selectedChannel.status === 'error' && (
-              <div className="mt-4 rounded-xl border border-danger-border bg-danger-bg p-3 text-label leading-relaxed text-danger-text">
+              <div className="pms-notice pms-notice-danger mt-2">
                 <span className="font-semibold">Connection error</span>
                 <br />
                 {selectedChannel.errorDetail}
               </div>
             )}
 
-            <dl className="mt-4 grid grid-cols-3 gap-2">
+            <dl className="mt-2 grid grid-cols-3 gap-3">
               {[
                 ['Rooms', String(selectedChannel.activeRooms)],
                 ['Bookings MTD', String(selectedChannel.bookingsMtd)],
                 ['Sync health', `${selectedChannel.syncSuccess}%`],
               ].map(([label, value]) => (
-                <div key={label} className="rounded-xl bg-subtle px-2 py-2 text-center">
-                  <dt className="truncate text-micro font-semibold text-ink-secondary">{label}</dt>
-                  <dd className="tnum mt-1 text-title font-semibold text-ink">{value}</dd>
+                <div key={label} className="min-w-0">
+                  <dt className="truncate text-label text-ink-secondary">{label}</dt>
+                  <dd className="tnum text-disp2 font-semibold text-ink">{value}</dd>
                 </div>
               ))}
             </dl>
 
-            <div className="mt-4 flex items-center justify-between gap-2 text-label">
+            <div className="mt-2 flex items-center justify-between gap-2 text-label">
               <span className="text-ink-secondary">Last sync</span>
               <span className={`font-medium ${selectedChannel.status === 'error' ? 'text-danger-text' : 'text-ink-secondary'}`}>{selectedChannel.lastSync}</span>
             </div>
-            <div className="mt-2 flex items-center justify-between gap-2 text-label">
+            <div className="mt-1 flex items-center justify-between gap-2 text-label">
               <span className="text-ink-secondary">Rate mappings</span>
-              <Button variant="link" onClick={() => handleTabChange('mapping')} className="hover:underline">
+              <Button variant="secondary" onClick={() => handleTabChange('mapping')}>
                 {mappedCount} mapped · Review
               </Button>
             </div>
 
-            <div className="mt-auto flex gap-2 pt-5">
+            <div className="mt-auto flex gap-2 pt-2">
               {selectedChannel.status === 'error' ? (
-                <Button variant="primary" onClick={() => handleReconnect(selectedChannel)} icon={<Lucide.Link2 size={16} />} className="flex-1">
+                <Button variant="secondary" onClick={() => handleReconnect(selectedChannel)} icon={<Lucide.Link2 size={16} />} className="flex-1">
                   Reconnect
                 </Button>
               ) : (
-                <Button variant="primary" onClick={() => handleChannelSync(selectedChannel)} disabled={selectedChannel.status === 'paused'} icon={<Lucide.RefreshCw size={16} />} className="flex-1">
+                <Button variant="secondary" onClick={() => handleChannelSync(selectedChannel)} disabled={selectedChannel.status === 'paused'} icon={<Lucide.RefreshCw size={16} />} className="flex-1">
                   Sync channel
                 </Button>
               )}
@@ -410,17 +406,17 @@ export function ChannelManager() {
                 {selectedChannel.status === 'paused' ? 'Resume' : 'Pause'}
               </Button>
             </div>
-          </section>
+          </Card>
         ) : null}
       </div>
 
       <div className="flex min-w-0 flex-col gap-3">
         <PageTabs label="Channel manager sections" idPrefix="channel" panelId="channel-tab-panel" tabs={TABS} active={activeTab} onChange={handleTabChange} />
 
-        <div id="channel-tab-panel" role="tabpanel" aria-labelledby={`channel-tab-${activeTab}`} className="pms-card min-w-0 p-3 sm:p-4">
+        <div id="channel-tab-panel" role="tabpanel" aria-labelledby={`channel-tab-${activeTab}`} className="min-w-0">
           {activeTab === 'inventory' && <InventoryPanel dates={dates} rows={inventory} roomFilter={roomFilter} dateLabel={dateLabel} lastUpdatedLabel={lastGlobalSync} onRoomFilterChange={setRoomFilter} onPrevious={() => setRangeStart((current) => shiftDate(current, -15))} onNext={() => setRangeStart((current) => shiftDate(current, 15))} onToday={() => setRangeStart(shiftDate(BUSINESS_DATE, -3))} onSelectCell={handleInventoryCellSelect} />}
           {activeTab === 'rates' && <RatesPanel channels={channels} performance={performance} channelFilter={channelFilter} onChannelFilterChange={setChannelFilter} />}
-          {activeTab === 'restrictions' && <div className="flex flex-col gap-4"><ChannelRestrictionsPanel settings={settings} onChange={handleSettingsChange} /><SyncSettingsPanel settings={settings} expanded={settingsExpanded} onToggleExpanded={() => setSettingsExpanded((value) => !value)} onChange={handleSettingsChange} onSave={handleSaveSettings} /></div>}
+          {activeTab === 'restrictions' && <div className="flex flex-col gap-3"><ChannelRestrictionsPanel settings={settings} onChange={handleSettingsChange} /><SyncSettingsPanel settings={settings} expanded={settingsExpanded} onToggleExpanded={() => setSettingsExpanded((value) => !value)} onChange={handleSettingsChange} onSave={handleSaveSettings} /></div>}
           {activeTab === 'mapping' && <MappingPanel mappings={mappings} channels={channels} onChange={handleMappingChange} onAdd={handleAddMapping} onSave={handleSaveMappings} />}
           {activeTab === 'promotions' && <PromotionsPanel channels={channels} bookings={bookings} channelFilter={channelFilter} onChannelFilterChange={setChannelFilter} onViewAll={() => setShowAllBookings(true)} />}
         </div>
@@ -437,20 +433,20 @@ export function ChannelManager() {
               return (
                 <li
                   key={log.id}
-                  className={`flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-start sm:justify-between ${failed ? 'border-danger-border bg-danger-bg' : 'border-border bg-subtle'}`}
+                  className={`flex flex-col gap-2 rounded-control border p-2 sm:flex-row sm:items-start sm:justify-between ${failed ? 'border-danger-border bg-danger-bg' : 'border-border bg-subtle'}`}
                 >
                   <div className="flex min-w-0 items-start gap-2">
-                    <span className={`mt-2 h-2 w-2 flex-none rounded-full ${failed ? 'bg-danger-text' : running ? ' bg-warning-text' : 'bg-success-text'}`} aria-hidden="true" />
+                    <span className={`mt-1 h-2 w-2 flex-none rounded-full ${failed ? 'bg-danger-text' : running ? ' bg-warning-text' : 'bg-success-text'}`} aria-hidden="true" />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="text-label font-semibold text-ink">{channelNames.get(log.channelId) ?? (log.channelId === 'system' ? 'Channel Manager' : log.channelId)}</span>
-                        <span className="font-mono text-micro text-ink-secondary">{log.time}</span>
-                        <span className="rounded bg-primary/10 px-2 py-0.5 text-micro font-medium text-primary">{log.event}</span>
+                        <span className="font-mono text-label text-ink-secondary">{log.time}</span>
+                        <span className="rounded bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">{log.event}</span>
                       </div>
                       <p className="mt-1 text-label leading-relaxed text-ink-secondary">{log.detail}</p>
                     </div>
                   </div>
-                  <Badge size="sm" tone={failed ? 'danger' : running ? 'warning' : 'success'}>{log.status}</Badge>
+                  <Badge tone={failed ? 'danger' : running ? 'warning' : 'success'}>{log.status}</Badge>
                 </li>
               );
             })}
@@ -459,25 +455,25 @@ export function ChannelManager() {
       )}
 
       {showAllBookings && (
-        <Modal open onClose={() => setShowAllBookings(false)} title="Recent channel bookings" subtitle="Incoming reservations from connected distribution channels." wide footer={<Button variant="primary" onClick={() => setShowAllBookings(false)}>Close</Button>}>
+        <Modal open onClose={() => setShowAllBookings(false)} title="Recent channel bookings" subtitle="Incoming reservations from connected distribution channels" wide footer={<Button variant="primary" onClick={() => setShowAllBookings(false)}>Close</Button>}>
           <div className="pms-table-scroll overflow-x-auto">
-            <table className="pms-table min-w-[620px]">
-              <thead>
-                <tr><th>Channel</th><th>Booking ID</th><th>Guest</th><th>Room type</th><th>Stay dates</th><th>Status</th></tr>
-              </thead>
-              <tbody>
+            <Table className="min-w-[620px]">
+              <TableHeader>
+                <TableRow><TableHeaderCell>Channel</TableHeaderCell><TableHeaderCell>Booking ID</TableHeaderCell><TableHeaderCell>Guest</TableHeaderCell><TableHeaderCell>Room type</TableHeaderCell><TableHeaderCell>Stay dates</TableHeaderCell><TableHeaderCell>Status</TableHeaderCell></TableRow>
+              </TableHeader>
+              <TableBody>
                 {bookings.map((booking) => (
-                  <tr key={booking.id}>
-                    <td>{channelNames.get(booking.channelId) ?? booking.channelId}</td>
-                    <td className="font-mono text-label">{booking.id}</td>
-                    <td className="font-medium">{booking.guestName}</td>
-                    <td>{booking.roomType}</td>
-                    <td>{booking.checkIn} – {booking.checkOut}</td>
-                    <td>{booking.status}</td>
-                  </tr>
+                  <TableRow key={booking.id}>
+                    <TableCell>{channelNames.get(booking.channelId) ?? booking.channelId}</TableCell>
+                    <TableCell>{booking.id}</TableCell>
+                    <TableCell className="font-medium">{booking.guestName}</TableCell>
+                    <TableCell>{booking.roomType}</TableCell>
+                    <TableCell>{booking.checkIn} – {booking.checkOut}</TableCell>
+                    <TableCell>{booking.status}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </Modal>
       )}
@@ -495,7 +491,7 @@ export function ChannelManager() {
             </>
           )}
         >
-          <Field label="Rooms available to channels" hint="The override applies to this room type and date in the local demo inventory.">
+          <Field label="Rooms available to channels" hint="The override applies to this room type and date in the local demo inventory">
             <TextField autoFocus type="number" min={0} max={selectedCell.total} value={cellDraft} onChange={(event) => setCellDraft(event.target.value)} />
           </Field>
         </Modal>

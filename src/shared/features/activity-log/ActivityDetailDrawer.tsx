@@ -4,7 +4,7 @@ import { Drawer } from '../../components/ui/overlays';
 import { Button } from '../../components/ui/primitives';
 import { toast } from '../../utils/toast';
 import type { ActivityEntry } from '../../services/activityApi';
-import { deviceLabel, fieldName, fullStamp, readableDetail, roleName, showValue } from './activityMeta';
+import { deviceLabel, fieldName, fullStamp, readableDetail, roleName, showValue, subjectText } from './activityMeta';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -37,9 +37,9 @@ export function ActivityDetailDrawer({ entry, onClose }: { entry: ActivityEntry 
   const ids: Array<[string, string | null]> = [['Action', entry.action], ['Record ID', entry.targetId], ['Request ID', entry.requestId], ['Entry ID', entry.id]];
 
   return (
-    <Drawer open onClose={onClose} title={entry.summary} subtitle={entry.subject ?? undefined}>
-      <div className="flex flex-col gap-6">
-        <dl className="divide-y divide-divider">
+    <Drawer open onClose={onClose} title={entry.summary} subtitle={entry.subject ? subjectText(entry.subject) : undefined}>
+      <div className="flex flex-col gap-2">
+        <dl className="divide-y divide-hairline">
           <Row label="Who">
             {entry.actor.name} <span className="text-ink-secondary">· {roleName(entry.actor.role)}</span>
           </Row>
@@ -56,12 +56,12 @@ export function ActivityDetailDrawer({ entry, onClose }: { entry: ActivityEntry 
 
         {changes.length > 0 ? (
           <section aria-label="What changed">
-            <h3 className="mb-1 text-body font-medium text-ink">What changed</h3>
-            <dl className="divide-y divide-divider">
+            <h3 className="mb-1 text-body font-semibold text-ink">What changed</h3>
+            <dl className="divide-y divide-hairline">
               {changes.map((change) => (
                 <div key={change.field} className="py-2">
                   <dt className="text-label text-ink-secondary">{fieldName(change.field)}</dt>
-                  <dd className="mt-1 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
+                  <dd className="mt-1 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3">
                     <Value value={change.before} muted />
                     <Lucide.ArrowRight size={16} aria-label="became" className="mt-0.5 text-ink-secondary" />
                     <Value value={change.after} />
@@ -74,8 +74,8 @@ export function ActivityDetailDrawer({ entry, onClose }: { entry: ActivityEntry 
 
         {facts.length > 0 ? (
           <section aria-label="Details">
-            <h3 className="mb-1 text-body font-medium text-ink">Details</h3>
-            <dl className="divide-y divide-divider">
+            <h3 className="mb-1 text-body font-semibold text-ink">Details</h3>
+            <dl className="divide-y divide-hairline">
               {facts.map(([key, value]) => (
                 <Row key={key} label={fieldName(key)}>
                   <Value value={value} />
@@ -85,9 +85,9 @@ export function ActivityDetailDrawer({ entry, onClose }: { entry: ActivityEntry 
           </section>
         ) : null}
 
-        <details className="border-t border-divider pt-3">
+        <details className="border-t border-hairline pt-2">
           <summary className="cursor-pointer text-label font-medium text-ink-secondary hover:text-ink">Technical details</summary>
-          <dl className="mt-2">
+          <dl className="mt-1">
             {ids.map(([label, value]) =>
               value ? (
                 <Row key={label} label={label}>
@@ -97,9 +97,9 @@ export function ActivityDetailDrawer({ entry, onClose }: { entry: ActivityEntry 
             )}
           </dl>
           {entry.detail ? (
-            <pre className="mt-2 max-h-72 overflow-auto rounded-xl border border-border bg-page p-3 font-mono text-label text-ink">{JSON.stringify(entry.detail, null, 2)}</pre>
+            <pre className="mt-1 max-h-72 overflow-auto rounded-control border border-border bg-page p-2 font-mono text-label text-ink">{JSON.stringify(entry.detail, null, 2)}</pre>
           ) : null}
-          <div className="mt-3">
+          <div className="mt-2">
             <Button variant="secondary" icon={<Lucide.Copy size={16} />} onClick={() => copy(JSON.stringify(entry, null, 2), 'Entry')}>
               Copy all
             </Button>

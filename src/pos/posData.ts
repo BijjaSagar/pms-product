@@ -1,3 +1,4 @@
+import { showTime } from '../shared/utils/date';
 /** The POS's types and sums. */
 
 export const TAX_CATEGORIES = [
@@ -189,9 +190,13 @@ export function billOf(lines: { price: number; qty: number; tax: TaxId }[], disc
 
 export const saleTotal = (sale: Sale): number => billOf(sale.items, sale.discount).total;
 
-export const clock = (at?: number): string => new Date(at ?? Date.now()).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+export const clock = (at?: number): string => showTime(at ?? Date.now());
 
 export const minutesSince = (at: number): number => Math.max(0, Math.floor((Date.now() - at) / 60_000));
+
+/** How long something has waited, short enough for a ticket: "45 min", "3 h 5 min", "2 d 15 h". */
+export const waited = (minutes: number): string =>
+  minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${Math.floor(minutes / 1440)} d ${Math.floor((minutes % 1440) / 60)} h`;
 
 export const newId = (): string => crypto.randomUUID();
 

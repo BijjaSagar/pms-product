@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import * as Lucide from 'lucide-react';
 import { reservationSettingsApi, type ReservationSettingsDetails } from '../../../../shared/services/reservationSettingsApi';
 import { useApiResource } from '../../../../shared/services/useApiResource';
 import { displayError } from '../../../../shared/services/errors';
@@ -8,7 +7,8 @@ import { TextField } from '../../../../shared/components/ui/primitives';
 import { Field } from '../../../../shared/components/ui/controls';
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
 import { FormSection, ReadOnlyNotice, ToggleRow } from '../components/SettingsKit';
-import { SettingsHeader, UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
+import { UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
 
 type FlagKey = 'considerDirtyRoomForParkingLot' | 'softBlockForDoNotMove' | 'allowZeroRateBookings' | 'moveCheckInCheckOutBooking';
 
@@ -91,7 +91,7 @@ function ReservationSettingsForm({
 
   const handleSave = async () => {
     const numbers = {
-      maxReservationNumber: whole(form.maxReservationNumber, 'Max Reservation Number', 0, 999_999_999),
+      maxReservationNumber: whole(form.maxReservationNumber, 'Max reservation number', 0, 999_999_999),
       infantCount: whole(form.infantCount, 'Infant count', 0, 20),
       infantMinAge: whole(form.infantMinAge, 'Minimum age of infant', 0, 17),
       infantMaxAge: whole(form.infantMaxAge, 'Maximum age of infant', 0, 17),
@@ -133,38 +133,41 @@ function ReservationSettingsForm({
 
   return (
     <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
-      <div className="flex flex-col gap-5">
-        <SettingsHeader title="Reservation settings" description="Numbering, guest ages and booking rules" />
+      <div className="pms-page">
+        <PageHeader title="Reservation settings" subtitle="Numbering, guest ages and booking rules" />
         {!canEdit ? <ReadOnlyNotice what="reservation settings" /> : null}
 
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
-          <FormSection icon={Lucide.Hash} title="Reservation numbering" subtitle="How booking numbers are issued">
-            {text('reservationPrefix', 'Reservation prefix', { maxLength: 20 })}
-            {text('maxReservationNumber', 'Max reservation number', { number: true })}
-          </FormSection>
+        <div className="pms-fill grid grid-cols-1 gap-3 xl:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-3">
+            <FormSection title="Reservation numbering" subtitle="How booking numbers are issued">
+              {text('reservationPrefix', 'Reservation prefix', { maxLength: 20 })}
+              {text('maxReservationNumber', 'Max reservation number', { number: true })}
+            </FormSection>
 
-          <FormSection icon={Lucide.Baby} title="Guest ages" subtitle="Whole years, 0 to 17">
-            {text('infantCount', 'Infant count', { number: true })}
-            {text('infantDisplayText', 'Infant display text', { maxLength: 20 })}
-            {text('infantMinAge', 'Minimum age of infant', { number: true })}
-            {text('infantMaxAge', 'Maximum age of infant', { number: true })}
-            {text('chargeableChildMinAge', 'Minimum age of chargeable child', { number: true })}
-            {text('chargeableChildMaxAge', 'Maximum age of chargeable child', { number: true })}
-          </FormSection>
-
-          <FormSection icon={Lucide.CalendarCheck} title="Stay & booking rules" subtitle="How bookings and rooms are treated">
-            {text('daysBetweenCheckInCheckOut', 'Days between check-in and check-out', { number: true, hint: '1 to 365 days' })}
-            <div className="flex flex-col gap-2 sm:col-span-2">
-              {FLAGS.map(({ key, label }) => (
-                <ToggleRow
-                  key={key}
-                  label={label}
-                  checked={form.flags[key]}
-                  onChange={(checked) => setForm({ ...form, flags: { ...form.flags, [key]: checked } })}
-                />
-              ))}
-            </div>
-          </FormSection>
+            <FormSection title="Guest ages" subtitle="Whole years, 0 to 17">
+              {text('infantCount', 'Infant count', { number: true })}
+              {text('infantDisplayText', 'Infant display text', { maxLength: 20 })}
+              {text('infantMinAge', 'Minimum age of infant', { number: true })}
+              {text('infantMaxAge', 'Maximum age of infant', { number: true })}
+              {text('chargeableChildMinAge', 'Minimum age of chargeable child', { number: true })}
+              {text('chargeableChildMaxAge', 'Maximum age of chargeable child', { number: true })}
+            </FormSection>
+          </div>
+          <div className="flex min-w-0 flex-col gap-3">
+            <FormSection title="Stay & booking rules" subtitle="How bookings and rooms are treated">
+              {text('daysBetweenCheckInCheckOut', 'Longest stay (days)', { number: true, hint: '1 to 365 days' })}
+              <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2">
+                {FLAGS.map(({ key, label }) => (
+                  <ToggleRow
+                    key={key}
+                    label={label}
+                    checked={form.flags[key]}
+                    onChange={(checked) => setForm({ ...form, flags: { ...form.flags, [key]: checked } })}
+                  />
+                ))}
+              </div>
+            </FormSection>
+          </div>
         </div>
 
         {canEdit ? (

@@ -10,6 +10,7 @@ import { Button, IconButton } from '../../../../shared/components/ui/primitives'
 import { ConfirmDialog, PromptDialog } from '../../../../shared/components/ui/overlays';
 import { NotStoredNote } from './SettingsKit';
 import { AuthImage } from './AuthImage';
+import { EmptyNote } from '../../../../shared/components/ui/ops';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGES = 20;
@@ -80,9 +81,9 @@ export function RoomImages({ propertyId, room, canEdit }: { propertyId: string; 
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2">
       {isServerProperty(propertyId) && <NotStoredNote />}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-label text-ink-secondary">
           <span className="font-medium text-ink">{images.length}</span> of {MAX_IMAGES} images · JPEG, PNG or WebP, up to 5 MB each
         </p>
@@ -102,20 +103,18 @@ export function RoomImages({ propertyId, room, canEdit }: { propertyId: string; 
           title={canEdit ? undefined : 'Only administrators can change room images'}
           icon={uploading ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Upload size={16} />}
         >
-          {uploading ? 'Uploading…' : 'Upload Images'}
+          {uploading ? 'Uploading…' : 'Upload images'}
         </Button>
       </div>
 
       {images.length === 0 ? (
-        <p className="py-10 text-center text-label text-ink-secondary">
-          {resource.error ?? (resource.loading ? 'Loading images…' : 'No images yet.')}
-        </p>
+        <EmptyNote>{resource.error ?? (resource.loading ? 'Loading images…' : 'No images yet')}</EmptyNote>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {images.map((image) => (
             <li
               key={image.id}
-              className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface"
+              className="flex flex-col overflow-hidden rounded-control border border-border bg-surface"
             >
               <div className="aspect-[4/3] w-full overflow-hidden bg-subtle">
                 <AuthImage
@@ -123,10 +122,10 @@ export function RoomImages({ propertyId, room, canEdit }: { propertyId: string; 
                   alt={image.caption ?? image.fileName}
                 />
               </div>
-              <div className="flex items-center justify-between gap-2 p-3">
+              <div className="flex items-center justify-between gap-2 p-2">
                 <div className="min-w-0">
                   <p className="truncate text-label font-semibold text-ink">{image.caption || 'No caption'}</p>
-                  <p className="truncate text-micro text-ink-secondary">{image.fileName}</p>
+                  <p className="truncate text-label text-ink-secondary">{image.fileName}</p>
                 </div>
                 <div className="flex flex-none items-center gap-2">
                   <IconButton title="Edit caption" onClick={() => setCaptioning(image)} disabled={!canEdit}>

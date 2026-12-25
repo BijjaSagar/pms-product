@@ -1,9 +1,14 @@
-import { NumberInput } from '../../../../shared/components/ui/primitives';
+import { IconButton, NumberInput, SelectField } from '../../../../shared/components/ui/primitives';
 import { useEffect, useMemo, useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { useAuth } from '../../../../shared/features/auth/AuthContext';
 import { posApi } from '../../../../shared/services/posApi';
 import type { OutletAddonLine, OutletCatalogItem, RoomRequirement } from './types';
+import { Card, CardTitle } from '../../../../shared/components/ui/display';
+import { FilterChips, OpsEmpty } from '../../../../shared/components/ui/ops';
+import { Field } from '../../../../shared/components/ui/controls';
+import { formatINR } from '../../../../shared/utils/currency';
+import { plural } from '../../front-desk/deskText';
 
 interface Props {
   requirements: RoomRequirement[];
@@ -42,63 +47,67 @@ export function OutletPOSSection({ requirements, addons, noPost, defaultBillingR
   const addonTotal = addons.reduce((sum, addon) => sum + addon.unitPrice * addon.quantity, 0);
 
   return (
-    <section className="min-w-0 pms-card !p-4 md:!p-5 flex flex-col gap-4">
-      <div className="flex flex-col gap-3 border-b border-divider pb-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
-        <div className="flex items-center gap-2">
-          <Lucide.Receipt size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
-          <div><h2 className="text-title font-semibold text-ink ">Outlet & point of sale charges</h2><p className="text-label text-ink-secondary mt-0.5">Add items from the POS menu to this booking.</p></div>
-        </div>
-        <span className="rounded-md bg-subtle px-3 py-1 text-micro font-semibold text-ink-secondary">{addons.length} item(s) · ₹{addonTotal.toLocaleString('en-IN')}</span>
-      </div>
+    <Card className="flex flex-col gap-3">
+      <CardTitle
+        title="Outlet and point of sale charges"
+        subtitle="Add items from the POS menu to this booking"
+        action={<span className="tnum text-label text-ink-secondary">{plural(addons.length, 'item')} · {formatINR(addonTotal)}</span>}
+      />
 
-      {noPost && <div className="flex items-start gap-2 rounded-xl border border-warning-border bg-warning-bg p-3 text-label leading-relaxed text-warning-text" role="status"><Lucide.Info size={16} className="mt-0.5 flex-none" /><span><strong>No Post is enabled.</strong> Add-ons are marked for direct settlement and won’t be routed to a room folio.</span></div>}
+      {noPost && <div className="pms-notice pms-notice-warning flex items-start gap-2" role="status"><Lucide.Info size={16} className="mt-0.5 flex-none" aria-hidden="true" /><span>No post is on: add-ons are settled directly and do not go on the room bill</span></div>}
 
       <div>
-        <div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-title font-semibold text-ink">Available services</h3><span className="text-micro text-ink-secondary">From the POS menu</span></div>
-        <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter the menu by category">
-          {[{ id: 'all', label: 'All items' }, ...outlets.map((id) => ({ id, label: outletNames.get(id) ?? id }))].map((outlet) => (
-            <button key={outlet.id} type="button" onClick={() => setActiveOutlet(outlet.id)} aria-pressed={activeOutlet === outlet.id} className={`min-h-[32px] flex-none rounded-md border px-3 text-label font-medium transition-colors ${activeOutlet === outlet.id ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white' : 'border-border bg-surface text-ink-secondary hover:bg-page'}`}>{outlet.label}</button>
-          ))}
+        <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-body font-semibold text-ink">Available services</h3><span className="text-label text-ink-secondary">Prices before tax</span></div>
+        <div className="mb-2">
+          <FilterChips
+            label="Filter the menu by category"
+            value={activeOutlet}
+            onChange={setActiveOutlet}
+            options={[{ id: 'all', label: 'All' }, ...outlets.map((id) => ({ id, label: outletNames.get(id) ?? id }))]}
+          />
         </div>
-        {catalog.length === 0 && <p className="text-label text-ink-secondary">{problem || 'Nothing is on sale on the POS menu yet.'}</p>}
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-2">
+        {catalog.length === 0 && <p className="text-label text-ink-secondary">{problem || 'Nothing is on sale on the POS menu yet'}</p>}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-3">
           {visibleCatalog.map((item) => (
-            <article key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-page/50 p-3">
-              <div className="flex min-w-0 items-center gap-2"><Lucide.Utensils size={16} className="flex-none text-ink-secondary" aria-hidden="true" /><div className="min-w-0"><p className="truncate text-label font-semibold text-ink">{item.name}</p><p className="mt-0.5 truncate text-micro text-ink-secondary">{item.outletName} · {item.description}</p><p className="mt-1 text-label font-medium text-ink">₹{item.unitPrice.toLocaleString('en-IN')}</p></div></div>
-              <button type="button" onClick={() => onAdd(item)} aria-label={`Add ${item.name}`} className="flex h-8 w-8 flex-none items-center justify-center rounded-lg border border-border bg-surface text-[var(--color-primary)] transition-colors hover:bg-primary/5"><Lucide.Plus size={16} /></button>
+            <article key={item.id} className="pms-panel flex items-center justify-between gap-2 !py-2">
+              <div className="min-w-0">
+                <p className="truncate text-body font-medium text-ink" title={item.name}>{item.name}</p>
+                <p className="tnum truncate text-label text-ink-secondary">{formatINR(item.unitPrice)} · {item.outletName}</p>
+              </div>
+              <IconButton onClick={() => onAdd(item)} aria-label={`Add ${item.name}`} title={`Add ${item.name}`}><Lucide.Plus size={16} /></IconButton>
             </article>
           ))}
         </div>
       </div>
 
-      <div className="border-t border-divider pt-3">
-        <div className="mb-2 flex items-center justify-between"><h3 className="text-title font-semibold text-ink">Booking add-ons</h3><span className="text-micro text-ink-secondary">Not posted until check-in</span></div>
+      <div className="border-t border-hairline pt-3">
+        <div className="flex items-center justify-between gap-2"><h3 className="text-body font-semibold text-ink">Booking add-ons</h3><span className="text-label text-ink-secondary">Not posted until check-in</span></div>
         {addons.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-page/40 p-6 text-center"><Lucide.PackageOpen size={20} className="mx-auto text-ink-secondary" /><p className="mt-2 text-label font-medium text-ink">No add-ons selected</p><p className="mt-1 text-label text-ink-secondary">Choose a service above to add it to this booking.</p></div>
+          <OpsEmpty icon={Lucide.PackageOpen} title="No add-ons selected" hint="Choose a service above to add it to this booking" />
         ) : (
-          <div className="flex flex-col divide-y divide-divider">
+          <div className="flex flex-col divide-y divide-hairline">
             {addons.map((addon) => (
-              <div key={addon.id} className="grid grid-cols-1 items-center gap-2 py-3 sm:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_130px_115px_90px_32px]">
-                <div className="min-w-0 sm:col-span-2 2xl:col-span-1"><p className="truncate text-label font-medium text-ink">{addon.name}</p><p className="mt-0.5 text-micro text-ink-secondary">{addon.outletName} · ₹{addon.unitPrice.toLocaleString('en-IN')} each</p></div>
-                <label className="flex flex-col gap-1 text-micro font-semibold text-ink-secondary">Room
-                  <select value={addon.roomRequirementId} onChange={(event) => onUpdate(addon.id, { roomRequirementId: event.target.value })} className="rounded-lg border border-border bg-surface text-label font-medium text-ink min-h-[34px] md:min-h-[32px] px-3 py-1">
+              <div key={addon.id} className="grid grid-cols-1 items-end gap-3 py-3 @xs:grid-cols-2 @2xl:grid-cols-[minmax(0,1fr)_10rem_9rem_5rem_auto]">
+                <div className="min-w-0 self-center @xs:col-span-2 @2xl:col-span-1"><p className="truncate text-body font-medium text-ink">{addon.name}</p><p className="tnum text-label text-ink-secondary">{addon.outletName} · {formatINR(addon.unitPrice)} each</p></div>
+                <Field label="Room">
+                  <SelectField value={addon.roomRequirementId} onChange={(event) => onUpdate(addon.id, { roomRequirementId: event.target.value })}>
                     {requirements.map((room) => <option key={room.id} value={room.id}>Room {room.roomIndex} · {room.category}</option>)}
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1 text-micro font-semibold text-ink-secondary">Billing route
-                  <select value={noPost ? 'Direct Settlement' : addon.billingRoute === 'Default' ? defaultBillingRoute : addon.billingRoute} disabled={noPost} onChange={(event) => onUpdate(addon.id, { billingRoute: event.target.value as OutletAddonLine['billingRoute'] })} className="rounded-lg border border-border bg-surface text-label font-medium text-ink disabled:bg-subtle min-h-[34px] md:min-h-[32px] px-3 py-1">
+                  </SelectField>
+                </Field>
+                <Field label="Bill to">
+                  <SelectField value={noPost ? 'Direct Settlement' : addon.billingRoute === 'Default' ? defaultBillingRoute : addon.billingRoute} disabled={noPost} onChange={(event) => onUpdate(addon.id, { billingRoute: event.target.value as OutletAddonLine['billingRoute'] })}>
                     <option value="To Guest">Guest</option><option value="To Company">Company</option><option value="To Travel Agent">Travel agent</option><option value="Direct Settlement">Direct settlement</option>
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1 text-micro font-semibold text-ink-secondary">Qty
-                  <NumberInput whole min={1} max={99} value={addon.quantity} onChange={(quantity) => onUpdate(addon.id, { quantity })} className="rounded-lg border border-border bg-surface text-center text-label font-medium text-ink min-h-[34px] md:min-h-[32px] px-3 py-1" />
-                </label>
-                <button type="button" onClick={() => onRemove(addon.id)} aria-label={`Remove ${addon.name}`} className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-danger-bg hover:text-danger-text"><Lucide.Trash2 size={16} /></button>
+                  </SelectField>
+                </Field>
+                <Field label="Quantity">
+                  <NumberInput whole min={1} max={99} value={addon.quantity} onChange={(quantity) => onUpdate(addon.id, { quantity })} className="w-full text-center" />
+                </Field>
+                <IconButton variant="plain" onClick={() => onRemove(addon.id)} aria-label={`Remove ${addon.name}`} className="text-ink-secondary hover:text-danger-text"><Lucide.Trash2 size={16} /></IconButton>
               </div>
             ))}
           </div>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

@@ -63,11 +63,11 @@ export function PhotoCover({ file, mustCover, onUse, onClose }: { file: File; mu
         </>
       }
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <StepNotice tone="info" text={mustCover ? 'Draw over the first 8 digits. Only the last 4 digits of an Aadhaar number may be kept.' : 'All of the ID should be readable. Draw over anything the hotel should not keep.'} />
         {error ? <StepNotice tone="danger" text={error} /> : null}
         <canvas
-          ref={canvas} aria-label="Photo of the ID. Drag to cover a part." className="max-h-[55dvh] max-w-full touch-none self-center rounded-xl border border-border cursor-crosshair"
+          ref={canvas} aria-label="Photo of the ID. Drag to cover a part." className="max-h-[55dvh] max-w-full touch-none self-center rounded-control border border-border cursor-crosshair"
           onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); start.current = point(event); }}
           onPointerMove={(event) => { if (start.current) setDrawing(boxTo(point(event))); }}
           onPointerUp={(event) => {

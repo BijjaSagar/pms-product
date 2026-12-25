@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
 import * as Lucide from 'lucide-react';
+import { Button } from '../ui/primitives';
 
 /** Who a property's people contact about the platform: the Relationship Manager of its owner. */
 export interface ManagerContact {
@@ -37,7 +38,7 @@ function AvatarBadge({ initials, size }: { initials: string; size: 'sm' | 'lg' }
 }
 
 const ITEM =
-  'flex min-h-[40px] w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-body font-medium text-ink transition-colors hover:bg-subtle focus-visible:bg-subtle';
+  'flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-control px-2 py-2 text-left text-body font-medium text-ink transition-colors hover:bg-subtle focus-visible:bg-subtle';
 
 /**
  * The avatar button and its account menu; the name and role are shown inside the menu.
@@ -107,8 +108,7 @@ export function ProfileMenu({
 
   return (
     <div className="relative flex-none" ref={containerRef}>
-      <button
-        type="button"
+      <Button variant="bare"
         onClick={onToggle}
         aria-label={`Account menu for ${fullName}`}
         aria-haspopup="menu"
@@ -118,7 +118,7 @@ export function ProfileMenu({
         }`}
       >
         <AvatarBadge initials={initials} size="sm" />
-      </button>
+      </Button>
 
       {open ? (
         <div
@@ -126,17 +126,17 @@ export function ProfileMenu({
           role="menu"
           aria-label="Account"
           onKeyDown={onMenuKeyDown}
-          className="pms-animate-pop absolute right-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl"
+          className="pms-animate-pop absolute right-0 top-full z-50 mt-1 w-[min(20rem,calc(100vw-1.5rem))] overflow-hidden rounded-card border border-border bg-surface shadow-lg"
         >
-          <div className="flex items-center gap-3 border-b border-divider bg-subtle p-4">
+          <div className="flex items-center gap-2 border-b border-hairline bg-subtle p-3">
             <AvatarBadge initials={initials} size="lg" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-body font-semibold text-ink">{fullName}</p>
               {email ? <p className="truncate text-label text-ink-secondary">{email}</p> : null}
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="rounded-md bg-primary/10 px-2 py-px text-micro font-semibold text-primary">{roleName}</span>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="rounded-control bg-primary/10 px-2 py-px text-label font-semibold text-primary">{roleName}</span>
                 {propertyName ? (
-                  <span className="inline-flex min-w-0 items-center gap-1 text-micro text-ink-secondary">
+                  <span className="inline-flex min-w-0 items-center gap-1 text-label text-ink-secondary">
                     <Lucide.Building2 size={14} aria-hidden="true" className="flex-none" />
                     <span className="truncate">{propertyName}</span>
                   </span>
@@ -146,8 +146,8 @@ export function ProfileMenu({
           </div>
 
           {manager !== undefined ? (
-            <div className="border-b border-divider p-2">
-              <p className="px-3 pb-1 pt-2 text-micro font-semibold text-ink-secondary">Your relationship manager</p>
+            <div className="border-b border-hairline p-2">
+              <p className="px-2 pb-1 pt-2 text-label font-semibold text-ink-secondary">Your relationship manager</p>
               {manager ? (
                 <a href={`mailto:${manager.email}`} role="menuitem" className={ITEM} title={`Email ${manager.name} about the platform`}>
                   <Lucide.Headset size={16} className="flex-none text-primary" aria-hidden="true" />
@@ -158,7 +158,7 @@ export function ProfileMenu({
                   <Lucide.Mail size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
                 </a>
               ) : (
-                <p className="flex items-start gap-3 px-3 py-2 text-label text-ink-secondary">
+                <p className="flex items-start gap-2 px-2 py-2 text-label text-ink-secondary">
                   <Lucide.Headset size={16} className="mt-px flex-none text-ink-secondary" aria-hidden="true" />
                   <span>Not assigned yet. Hotel PMX assigns one when a property is approved.</span>
                 </p>
@@ -168,35 +168,34 @@ export function ProfileMenu({
 
           <div className="p-2">
             {onSettings ? (
-              <button type="button" role="menuitem" onClick={onSettings} className={ITEM}>
+              <Button variant="bare" role="menuitem" onClick={onSettings} className={ITEM}>
                 <Lucide.Settings size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
                 Profile &amp; settings
-              </button>
+              </Button>
             ) : null}
-            <button type="button" role="menuitem" onClick={onThemes} className={ITEM}>
+            <Button variant="bare" role="menuitem" onClick={onThemes} className={ITEM}>
               <Lucide.Palette size={16} className="flex-none text-primary" aria-hidden="true" />
               Appearance &amp; themes
-            </button>
-            <button type="button" role="menuitem" onClick={onChangePassword} className={ITEM}>
+            </Button>
+            <Button variant="bare" role="menuitem" onClick={onChangePassword} className={ITEM}>
               <Lucide.KeyRound size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
               Change password
-            </button>
+            </Button>
           </div>
 
           {leave ? (
-            <div className="border-t border-divider p-2">
-              <button type="button" role="menuitem" onClick={leave.onSelect} className={ITEM}>
+            <div className="border-t border-hairline p-2">
+              <Button variant="bare" role="menuitem" onClick={leave.onSelect} className={ITEM}>
                 <Lucide.LayoutDashboard size={16} className="flex-none text-primary" aria-hidden="true" />
                 {leave.label}
-              </button>
+              </Button>
             </div>
           ) : otherProperties.length > 0 ? (
-            <div className="border-t border-divider p-2">
-              <p className="px-3 pb-1 pt-2 text-micro font-semibold text-ink-secondary">Switch property</p>
+            <div className="border-t border-hairline p-2">
+              <p className="px-2 pb-1 pt-2 text-label font-semibold text-ink-secondary">Switch property</p>
               {otherProperties.map((membership) => (
-                <button
+                <Button variant="bare"
                   key={membership.propertyId}
-                  type="button"
                   role="menuitem"
                   onClick={() => onSwitchProperty(membership.propertyId)}
                   className={ITEM}
@@ -204,21 +203,20 @@ export function ProfileMenu({
                   <Lucide.Building2 size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{membership.property.name}</span>
                   <Lucide.ArrowRightLeft size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
-                </button>
+                </Button>
               ))}
             </div>
           ) : null}
 
-          <div className="border-t border-divider p-2">
-            <button
-              type="button"
+          <div className="border-t border-hairline p-2">
+            <Button variant="bare"
               role="menuitem"
               onClick={onSignOut}
               className={`${ITEM} font-medium !text-danger-text hover:!bg-danger-bg focus-visible:!bg-danger-bg`}
             >
               <Lucide.LogOut size={16} className="flex-none" aria-hidden="true" />
               Sign out
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}

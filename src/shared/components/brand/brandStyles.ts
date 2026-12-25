@@ -10,10 +10,10 @@ export const HEADING = "font-sans";
 export const BODY = "font-sans";
 
 export const EYEBROW = 'text-label font-medium text-ink-secondary';
-export const LABEL = 'text-[12px] font-medium text-ink-secondary';
+export const LABEL = 'text-label font-medium text-ink-secondary';
 
 /** Text fields in the setup forms: the same size as the New Reservation fields. Phones use 16px so iOS does not zoom the page on focus. */
-export const FIELD = `${fieldClass} max-md:text-[16px]`;
+export const FIELD = `${fieldClass} max-md:text-title`;
 /** A field that failed validation. */
 export const FIELD_INVALID = `${FIELD} !border-danger-text`;
 

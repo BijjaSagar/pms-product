@@ -3,7 +3,7 @@ import * as Lucide from 'lucide-react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { Drawer } from '../../../shared/components/ui/overlays';
 import { Badge } from '../../../shared/components/ui/display';
-import { CardGrid, FilterChips, Meta, OpsEmpty, OpsError, OpsHeader, WorkCard, type ChipOption } from '../../../shared/components/ui/ops';
+import { CardGrid, FilterChips, Meta, OpsEmpty, OpsError, WorkCard, type ChipOption } from '../../../shared/components/ui/ops';
 import { SummaryStrip } from '../../../shared/components/ui/SummaryStrip';
 import { Button, SelectField, TextArea, TextField } from '../../../shared/components/ui/primitives';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
@@ -13,6 +13,9 @@ import { roomStatusApi, type RoomStatusRow } from '../../../shared/services/room
 import { isServerProperty } from '../../../shared/services/serverProperty';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { toast } from '../../../shared/utils/toast';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { Field } from '../../../shared/components/ui/controls';
+import { showDate } from '../../../shared/utils/date';
 
 const FILTERS: Array<{ value: LostItem['status']; label: string }> = [
   { value: 'KEPT', label: 'Being kept' },
@@ -49,8 +52,8 @@ export function LostFound() {
   if (!onServer) {
     return (
       <div className="pms-page pms-animate-fade-in">
-        <OpsHeader title="Lost and found" subtitle="Things guests left behind" />
-        <OpsEmpty icon={Lucide.PackageSearch} title="Lost and found is not available for this property" hint="Items are kept on the server, and this is a demonstration property." />
+        <PageHeader title="Lost & found" subtitle="Things guests left behind" />
+        <OpsEmpty icon={Lucide.PackageSearch} title="Lost and found is not available for this property" hint="Items are kept on the server, and this is a demonstration property" />
       </div>
     );
   }
@@ -62,8 +65,8 @@ export function LostFound() {
 
   return (
     <div className="pms-page pms-animate-fade-in">
-      <OpsHeader
-        title="Lost and found"
+      <PageHeader
+        title="Lost & found"
         subtitle="Things guests left behind"
         action={
           canManage ? (
@@ -78,17 +81,16 @@ export function LostFound() {
 
       <SummaryStrip
         label="Lost and found summary"
-        columns="md:grid-cols-2"
         items={[
-          { label: current, value: String(items.length), hint: 'items in this list', icon: Lucide.PackageSearch, tone: 'primary' },
-          { label: 'Not matched', value: String(items.filter((item) => !item.guestName).length), hint: 'no guest named yet', icon: Lucide.UserX, tone: 'neutral' },
+          { label: current, value: String(items.length), hint: 'items in this list', tone: 'primary' },
+          { label: 'Not matched', value: String(items.filter((item) => !item.guestName).length), hint: 'no guest named yet', tone: 'neutral' },
         ]}
       />
 
       <FilterChips label="Show" options={filters} value={status} onChange={setStatus} />
 
       {items.length === 0 ? (
-        <OpsEmpty icon={Lucide.PackageSearch} title="Nothing here" hint={status === 'KEPT' ? 'Log an item when staff find something a guest left.' : undefined} />
+        <OpsEmpty icon={Lucide.PackageSearch} title="Nothing here" hint={status === 'KEPT' ? 'Log an item when staff find something a guest left' : undefined} />
       ) : (
         <CardGrid label="Items">
           {items.map((item) => (
@@ -96,16 +98,16 @@ export function LostFound() {
               key={item.id}
               tone={item.status === 'KEPT' ? 'primary' : item.status === 'RETURNED' ? 'success' : 'neutral'}
               title={item.description}
-              subtitle={`${item.roomNumber ? `Room ${item.roomNumber}` : (item.foundAt ?? 'Unknown place')} · found ${item.foundOn} by ${item.foundBy}`}
+              subtitle={`${item.roomNumber ? `Room ${item.roomNumber}` : (item.foundAt ?? 'Unknown place')} · found ${showDate(item.foundOn)} by ${item.foundBy}`}
               badges={
-                <Badge tone={item.status === 'KEPT' ? 'info' : item.status === 'RETURNED' ? 'success' : 'neutral'} size="sm" dot>
+                <Badge tone={item.status === 'KEPT' ? 'info' : item.status === 'RETURNED' ? 'success' : 'neutral'} dot>
                   {FILTERS.find((filter) => filter.value === item.status)?.label}
                 </Badge>
               }
               footer={
                 canManage && item.status === 'KEPT' ? (
                   <>
-                    <Button variant="primary" className="flex-1" icon={<Lucide.HandHelping size={16} aria-hidden="true" />} onClick={() => setClosing({ item, mode: 'return' })}>
+                    <Button variant="secondary" className="flex-1" icon={<Lucide.HandHelping size={16} aria-hidden="true" />} onClick={() => setClosing({ item, mode: 'return' })}>
                       Hand back
                     </Button>
                     <Button onClick={() => setClosing({ item, mode: 'dispose' })}>Throw away</Button>
@@ -197,40 +199,35 @@ function LogItem({ open, rooms, propertyId, onClose, onDone }: { open: boolean; 
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={() => void save()} disabled={saving}>Log item</Button>
+          <Button variant="primary" onClick={() => void save()} disabled={saving}>Log item</Button>
         </>
       }
     >
-      <div className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-label font-medium text-ink">
-          What is it
-          <TextField className="min-h-11" value={description} maxLength={200} onChange={(event) => setDescription(event.target.value)} placeholder="e.g. Silver watch" />
-        </label>
+      <div className="flex flex-col gap-2">
+        <Field label="What is it" required>
+          <TextField value={description} maxLength={200} onChange={(event) => setDescription(event.target.value)} placeholder="e.g. Silver watch" />
+        </Field>
         {rooms.length > 0 ? (
-          <label className="flex flex-col gap-1 text-label font-medium text-ink">
-            Room
-            <SelectField className="min-h-11" value={roomId} onChange={(event) => setRoomId(event.target.value)}>
+          <Field label="Room">
+            <SelectField value={roomId} onChange={(event) => setRoomId(event.target.value)}>
               <option value="">Not in a room</option>
               {rooms.map((room) => (
                 <option key={room.roomId} value={room.roomId}>Room {room.roomNumber} · Floor {room.floor}</option>
               ))}
             </SelectField>
-          </label>
+          </Field>
         ) : null}
         {!roomId ? (
-          <label className="flex flex-col gap-1 text-label font-medium text-ink">
-            Where it was found
-            <TextField className="min-h-11" value={foundAt} maxLength={100} onChange={(event) => setFoundAt(event.target.value)} placeholder="e.g. Restaurant" />
-          </label>
+          <Field label="Where it was found">
+            <TextField value={foundAt} maxLength={100} onChange={(event) => setFoundAt(event.target.value)} placeholder="e.g. Restaurant" />
+          </Field>
         ) : null}
-        <label className="flex flex-col gap-1 text-label font-medium text-ink">
-          Guest it may belong to (optional)
-          <TextField className="min-h-11" value={guestName} maxLength={120} onChange={(event) => setGuestName(event.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1 text-label font-medium text-ink">
-          Where it is kept (optional)
-          <TextField className="min-h-11" value={storage} maxLength={100} onChange={(event) => setStorage(event.target.value)} placeholder="e.g. Front office safe" />
-        </label>
+        <Field label="Guest it may belong to">
+          <TextField value={guestName} maxLength={120} onChange={(event) => setGuestName(event.target.value)} />
+        </Field>
+        <Field label="Where it is kept">
+          <TextField value={storage} maxLength={100} onChange={(event) => setStorage(event.target.value)} placeholder="e.g. Front office safe" />
+        </Field>
       </div>
     </Drawer>
   );
@@ -272,22 +269,20 @@ function CloseItem({ closing, propertyId, onClose, onDone }: { closing: Closing 
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={() => void save()} disabled={saving}>{handBack ? 'Hand back' : 'Throw away'}</Button>
+          <Button variant="primary" onClick={() => void save()} disabled={saving}>{handBack ? 'Hand back' : 'Throw away'}</Button>
         </>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
         {handBack ? (
-          <label className="flex flex-col gap-1 text-label font-medium text-ink">
-            Handed to
-            <TextField className="min-h-11" value={handedTo} maxLength={120} onChange={(event) => setHandedTo(event.target.value)} placeholder="Name of the guest or courier" />
-          </label>
+          <Field label="Handed to" required>
+            <TextField value={handedTo} maxLength={120} onChange={(event) => setHandedTo(event.target.value)} placeholder="Name of the guest or courier" />
+          </Field>
         ) : null}
-        <label className="flex flex-col gap-1 text-label font-medium text-ink">
-          Note (optional)
+        <Field label="Note">
           <TextArea rows={3} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} placeholder={handBack ? 'e.g. ID checked' : 'e.g. Unclaimed for 90 days'} />
-        </label>
-        {!handBack ? <p className="text-micro text-ink-secondary">The item stays in the list of thrown away items, with your name on it.</p> : null}
+        </Field>
+        {!handBack ? <p className="text-label text-ink-secondary">The item stays in the list of thrown away items, with your name on it</p> : null}
       </div>
     </Drawer>
   );

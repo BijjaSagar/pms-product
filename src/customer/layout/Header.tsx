@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as Lucide from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { NAV_ITEMS, NAV_SECTIONS } from '../../shared/config/navigation';
 import type { NavTarget, ViewId } from '../../shared/config/navigation';
 import { loadNotices } from '../../shared/services/notices';
@@ -20,6 +21,27 @@ import { ProfileMenu } from '../../shared/components/layout/ProfileMenu';
 import { TodayGlance } from './TodayGlance';
 import type { GlanceItem } from './TodayGlance';
 import { useDismiss } from '../../shared/hooks/useDismiss';
+
+/** A named group of results. The shortcuts shown before typing stand in columns. */
+function SearchGroup({ title, columns = false, children }: { title: string; columns?: boolean; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className="px-2 py-1 text-label font-medium text-ink-secondary">{title}</h3>
+      <div className={columns ? 'grid grid-cols-1 gap-x-2 sm:grid-cols-2' : 'flex flex-col'}>{children}</div>
+    </section>
+  );
+}
+
+/** One result: icon, name and, on the right, where it belongs. */
+function SearchRow({ icon: Icon, label, hint, selected = false, onSelect }: { icon: LucideIcon; label: string; hint?: string; selected?: boolean; onSelect: () => void }) {
+  return (
+    <ListItem type="button" onClick={onSelect} className={selected ? 'bg-primary/10 text-primary' : 'text-ink hover:bg-subtle'}>
+      <Icon size={16} className={`flex-none ${selected ? '' : 'text-ink-secondary'}`} aria-hidden="true" />
+      <span className="min-w-0 truncate">{label}</span>
+      {hint ? <span className="ml-auto min-w-0 flex-none truncate text-label font-normal text-ink-secondary max-sm:hidden">{hint}</span> : null}
+    </ListItem>
+  );
+}
 
 const SEARCH_KEYWORDS: Record<ViewId, string[]> = {
   dashboard: ['home', 'overview', 'summary', 'metrics', 'kpi', 'revenue', 'occupancy', 'analytics'],
@@ -279,24 +301,21 @@ export function Header({
   const deepActions = [
     {
       view: 'reservations' as const,
-      label: `Search "${searchQuery}" in Reservations`,
-      sub: 'Find booking codes, guest names, or confirmation numbers',
+      label: 'Reservations',
+      sub: 'Booking codes and guest names',
       icon: Lucide.CalendarDays,
-      color: 'var(--color-primary)',
     },
     {
       view: 'guests' as const,
-      label: `Search "${searchQuery}" in Guest Directory`,
-      sub: 'Search guest profiles, emails, phone numbers or loyalty IDs',
+      label: 'Guest directory',
+      sub: 'Names, emails and phone numbers',
       icon: Lucide.BookUser,
-      color: 'var(--color-success-text)',
     },
     {
       view: 'room-overview' as const,
-      label: `Search "${searchQuery}" in Room Overview`,
-      sub: 'Find room numbers, room types, or floor locations',
+      label: 'Room overview',
+      sub: 'Room numbers, types and floors',
       icon: Lucide.BedDouble,
-      color: 'var(--color-info-text)',
     },
   ].filter((act) => canOpen(act.view));
 
@@ -304,12 +323,12 @@ export function Header({
     { id: 'dashboard' as const, label: 'Dashboard', icon: Lucide.LayoutDashboard },
     { id: 'front-desk' as const, label: 'Front desk', icon: Lucide.ConciergeBell },
     { id: 'reservations' as const, label: 'Reservations', icon: Lucide.CalendarDays },
-    { id: 'new-reservation' as const, label: '+ new booking', icon: Lucide.CalendarPlus },
+    { id: 'new-reservation' as const, label: 'New booking', icon: Lucide.CalendarPlus },
     { id: 'guests' as const, label: 'Guest directory', icon: Lucide.BookUser },
   ].filter((item) => canOpen(item.id));
 
   const roomsBillingShortcuts = [
-    { id: 'room-overview' as const, label: 'Room matrix', icon: Lucide.BedDouble },
+    { id: 'room-overview' as const, label: 'Room overview', icon: Lucide.BedDouble },
     { id: 'folios' as const, label: 'Folios & billing', icon: Lucide.ReceiptText },
     { id: 'invoices' as const, label: 'Invoices', icon: Lucide.FileText },
   ].filter((item) => canOpen(item.id));
@@ -365,7 +384,7 @@ export function Header({
       <header
         className="relative z-30 flex-none border-b border-hairline bg-surface"
       >
-        <div className="flex h-16 w-full items-center justify-between gap-3 pl-3 pr-4 sm:pl-3 sm:pr-6 lg:pl-3 lg:pr-8">
+        <div className="flex h-(--bar-h) w-full items-center justify-between gap-2 px-3 sm:px-4">
           {/* ================= LEFT GROUP: Mobile menu toggle ================= */}
           <div className="flex items-center gap-2 lg:hidden">
             <IconButton variant="ghost"
@@ -378,32 +397,23 @@ export function Header({
             </IconButton>
           </div>
 
+          <p className="min-w-0 truncate text-title font-semibold text-ink sm:max-w-[14rem] sm:flex-none">{activeMembership?.property.name}</p>
+
           {/* ================= HORIZONTAL SLIDING KPI DRAWER ================= */}
+          {/* Phones and tablets have no room for it beside the actions; the front desk shows the same figures. */}
           {showGlance ? (
-            <div className="flex items-center gap-2 min-w-0">
-              <button
-                type="button"
+            <div className="flex min-w-0 items-center gap-2 max-xl:hidden">
+              <Button
+                aria-expanded={glanceOpen}
                 onClick={() => {
                   setGlanceOpen((open) => !open);
                   setPanel('none');
                 }}
-                aria-label={glanceOpen ? 'Collapse KPIs' : 'Display KPIs'}
-                aria-expanded={glanceOpen}
-                title={glanceOpen ? 'Collapse KPIs' : 'Display KPIs'}
-                className={`flex h-8 w-8 sm:h-9 sm:w-9 flex-none items-center justify-center rounded-lg border transition-colors cursor-pointer ${
-                  glanceOpen
-                    ? 'border-transparent bg-primary/10 text-primary'
-                    : 'border-border bg-surface text-ink hover:bg-page hover:border-ink-muted'
-                }`}
+                className="flex-none"
               >
-                <Lucide.ChevronRight
-                  size={16}
-                 
-                  className={`transition-transform duration-300 ease-in-out ${
-                    glanceOpen ? 'rotate-180 text-primary' : 'text-ink'
-                  }`}
-                />
-              </button>
+                Today
+                <Lucide.ChevronRight size={16} aria-hidden="true" className={`transition-transform ${glanceOpen ? 'rotate-180' : ''}`} />
+              </Button>
 
               {/* Sliding KPI Strip Container */}
               <div
@@ -425,17 +435,13 @@ export function Header({
           ) : null}
 
           {/* ================= RIGHT GROUP: Actions, Alerts, Themes, Profile ================= */}
-          <div className="flex items-center gap-2 sm:gap-2 ml-auto flex-none">
-            {/* + New Booking Button */}
-            {canOpen('new-reservation') ? (
-              <Button variant="primary"
-                type="button"
-                onClick={() => onGo({ view: 'new-reservation' })}
-                className="flex items-center gap-2 transition-colors cursor-pointer flex-none"
-                title="Create a new reservation"
-                aria-label="Create a new reservation"
-              >
-                <Lucide.Plus size={16} />
+          <div className="flex items-center gap-2 ml-auto flex-none">
+            <Button onClick={() => setSearchOpen(true)} aria-label="Search (Ctrl+F)" title="Search (Ctrl+F)" className="flex-none" icon={<Lucide.Search size={16} aria-hidden="true" />}>
+              <span className="hidden md:inline">Search</span>
+            </Button>
+            {canOpen('new-reservation') && currentView !== 'new-reservation' ? (
+              <Button onClick={() => onGo({ view: 'new-reservation' })} aria-label="New booking" className="flex-none" icon={<Lucide.Plus size={16} aria-hidden="true" />}>
+                <span className="hidden md:inline">New booking</span>
               </Button>
             ) : null}
 
@@ -521,298 +527,118 @@ export function Header({
       {searchOpen && typeof document !== 'undefined'
         ? createPortal(
           <div
-            className="fixed inset-0 z-[100] flex items-start justify-center pt-16 sm:pt-24 px-4 bg-ink/50 pms-animate-fade-in"
+            className="fixed inset-0 z-[100] flex items-start justify-center pt-8 sm:pt-24 px-3 bg-ink/50 pms-animate-fade-in"
             onClick={() => setSearchOpen(false)}
           >
             <div
-              className="w-full max-w-2xl overflow-hidden rounded-2xl border shadow-lg bg-surface border-border"
-              style={{ boxShadow: 'var(--shadow-2xl), 0 0 0 1px var(--color-border)' }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Search"
+              className="w-full max-w-xl overflow-hidden rounded-card border border-border bg-surface shadow-lg"
               onClick={(e) => e.stopPropagation()}
               onKeyDown={handleSearchKeyDown}
             >
-              {/* Search Input Bar */}
-              <div
-                className="flex items-center gap-3 border-b px-4 py-4 border-border"
-              >
-                <div
-                  className="flex h-9 w-9 items-center justify-center rounded-xl flex-none text-primary"
-                  style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)' }}
-                >
-                  <Lucide.Search size={20} />
-                </div>
+              <div className="flex items-center gap-2 border-b border-border p-3">
                 <TextField
                   ref={searchInputRef}
                   type="text"
+                  icon={<Lucide.Search size={16} aria-hidden="true" />}
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
                     setSelectedIndex(0);
                   }}
-                  placeholder="Type anything to search (e.g., 'reservations', 'check in', 'cleaning', 'rooms', 'bills')..."
-                  className="border-0 bg-transparent shadow-none px-0 py-0 min-h-0 w-full text-title font-medium text-ink placeholder:text-ink-muted focus:outline-none"
+                  aria-label="Search"
+                  placeholder="Search pages, guests, rooms and bills"
+                  className="w-full"
                 />
                 {searchQuery ? (
-                  <IconButton variant="plain"
+                  <IconButton
+                    variant="plain"
                     type="button"
                     onClick={() => {
                       setSearchQuery('');
                       setSelectedIndex(0);
                     }}
-                    className="text-ink-secondary hover:text-ink hover:bg-ink/[0.05]"
-                    title="Clear input"
+                    title="Clear search"
+                    aria-label="Clear search"
                   >
                     <Lucide.X size={16} />
                   </IconButton>
                 ) : null}
-                <kbd
-                  onClick={() => setSearchOpen(false)}
-                  className="rounded-lg border px-2 py-1 text-label font-semibold text-ink-secondary cursor-pointer hover:bg-ink/[0.04] border-border"
-                >
-                  Esc
-                </kbd>
               </div>
 
-              {/* Results or Categorized Shortcuts */}
-              <div className="max-h-[460px] overflow-y-auto p-3">
+              <div className="max-h-[60vh] overflow-y-auto p-2">
                 {query ? (
                   <div className="flex flex-col gap-2">
-                    {/* 1. MATCHING PMS SCREENS (At the very top as requested!) */}
                     {matchedNavItems.length > 0 ? (
-                      <div>
-                        <div className="flex items-center justify-between px-2 py-1 mb-1">
-                          <span className="text-label font-semibold text-ink-secondary">
-                            Matching screens & views ({matchedNavItems.length})
-                          </span>
-                          <span className="text-label text-ink-secondary">Click or press Enter to navigate</span>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                          {matchedNavItems.map((item, index) => {
-                            const Icon = NAV_ICONS[item.id] ?? Lucide.Circle;
-                            const isSelected = selectedIndex === index;
-
-                            // Find section name
-                            const section = NAV_SECTIONS.find((s) => s.items.some((i) => i.id === item.id));
-
-                            return (
-                              <ListItem
-                                key={item.id}
-                                type="button"
-                                onClick={() => {
-                                  setSearchOpen(false);
-                                  onGo({ view: item.id });
-                                }}
-                                className={`group flex items-center justify-between text-left transition-colors ${isSelected ? 'bg-primary text-primary-foreground shadow-md' : 'hover:bg-primary/[0.07] text-ink' }`}
-                                style={
-                                  !isSelected
-                                    ? {
-                                      background: 'var(--color-surface)',
-                                      border: '1px solid var(--color-border)',
-                                    }
-                                    : undefined
-                                }
-                              >
-                                <div className="flex items-center gap-3 min-w-0">
-                                  <div
-                                    className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl ${isSelected
-                                      ? 'bg-surface/20 text-primary-foreground'
-                                      : 'bg-primary/10 text-primary'
-                                      }`}
-                                  >
-                                    <Icon size={16} />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <div className="flex items-center gap-2">
-                                      <span className="text-body font-semibold truncate">
-                                        {item.label}
-                                      </span>
-                                      {section ? (
-                                        <span
-                                          className={`rounded px-2 py-0.5 text-micro font-semibold ${isSelected
-                                            ? 'bg-surface/25 text-white'
-                                            : 'bg-ink/[0.05] text-ink-secondary'
-                                            }`}
-                                        >
-                                          {section.title}
-                                        </span>
-                                      ) : null}
-                                    </div>
-                                    <p
-                                      className={`text-label truncate mt-0.5 ${isSelected ? 'text-white/80' : 'text-ink-secondary'
-                                        }`}
-                                    >
-                                      {item.hint}
-                                    </p>
-                                  </div>
-                                </div>
-
-                                <div className="flex items-center gap-2 flex-none ml-2">
-                                  <span
-                                    className={`text-label font-semibold ${isSelected ? 'text-white' : 'text-primary transition-transform'
-                                      }`}
-                                  >
-                                    Go to page
-                                  </span>
-                                  <Lucide.ArrowRight size={16} />
-                                </div>
-                              </ListItem>
-                            );
-                          })}
-                        </div>
-                      </div>
+                      <SearchGroup title="Pages">
+                        {matchedNavItems.map((item, index) => {
+                          const section = NAV_SECTIONS.find((s) => s.items.some((i) => i.id === item.id));
+                          return (
+                            <SearchRow
+                              key={item.id}
+                              icon={NAV_ICONS[item.id] ?? Lucide.Circle}
+                              label={item.label}
+                              hint={section?.title}
+                              selected={selectedIndex === index}
+                              onSelect={() => {
+                                setSearchOpen(false);
+                                onGo({ view: item.id });
+                              }}
+                            />
+                          );
+                        })}
+                      </SearchGroup>
                     ) : null}
 
-                    {/* 2. DEEP SEARCH ACTIONS (Search query inside specific database modules) */}
                     {deepActions.length > 0 ? (
-                      <div className="mt-2">
-                        <p className="px-2 py-1 text-label font-semibold text-ink-secondary">
-                          Search "{searchQuery}" inside Modules
-                        </p>
-                        <div className="flex flex-col gap-1 mt-1">
-                          {deepActions.map((act, actionIdx) => {
-                            const idx = matchedNavItems.length + actionIdx;
-                            const isSelected = selectedIndex === idx;
-                            return (
-                              <ListItem
-                                key={act.view}
-                                type="button"
-                                onClick={() => {
-                                  setSearchOpen(false);
-                                  onGo({ view: act.view, query: searchQuery });
-                                }}
-                                className={`flex items-center justify-between text-left transition-colors ${isSelected ? 'bg-primary text-primary-foreground shadow-md' : 'hover:bg-ink/[0.04] text-ink' }`}
-                                style={
-                                  !isSelected
-                                    ? {
-                                      background: 'var(--color-surface)',
-                                      border: '1px solid var(--color-border)',
-                                    }
-                                    : undefined
-                                }
-                              >
-                                <div className="flex items-center gap-3 min-w-0">
-                                  <div
-                                    className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl ${isSelected ? 'bg-surface/20 text-primary-foreground' : 'bg-ink/[0.04]'
-                                      }`}
-                                    style={!isSelected ? { color: act.color } : undefined}
-                                  >
-                                    <act.icon size={16} />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <p className="text-body font-semibold truncate">{act.label}</p>
-                                    <p
-                                      className={`text-label truncate mt-0.5 ${isSelected ? 'text-white/80' : 'text-ink-secondary'
-                                        }`}
-                                    >
-                                      {act.sub}
-                                    </p>
-                                  </div>
-                                </div>
-                                <Lucide.ArrowRight size={16} className={isSelected ? 'text-white' : 'text-ink-secondary'} />
-                              </ListItem>
-                            );
-                          })}
-                        </div>
-                      </div>
+                      <SearchGroup title={`Look for “${searchQuery.trim()}” in`}>
+                        {deepActions.map((act, index) => (
+                          <SearchRow
+                            key={act.view}
+                            icon={act.icon}
+                            label={act.label}
+                            hint={act.sub}
+                            selected={selectedIndex === matchedNavItems.length + index}
+                            onSelect={() => {
+                              setSearchOpen(false);
+                              onGo({ view: act.view, query: searchQuery });
+                            }}
+                          />
+                        ))}
+                      </SearchGroup>
                     ) : null}
                   </div>
                 ) : (
-                  /* QUICK CATEGORIZED SHORTCUTS WHEN SEARCH INPUT IS EMPTY */
-                  <div className="flex flex-col gap-4 p-1">
-                    {frontOfficeShortcuts.length > 0 ? (
-                      <div>
-                        <p className="px-2 py-1 text-label font-semibold text-ink-secondary">
-                          Front office & operations
-                        </p>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
-                          {frontOfficeShortcuts.map((item) => (
-                            <ListItem
-                              key={item.id}
-                              type="button"
-                              onClick={() => {
-                                setSearchOpen(false);
-                                onGo({ view: item.id });
-                              }}
-                              className="flex items-center gap-2 border text-left text-body font-semibold transition-colors hover:bg-primary/[0.05] hover:border-primary"
-                              style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
-                            >
-                              <item.icon size={16} className="text-primary flex-none" />
-                              <span className="truncate">{item.label}</span>
-                            </ListItem>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {roomsBillingShortcuts.length > 0 ? (
-                      <div>
-                        <p className="px-2 py-1 text-label font-semibold text-ink-secondary">
-                          Rooms & billing
-                        </p>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
-                          {roomsBillingShortcuts.map((item) => (
-                            <ListItem
-                              key={item.id}
-                              type="button"
-                              onClick={() => {
-                                setSearchOpen(false);
-                                onGo({ view: item.id });
-                              }}
-                              className="flex items-center gap-2 border text-left text-body font-semibold transition-colors hover:bg-primary/[0.05] hover:border-primary"
-                              style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
-                            >
-                              <item.icon size={16} className="text-primary flex-none" />
-                              <span className="truncate">{item.label}</span>
-                            </ListItem>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {posShortcuts.length > 0 ? (
-                      <div>
-                        <p className="px-2 py-1 text-label font-semibold text-ink-secondary">
-                          Point of sale
-                        </p>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
-                          {posShortcuts.map((item) => (
-                            <ListItem
-                              key={item.id}
-                              type="button"
-                              onClick={() => {
-                                setSearchOpen(false);
-                                onGo({ view: item.id });
-                              }}
-                              className="flex items-center gap-2 border text-left text-body font-semibold transition-colors hover:bg-primary/[0.05] hover:border-primary"
-                              style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
-                            >
-                              <item.icon size={16} className="text-primary flex-none" />
-                              <span className="truncate">{item.label}</span>
-                            </ListItem>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null}
+                  <div className="flex flex-col gap-2">
+                    {([
+                      ['Front office', frontOfficeShortcuts],
+                      ['Rooms and billing', roomsBillingShortcuts],
+                      ['Point of sale', posShortcuts],
+                    ] as const).map(([title, items]) => items.length > 0 ? (
+                      <SearchGroup key={title} title={title} columns>
+                        {items.map((item) => (
+                          <SearchRow
+                            key={item.id}
+                            icon={item.icon}
+                            label={item.label}
+                            onSelect={() => {
+                              setSearchOpen(false);
+                              onGo({ view: item.id });
+                            }}
+                          />
+                        ))}
+                      </SearchGroup>
+                    ) : null)}
                   </div>
                 )}
               </div>
 
-              {/* Modal Footer */}
-              <div
-                className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-label text-ink-secondary border-border"
-                style={{ background: 'color-mix(in srgb, var(--color-muted-surface) 40%, var(--color-surface))' }}
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span>Shortcut:</span>
-                  <kbd className="rounded border px-2 py-0.5 font-semibold text-ink border-border">Ctrl + F</kbd>
-                  <span>or</span>
-                  <kbd className="rounded border px-2 py-0.5 font-semibold text-ink border-border">Ctrl + K</kbd>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <span>Navigate: <kbd className="font-semibold text-ink">↑ ↓</kbd></span>
-                  <span>Select: <kbd className="font-semibold text-ink">Enter ↵</kbd></span>
-                  <span>Exit: <kbd className="font-semibold text-ink">Esc</kbd></span>
-                </div>
-              </div>
+              <p className="hidden items-center justify-between gap-3 border-t border-border bg-subtle px-3 py-2 text-label text-ink-secondary sm:flex">
+                <span>↑ ↓ to move, Enter to open, Esc to close</span>
+                <span>Ctrl + K opens search</span>
+              </p>
             </div>
           </div>,
           document.body

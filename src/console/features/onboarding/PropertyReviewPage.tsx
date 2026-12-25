@@ -69,11 +69,11 @@ export function PropertyReviewPage() {
     <AuthLayout sectionLabel="Property under review">
       <header>
         <Lucide.Hourglass size={20} className="flex-none text-ink-secondary" aria-hidden="true" />
-        <p className={`${EYEBROW} mt-5`}>{sentBack ? 'Needs changes' : 'Under review'}</p>
-        <h1 className={`mt-3 text-[28px] font-semibold leading-tight text-ink sm:text-[32px] ${HEADING}`}>
-          {sentBack ? 'Your property was sent back.' : 'Your property is submitted for review.'}
+        <p className={`${EYEBROW} mt-2`}>{sentBack ? 'Needs changes' : 'Under review'}</p>
+        <h1 className={`mt-2 text-disp1 font-semibold leading-tight text-ink ${HEADING}`}>
+          {sentBack ? 'Your property was sent back' : 'Your property is submitted for review'}
         </h1>
-        <p className="mt-3 text-[15px] text-ink-secondary" role="status">
+        <p className="mt-2 text-body text-ink-secondary" role="status">
           {sentBack
             ? 'Read the note below, then submit the property again.'
             : 'You will be notified here as soon as it is approved. You cannot open your dashboard until then.'}
@@ -81,19 +81,19 @@ export function PropertyReviewPage() {
       </header>
 
       {list.length > 0 ? (
-        <ul className="mt-6 flex flex-col gap-2" aria-label="Your properties">
+        <ul className="mt-2 flex flex-col gap-2" aria-label="Your properties">
           {list.map((property) => (
-            <li key={property.id} className="rounded-xl border border-border bg-white/80 p-4">
-              <div className="flex items-start justify-between gap-3">
+            <li key={property.id} className="pms-panel">
+              <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate text-[14px] font-medium text-ink">{property.name}</p>
-                  <p className="truncate text-[12px] text-ink-secondary">{[property.city, property.country].filter(Boolean).join(', ')}</p>
+                  <p className="truncate text-body font-medium text-ink">{property.name}</p>
+                  <p className="truncate text-label text-ink-secondary">{[property.city, property.country].filter(Boolean).join(', ')}</p>
                 </div>
                 <PropertyStatusBadge status={property.status} />
               </div>
               {property.status === 'REJECTED' ? (
-                <div className="mt-2 flex flex-col gap-2">
-                  {property.rejectionReason ? <p className="rounded-lg border border-danger-border bg-danger-bg p-3 text-[13px] text-danger-text">{property.rejectionReason}</p> : null}
+                <div className="mt-1 flex flex-col gap-2">
+                  {property.rejectionReason ? <p className="pms-notice pms-notice-danger">{property.rejectionReason}</p> : null}
                   <Button variant="primary" disabled={resubmitting === property.id} onClick={() => void resubmit(property.id, property.name)} icon={<Lucide.Send size={16} />}>
                     {resubmitting === property.id ? 'Submitting…' : 'Submit again'}
                   </Button>
@@ -104,7 +104,7 @@ export function PropertyReviewPage() {
         </ul>
       ) : null}
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         <Button variant="secondary" disabled={checking} onClick={() => void check(true)} icon={<Lucide.RefreshCw size={16} className={checking ? 'animate-spin' : ''} />}>
           Check status
         </Button>

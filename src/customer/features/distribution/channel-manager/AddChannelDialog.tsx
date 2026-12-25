@@ -4,6 +4,7 @@ import { Modal } from '../../../../shared/components/ui/overlays';
 import { inputClass } from '../../../../shared/utils/styling';
 import type { ChannelProvider } from '../../../../shared/types/channelManager';
 import { Button, SelectField, TextField } from '../../../../shared/components/ui/primitives';
+import { Field } from '../../../../shared/components/ui/controls';
 
 interface Props {
   open: boolean;
@@ -33,30 +34,30 @@ export function AddChannelDialog({ open, providers, onClose, onConnect }: Props)
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Connect a channel" subtitle="Add a channel connection to the local demo workspace." footer={(
-      <><Button variant="secondary" type="button" onClick={onClose} >Cancel</Button><Button variant="primary" type="submit" form="add-channel-form" ><Lucide.Link2 size={16} /> Connect channel</Button></>
+    <Modal open={open} onClose={onClose} title="Connect a channel" subtitle="Add a channel connection to the local demo workspace" footer={(
+      <><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button variant="primary" type="submit" form="add-channel-form">Connect channel</Button></>
     )}>
-      <form id="add-channel-form" onSubmit={submit} className="flex flex-col gap-4">
+      <form id="add-channel-form" onSubmit={submit} className="flex flex-col gap-2">
         {!providers.length ? (
-          <div className="rounded-control border p-4 text-center text-body text-ink-secondary border-border">All available demo providers are already connected.</div>
+          <div className="pms-panel text-center text-body text-ink-secondary">All available demo providers are already connected</div>
         ) : <>
-          <label className="flex flex-col gap-2 text-label font-medium text-ink-secondary">Channel provider
+          <Field label="Channel provider">
             <SelectField value={providerId} onChange={(event) => setProviderId(event.target.value)} className={`${inputClass()}`}>
               {providers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </SelectField>
-          </label>
-          <label className="flex flex-col gap-2 text-label font-medium text-ink-secondary">Property ID on channel
+          </Field>
+          <Field label="Property ID on channel">
             <TextField value={propertyId} onChange={(event) => setPropertyId(event.target.value)} className={`${inputClass()}`} placeholder="e.g. PROP-8849102" />
-          </label>
+          </Field>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-2 text-label font-medium text-ink-secondary">API client ID
+            <Field label="API client ID">
               <TextField value={clientId} onChange={(event) => setClientId(event.target.value)} className={`${inputClass()}`} placeholder="client_live_…" autoComplete="off" />
-            </label>
-            <label className="flex flex-col gap-2 text-label font-medium text-ink-secondary">API secret
+            </Field>
+            <Field label="API secret">
               <TextField type="password" value={secret} onChange={(event) => setSecret(event.target.value)} className={`${inputClass()}`} placeholder="Enter secret" autoComplete="new-password" />
-            </label>
+            </Field>
           </div>
-          <div className="flex items-start gap-2 rounded-control border p-3 text-label leading-relaxed text-ink-secondary border-info-border bg-info-bg">
+          <div className="pms-notice pms-notice-info flex items-start gap-2 text-ink-secondary">
             <Lucide.Info size={16} className="mt-0.5 flex-none text-info-text" />
             Credentials are used only to validate this demo form and are not stored or sent to a service.
           </div>

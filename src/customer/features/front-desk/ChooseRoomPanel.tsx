@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RadioChoices } from '../../../shared/components/ui/controls';
 import { RoomTag } from '../../../shared/components/ui/RoomTag';
 import { Badge } from '../../../shared/components/ui/display';
 import { Drawer } from '../../../shared/components/ui/overlays';
@@ -37,25 +38,28 @@ export function ChooseRoomPanel({ arrival, lineId, onDone, onClose }: { arrival:
         open onClose={onClose} title={`Room for ${arrival.guestName}`} subtitle={`${line.roomCategory ?? 'Room'} · ${stayText(arrival)}`}
         footer={<><Button variant="secondary" onClick={onClose}>Go back</Button><Button variant="primary" disabled={busy || !picked || (locked && lock)} onClick={() => void save()}>{busy ? 'Saving…' : picked ? `Use room ${picked}` : 'Use this room'}</Button></>}
       >
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           {arrival.specialRequests ? <StepNotice tone="info" text={`Asks for: ${arrival.specialRequests}`} /> : null}
           {line.choices.length === 0 ? <StepNotice tone="warning" text="There is no room of this type." /> : null}
-          <fieldset className="flex flex-col gap-2">
-            <legend className="sr-only">Rooms</legend>
-            {line.choices.map((room) => (
-              <label key={room.number} className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${room.problem ? 'cursor-not-allowed border-border bg-subtle opacity-70' : picked === room.number ? 'cursor-pointer border-primary bg-primary/5' : 'cursor-pointer border-border bg-surface'}`}>
-                <input type="radio" name="room" className="flex-none accent-[var(--color-primary)]" disabled={!!room.problem} checked={picked === room.number} onChange={() => setPicked(room.number)} />
-                <span className="min-w-0 flex-1">
-                  <RoomTag>{room.number}</RoomTag>
-                  <span className="mt-1 block text-label text-ink-secondary">{about(room)}</span>
-                </span>
+          <RadioChoices
+            cards
+            hideLabel
+            label="Rooms"
+            value={picked ?? ''}
+            onChange={setPicked}
+            options={line.choices.map((room) => ({
+              value: room.number,
+              title: <RoomTag>{room.number}</RoomTag>,
+              text: about(room),
+              disabled: !!room.problem,
+              end: (
                 <span className="flex flex-none flex-wrap justify-end gap-1">
-                  {room.number === best?.number ? <Badge size="sm" tone="info">Best match</Badge> : null}
-                  <Badge size="sm" tone={room.clean ? 'success' : 'warning'}>{room.housekeeping.name}</Badge>
+                  {room.number === best?.number ? <Badge tone="info">Best match</Badge> : null}
+                  <Badge tone={room.clean ? 'success' : 'warning'}>{room.housekeeping.name}</Badge>
                 </span>
-              </label>
-            ))}
-          </fieldset>
+              ),
+            }))}
+          />
           <Checkbox checked={lock} onChange={(e) => setLock(e.target.checked)} label="Promise this room to the guest (lock it)" />
           {locked ? (
             <StepNotice tone="warning" text={lock

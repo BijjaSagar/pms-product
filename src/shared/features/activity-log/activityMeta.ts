@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import { KeyRound, LogIn, LogOut, Pencil, Plus, ShieldAlert, Trash2, UserCheck } from 'lucide-react';
 import type { ActivityCategory, ActivityEntry, ActivityScope } from '../../services/activityApi';
 import type { BadgeTone } from '../../utils/status';
+import { showDate, showTime } from '../../utils/date';
 
 export type ActivityKind = 'create' | 'update' | 'delete' | 'signin' | 'signout' | 'password' | 'approval' | 'failed';
 
@@ -34,9 +35,9 @@ export const roleName = (role: string): string => ROLE_NAMES[role] ?? role;
 export const SCOPE_TEXT: Record<ActivityScope, string> = {
   platform: 'Everything done on the platform, by everyone.',
   portfolio: 'What happened at the owners you look after, and what you did yourself.',
-  company: 'What happened in your company and at its properties.',
-  property: 'What everyone did at this property.',
-  own: 'What you did, and your own sign-ins.',
+  company: 'What happened in your company and at its properties',
+  property: 'What everyone did at this property',
+  own: 'What you did, and your own sign-ins',
 };
 
 export const CATEGORY_NAMES: Record<ActivityCategory, string> = {
@@ -77,10 +78,10 @@ export function dayName(iso: string, now = new Date()): string {
   return day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(day.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
 }
 
-export const clockTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+export const clockTime = (iso: string) => showTime(iso);
 
 export const fullStamp = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  new Date(iso).toLocaleString('en-GB', { hour12: true, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
 /** A short browser and system label from a user-agent string, so the row does not show 150 characters of it. */
 export function deviceLabel(userAgent: string | null): string | null {
@@ -126,3 +127,6 @@ export function readableDetail(detail: Record<string, unknown> | null): { change
     facts: [...Object.entries(detail), ...Object.entries(only ?? {}).filter(([key]) => !(key in detail))].filter(([key, value]) => !NOISE.test(key) && shown(value)),
   };
 }
+
+/** What an entry is about. The server names some of them by their plain date. */
+export const subjectText = (subject: string): string => subject.replace(/\b\d{4}-\d{2}-\d{2}\b/g, showDate);

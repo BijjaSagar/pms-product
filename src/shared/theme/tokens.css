@@ -9,15 +9,29 @@
 
   --font-mono: 'Manrope', system-ui, sans-serif;
 
-  --radius-control: 8px;
-  --radius-card: 14px;
-  --radius-modal: 16px;
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-modal: 14px;
   --radius-pill: 999px;
-  --radius-xl: 10px;
 
   /* A neutral step made from the active theme: table heads, tab bars, wells. Follows every preset. */
   --color-subtle: color-mix(in srgb, var(--color-ink) 4%, var(--color-surface));
   --color-hairline: color-mix(in srgb, var(--color-ink) 10%, var(--color-surface));
+
+  /* The navigation rail: the active theme's own dark accent, deepened. Follows every preset. */
+  --color-rail: color-mix(in srgb, var(--color-dark-accent) 58%, var(--color-ink));
+
+  /* The frame: the width of the navigation rail, open and as icons only, and the height of its head and of the top bar. */
+  --rail-w: 248px;
+  --rail-min-w: 64px;
+  --bar-h: 56px;
+
+  /* One height for every button, input and select. */
+  --control-h: 36px;
+
+  /* Buttons come in two sizes: this one, the same as in the top bar, and the small one of a row. */
+  --btn-h: var(--control-h);
+  --btn-h-row: 24px;
 
   --transition-fast: 140ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 220ms cubic-bezier(0.4, 0, 0.2, 1);

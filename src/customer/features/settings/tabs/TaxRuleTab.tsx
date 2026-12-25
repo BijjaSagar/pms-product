@@ -9,12 +9,15 @@ import { ConfirmDialog } from '../../../../shared/components/ui/overlays';
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
 import { Card, TableActionBtn, TableContainer } from '../../../../shared/components/ui/display';
 import { ReadOnlyNotice } from '../components/SettingsKit';
-import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
 import { TaxRuleForm } from '../components/TaxRuleForm';
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../../shared/components/ui/table';
+import { showDate } from '../../../../shared/utils/date';
+import { EmptyNote } from '../../../../shared/components/ui/ops';
 
 /** "2026-10-14" -> "14 Oct 2026"; a rule with no end date has nothing to show. */
 const formatDay = (iso: string) =>
-  iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  showDate(iso);
 
 export function TaxRuleTab({ canManage }: { canManage: boolean }) {
   const load = useCallback(async () => {
@@ -53,10 +56,10 @@ export function TaxRuleTab({ canManage }: { canManage: boolean }) {
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <SettingsHeader
+    <div className="pms-page">
+      <PageHeader
         title="Tax rule"
-        description="Which tax applies to a category, and the slabs it is charged in"
+        subtitle="Which tax applies to a category, and the slabs it is charged in"
         action={
           canManage ? (
             <Button variant="primary" icon={<Lucide.Plus size={16} />} onClick={() => setEditing(null)}>
@@ -72,40 +75,38 @@ export function TaxRuleTab({ canManage }: { canManage: boolean }) {
       ) : (
         <Card>
           <TableContainer>
-            <table className="pms-table">
-              <thead>
-                <tr>
-                  <th className="text-label font-medium">Name</th>
-                  <th className="text-label font-medium">Description</th>
-                  <th className="whitespace-nowrap text-label font-medium">Start date</th>
-                  <th className="whitespace-nowrap text-label font-medium">End date</th>
-                  {canManage ? <th className="w-28 text-right text-label font-medium">Actions</th> : null}
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>Name</TableHeaderCell>
+                  <TableHeaderCell>Description</TableHeaderCell>
+                  <TableHeaderCell>Start date</TableHeaderCell>
+                  <TableHeaderCell>End date</TableHeaderCell>
+                  {canManage ? <TableHeaderCell className="w-28 text-right">Actions</TableHeaderCell> : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rules.map((rule) => (
-                  <tr key={rule.id}>
-                    <td className="align-top text-label font-medium text-ink">{rule.name}</td>
-                    <td className="break-words align-top text-label text-ink-secondary">{rule.description || '—'}</td>
-                    <td className="whitespace-nowrap align-top text-label text-ink">{formatDay(rule.startDate)}</td>
-                    <td className="whitespace-nowrap align-top text-label text-ink">{formatDay(rule.endDate)}</td>
+                  <TableRow key={rule.id}>
+                    <TableCell className="font-medium text-ink">{rule.name}</TableCell>
+                    <TableCell className="break-words text-ink-secondary">{rule.description || '—'}</TableCell>
+                    <TableCell className="whitespace-nowrap text-ink">{formatDay(rule.startDate)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-ink">{formatDay(rule.endDate)}</TableCell>
                     {canManage ? (
-                      <td className="align-top text-right">
+                      <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
                           <TableActionBtn icon={Lucide.Pencil} title={`Edit ${rule.name}`} onClick={() => setEditing(rule)} />
                           <TableActionBtn icon={Lucide.Trash2} variant="danger" title={`Delete ${rule.name}`} onClick={() => setDeleting(rule)} />
                         </div>
-                      </td>
+                      </TableCell>
                     ) : null}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableContainer>
           {rules.length === 0 ? (
-            <p className="py-8 text-center text-label text-ink-secondary">
-              No tax rules yet.{canManage ? ' Use Add Rule to create the first one.' : ''}
-            </p>
+            <EmptyNote>{canManage ? 'No tax rules yet. Use Add rule to create the first one' : 'No tax rules yet'}</EmptyNote>
           ) : null}
         </Card>
       )}

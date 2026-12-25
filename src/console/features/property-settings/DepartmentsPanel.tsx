@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import * as Lucide from 'lucide-react';
-import { Badge, Card, CardTitle } from '../../../shared/components/ui/display';
+import { Badge, Card } from '../../../shared/components/ui/display';
 import { Field, Switch } from '../../../shared/components/ui/controls';
 import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { ConfirmDialog, Modal } from '../../../shared/components/ui/overlays';
@@ -10,6 +10,7 @@ import { displayError } from '../../../shared/services/errors';
 import { departmentApi } from '../../../shared/services/departmentApi';
 import type { Department, PermissionArea } from '../../../shared/services/departmentApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
 
 /** The areas a department can open, in the order the editor lists them. */
 const openAreas = (areas: PermissionArea[], held: ReadonlySet<string>) => areas.filter((area) => held.has(area.open));
@@ -38,8 +39,8 @@ function AreaRow({ area, held, locked, onChange }: { area: PermissionArea; held:
   };
 
   return (
-    <li className={`rounded-xl border p-3 ${isOpen ? 'border-primary/40 bg-primary/5' : 'border-border'}`}>
-      <div className="flex items-center justify-between gap-3">
+    <li className={`pms-panel ${isOpen ? '!border-primary/40' : ''}`}>
+      <div className="flex items-center justify-between gap-2">
         <span className="text-body font-medium text-ink">{area.label}</span>
         <span className="flex items-center gap-2 text-label text-ink-secondary">
           {isOpen ? 'Can open' : 'Hidden'}
@@ -47,7 +48,7 @@ function AreaRow({ area, held, locked, onChange }: { area: PermissionArea; held:
         </span>
       </div>
       {area.actions.length > 0 ? (
-        <div className="mt-2 grid grid-cols-1 gap-2 border-t border-divider pt-3 sm:grid-cols-2">
+        <div className="mt-1 grid grid-cols-1 gap-3 border-t border-hairline pt-2 sm:grid-cols-2">
           {area.actions.map((action) => (
             <Checkbox
               key={action.permission}
@@ -117,24 +118,24 @@ function DepartmentDialog({
       wide
       onClose={onClose}
       title={department ? `Edit ${department.name}` : 'Add a department'}
-      subtitle="Staff in this department see only the areas switched on here, and can do only the actions ticked."
+      subtitle="Staff in this department see only the areas switched on here, and can do only the actions ticked"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Check size={16} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : undefined}>
             {saving ? 'Saving…' : department ? 'Save changes' : 'Add department'}
           </Button>
         </>
       }
     >
-      <div className="flex flex-col gap-4 py-2">
-        <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
+      <div className="flex flex-col gap-2 py-2">
+        <div className="grid grid-cols-1 gap-x-2 gap-y-2 sm:grid-cols-2">
           <Field label="Department name" required error={attempted ? errors.name : undefined}>
             <TextField autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoComplete="off" placeholder="e.g. Night Desk" />
           </Field>
-          <Field label="Description" hint="Shown to whoever places staff in it.">
+          <Field label="Description" hint="Shown to whoever places staff in it">
             <TextArea value={description} maxLength={200} rows={2} onChange={(e) => setDescription(e.target.value)} />
           </Field>
         </div>
@@ -153,7 +154,7 @@ function DepartmentDialog({
           ) : null}
         </div>
         {locked ? (
-          <p className="rounded-xl border border-info-border bg-info-bg p-3 text-label text-info-text">
+          <p className="pms-notice pms-notice-info">
             {department?.name} always has every area and action, so each property keeps someone who can run it.
           </p>
         ) : null}
@@ -162,14 +163,14 @@ function DepartmentDialog({
             {errors.access}
           </p>
         ) : null}
-        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {areas.map((area) => (
             <AreaRow key={area.key} area={area} held={held} locked={locked} onChange={setHeld} />
           ))}
         </ul>
 
         {error ? (
-          <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text">
+          <p role="alert" className="pms-notice pms-notice-danger">
             {error}
           </p>
         ) : null}
@@ -211,11 +212,10 @@ export function DepartmentsPanel({ propertyId }: { propertyId: string }) {
   };
 
   return (
-    <Card>
-      <CardTitle
+    <div className="pms-page">
+      <PageHeader
         title="Departments"
-        subtitle="This property's staff are each placed in one of these, and see only the screens and actions their department allows."
-        icon={Lucide.Network}
+        subtitle="This property's staff are each placed in one of these, and see only the screens and actions their department allows"
         action={
           <Button variant="primary" onClick={() => setDialog({ kind: 'edit', department: null })} icon={<Lucide.Plus size={16} />} disabled={!areas}>
             Add department
@@ -226,61 +226,63 @@ export function DepartmentsPanel({ propertyId }: { propertyId: string }) {
       {!list && resource.loading ? (
         <CardSkeleton lines={5} label="Loading departments" />
       ) : resource.error && !list ? (
-        <p role="alert" className="py-6 text-center text-label text-danger-text">
+        <p role="alert" className="py-2 text-center text-label text-danger-text">
           Could not load the departments: {resource.error}
         </p>
       ) : list && areas ? (
-        <ul className={`mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3 ${resource.loading ? 'opacity-60' : ''}`} aria-busy={resource.loading}>
-          {list.map((department) => {
-            const held = new Set(department.permissions);
-            const visible = openAreas(areas, held);
-            const actions = actionCount(areas, held);
-            return (
-              <li key={department.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-border p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="flex flex-wrap items-center gap-2 text-body font-semibold text-ink">
-                      {department.name}
-                      {department.isSystem ? (
-                        <Badge tone="info" size="sm">
-                          Full access
-                        </Badge>
-                      ) : null}
-                    </h3>
-                    {department.description ? <p className="mt-0.5 text-label text-ink-secondary">{department.description}</p> : null}
-                  </div>
-                  <span className="flex flex-none gap-1">
-                    <IconButton title={`Edit ${department.name}`} aria-label={`Edit ${department.name}`} onClick={() => setDialog({ kind: 'edit', department })}>
-                      <Lucide.Pencil size={16} />
-                    </IconButton>
-                    {!department.isSystem ? (
-                      <IconButton title={`Delete ${department.name}`} aria-label={`Delete ${department.name}`} onClick={() => setDialog({ kind: 'delete', department })}>
-                        <Lucide.Trash2 size={16} />
+        <Card>
+          <ul className={`pms-rows ${resource.loading ? 'opacity-60' : ''}`} aria-busy={resource.loading}>
+            {list.map((department) => {
+              const held = new Set(department.permissions);
+              const visible = openAreas(areas, held);
+              const actions = actionCount(areas, held);
+              return (
+                <li key={department.id} className="flex min-w-0 flex-col gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="flex flex-wrap items-center gap-2 text-body font-semibold text-ink">
+                        {department.name}
+                        {department.isSystem ? (
+                          <Badge tone="info">
+                            Full access
+                          </Badge>
+                        ) : null}
+                      </h3>
+                      {department.description ? <p className="mt-0.5 text-label text-ink-secondary">{department.description}</p> : null}
+                    </div>
+                    <span className="flex flex-none gap-1">
+                      <IconButton title={`Edit ${department.name}`} aria-label={`Edit ${department.name}`} onClick={() => setDialog({ kind: 'edit', department })}>
+                        <Lucide.Pencil size={16} />
                       </IconButton>
-                    ) : null}
-                  </span>
-                </div>
-                <p className="tnum text-label text-ink-secondary">
-                  {department.staffCount === 1 ? '1 staff member' : `${department.staffCount} staff members`} · {visible.length} of {areas.length} areas · {actions}{' '}
-                  {actions === 1 ? 'action' : 'actions'}
-                </p>
-                {visible.length > 0 ? (
-                  <ul className="flex flex-wrap gap-2" aria-label={`Areas ${department.name} can open`}>
-                    {visible.map((area) => (
-                      <li key={area.key}>
-                        <Badge tone="neutral" size="sm">
-                          {area.label}
-                        </Badge>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-label text-warning-text">Opens no area yet: its staff see nothing until you allow some.</p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                      {!department.isSystem ? (
+                        <IconButton title={`Delete ${department.name}`} aria-label={`Delete ${department.name}`} onClick={() => setDialog({ kind: 'delete', department })}>
+                          <Lucide.Trash2 size={16} />
+                        </IconButton>
+                      ) : null}
+                    </span>
+                  </div>
+                  <p className="tnum text-label text-ink-secondary">
+                    {department.staffCount === 1 ? '1 staff member' : `${department.staffCount} staff members`} · {visible.length} of {areas.length} areas · {actions}{' '}
+                    {actions === 1 ? 'action' : 'actions'}
+                  </p>
+                  {visible.length > 0 ? (
+                    <ul className="flex flex-wrap gap-2" aria-label={`Areas ${department.name} can open`}>
+                      {visible.map((area) => (
+                        <li key={area.key}>
+                          <Badge tone="neutral">
+                            {area.label}
+                          </Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-label text-warning-text">Opens no area yet: its staff see nothing until you allow some.</p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
       ) : null}
 
       {dialog.kind === 'edit' && areas ? <DepartmentDialog propertyId={propertyId} department={dialog.department} areas={areas} onClose={close} onSaved={saved} /> : null}
@@ -301,6 +303,6 @@ export function DepartmentsPanel({ propertyId }: { propertyId: string }) {
           confirmLabel="Delete department"
         />
       ) : null}
-    </Card>
+    </div>
   );
 }

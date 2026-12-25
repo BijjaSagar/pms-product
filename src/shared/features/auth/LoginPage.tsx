@@ -7,7 +7,7 @@ import { AuthLayout } from './AuthLayout';
 import { PasswordField } from './PasswordField';
 import { SIGN_IN_BUTTON, SIGN_IN_FIELD } from './authStyles';
 import { Modal } from '../../components/ui/overlays';
-import { Button } from '../../components/ui/primitives';
+import { Button, TextField } from '../../components/ui/primitives';
 import { HEADING, LABEL } from '../../components/brand/brandStyles';
 
 /**
@@ -38,16 +38,16 @@ export function LoginPage({ onForgotPassword, onRegister }: { onForgotPassword: 
   return (
     <AuthLayout sectionLabel="Sign in">
       <header>
-        <h1 className={`mt-3 text-[30px] font-semibold leading-tight text-ink sm:text-[36px] [@media(max-height:560px)]:mt-0 ${HEADING}`}>
+        <h1 className={`mt-2 text-disp1 font-semibold leading-tight text-ink [@media(max-height:560px)]:mt-0 ${HEADING}`}>
           Sign in
         </h1>
-        <p className="mt-2 text-[15px] text-ink-secondary sm:mt-3 sm:text-[16px] [@media(max-height:560px)]:hidden">Sign in to continue to Hotel PMX.</p>
+        <p className="mt-1 text-body text-ink-secondary sm:mt-2 sm:text-title [@media(max-height:560px)]:hidden">Sign in to continue to Hotel PMX.</p>
       </header>
 
-      <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4 sm:mt-8 sm:gap-5 lg:[@media(max-height:600px)]:mt-4 lg:[@media(max-height:600px)]:gap-3">
+      <form onSubmit={handleSubmit} className="mt-2 flex flex-col gap-2 sm:mt-4 sm:gap-2 lg:[@media(max-height:600px)]:mt-2 lg:[@media(max-height:600px)]:gap-2">
         <label className="flex flex-col gap-2" htmlFor="login-email">
           <span className={LABEL}>Email address</span>
-          <input
+          <TextField
             id="login-email"
             type="email"
             autoComplete="username"
@@ -73,25 +73,25 @@ export function LoginPage({ onForgotPassword, onRegister }: { onForgotPassword: 
           autoComplete="current-password"
           placeholder="Enter your password"
         />
-        <button type="button" onClick={onForgotPassword} className="-mt-2 cursor-pointer self-end text-[13px] font-medium text-primary hover:underline">
+        <Button variant="bare" onClick={onForgotPassword} className="-mt-2 cursor-pointer self-end text-label font-medium text-primary hover:underline">
           Forgot password?
-        </button>
+        </Button>
 
         {sessionNotice && !error && (
-          <div role="status" className="flex items-start gap-2 rounded-xl border border-border bg-page px-3 py-2 text-[13px] font-medium text-ink-secondary">
+          <div role="status" className="pms-panel pms-panel-sunken flex items-start gap-2 text-label font-medium text-ink-secondary">
             <Lucide.Info size={16} className="mt-px flex-none" aria-hidden="true" />
             <span>{sessionNotice}</span>
           </div>
         )}
 
         {error && (
-          <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger-border bg-danger-bg px-3 py-2 text-[13px] font-medium text-danger-text">
+          <div role="alert" className="pms-notice pms-notice-danger flex items-start gap-2 font-medium">
             <Lucide.AlertCircle size={16} className="mt-px flex-none" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
-        <button type="submit" disabled={isSubmitting} className={SIGN_IN_BUTTON}>
+        <Button variant="bare" type="submit" disabled={isSubmitting} className={SIGN_IN_BUTTON}>
           {isSubmitting ? (
             <>
               <Lucide.Loader2 size={16} className="animate-spin" />
@@ -103,7 +103,7 @@ export function LoginPage({ onForgotPassword, onRegister }: { onForgotPassword: 
               <Lucide.ArrowRight size={16} />
             </>
           )}
-        </button>
+        </Button>
       </form>
 
       <Modal
@@ -116,19 +116,19 @@ export function LoginPage({ onForgotPassword, onRegister }: { onForgotPassword: 
           </Button>
         }
       >
-        <div className="flex items-start gap-3 py-2">
-          <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-success-bg text-success-text" aria-hidden="true">
+        <div className="flex items-start gap-2 py-2">
+          <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-success-bg text-success-text" aria-hidden="true">
             <Lucide.CheckCircle2 size={16} />
           </span>
           <p className="text-body text-ink-secondary">{signOutMessage?.detail}</p>
         </div>
       </Modal>
 
-      <p className="mt-5 text-center text-[14px] text-ink-secondary">
+      <p className="mt-2 text-center text-body text-ink-secondary">
         New to Hotel PMX?{' '}
-        <button type="button" onClick={onRegister} className="cursor-pointer font-medium text-primary hover:underline">
+        <Button variant="bare" onClick={onRegister} className="cursor-pointer font-medium text-primary hover:underline">
           Create an account
-        </button>
+        </Button>
       </p>
     </AuthLayout>
   );

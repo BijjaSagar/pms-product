@@ -1,38 +1,49 @@
-import type { LucideIcon } from 'lucide-react';
 import { TONE_CLASSES } from '../../theme/tone';
 import type { Tone } from '../../theme/tone';
+import { Button } from './primitives';
 
 export interface SummaryItem {
   label: string;
   value: string;
-  hint: string;
-  icon: LucideIcon;
+  hint?: string;
   tone: Tone | 'primary';
+  /** Opens what the figure is about; the whole cell is the target. */
+  onOpen?: () => void;
 }
 
-/** A row of headline figures: the value first, the label above it and a hint below, with a plain icon. */
+/**
+ * The headline figures of a page in one ruled strip: the label, the figure under it and its note beside the
+ * figure. In a narrow strip the note moves to the tooltip.
+ */
 export function SummaryStrip({
   items,
   label,
-  columns = 'md:grid-cols-3 xl:grid-cols-5',
 }: {
   items: SummaryItem[];
   label: string;
-  /** Responsive column classes above the two phone columns; the default suits five items. */
-  columns?: string;
 }) {
   return (
-    <ul aria-label={label} className={`grid grid-cols-2 gap-3 [&>li:last-child:nth-child(odd)]:col-span-2 xl:[&>li:last-child:nth-child(odd)]:col-span-1 ${columns}`}>
-      {items.map(({ label: text, value, hint, icon: Icon, tone }) => (
-        <li key={text} className="min-w-0 rounded-xl border border-hairline bg-surface p-4">
-          <div className="flex items-start justify-between gap-2">
-            <p className="truncate text-label font-medium text-ink-secondary">{text}</p>
-            <Icon size={16} aria-hidden="true" className={`flex-none ${tone === 'warning' || tone === 'danger' ? TONE_CLASSES[tone].text : 'text-ink-secondary'}`} />
-          </div>
-          <p className="tnum mt-2 truncate text-disp2 font-semibold leading-tight text-ink">{value}</p>
-          <p className="mt-0.5 truncate text-label text-ink-secondary">{hint}</p>
-        </li>
-      ))}
+    <ul aria-label={label} className="@container grid grid-cols-2 gap-px overflow-hidden rounded-card border border-hairline bg-hairline max-md:[&>li:last-child:nth-child(odd)]:col-span-2 md:flex md:flex-wrap">
+      {items.map(({ label: text, value, hint, tone, onOpen }) => {
+        const body = (
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="truncate text-label text-ink-secondary">{text}</span>
+            <span className="flex min-w-0 items-baseline gap-x-2">
+              <span className={`tnum flex-none text-disp2 font-semibold leading-5 ${(tone === 'warning' || tone === 'danger') && /[1-9]/.test(value) ? TONE_CLASSES[tone].text : 'text-ink'}`}>{value}</span>
+              {hint ? <span className="min-w-0 truncate text-label text-ink-secondary @max-[56rem]:hidden">{hint}</span> : null}
+            </span>
+          </span>
+        );
+        return (
+          <li key={text} title={hint} className="flex min-w-0 bg-surface md:flex-1 md:basis-0">
+            {onOpen ? (
+              <Button variant="bare" onClick={onOpen} className="w-full min-w-0 cursor-pointer !px-3 !py-2 text-left transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">{body}</Button>
+            ) : (
+              <div className="w-full min-w-0 px-(--card-pad,12px) py-2">{body}</div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

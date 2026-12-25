@@ -8,6 +8,7 @@ import { roomInventoryApi } from '../../../shared/services/inventoryApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { toast } from '../../../shared/utils/toast';
 import { InventoryContext } from './inventoryContext';
+import { Card } from '../../../shared/components/ui/display';
 
 /**
  * Loads the active property's rooms (its floor plan, with the room, room type and rate each box
@@ -38,14 +39,14 @@ export function InventoryProvider({ propertyId, children }: { propertyId: string
 
   if (initial.error) {
     return (
-      <main className="flex h-dvh items-center justify-center px-4 bg-page text-ink">
-        <section className="pms-card w-full max-w-[480px] p-5">
+      <main className="flex h-dvh items-center justify-center px-3 bg-page text-ink">
+        <Card className="w-full max-w-[480px]">
           <h1 className="pms-section-title">Could not load rooms</h1>
           <p className="pms-helper mt-1">{initial.error}</p>
-          <Button variant="primary" className="mt-4" onClick={initial.refresh}>
+          <Button variant="primary" className="mt-2" onClick={initial.refresh}>
             Try again
           </Button>
-        </section>
+        </Card>
       </main>
     );
   }
@@ -53,7 +54,7 @@ export function InventoryProvider({ propertyId, children }: { propertyId: string
   if (initial.data === null) {
     return (
       <main className="flex h-dvh items-center justify-center bg-page text-ink">
-        <div className="w-full max-w-md px-4"><CardSkeleton lines={4} label="Loading rooms" /></div>
+        <div className="w-full max-w-md px-3"><CardSkeleton lines={4} label="Loading rooms" /></div>
       </main>
     );
   }

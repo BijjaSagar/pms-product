@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import type { ClipboardEvent, KeyboardEvent } from 'react';
+import { TextField } from './primitives';
 
 const GROUPS = 4;
 const SIZE = 4;
@@ -54,14 +55,14 @@ export function ActivationKeyInput({
     <div role="group" aria-label="Activation key, four groups of four characters" className="flex items-center gap-2">
       {Array.from({ length: GROUPS }, (_, index) => (
         <div key={index} className="flex items-center gap-2">
-          <input
+          <TextField
             ref={(node) => {
               boxes.current[index] = node;
             }}
             aria-label={`Activation key, group ${index + 1} of ${GROUPS}`}
             aria-invalid={invalid ? true : undefined}
             aria-describedby={describedBy}
-            className="pms-input w-[5.5rem] text-center font-mono font-medium uppercase tracking-[0.16em]"
+            className="w-[5.5rem] text-center font-mono font-medium uppercase tracking-[0.16em]"
             value={groupValue(index)}
             onChange={(event) => setGroup(index, event.target.value)}
             onPaste={onPaste}

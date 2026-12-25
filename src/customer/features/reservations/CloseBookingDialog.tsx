@@ -85,13 +85,13 @@ export function CloseBookingDialog({ kind, booking, onDone, onClose }: {
         </>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
         {steps.error ? <StepNotice tone="danger" text={steps.error} /> : !step ? <p className="text-label text-ink-secondary">Working out the charge…</p> : null}
         {step?.problem ? <StepNotice tone="danger" text={step.problem} /> : null}
         {step && !step.problem ? (
           <>
             {plain ? <p className="text-body text-ink-secondary">Nothing was paid, so nothing is charged or paid back.</p> : <StepNotice tone="warning" text={step.rule} />}
-            {plain ? null : <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 rounded-xl border border-border bg-subtle p-3 text-body" aria-live="polite">
+            {plain ? null : <dl className="pms-panel pms-panel-sunken grid grid-cols-[1fr_auto] gap-x-2 gap-y-2 text-body" aria-live="polite">
               <dt className="text-ink-secondary">Paid so far</dt>
               <dd className="tnum text-right font-medium text-ink">{money(paid)}</dd>
               <dt className="text-ink-secondary">{kind === 'cancel' ? 'Cancellation charge' : 'No-show charge'}</dt>
@@ -110,11 +110,8 @@ export function CloseBookingDialog({ kind, booking, onDone, onClose }: {
             </div>
             {left < 0 ? <RefundField value={refundBy} onChange={setRefundBy} /> : null}
             {plain ? null : can('stay.override') ? (
-              <div className="flex flex-col gap-3">
-                <label className="flex cursor-pointer items-center gap-2 text-body text-ink">
-                  <Checkbox checked={changed} onChange={(e) => setChanged(e.target.checked)} />
-                  Charge a different amount, or nothing
-                </label>
+              <div className="flex flex-col gap-2">
+                <Checkbox label="Charge a different amount, or nothing" checked={changed} onChange={(e) => setChanged(e.target.checked)} />
                 {changed ? (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>

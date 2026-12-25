@@ -11,7 +11,7 @@ export function StepNotice({ tone, text }: { tone: 'danger' | 'warning' | 'info'
     warning: 'border-warning-border bg-warning-bg text-warning-text',
     info: 'border-info-border bg-info-bg text-info-text',
   }[tone];
-  return <p role={tone === 'danger' ? 'alert' : undefined} className={`rounded-xl border px-3 py-2 text-body ${look}`}>{text}</p>;
+  return <p role={tone === 'danger' ? 'alert' : undefined} className={`rounded-control border px-2 py-2 text-body ${look}`}>{text}</p>;
 }
 
 /** How money goes back to the guest. Without the right to refund, someone else does it from the folio. */
@@ -44,7 +44,7 @@ export function AllowWithReasonDialog({ problem, onAllow, onClose }: { problem: 
         </>
       }
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <StepNotice tone="warning" text={problem} />
         <div>
           <FieldLabel htmlFor="allow-reason">Why is it allowed?</FieldLabel>

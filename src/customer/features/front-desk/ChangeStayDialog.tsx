@@ -11,6 +11,7 @@ import { toast } from '../../../shared/utils/toast';
 import { StepNotice } from '../reservations/StayStepParts';
 import { useDeskChange } from './deskHooks';
 import { day, hotelToday, rupees, stayText } from './deskText';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 
 type Change = 'longer' | 'early' | 'move';
 const ROWS: Array<[keyof StayBill, string]> = [['nights', 'Nights'], ['room', 'Room'], ['tax', 'GST'], ['other', 'Other charges'], ['total', 'Total'], ['toPay', 'To pay']];
@@ -81,7 +82,7 @@ export function ChangeStayDialog({ row, onDone, onClose, onPay }: { row: Booking
           </>
         }
       >
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
           <Tabs<Change>
             label="What changes" active={change}
             onChange={(next) => { setChange(next); setMoves({}); setError(''); setDate(next === 'early' ? latestEarly : shiftDate(first, 1)); }}
@@ -102,19 +103,19 @@ export function ChangeStayDialog({ row, onDone, onClose, onPay }: { row: Booking
           )}
           {change === 'move' ? <p className="text-label text-ink-secondary">The price stays the same. The old room gets a cleaning job.</p> : null}
           {known && change !== 'move' ? (
-            <table className="w-full text-body">
+            <Table>
               <caption className="pb-1 text-left text-label font-medium text-ink-secondary">What changes</caption>
-              <thead className="text-label text-ink-secondary"><tr className="border-b border-divider"><th scope="col"><span className="sr-only">Item</span></th><th scope="col" className="py-2 text-right font-medium">Now</th><th scope="col" className="py-2 text-right font-medium">After</th></tr></thead>
-              <tbody>
+              <TableHeader><TableRow><TableHeaderCell scope="col"><span className="sr-only">Item</span></TableHeaderCell><TableHeaderCell scope="col" className="text-right">Now</TableHeaderCell><TableHeaderCell scope="col" className="text-right">After</TableHeaderCell></TableRow></TableHeader>
+              <TableBody>
                 {ROWS.filter(([key]) => key !== 'other' || Number(known.after.other) !== 0).map(([key, label]) => (
-                  <tr key={key} className="border-b border-divider last:border-0">
-                    <th scope="row" className="py-2 text-left font-normal text-ink-secondary">{label}</th>
-                    <td className="tnum py-2 text-right">{key === 'nights' ? known.now[key] : rupees(known.now[key])}</td>
-                    <td className="tnum py-2 text-right font-medium text-ink">{key === 'nights' ? known.after[key] : rupees(known.after[key])}</td>
-                  </tr>
+                  <TableRow key={key}>
+                    <TableHeaderCell scope="row">{label}</TableHeaderCell>
+                    <TableCell className="tnum text-right">{key === 'nights' ? known.now[key] : rupees(known.now[key])}</TableCell>
+                    <TableCell className="tnum text-right font-medium text-ink">{key === 'nights' ? known.after[key] : rupees(known.after[key])}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           ) : options.loading && valid ? <p role="status" className="text-label text-ink-secondary">Working out the price…</p> : null}
           {change === 'longer' && known ? <p className="text-label text-ink-secondary">An added night costs what the hotel asks for that date, unless this booking has a price of its own.</p> : null}
           {error || options.error ? <StepNotice tone="danger" text={error || options.error!} /> : null}

@@ -1,11 +1,10 @@
-import { NumberInput, PlainInput } from '../../../shared/components/ui/primitives';
+import { Button, Checkbox, IconButton, NumberInput, SelectField, TextArea, TextField } from '../../../shared/components/ui/primitives';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Lucide from "lucide-react";
 import type { NavDraft, NavTarget } from "../../../shared/config/navigation";
 import { rememberSavedBooking } from "./savedBooking";
 import { toast } from "../../../shared/utils/toast";
 import { Modal } from "../../../shared/components/ui/overlays";
-import { fieldClass, labelClass, selectClass } from "../../../shared/components/ui/formStyles";
 import { PageSkeleton } from "../../../shared/components/feedback/Skeleton";
 import { inventoryApi } from "../../../shared/services/inventoryApi";
 import { guestApi } from "../../../shared/services/guestApi";
@@ -52,6 +51,14 @@ import type {
   RoomOccupant,
   RoomRequirement,
 } from "./new-reservation/types";
+import { Card, CardTitle } from '../../../shared/components/ui/display';
+import { SegmentedControl } from '../../../shared/components/ui/SegmentedControl';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { showTime } from '../../../shared/utils/date';
+import { formatINR } from '../../../shared/utils/currency';
+import { Field } from '../../../shared/components/ui/controls';
+import { Line } from '../front-desk/DeskParts';
+import { day, plural } from '../front-desk/deskText';
 
 /** ISO date (YYYY-MM-DD) for the day after the given ISO date. */
 function nextDayIso(iso: string): string {
@@ -61,8 +68,58 @@ function nextDayIso(iso: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-const iconFieldClass = `${fieldClass} pl-8 pr-3`;
-const textareaClass = "pms-input w-full px-3 py-2 text-title font-medium resize-none";
+/** The line the "Pay at hotel" tick puts in the payment notes. */
+const PAY_AT_HOTEL = "Pay at hotel";
+
+type Choice = readonly [value: string, label: string];
+const same = (...values: string[]): Choice[] => values.map((value) => [value, value]);
+
+const SOURCES: readonly Choice[] = [...same("Direct", "OTA", "Agent", "GDS"), ["Corp", "Corporate"], ["Booking Engine", "Booking engine"], ["Meta", "Meta"]];
+
+/** What each source asks for next: a choice, or a name to type when it has no choices. */
+interface SourceDetail {
+  label: string;
+  first: string;
+  choices?: readonly Choice[];
+}
+const SOURCE_DETAILS: Record<string, SourceDetail> = {
+  Direct: { label: "Booking mode", first: "Walkin", choices: [["Walkin", "Walk-in"], ["Phone", "Phone"], ["Email", "Email"], ["Whatsapp", "WhatsApp"]] },
+  OTA: { label: "OTA channel", first: "Booking.com", choices: same("Booking.com", "Expedia", "Agoda", "MakeMyTrip", "Goibibo", "Airbnb", "Other OTA") },
+  Agent: { label: "Agency name", first: "" },
+  GDS: { label: "GDS name", first: "" },
+  Corp: { label: "Company name", first: "" },
+  Corporate: { label: "Company name", first: "" },
+  "Booking Engine": { label: "Booking engine", first: "Website", choices: same("Website", "Djubo") },
+  Meta: { label: "Meta source", first: "Google ads", choices: [["Google ads", "Google Ads"], ["Trivago", "Trivago"], ["Tripadvisor", "Tripadvisor"]] },
+};
+const OTHER_DETAIL: SourceDetail = {
+  label: "Booking mode",
+  first: "Phone",
+  choices: [["Phone", "Phone call"], ["Email", "Email"], ["Web Portal", "Web portal"], ["Front Desk", "Front desk"]],
+};
+
+const optionsOf = (choices: readonly Choice[]) => choices.map(([value, label]) => <option key={value} value={value}>{label}</option>);
+
+/** Rooms, nights and the total, at the start of the bottom bar. */
+function BookingTotal({ rooms, nights, total }: { rooms: number; nights: number; total: number }) {
+  return (
+    <p className="tnum flex flex-wrap items-baseline gap-x-2 text-label text-ink-secondary">
+      {plural(rooms, "room")} · {plural(nights, "night")}
+      <strong className="text-title font-semibold text-ink">{formatINR(total)}</strong>
+    </p>
+  );
+}
+
+/** One end of the stay on the booking card. */
+function StayEnd({ label, date, time, end = false }: { label: string; date: string; time: string; end?: boolean }) {
+  return (
+    <div className={`min-w-0 ${end ? "text-right" : ""}`}>
+      <p className="text-label text-ink-secondary">{label}</p>
+      <p className="tnum mt-1 whitespace-nowrap text-title font-semibold text-ink">{date ? day(date.slice(0, 10)) : "Not set"}</p>
+      <p className="tnum text-label text-ink-secondary">{date && time ? showTime(`${date.slice(0, 10)}T${time}`) : "Any time"}</p>
+    </div>
+  );
+}
 
 interface ExistingReservation {
   row: ReservationRow;
@@ -92,12 +149,12 @@ export function NewReservation({
   const existingResource = useApiResource(loadExisting, [editId]);
   const taxResource = useApiResource(() => taxApi.rules(requireActivePropertyId()), []);
 
-  if (taxResource.error) return <div role="alert" className="p-4 text-ink">Could not load the tax rates: {taxResource.error}</div>;
+  if (taxResource.error) return <div role="alert" className="p-3 text-ink">Could not load the tax rates: {taxResource.error}</div>;
   if (!taxResource.data || (editId && existingResource.initialLoading)) return <PageSkeleton />;
   if (editId && !existingResource.data) {
     return (
       <div className="pms-page">
-        <div className="flex items-center gap-2 rounded-xl border border-danger-border bg-danger-bg p-4 text-label text-danger-text">
+        <div className="pms-notice pms-notice-danger flex items-center gap-2">
           <Lucide.AlertCircle size={16} />
           <span>Could not load this reservation{existingResource.error ? `: ${existingResource.error}` : "."}</span>
         </div>
@@ -557,7 +614,7 @@ function ReservationForm({
         method: payment.method,
         amount: Number(payment.amount),
         time: payment.recordedAt
-          ? new Date(payment.recordedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          ? showTime(payment.recordedAt)
           : "",
         ref: payment.reference ?? "—",
       })),
@@ -685,28 +742,13 @@ function ReservationForm({
     return Object.fromEntries(split);
   }, [priced, requirements, posAddons, billingPreferences, totalBill]);
 
-  const formatDisplayDate = (dStr: string) => {
-    const parsed = new Date(`${dStr.slice(0, 10)}T00:00:00`);
-    const date = isNaN(parsed.getTime()) ? new Date() : parsed;
-    const day = date.getDate();
-    const month = date
-      .toLocaleString("en-US", { month: "short" })
-      .toUpperCase();
-    const year = date.getFullYear();
-    const weekday = date.toLocaleString("en-US", { weekday: "short" });
-    return {
-      day: String(day).padStart(2, "0"),
-      month,
-      year,
-      weekday,
-    };
+  const sourceDetail = SOURCE_DETAILS[bookingSource] ?? OTHER_DETAIL;
+  const openPayment = () => {
+    setCollectAmount(String(outstanding));
+    setCollectModalOpen(true);
   };
 
-  const inDate = formatDisplayDate(checkInDate);
-  const outDate = formatDisplayDate(checkOutDate);
-
-  const handleAddRoom = () => {
-    const nextIdx = requirements.length + 1;
+  const handleAddRoom = (nextIdx: number) => {
     const defaultType =
       requirements[requirements.length - 1]?.roomTypeId ?? roomTypes[0]?.id ?? "";
     const category =
@@ -714,7 +756,7 @@ function ReservationForm({
       roomTypes[0] ??
       NO_ROOM_CATEGORY;
     const newReq: RoomRequirement = {
-      id: `req-${Date.now()}`,
+      id: `req-${Date.now()}-${nextIdx}`,
       roomIndex: nextIdx,
       roomTypeId: category.id,
       category: category.name,
@@ -728,7 +770,7 @@ function ReservationForm({
       mealPlan,
       billingRoute: "Default",
       occupants: [
-        { id: `occupant-${Date.now()}`, name: "", role: "Family member" },
+        { id: `occupant-${Date.now()}-${nextIdx}`, name: "", role: "Family member" },
       ],
     };
     setRequirements((prev) => [...prev, newReq]);
@@ -737,20 +779,20 @@ function ReservationForm({
     });
   };
 
-  const handleRemoveRoom = (id: string) => {
-    if (requirements.length <= 1) {
+  const handleRemoveRooms = (ids: string[]) => {
+    if (requirements.length <= ids.length) {
       toast.warning("Minimum required", {
         detail: "At least one room requirement must remain.",
       });
       return;
     }
-    const remaining = requirements.filter((room) => room.id !== id);
+    const remaining = requirements.filter((room) => !ids.includes(room.id));
     setRequirements(
       remaining.map((room, index) => ({ ...room, roomIndex: index + 1 })),
     );
     setPosAddons((previous) =>
       previous.map((addon) =>
-        addon.roomRequirementId === id
+        ids.includes(addon.roomRequirementId)
           ? { ...addon, roomRequirementId: remaining[0].id }
           : addon,
       ),
@@ -834,17 +876,14 @@ function ReservationForm({
       id: `pay-${Date.now()}`,
       method: collectMethod,
       amount: amt,
-      time: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+      time: showTime(new Date()),
       ref: collectRef.trim(),
     };
     setPaymentsList((prev) => [...prev, newPayment]);
     setCollectModalOpen(false);
     setCollectRef("");
     toast.success("Payment recorded", {
-      detail: `₹${amt.toLocaleString("en-IN")} via ${collectMethod}`,
+      detail: `${formatINR(amt)} via ${collectMethod}`,
     });
   };
 
@@ -1133,114 +1172,66 @@ function ReservationForm({
   // SUCCESS CONFIRMATION SCREEN
   if (confirmedBooking) {
     return (
-      <div className="max-w-4xl mx-auto py-8 px-4 text-ink font-sans">
-        <div className="pms-card p-6 md:p-10 text-center">
-          <Lucide.Check size={20} className="mx-auto mb-3 text-success-text" aria-hidden="true" />
-          <h2 className="text-disp2 font-semibold text-ink">{SAVED_AS[bookingType] ?? "Booking saved"}</h2>
-          <p className="tnum mt-1 text-body text-ink-secondary">Booking {confirmedBooking.code}</p>
-          {confirmedBooking.referenceId && (
-            <p className="mt-1 text-label text-ink-secondary">
-              Reference ID:{" "}
-              <span className="font-medium text-ink">
-                {confirmedBooking.referenceId}
-              </span>
-            </p>
-          )}
-          <p className="max-w-lg mx-auto text-label text-ink-secondary mt-2">
-            Saved for{" "}
-            <strong className="text-ink">{confirmedBooking.guest}</strong>
-          </p>
+      <div className="pms-page">
+        <Card className="text-center">
+          <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-4 py-6">
+            <div>
+              <Lucide.CircleCheck size={24} className="mx-auto mb-2 text-success-text" aria-hidden="true" />
+              <h1 className="text-disp2 font-semibold text-ink">{SAVED_AS[bookingType] ?? "Booking saved"}</h1>
+              <p className="tnum mt-1 text-body text-ink-secondary">
+                {[`Booking ${confirmedBooking.code}`, confirmedBooking.referenceId && `Reference ${confirmedBooking.referenceId}`, confirmedBooking.guest].filter(Boolean).join(" · ")}
+              </p>
+            </div>
 
-          {/* Quick Summary Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-2xl mx-auto mt-6 text-left">
-            <div className="p-4 rounded-xl border border-divider bg-page/70">
-              <span className="block text-micro font-semibold text-ink-secondary ">
-                Check-in
-              </span>
-              <span className="text-label font-semibold text-ink mt-0.5 block">
-                {checkInDate}
-              </span>
-              <span className="text-micro text-ink-secondary">
-                {checkInTime} hrs
-              </span>
-            </div>
-            <div className="p-4 rounded-xl border border-divider bg-page/70">
-              <span className="block text-micro font-semibold text-ink-secondary ">
-                Check-out
-              </span>
-              <span className="text-label font-semibold text-ink mt-0.5 block">
-                {checkOutDate}
-              </span>
-              <span className="text-micro text-ink-secondary">
-                {checkOutTime} hrs
-              </span>
-            </div>
-            <div className="p-4 rounded-xl border border-divider bg-page/70">
-              <span className="block text-micro font-semibold text-ink-secondary ">
-                Allotment
-              </span>
-              <span className="text-label font-semibold text-ink mt-0.5 block">
-                {confirmedBooking.rooms} Room(s)
-              </span>
-              <span className="text-micro text-ink-secondary">
-                {confirmedBooking.nights} Night(s)
-              </span>
-            </div>
-            <div className="p-4 rounded-xl border border-divider bg-page/70">
-              <span className="block text-micro font-semibold text-ink-secondary ">
-                Total bill
-              </span>
-              <span className="text-label font-semibold text-success-text mt-0.5 block">
-                ₹{confirmedBooking.total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-              <span className="text-micro text-ink-secondary font-medium">
-                {outstanding === 0
-                  ? "Fully Settled"
-                  : `₹${outstanding.toLocaleString("en-IN")} Due`}
-              </span>
+            <dl className="grid w-full grid-cols-2 gap-3 text-left md:grid-cols-4">
+              {[
+                { label: "Check-in", value: day(checkInDate), note: checkInTime ? showTime(`${checkInDate}T${checkInTime}`) : "Any time" },
+                { label: "Check-out", value: day(checkOutDate), note: checkOutTime ? showTime(`${checkOutDate}T${checkOutTime}`) : "Any time" },
+                { label: "Rooms", value: plural(confirmedBooking.rooms, "room"), note: plural(confirmedBooking.nights, "night") },
+                { label: "Total bill", value: formatINR(confirmedBooking.total), note: outstanding === 0 ? "Paid in full" : `${formatINR(outstanding)} due` },
+              ].map((item) => (
+                <div key={item.label} className="pms-panel min-w-0">
+                  <dt className="text-label text-ink-secondary">{item.label}</dt>
+                  <dd className="tnum mt-1 break-words text-title font-semibold text-ink">{item.value}</dd>
+                  <dd className="tnum break-words text-label text-ink-secondary">{item.note}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button variant="primary" onClick={() => go({ view: "reservations" })}>
+                <Lucide.CalendarDays size={16} aria-hidden="true" /> View all reservations
+              </Button>
+              <Button onClick={() => window.print()}>
+                <Lucide.Printer size={16} aria-hidden="true" /> Print registration slip
+              </Button>
+              <Button
+                onClick={() => {
+                  setConfirmedBooking(null);
+                  // The payment belongs to the booking just saved, not to the next one.
+                  setPaymentsList([]);
+                  setBookingId("");
+                  setExternalReferenceId("");
+                  setSourceContactNumber("");
+                }}
+              >
+                Create another booking
+              </Button>
             </div>
           </div>
-
-          {/* Actions */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              className="pms-btn-primary cursor-pointer"
-              onClick={() => go({ view: "reservations" })}
-            >
-              <Lucide.CalendarDays size={16} />
-              <span>View all reservations</span>
-            </button>
-            <button
-              type="button"
-              className="pms-btn-ghost cursor-pointer"
-              onClick={() => window.print()}
-            >
-              <Lucide.Printer size={16} className="text-ink-secondary" />
-              <span>Print registration slip</span>
-            </button>
-            <button
-              type="button"
-              className="pms-btn-ghost cursor-pointer"
-              onClick={() => {
-                setConfirmedBooking(null);
-                setBookingId("");
-                setExternalReferenceId("");
-                setSourceContactNumber("");
-              }}
-            >
-              Create another booking
-            </button>
-          </div>
-        </div>
+        </Card>
       </div>
     );
   }
 
   return (
     <div className="pms-page">
+      <PageHeader
+        title={editRow ? `${viewOnly ? "Booking" : "Edit booking"} ${editRow.bookingCode}` : "New booking"}
+        subtitle="Dates, rooms, guest and payment on one page"
+      />
       {roomTypes.length === 0 && (
-        <div className="flex items-center gap-2 rounded-xl border border-warning-border bg-warning-bg p-3 text-label text-warning-text">
+        <div className="pms-notice pms-notice-warning flex items-center gap-2">
           <Lucide.AlertTriangle size={16} />
           <span>
             This property has no bookable rooms yet. Add rooms and a floor plan in Room Settings before taking
@@ -1249,724 +1240,219 @@ function ReservationForm({
         </div>
       )}
       {viewOnly && editRow ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-info-border bg-info-bg px-4 py-3 text-body text-info-text" role="status">
+        <div className="pms-notice pms-notice-info flex flex-wrap items-center gap-2" role="status">
           <Lucide.Eye size={16} aria-hidden="true" />
           <span className="min-w-0 flex-1">Viewing booking {editRow.bookingCode}. Use Edit booking to change its details.</span>
           <StatusPill status={bookingStatus} />
         </div>
       ) : null}
-      {/* ================= 4-COLUMN MASTER WORKBENCH ================= */}
-      <div className="grid grid-cols-1 gap-4 items-start lg:max-[1279px]:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(240px,3fr)_minmax(0,5fr)_minmax(32px,1fr)_minmax(240px,3fr)]">
-        {/* ================= LEFT COLUMN: LUXURY FOLIO BOARDING TICKET ================= */}
-        <div inert={viewOnly} className="flex min-w-0 flex-col pms-card !p-0 overflow-hidden lg:max-[1279px]:col-start-1 lg:row-start-1 xl:col-start-1 xl:row-start-1 xl:sticky xl:top-6 xl:self-start">
-          {/* Top Boarding Pass Header Strip */}
-          <div className="border-b border-hairline bg-surface p-4 text-ink lg:sticky lg:top-0 lg:z-10">
-            <div className="grid grid-cols-2 gap-2 md:gap-3">
-              <div className="min-w-0 border-r border-hairline pr-2 md:pr-3">
-                <span className="block text-micro font-semibold text-ink-secondary ">
-                  Booking ID
-                </span>
-                <div className="mt-0.5 md:mt-1 flex min-w-0 items-center justify-between gap-1">
-                  <span
-                    className="min-w-0 truncate text-label font-semibold"
-                    title={bookingId || "Auto on save"}
-                  >
-                    {bookingId || "Auto on save"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCopyCode}
-                    disabled={!bookingId}
-                    className="flex-none text-ink-secondary transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 p-0.5"
-                    title="Copy booking ID"
-                    aria-label="Copy booking ID"
-                  >
-                    {copiedCode ? (
-                      <Lucide.Check
-                        size={14}
-                        className="text-success-text shrink-0"
-                      />
-                    ) : (
-                      <Lucide.Copy size={14} className="shrink-0" />
-                    )}
-                  </button>
-                </div>
-              </div>
-              <div className="min-w-0 pl-1 md:pl-0">
-                <span className="block text-micro font-semibold text-ink-secondary ">
-                  Reference ID
-                </span>
-                <span
-                  className="mt-0.5 md:mt-1 block truncate text-label font-semibold"
-                  title={externalReferenceId || "No external reference"}
-                >
-                  {externalReferenceId || "—"}
-                </span>
-              </div>
+      <div className="grid grid-cols-1 gap-3 items-start lg:max-[1279px]:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[272px_minmax(0,1fr)_272px]">
+        {/* Left: the booking at a glance */}
+        <Card className="flex flex-col !p-0 overflow-hidden lg:max-[1279px]:col-start-1 lg:row-start-1 xl:col-start-1 xl:row-start-1 xl:sticky xl:top-2 xl:self-start" inert={viewOnly}>
+          <dl className="grid grid-cols-2 border-b border-hairline px-(--card-pad) py-2">
+            <div className="min-w-0 border-r border-hairline pr-3">
+              <dt className="text-label text-ink-secondary">Booking ID</dt>
+              <dd className="flex min-h-6 min-w-0 items-center justify-between gap-1 text-body font-semibold text-ink">
+                <span className="tnum truncate" title={bookingId || "Given on saving"}>{bookingId || "Auto on save"}</span>
+                {bookingId ? (
+                  <Button variant="bare" onClick={handleCopyCode} className="flex-none cursor-pointer p-1 text-ink-secondary hover:text-ink" title="Copy booking ID" aria-label="Copy booking ID">
+                    {copiedCode ? <Lucide.Check size={16} className="text-success-text" /> : <Lucide.Copy size={16} />}
+                  </Button>
+                ) : null}
+              </dd>
             </div>
-          </div>
-
-          {/* Ticket Body with Notched Perforations */}
-          <div className="relative flex flex-col gap-4 md:gap-4 p-3 md:p-4 min-[1440px]:p-5">
-            {/* Elegant Calendar Journey Tile */}
-            <div className="border-b border-hairline pb-4">
-              <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-center">
-                {/* Check In */}
-                <div className="text-left min-w-0">
-                  <span className="text-micro font-semibold text-ink-secondary whitespace-nowrap block">
-                    Check-in
-                  </span>
-                  <div className="flex items-baseline gap-1 mt-0.5">
-                    <span className="text-disp2 font-semibold text-ink leading-none">
-                      {inDate.day}
-                    </span>
-                    <span className="text-micro font-semibold text-ink-secondary ">
-                      {inDate.month}
-                    </span>
-                  </div>
-                  <span className="text-micro font-medium text-ink-secondary mt-1 block truncate">
-                    {inDate.weekday} · {checkInTime}
-                  </span>
-                </div>
-
-                {/* Duration Badge with line */}
-                <div className="flex min-w-[72px] flex-col items-center px-1">
-                  <div className="flex items-center gap-1 whitespace-nowrap text-micro font-medium text-ink">
-                    <Lucide.Moon size={10} className="text-ink-secondary shrink-0" />
-                    <span className="truncate">
-                      {nightsCount} {nightsCount === 1 ? "Night" : "Nights"}
-                    </span>
-                  </div>
-                  <div className="w-full relative flex items-center justify-center my-1 md:my-2">
-                    <div className="w-full border-t border-dashed border-ink-disabled" />
-                    <Lucide.BedDouble
-                      size={14}
-                      className="text-ink-secondary absolute bg-surface px-0.5"
-                    />
-                  </div>
-                  <span className="text-micro text-ink-secondary font-medium">
-                    Allotment
-                  </span>
-                </div>
-
-                {/* Check Out */}
-                <div className="text-right min-w-0">
-                  <span className="text-micro font-semibold text-ink-secondary whitespace-nowrap block">
-                    Check-out
-                  </span>
-                  <div className="flex items-baseline justify-end gap-1 mt-0.5">
-                    <span className="text-disp2 font-semibold text-ink leading-none">
-                      {outDate.day}
-                    </span>
-                    <span className="text-micro font-semibold text-ink-secondary ">
-                      {outDate.month}
-                    </span>
-                  </div>
-                  <span className="text-micro font-medium text-ink-secondary mt-1 block truncate">
-                    {outDate.weekday} · {checkOutTime}
-                  </span>
-                </div>
-              </div>
+            <div className="min-w-0 pl-3">
+              <dt className="text-label text-ink-secondary">Reference ID</dt>
+              <dd className="flex min-h-6 min-w-0 items-center text-body font-semibold text-ink">
+                <span className="tnum truncate" title={externalReferenceId || "No reference"}>{externalReferenceId || "—"}</span>
+              </dd>
             </div>
+          </dl>
 
-            <p
-              className="break-words text-label font-medium text-ink-secondary"
-              aria-label="Room summary"
-            >
-              {requirements.length}-
-              {Array.from(
-                new Set(requirements.map((room) => room.category)),
-              ).join("+")}
-              {requirements.some((room) => room.mealPlan) &&
-                `-${Array.from(new Set(requirements.map((room) => room.mealPlan).filter(Boolean))).join("+")}`}{" "}
-              × {nightsCount}
-            </p>
+          <div className="flex flex-col divide-y divide-hairline px-(--card-pad)">
+            <div className="flex flex-col gap-2 py-3">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+                <StayEnd label="Check-in" date={checkInDate} time={checkInTime} />
+                <div className="flex min-w-14 flex-col items-center whitespace-nowrap text-label">
+                  <span className="tnum font-medium text-ink">{plural(nightsCount, "night")}</span>
+                  <span className="my-1 w-full border-t border-dashed border-border" aria-hidden="true" />
+                  <span className="tnum text-ink-secondary">{plural(requirements.length, "room")}</span>
+                </div>
+                <StayEnd label="Check-out" date={checkOutDate} time={checkOutTime} end />
+              </div>
+              <p className="flex items-start gap-2 break-words text-label text-ink-secondary" aria-label="Room summary">
+                <Lucide.BedDouble size={16} className="flex-none" aria-hidden="true" />
+                {[
+                  Array.from(new Set(requirements.map((room) => room.category))).join(" + "),
+                  Array.from(new Set(requirements.map((room) => room.mealPlan).filter(Boolean))).join(" + "),
+                ].filter(Boolean).join(" · ")}
+              </p>
+            </div>
 
             {/* Guest, with the status the booking has or will be saved with */}
             {guestName.trim() && (
-            <div className="relative flex items-center justify-between gap-2 border-b border-hairline pb-4">
-              <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-2 relative z-10">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-subtle text-ink font-semibold text-label shrink-0">
-                  {guestName.trim().charAt(0).toUpperCase()}
-                </div>
+              <div className="flex items-center gap-2 py-3">
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="truncate text-label font-semibold text-ink" title={guestName}>
-                      {guestName}
-                    </span>
-                  </div>
-                  <span className="text-micro text-ink-secondary font-medium truncate block">
-                    {guestContact || "No contact"}
-                  </span>
+                  <p className="truncate text-body font-semibold text-ink" title={guestName}>{guestName}</p>
+                  <p className="tnum truncate text-label text-ink-secondary">{guestContact || "No contact"}</p>
                 </div>
+                <span className="flex-none">{editRow ? <StatusPill status={bookingStatus} /> : <Badge tone={bookingType === "Tentative" || bookingType === "Waitlist" ? "warning" : "success"}>{bookingType}</Badge>}</span>
+                {guestContact ? (
+                  <a href={`tel:${guestContact}`} className="pms-icon-quiet" title="Call guest" aria-label="Call guest">
+                    <Lucide.Phone size={16} aria-hidden="true" />
+                  </a>
+                ) : null}
               </div>
-              <a
-                href={`tel:${guestContact}`}
-                className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border text-ink-secondary hover:bg-page transition-colors"
-                title="Call guest"
-              >
-                <Lucide.Phone size={16} />
-              </a>
-
-              <span className="flex-none">{editRow ? <StatusPill status={bookingStatus} /> : <Badge size="sm" tone={bookingType === "Tentative" || bookingType === "Waitlist" ? "warning" : "success"}>{bookingType}</Badge>}</span>
-
-            </div>
             )}
 
-                        {/* Receipt-style bill summary */}
-            <div className="pb-1">
-              <div className="grid grid-cols-2 divide-x divide-divider">
-                <div className="pr-3 min-w-0">
-                  <span className="block text-micro font-semibold text-ink-secondary">
-                    Total bill
-                  </span>
-                  <span className="mt-1 block text-title font-semibold text-ink truncate">
-                    ₹{amountDue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
-                </div>
-                <div className="pl-3 min-w-0">
-                  <span className="block text-micro font-semibold text-ink-secondary">
-                    Outstanding
-                  </span>
-                  <div className="mt-1 flex items-center gap-2 min-w-0">
-                    <span
-                      className={`text-title font-semibold truncate ${outstanding > 0 ? "text-warning-text" : "text-success-text"}`}
-                    >
-                      ₹{outstanding.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                    {outstanding > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCollectAmount(String(outstanding));
-                          setCollectModalOpen(true);
-                        }}
-                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-warning-text hover:bg-warning-bg"
-                        title="e-Collect payment"
-                        aria-label="e-Collect payment"
-                      >
-                        <Lucide.Banknote size={16} />
-                      </button>
-                    ) : (
-                      <Lucide.Check
-                        size={16}
-                        className="text-success-text shrink-0"
-                        aria-label="Paid in full"
-                      />
-                    )}
-                  </div>
-                </div>
+            <dl className="grid grid-cols-2 divide-x divide-hairline py-3">
+              <div className="min-w-0 pr-3">
+                <dt className="flex h-6 items-center text-label text-ink-secondary">Total bill</dt>
+                <dd className="tnum truncate text-title font-semibold text-ink" title={formatINR(amountDue)}>{formatINR(amountDue)}</dd>
               </div>
-            </div>
+              <div className="min-w-0 pl-3">
+                <dt className="flex h-6 items-center justify-between gap-1 text-label text-ink-secondary">
+                  Outstanding
+                  {outstanding > 0 ? (
+                    <Button variant="bare" onClick={openPayment} className="pms-icon-quiet !h-6 !w-6" title="Collect payment" aria-label="Collect payment">
+                      <Lucide.Banknote size={16} />
+                    </Button>
+                  ) : (
+                    <Lucide.Check size={16} className="flex-none text-success-text" aria-label="Paid in full" />
+                  )}
+                </dt>
+                <dd className={`tnum truncate text-title font-semibold ${outstanding > 0 ? "text-warning-text" : "text-success-text"}`} title={formatINR(outstanding)}>{formatINR(outstanding)}</dd>
+              </div>
+            </dl>
 
-            {/* Quick Tile Buttons Footer - 4 buttons in 1 compact row */}
-            <div className="grid grid-cols-4 gap-1 md:gap-2 pt-2 border-t border-divider text-center">
-              <button
-                type="button"
-                className="flex flex-col items-center justify-center py-2 px-0.5 rounded-lg border border-hairline hover:bg-subtle text-ink-secondary transition-colors cursor-pointer min-w-0"
-                title="Direct phone booking"
-              >
-                <Lucide.PhoneCall
-                  size={16}
-                  className="text-ink-secondary shrink-0"
-                />
-                <span className="text-micro font-semibold mt-1 text-ink truncate w-full">
-                  Direct
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCollectAmount(String(outstanding));
-                  setCollectModalOpen(true);
-                }}
-                className="flex flex-col items-center justify-center py-2 px-0.5 rounded-lg border border-hairline hover:bg-subtle text-ink-secondary transition-colors cursor-pointer min-w-0"
-                title="Collect payment"
-              >
-                <Lucide.Banknote size={16} className="shrink-0" />
-                <span className="text-micro font-semibold mt-1 text-ink truncate w-full">
-                  Pay
-                </span>
-              </button>
-              <button
-                type="button"
-                className="flex flex-col items-center justify-center py-2 px-0.5 rounded-lg border border-hairline hover:bg-subtle text-ink-secondary transition-colors cursor-pointer min-w-0"
-                title="Assigned rooms"
-              >
-                <Lucide.BedDouble size={16} className="shrink-0" />
-                <span className="text-micro font-semibold mt-1 text-ink truncate w-full">
-                  Rooms
-                </span>
-              </button>
-              <button
-                type="button"
-                className="flex flex-col items-center justify-center py-2 px-0.5 rounded-lg border border-hairline hover:bg-subtle text-ink-secondary transition-colors cursor-pointer min-w-0"
-                title="Guest ID verification"
-              >
-                <Lucide.CreditCard size={16} className="shrink-0" />
-                <span className="text-micro font-semibold mt-1 text-ink truncate w-full">
-                  ID / card
-                </span>
-              </button>
+            <div className="grid grid-cols-4 gap-2 py-3">
+              {[
+                { label: "Direct", title: "Direct phone booking", Icon: Lucide.PhoneCall },
+                { label: "Pay", title: "Collect payment", Icon: Lucide.Banknote, onClick: openPayment },
+                { label: "Rooms", title: "Assigned rooms", Icon: Lucide.BedDouble },
+                { label: "ID / card", title: "Guest ID verification", Icon: Lucide.CreditCard },
+              ].map(({ label, title, Icon, onClick }) => (
+                <Button key={label} variant="bare" className="pms-tile" title={title} onClick={onClick}>
+                  <Icon size={16} className="flex-none" aria-hidden="true" />
+                  <span className="mt-1 w-full truncate text-label font-medium text-ink">{label}</span>
+                </Button>
+              ))}
             </div>
           </div>
-        </div>
+        </Card>
 
-        {/* ================= CENTER COLUMN: REFINED WORKBENCH & INTAKE CONSOLE ================= */}
+        {/* Centre: the form */}
         <div inert={viewOnly} className="@container flex flex-col gap-4 min-w-0 lg:max-[1279px]:col-start-2 lg:row-start-1 lg:max-[1279px]:row-span-2 xl:col-start-2 xl:row-start-1 xl:row-span-1">
-          {/* Sub Navigation Segmented Tabs */}
-          <div className="flex w-full max-w-full items-center gap-2 overflow-x-auto p-1 bg-subtle rounded-xl md:w-fit">
-            <button
-              type="button"
-              onClick={() => setActiveTab("general")}
-              className={`flex flex-1 md:flex-none min-h-[40px] items-center justify-center gap-2 whitespace-normal md:whitespace-nowrap text-center leading-tight px-3 md:px-4 py-2 text-label font-medium rounded-lg transition-colors cursor-pointer ${activeTab === "general"
-                ? "bg-surface text-ink shadow-xs"
-                : "text-ink-secondary hover:text-ink"
-                }`}
-            >
-              <Lucide.FileText
-                size={16}
-                className={
-                  activeTab === "general"
-                    ? "text-[var(--color-primary)]"
-                    : "text-ink-secondary"
-                }
-              />
-              <span>General reservation</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("outlet")}
-              className={`flex flex-1 md:flex-none min-h-[40px] items-center justify-center gap-2 whitespace-normal md:whitespace-nowrap text-center leading-tight px-3 md:px-4 py-2 text-label font-medium rounded-lg transition-colors cursor-pointer ${activeTab === "outlet"
-                ? "bg-surface text-ink shadow-xs"
-                : "text-ink-secondary hover:text-ink"
-                }`}
-            >
-              <Lucide.Receipt
-                size={16}
-                className={
-                  activeTab === "outlet"
-                    ? "text-[var(--color-primary)]"
-                    : "text-ink-secondary"
-                }
-              />
-              <span>+ Outlet / POS Addons</span>
-            </button>
-          </div>
+          <SegmentedControl
+            label="Part of the booking"
+            value={activeTab}
+            onChange={setActiveTab}
+            options={[{ id: "general", label: "General reservation", Icon: Lucide.FileText }, { id: "outlet", label: "Outlet and POS add-ons", Icon: Lucide.Receipt }]}
+          />
 
           {activeTab === "general" && (
-            <div className="flex flex-col gap-4">
-              {/* SECTION 1: BOOKING PARAMETERS & DETAILS */}
-              <section className="min-w-0 pms-card !p-4 md:!p-5 flex flex-col gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-3">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="tnum w-4 text-title font-medium text-ink-secondary">
-                      1
-                    </span>
-                    <div>
-                      <h2 className="text-title font-semibold text-ink">
-                        Booking details & rate plan
-                      </h2>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-micro font-semibold text-ink-secondary ">
-                      Status:
-                    </span>
-                    {editRow && !["DRAFT", "CONFIRMED"].includes(editRow.status) ? <StatusPill status={bookingStatus} /> : <select
-                      value={bookingType}
-                      onChange={(e) => setBookingType(e.target.value)}
-                      className="pms-input w-auto min-h-[34px] md:min-h-[32px] px-3 py-1 text-label font-medium cursor-pointer"
-                    >
-                      <option value="Confirmed">Confirmed</option>
-                      <option value="Guaranteed">Guaranteed</option>
-                      {/* A firm booking cannot go back to tentative */}
-                      <option value="Tentative" disabled={isEdit && editRow?.status !== "DRAFT"}>Tentative</option>
-                      <option value="Waitlist" disabled={isEdit && editRow?.status !== "DRAFT"}>Waitlist</option>
-                    </select>}
-                  </div>
-                </div>
+            <div className="flex flex-col gap-2">
+              <Card className="flex flex-col gap-3">
+                <CardTitle
+                  title="1. Booking details and rate plan"
+                  action={editRow && !["DRAFT", "CONFIRMED"].includes(editRow.status) ? <StatusPill status={bookingStatus} /> : (
+                    <>
+                      <span className="text-label text-ink-secondary" aria-hidden="true">Status</span>
+                      <SelectField aria-label="Status" value={bookingType} onChange={(e) => setBookingType(e.target.value)} className="w-32">
+                        <option value="Confirmed">Confirmed</option>
+                        <option value="Guaranteed">Guaranteed</option>
+                        {/* A firm booking cannot go back to tentative */}
+                        <option value="Tentative" disabled={isEdit && editRow?.status !== "DRAFT"}>Tentative</option>
+                        <option value="Waitlist" disabled={isEdit && editRow?.status !== "DRAFT"}>Waitlist</option>
+                      </SelectField>
+                    </>
+                  )}
+                />
 
-                {/* Booking source and source-specific booking type */}
-                <div className="grid grid-cols-1 gap-3 @md:grid-cols-3">
-                  <div>
-                    <label htmlFor="res-booking-source" className={labelClass}>
-                      Booking source
-                    </label>
-                    <select id="res-booking-source"
+                <div className="grid grid-cols-1 gap-3 @xs:grid-cols-2 @md:grid-cols-3">
+                  <Field label="Booking source">
+                    <SelectField
                       value={bookingSource}
                       onChange={(e) => {
                         setBookingSource(e.target.value);
-                        // Reset dependent fields when source changes
-                        if (e.target.value === "Direct") {
-                          setSourceType("Walkin");
-                        } else if (e.target.value === "OTA") {
-                          setSourceType("Booking.com");
-                        } else if (e.target.value === "Agent") {
-                          setSourceType("");
-                        } else if (e.target.value === "GDS") {
-                          setSourceType("");
-                        } else if (
-                          e.target.value === "Corp" ||
-                          e.target.value === "Corporate"
-                        ) {
-                          setSourceType("");
-                        } else if (e.target.value === "Booking Engine") {
-                          setSourceType("Website");
-                        } else if (e.target.value === "Meta") {
-                          setSourceType("Google ads");
-                        } else {
-                          setSourceType("Phone");
-                        }
+                        setSourceType((SOURCE_DETAILS[e.target.value] ?? OTHER_DETAIL).first);
                       }}
-                      className={selectClass}
                     >
-                      <option value="Direct">Direct</option>
-                      <option value="OTA">OTA</option>
-                      <option value="Agent">Agent</option>
-                      <option value="GDS">GDS</option>
-                      <option value="Corp">Corporate</option>
-                      <option value="Booking Engine">Booking Engine</option>
-                      <option value="Meta">Meta</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    {bookingSource === "Direct" ? (
-                      <>
-                        <label htmlFor="res-booking-type" className={labelClass}>
-                          Booking type
-                        </label>
-                        <select id="res-booking-type"
-                          value={sourceType}
-                          onChange={(e) => setSourceType(e.target.value)}
-                          className={selectClass}
-                        >
-                          <option value="Walkin">Walkin</option>
-                          <option value="Phone">Phone</option>
-                          <option value="Email">Email</option>
-                          <option value="Whatsapp">Whatsapp</option>
-                        </select>
-                      </>
-                    ) : bookingSource === "OTA" ? (
-                      <>
-                        <label htmlFor="res-ota-channel" className={labelClass}>
-                          OTA channel
-                        </label>
-                        <select id="res-ota-channel"
-                          value={sourceType}
-                          onChange={(e) => setSourceType(e.target.value)}
-                          className={selectClass}
-                        >
-                          <option value="Booking.com">Booking.com</option>
-                          <option value="Expedia">Expedia</option>
-                          <option value="Agoda">Agoda</option>
-                          <option value="MakeMyTrip">MakeMyTrip</option>
-                          <option value="Goibibo">Goibibo</option>
-                          <option value="Airbnb">Airbnb</option>
-                          <option value="Other OTA">Other OTA</option>
-                        </select>
-                      </>
-                    ) : bookingSource === "Agent" ? (
-                      <>
-                        <label htmlFor="res-agency-name" className={labelClass}>
-                          Agency name
-                        </label>
-                        <input id="res-agency-name"
-                          type="text"
-                          value={sourceType}
-                          onChange={(e) => setSourceType(e.target.value)}
-                          placeholder="Enter agency name"
-                          className={fieldClass}
-                        />
-                        <label className={`${labelClass} mt-2`}>
-                          Contact number
-                        </label>
-                        <input
-                          type="text"
-                          value={sourceContactNumber}
-                          onChange={(e) =>
-                            setSourceContactNumber(e.target.value)
-                          }
-                          placeholder="Enter contact number"
-                          className={fieldClass}
-                        />
-                      </>
-                    ) : bookingSource === "GDS" ? (
-                      <>
-                        <label htmlFor="res-gds-name" className={labelClass}>
-                          GDS name
-                        </label>
-                        <input id="res-gds-name"
-                          type="text"
-                          value={sourceType}
-                          onChange={(e) => setSourceType(e.target.value)}
-                          placeholder="Enter GDS name"
-                          className={fieldClass}
-                        />
-                        <label className={`${labelClass} mt-2`}>
-                          Contact number
-                        </label>
-                        <input
-                          type="text"
-                          value={sourceContactNumber}
-                          onChange={(e) =>
-                            setSourceContactNumber(e.target.value)
-                          }
-                          placeholder="Enter contact number"
-                          className={fieldClass}
-                        />
-                      </>
-                    ) : bookingSource === "Corp" ||
-                      bookingSource === "Corporate" ? (
-                      <>
-                        <label htmlFor="res-company-name" className={labelClass}>
-                          Company name
-                        </label>
-                        <input id="res-company-name"
-                          type="text"
-                          value={sourceType}
-                          onChange={(e) => setSourceType(e.target.value)}
-                          placeholder="Enter company name"
-                          className={fieldClass}
-                        />
-                        <label className={`${labelClass} mt-2`}>
-                          Contact number
-                        </label>
-                        <input
-                          type="text"
-                          value={sourceContactNumber}
-                          onChange={(e) =>
-                            setSourceContactNumber(e.target.value)
-                          }
-                          placeholder="Enter contact number"
-                          className={fieldClass}
-                        />
-                      </>
-                    ) : bookingSource === "Booking Engine" ? (
-                      <>
-                        <label htmlFor="res-booking-engine" className={labelClass}>
-                          Booking engine
-                        </label>
-                        <select id="res-booking-engine"
-                          value={sourceType}
-                          onChange={(e) => setSourceType(e.target.value)}
-                          className={selectClass}
-                        >
-                          <option value="Website">Website</option>
-                          <option value="Djubo">Djubo</option>
-                        </select>
-                      </>
-                    ) : bookingSource === "Meta" ? (
-                      <>
-                        <label htmlFor="res-meta-source" className={labelClass}>
-                          Meta source
-                        </label>
-                        <select id="res-meta-source"
-                          value={sourceType}
-                          onChange={(e) => setSourceType(e.target.value)}
-                          className={selectClass}
-                        >
-                          <option value="Google ads">Google ads</option>
-                          <option value="Trivago">Trivago</option>
-                          <option value="Tripadvisor">Tripadvisor</option>
-                        </select>
-                      </>
-                    ) : (
-                      <>
-                        <label htmlFor="res-booking-type-mode" className={labelClass}>
-                          Booking type / mode
-                        </label>
-                        <select id="res-booking-type-mode"
-                          value={sourceType}
-                          onChange={(e) => setSourceType(e.target.value)}
-                          className={selectClass}
-                        >
-                          <option value="Phone">Phone Call Inquiry</option>
-                          <option value="Email">Email Confirmation</option>
-                          <option value="Web Portal">
-                            Web Portal / Engine
-                          </option>
-                          <option value="Front Desk">Front Desk Agent</option>
-                        </select>
-                      </>
+                      {optionsOf(SOURCES)}
+                    </SelectField>
+                  </Field>
+                  <div className="flex min-w-0 flex-col gap-3">
+                    <Field label={sourceDetail.label}>
+                      {sourceDetail.choices ? (
+                        <SelectField value={sourceType} onChange={(e) => setSourceType(e.target.value)}>{optionsOf(sourceDetail.choices)}</SelectField>
+                      ) : (
+                        <TextField value={sourceType} onChange={(e) => setSourceType(e.target.value)} />
+                      )}
+                    </Field>
+                    {sourceDetail.choices ? null : (
+                      <Field label="Contact number">
+                        <TextField type="tel" value={sourceContactNumber} onChange={(e) => setSourceContactNumber(e.target.value)} />
+                      </Field>
                     )}
                   </div>
-                <div>
-                  <label htmlFor="res-reference-id" className={labelClass}>
-                    Reference ID
-                  </label>
-                  <input id="res-reference-id"
-                    type="text"
-                    value={externalReferenceId}
-                    onChange={(e) => setExternalReferenceId(e.target.value)}
-                    placeholder="Enter external OTA / agent reference ID"
-                    className={fieldClass}
-                  />
-                </div>
+                  <Field label="Reference ID" className="@xs:@max-md:col-span-2">
+                    <TextField value={externalReferenceId} onChange={(e) => setExternalReferenceId(e.target.value)} placeholder="OTA or agent number" />
+                  </Field>
                 </div>
 
-
-                {/* Stay dates and booking category */}
-                <div className="grid grid-cols-1 @md:grid-cols-3 gap-3">
-                  <div>
-                    <label htmlFor="res-check-in-date" className={labelClass}>
-                      Check-in date
-                    </label>
-                    <div className="relative">
-                      <Lucide.Calendar
-                        size={16}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-secondary pointer-events-none"
-                      />
-                      <input id="res-check-in-date"
-                        type="date"
-                        min={earliestDay}
-                        value={checkInDate}
-                        onChange={(e) => setCheckInDate(e.target.value)}
-                        className={`${iconFieldClass} rounded-xl`}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label htmlFor="res-check-out-date" className={labelClass}>
-                      Check-out date
-                    </label>
-                    <div className="relative">
-                      <Lucide.Calendar
-                        size={16}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-secondary pointer-events-none"
-                      />
-                      <input id="res-check-out-date"
-                        type="date"
-                        min={earliestDay}
-                        value={checkOutDate}
-                        onChange={(e) => setCheckOutDate(e.target.value)}
-                        className={`${iconFieldClass} rounded-xl`}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label htmlFor="res-booking-type-2" className={labelClass}>
-                      Booking type
-                    </label>
-                    <select id="res-booking-type-2"
-                      value={bookingCategory}
-                      onChange={(e) => setBookingCategory(e.target.value)}
-                      className={selectClass}
-                    >
+                <div className="grid grid-cols-2 gap-3 @md:grid-cols-3 @2xl:grid-cols-5">
+                  <Field label="Check-in date">
+                    <TextField type="date" min={earliestDay} value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)} />
+                  </Field>
+                  <Field label="Check-out date">
+                    <TextField type="date" min={earliestDay} value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)} />
+                  </Field>
+                  <Field label="Booking type" className="@max-md:col-span-2">
+                    <SelectField value={bookingCategory} onChange={(e) => setBookingCategory(e.target.value)}>
                       <option value="FIT">FIT</option>
                       <option value="Group">Group</option>
                       <option value="MICE">MICE</option>
                       <option value="SERIES">Series</option>
-                    </select>
-                  </div>
+                    </SelectField>
+                  </Field>
+                  <Field label="Check-in time">
+                    <TextField type="time" value={checkInTime} onChange={(e) => setCheckInTime(e.target.value)} />
+                  </Field>
+                  <Field label="Check-out time">
+                    <TextField type="time" value={checkOutTime} onChange={(e) => setCheckOutTime(e.target.value)} />
+                  </Field>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <label htmlFor="res-check-in-time" className={labelClass}>
-                      Check-in time
-                    </label>
-                    <div className="relative">
-                      <Lucide.Clock
-                        size={16}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-secondary pointer-events-none"
-                      />
-                      <input id="res-check-in-time"
-                        type="time"
-                        value={checkInTime}
-                        onChange={(e) => setCheckInTime(e.target.value)}
-                        className={`${iconFieldClass} rounded-xl`}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label htmlFor="res-check-out-time" className={labelClass}>
-                      Check-out time
-                    </label>
-                    <div className="relative">
-                      <Lucide.Clock
-                        size={16}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-secondary pointer-events-none"
-                      />
-                      <input id="res-check-out-time"
-                        type="time"
-                        value={checkOutTime}
-                        onChange={(e) => setCheckOutTime(e.target.value)}
-                        className={`${iconFieldClass} rounded-xl`}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <>
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={samePlanAllRooms}
-                      onChange={(e) => {
-                        setSamePlanAllRooms(e.target.checked);
-                        if (e.target.checked) {
-                          setRequirements((previous) =>
-                            previous.map((room) => ({
-                              ...room,
-                              ratePlan,
-                              mealPlan,
-                            })),
-                          );
-                        }
-                      }}
-                      className="w-4 h-4 rounded border-border text-[var(--color-primary)] focus:ring-[var(--color-primary)]/20"
-                    />
-                    <span className="text-label font-medium text-ink">
-                      Same plan for all rooms
-                    </span>
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 pt-1 @md:grid-cols-4">
-                {samePlanAllRooms && (
-                  <div className="min-w-0">
-                    <label htmlFor="res-rate-plan" className={labelClass}>
-                      Rate plan
-                    </label>
-                    <select id="res-rate-plan"
-                      value={ratePlan}
-                      onChange={(event) => {
-                        setRatePlan(event.target.value);
-                        setRequirements((previous) =>
-                          previous.map((room) => ({
-                            ...room,
-                            ratePlan: event.target.value,
-                          })),
-                        );
-                      }}
-                      className={selectClass}
-                    >
-                      <option value="Best Available Rates">
-                        Best Available Rates
-                      </option>
-                      {RATE_PLANS.filter(
-                        (plan) => plan !== "Best Available Rates",
-                      ).map((plan) => (
-                        <option key={plan} value={plan}>
-                          {plan}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                  <div>
-                    <label htmlFor="res-room-type" className={labelClass}>
-                      Room
-                    </label>
-                    <select id="res-room-type"
+                <div className="grid grid-cols-2 gap-3 @md:grid-cols-3 @2xl:grid-cols-[auto_minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)]">
+                  <Checkbox
+                    label="Same plan for all rooms"
+                    className="self-end pb-2 @max-md:col-span-2 @max-md:pb-0"
+                    checked={samePlanAllRooms}
+                    onChange={(e) => {
+                      setSamePlanAllRooms(e.target.checked);
+                      if (e.target.checked) {
+                        setRequirements((previous) => previous.map((room) => ({ ...room, ratePlan, mealPlan })));
+                      }
+                    }}
+                  />
+                  {samePlanAllRooms && (
+                    <Field label="Rate plan">
+                      <SelectField
+                        value={ratePlan}
+                        onChange={(event) => {
+                          setRatePlan(event.target.value);
+                          setRequirements((previous) => previous.map((room) => ({ ...room, ratePlan: event.target.value })));
+                        }}
+                      >
+                        {RATE_PLANS.map((plan) => <option key={plan} value={plan}>{plan}</option>)}
+                      </SelectField>
+                    </Field>
+                  )}
+                  <Field label="Room">
+                    <SelectField
                       value={requirements[0]?.roomTypeId ?? roomTypes[0]?.id ?? ""}
                       onChange={(e) => {
-                        const nextType = roomTypes.find(
-                          (type) => type.id === e.target.value,
-                        );
+                        const nextType = roomTypes.find((type) => type.id === e.target.value);
                         if (nextType) {
                           setRequirements((prev) =>
                             prev.map((room) => ({
@@ -1980,71 +1466,39 @@ function ReservationForm({
                           );
                         }
                       }}
-                      className={selectClass}
                     >
-                      {roomTypes.map((type) => (
-                        <option key={type.id} value={type.id}>
-                          {type.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                      {roomTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+                    </SelectField>
+                  </Field>
                   {samePlanAllRooms && sharedMealPlans.length > 0 && (
-                    <div>
-                      <label htmlFor="res-meal-plan" className={labelClass}>
-                        Meal plan
-                      </label>
-                      <select id="res-meal-plan"
+                    <Field label="Meal plan">
+                      <SelectField
                         value={bookingMealPlan}
                         onChange={(event) => {
                           setMealPlan(event.target.value);
-                          setRequirements((previous) =>
-                            previous.map((room) => ({
-                              ...room,
-                              mealPlan: event.target.value,
-                            })),
-                          );
+                          setRequirements((previous) => previous.map((room) => ({ ...room, mealPlan: event.target.value })));
                         }}
-                        className={selectClass}
                       >
-                        {sharedMealPlans.map((code) => (
-                          <option key={code} value={code}>
-                            {mealPlans.nameOf(code)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                        {sharedMealPlans.map((code) => <option key={code} value={code}>{mealPlans.nameOf(code)}</option>)}
+                      </SelectField>
+                    </Field>
                   )}
-                  <div>
-                    <label htmlFor="res-no-of-rooms" className={labelClass}>
-                      No of rooms
-                    </label>
-                    <select id="res-no-of-rooms"
+                  <Field label="No. of rooms">
+                    <SelectField
                       value={requirements.length}
                       onChange={(e) => {
                         const count = parseInt(e.target.value);
-                        if (count >= requirements.length) {
-                          for (let i = requirements.length; i < count; i++) {
-                            handleAddRoom();
-                          }
-                        } else {
-                          for (let i = requirements.length; i > count; i--) {
-                            if (requirements[i - 1]) {
-                              handleRemoveRoom(requirements[i - 1].id);
-                            }
-                          }
-                        }
+                        if (count < requirements.length) handleRemoveRooms(requirements.slice(count).map((room) => room.id));
+                        for (let room = requirements.length + 1; room <= count; room++) handleAddRoom(room);
                       }}
-                      className={selectClass}
                     >
                       <option value="1">1</option>
                       <option value="2">2</option>
                       <option value="3">3</option>
-                    </select>
-                  </div>
+                    </SelectField>
+                  </Field>
                 </div>
-                </>
-              </section>
+              </Card>
 
               <RoomRequirementsSection
                 requirements={requirements}
@@ -2061,7 +1515,7 @@ function ReservationForm({
                 nights={nightsCount}
                 onOverridePriceChange={setOverridePrice}
                 onOverrideRoomTotalChange={setOverrideRoomTotal}
-                onRemoveRoom={handleRemoveRoom}
+                onRemoveRoom={(id) => handleRemoveRooms([id])}
                 onUpdateRoom={(id, updates) => {
                   handleUpdateRequirement(id, updates);
                   if (updates.billingRoute === "To Company")
@@ -2072,135 +1526,83 @@ function ReservationForm({
                 }}
               />
 
-
-              {/* SECTION 3: GUEST DETAILS & PROFILE SEARCH */}
-              <section className="min-w-0 pms-card !p-4 md:!p-5 flex flex-col gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-3">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="tnum w-4 text-title font-medium text-ink-secondary">
-                      3
-                    </span>
-                    <div>
-                      <h2 className="text-title font-semibold text-ink">
-                        Guest reservation card
-                      </h2>
-                    </div>
-                  </div>
-
-                  <span className="text-label font-semibold text-ink-secondary bg-page border border-border/80 px-3 py-1 rounded-lg">
-                    Primary resident
-                  </span>
-                </div>
+              <Card className="flex flex-col gap-3">
+                <CardTitle title="3. Guest reservation card" action={<Badge tone="neutral">Primary resident</Badge>} />
 
                 {primaryGuestId && (
-                  <div className="flex items-center gap-2">
-                    <div className="min-w-0 flex-1 rounded-xl border border-border/80 bg-surface px-3 py-2">
-                      <p className="truncate text-label font-semibold text-ink">{guestName}</p>
+                  <div className="pms-panel flex items-center gap-2 !py-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-body font-semibold text-ink">{guestName}</p>
                       <p className="tnum truncate text-label text-ink-secondary">
                         {[guestContact, guestEmail].filter(Boolean).join(" · ") || "No contact details"}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={clearGuest}
-                      aria-label="Remove guest"
-                      title="Remove guest"
-                      className="flex h-9 w-9 flex-none items-center justify-center rounded-xl border border-border text-ink-secondary hover:bg-surface cursor-pointer"
-                    >
-                      <Lucide.X size={16} />
-                    </button>
-                    <button
-                      type="button"
+                    <IconButton
+                      variant="plain"
                       onClick={() => setGuestSearchOpen((open) => !open)}
-                      aria-label="Add more Guest"
+                      aria-label="Add a guest"
                       aria-expanded={guestSearchOpen}
-                      title="Add more Guest"
-                      className="flex h-9 w-9 flex-none items-center justify-center rounded-xl border border-dashed border-[var(--color-primary)]/50 text-[var(--color-primary)] hover:bg-[var(--color-primary)]/5 cursor-pointer"
+                      title="Add a guest"
                     >
                       <Lucide.Plus size={16} />
-                    </button>
+                    </IconButton>
+                    <IconButton variant="plain" onClick={clearGuest} aria-label="Remove guest" title="Remove guest">
+                      <Lucide.X size={16} />
+                    </IconButton>
                   </div>
                 )}
 
                 {additionalGuests.map((guest) => (
-                  <div key={guest.id} className="flex items-center gap-2">
-                    <div className="min-w-0 flex-1 rounded-xl border border-border/80 bg-surface px-3 py-2">
-                      <p className="truncate text-label font-semibold text-ink">{guest.name}</p>
+                  <div key={guest.id} className="pms-panel flex items-center gap-2 !py-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-body font-semibold text-ink">{guest.name}</p>
                       <p className="tnum truncate text-label text-ink-secondary">
                         {[guest.phone, guest.email].filter(Boolean).join(" · ") || "No contact details"}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => removeAdditionalGuest(guest.id)}
-                      aria-label={`Remove ${guest.name}`}
-                      title="Remove guest"
-                      className="flex h-9 w-9 flex-none items-center justify-center rounded-xl border border-border text-ink-secondary hover:bg-surface cursor-pointer"
-                    >
+                    <IconButton variant="plain" onClick={() => removeAdditionalGuest(guest.id)} aria-label={`Remove ${guest.name}`} title="Remove guest">
                       <Lucide.X size={16} />
-                    </button>
+                    </IconButton>
                   </div>
                 ))}
 
                 {(!primaryGuestId || guestSearchOpen) && (
                   <div className="flex flex-col gap-2">
-                    <label htmlFor="res-guest-search" className={labelClass}>
-                      Find guest
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <div className="relative min-w-0 flex-1">
-                        <input id="res-guest-search"
-                          type="search"
-                          value={guestQuery}
-                          onChange={(e) => setGuestQuery(e.target.value)}
-                          placeholder="Type a guest's name or phone number"
-                          className={iconFieldClass}
-                        />
-                        <Lucide.Search
-                          size={16}
-                          className="text-ink-secondary absolute left-3 top-1/2 -translate-y-1/2"
-                        />
-                      </div>
-                    </div>
+                    <Field label="Find guest">
+                      <TextField
+                        icon={<Lucide.Search size={16} aria-hidden="true" />}
+                        type="search"
+                        value={guestQuery}
+                        onChange={(e) => setGuestQuery(e.target.value)}
+                        placeholder="Name or phone number"
+                      />
+                    </Field>
 
                     {trimmedGuestQuery && (
-                      <ul className="flex flex-col divide-y divide-divider overflow-hidden rounded-xl border border-border/80">
+                      <ul className="flex flex-col divide-y divide-hairline overflow-hidden rounded-control border border-hairline">
                         {guestSearchError ? (
                           <li role="alert" className="px-3 py-2 text-label text-danger-text">
-                            Could not search Guests: {guestSearchError}
+                            Could not search guests: {guestSearchError}
                           </li>
                         ) : availableGuestMatches.length > 0 ? (
                           availableGuestMatches.map((guest) => (
                             <li key={guest.id}>
-                              <button
-                                type="button"
-                                onClick={() => selectGuest(guest)}
-                                className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-page cursor-pointer"
-                              >
-                                <span className="min-w-0">
-                                  <span className="block truncate text-body font-medium text-ink">{guest.name}</span>
-                                  <span className="block truncate text-label text-ink-secondary">
-                                    {[guest.phone, guest.email].filter(Boolean).join(" · ") || "No contact details"}
-                                  </span>
+                              <Button variant="bare" onClick={() => selectGuest(guest)} className="block w-full cursor-pointer px-3 py-2 text-left hover:bg-subtle">
+                                <span className="block truncate text-body font-medium text-ink">{guest.name}</span>
+                                <span className="tnum block truncate text-label text-ink-secondary">
+                                  {[guest.phone, guest.email].filter(Boolean).join(" · ") || "No contact details"}
                                 </span>
-                              </button>
+                              </Button>
                             </li>
                           ))
                         ) : !guestSearchSettled ? (
-                          <li className="px-3 py-2 text-label text-ink-secondary">Searching Guests…</li>
+                          <li className="px-3 py-2 text-label text-ink-secondary">Searching guests…</li>
                         ) : (
-                          <li>
-                            <p className="px-3 pt-2 text-label text-ink-secondary">
-                              No Guest matches "{trimmedGuestQuery}".
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => setGuestModalOpen(true)}
-                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-label font-medium text-[var(--color-primary)] hover:bg-page cursor-pointer"
-                            >
-                              <Lucide.UserPlus size={16} />
-                              Add "{trimmedGuestQuery}" as a new Guest
-                            </button>
+                          <li className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                            <span className="min-w-0 break-words text-label text-ink-secondary">No guest matches “{trimmedGuestQuery}”</span>
+                            <Button onClick={() => setGuestModalOpen(true)}>
+                              <Lucide.UserPlus size={16} aria-hidden="true" /> Add as new guest
+                            </Button>
                           </li>
                         )}
                       </ul>
@@ -2208,191 +1610,93 @@ function ReservationForm({
                   </div>
                 )}
 
-                {/* Special Requests */}
-                <div>
-                  <label htmlFor="res-front-desk-stay" className={labelClass}>
-                    Front desk & stay notes
-                  </label>
-                  <textarea id="res-front-desk-stay"
+                <Field label="Front desk and stay notes">
+                  <TextArea
                     rows={2}
                     value={specialRequests}
                     onChange={(e) => setSpecialRequests(e.target.value)}
-                    placeholder="Guest preferences, arrival notes, or housekeeping requests..."
-                    className={textareaClass}
+                    placeholder="Preferences, arrival notes or housekeeping requests"
                   />
-                </div>
-              </section>
+                </Field>
+              </Card>
 
-              {/* SECTION 4: PAYMENTS & SUMMARY BREAKDOWN */}
-              <section className="min-w-0 pms-card !p-4 md:!p-5 flex flex-col gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-3">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="tnum w-4 text-title font-medium text-ink-secondary">
-                      4
-                    </span>
-                    <div>
-                      <h2 className="text-title font-semibold text-ink">
-                        Payments & master folio summary
-                      </h2>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCollectAmount(String(outstanding));
-                      setCollectModalOpen(true);
-                    }}
-                    className="pms-btn-ghost flex-none cursor-pointer"
-                  >
-                    <Lucide.Banknote size={16} />
-                    <span>Collect payment</span>
-                  </button>
-                </div>
-
-                <BillingRoutingFields
-                  preferences={billingPreferences}
-                  totalsByRoute={totalsByRoute}
-                  onChange={(updates) =>
-                    setBillingPreferences((previous) => ({
-                      ...previous,
-                      ...updates,
-                    }))
-                  }
+              <Card className="flex flex-col gap-3">
+                <CardTitle
+                  title="4. Payments and master folio summary"
+                  action={<Button onClick={openPayment}><Lucide.Banknote size={16} aria-hidden="true" /> Collect payment</Button>}
                 />
 
-                {/* Payments Recorded List */}
-                {paymentsList.length > 0 ? (
-                  <div className="flex flex-col gap-2">
-                    <span className="text-micro font-semibold text-ink-secondary ">
-                      Recorded transactions
-                    </span>
-                    {paymentsList.map((p) => (
-                      <div
-                        key={p.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/80 bg-page/60 p-3 text-label"
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <Lucide.Check size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
-                          <div>
-                            <span className="font-semibold text-ink block">
-                              {p.method}
-                            </span>
-                            <span className="break-words text-micro text-ink-secondary">
-                              {p.ref ? `Ref: ${p.ref} · ` : ""}{p.time}
-                            </span>
-                          </div>
-                        </div>
-                        <span className="ml-auto flex-none font-semibold text-success-text">
-                          ₹{p.amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
+                <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @2xl:items-start">
+                  <div className="flex min-w-0 flex-col gap-3">
+                    <BillingRoutingFields
+                      preferences={billingPreferences}
+                      totalsByRoute={totalsByRoute}
+                      onChange={(updates) => setBillingPreferences((previous) => ({ ...previous, ...updates }))}
+                    />
+
+                    {paymentsList.length > 0 ? (
+                      <div className="pms-panel pms-panel-sunken">
+                        <h3 className="mb-2 text-label font-semibold text-ink">Recorded transactions</h3>
+                        <ul className="flex flex-col gap-2">
+                          {paymentsList.map((p) => (
+                            <li key={p.id} className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-body font-medium text-ink">{p.method}</p>
+                                <p className="tnum break-words text-label text-ink-secondary">{[p.ref, p.time].filter(Boolean).join(" · ")}</p>
+                              </div>
+                              <span className="tnum flex-none text-body font-medium text-success-text">{formatINR(p.amount)}</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-                    ))}
-                  </div>
-                ) : null}
+                    ) : null}
 
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="w-4 h-4 rounded border-border text-[var(--color-primary)] focus:ring-[var(--color-primary)]/20"
-                  />
-                  <span className="text-label font-medium text-ink">
-                    Pay at Hotel
-                  </span>
-                </label>
+                    <Checkbox
+                      label="Pay at hotel"
+                      checked={paymentNotes.includes(PAY_AT_HOTEL)}
+                      onChange={(e) => {
+                        const rest = paymentNotes.replace(PAY_AT_HOTEL, "").replace(/^[\s,]+/, "");
+                        setPaymentNotes(e.target.checked ? [PAY_AT_HOTEL, rest].filter(Boolean).join(", ") : rest);
+                      }}
+                    />
 
-                {/* Payment Notes */}
-                <div>
-                  <label htmlFor="res-payment-accounting-notes" className={labelClass}>
-                    Payment & accounting notes
-                  </label>
-                  <input id="res-payment-accounting-notes"
-                    type="text"
-                    value={paymentNotes}
-                    onChange={(e) => setPaymentNotes(e.target.value)}
-                    placeholder="e.g. Card pre-authorization held or UPI transaction reference..."
-                    className={fieldClass}
-                  />
-                </div>
-
-                {/* Itemized Bill Summary Table */}
-                <div className="rounded-xl border border-hairline bg-surface p-4 flex flex-col gap-2 text-label">
-                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-ink-secondary">
-                    <span className="min-w-0 flex-1">
-                      Room charges ({requirements.length} room(s), {nightsCount}{" "}
-                      night(s))
-                    </span>
-                    <span className="shrink-0 text-right font-medium text-ink">
-                      ₹{roomCharges.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
+                    <Field label="Payment and accounting notes">
+                      <TextField value={paymentNotes} onChange={(e) => setPaymentNotes(e.target.value)} placeholder="Card held, transfer expected" />
+                    </Field>
                   </div>
 
-                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-ink-secondary">
-                    <span className="min-w-0 flex-1">Outlet / POS add-ons ({posAddons.length})</span>
-                    <span className="shrink-0 text-right font-medium text-ink">
-                      ₹{addonSubtotal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-ink-secondary">
-                    <div className="flex min-w-0 flex-1 items-center gap-2">
-                      <span>Discount applied</span>
-                      <span className="text-micro text-ink-secondary font-medium">
-                        (Editable)
-                      </span>
+                  <dl className="pms-panel flex flex-col gap-2">
+                    <Line label={`Room charges (${plural(requirements.length, "room")}, ${plural(nightsCount, "night")})`}>{formatINR(roomCharges)}</Line>
+                    <Line label={`Outlet and POS add-ons (${posAddons.length})`}>{formatINR(addonSubtotal)}</Line>
+                    <div className="flex items-center justify-between gap-2 text-body text-ink-secondary">
+                      <dt><label htmlFor="booking-discount">Discount applied</label></dt>
+                      <dd>
+                        <NumberInput
+                          id="booking-discount"
+                          blankZero
+                          value={discountAmount}
+                          onChange={setDiscountAmount}
+                          placeholder="0"
+                          icon={<span aria-hidden="true">₹</span>}
+                          className="w-28 text-right"
+                        />
+                      </dd>
                     </div>
-                    <div className="flex flex-none items-center gap-1">
-                      <span className="text-ink-secondary text-label">
-                        -₹
-                      </span>
-                      <NumberInput
-                        blankZero
-                        value={discountAmount}
-                        onChange={setDiscountAmount}
-                        placeholder="0"
-                        className="pms-input w-24 min-h-[32px] px-2 py-1 text-right font-semibold text-title"
-                      />
+                    <div className="flex flex-col gap-2 border-t border-hairline pt-2">
+                      <Line label="Sub-total" strong>{formatINR(subTotal)}</Line>
+                      <Line label={`Goods and services tax (GST ${taxRatesLabel})`}>{formatINR(taxAmount)}</Line>
+                      <Line label="Payments received"><span className={totalPaid > 0 ? "text-success-text" : ""}>{formatINR(totalPaid)}</span></Line>
                     </div>
-                  </div>
-
-                  <div className="h-[1px] bg-subtle my-0.5" />
-
-                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 font-semibold text-ink">
-                    <span className="min-w-0 flex-1">Sub-total</span>
-                    <span className="shrink-0 text-right text-ink">
-                      ₹{subTotal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-ink-secondary">
-                    <span className="min-w-0 flex-1">Goods & services tax (GST {taxRatesLabel})</span>
-                    <span className="shrink-0 text-right font-medium text-ink">
-                      ₹{taxAmount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-success-text font-semibold">
-                    <span className="min-w-0 flex-1">Payments received</span>
-                    <span className="shrink-0 text-right">
-                      ₹{totalPaid.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
-
-                  <div className="h-[1px] bg-border my-1" />
-
-                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 pt-0.5 text-title font-semibold text-ink">
-                    <span className="min-w-0 flex-1">Net payable at Hotel</span>
-                    <span className="shrink-0 text-right text-title text-[var(--color-primary)]">
-                      ₹{outstanding.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
+                    <div className="flex items-baseline justify-between gap-2 border-t border-hairline pt-2 font-semibold text-ink">
+                      <dt className="text-body">Net payable at hotel</dt>
+                      <dd className="tnum text-disp2">{formatINR(outstanding)}</dd>
+                    </div>
+                  </dl>
                 </div>
-              </section>
-
+              </Card>
             </div>
           )}
 
-          {/* OUTLET / POS ADDONS TAB */}
           {activeTab === "outlet" && (
             <OutletPOSSection
               requirements={requirements}
@@ -2411,92 +1715,52 @@ function ReservationForm({
         </div>
 
 
-        {/* ================= FOURTH COLUMN: TASKS & CHECKLIST ================= */}
-        <div className="flex min-w-0 flex-col gap-4 lg:max-[1279px]:col-start-1 lg:max-[1279px]:row-start-2 xl:col-start-4 xl:row-start-1 xl:sticky xl:top-6 xl:self-start">
-          {/* Front Desk Tasks Panel */}
-          <div inert={viewOnly} className="min-w-0 pms-card !p-4 md:!p-5 flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <Lucide.CheckSquare size={16} className="text-ink-secondary" aria-hidden="true" />
-                <h3 className="min-w-0 flex-1 text-title font-semibold text-ink ">
-                  Checklist & tasks
-                </h3>
-              </div>
-              <span className="flex-none tnum text-label text-ink-secondary">
-                {tasks.filter((t) => t.done).length}/{tasks.length} Done
-              </span>
-            </div>
+        {/* Right: tasks and activity */}
+        <div className="flex min-w-0 flex-col gap-2 lg:max-[1279px]:col-start-1 lg:max-[1279px]:row-start-2 xl:col-start-3 xl:row-start-1 xl:sticky xl:top-2 xl:self-start">
+          <Card className="flex flex-col gap-3" inert={viewOnly}>
+            <CardTitle
+              title="Checklist and tasks"
+              action={<span className="tnum text-label text-ink-secondary">{tasks.filter((t) => t.done).length} of {tasks.length} done</span>}
+            />
 
-            {/* Task Items */}
-            <div className="flex flex-col gap-2">
-              {tasks.map((task) => (
-                <div
-                  key={task.id}
-                  onClick={() => handleToggleTask(task.id)}
-                  className={`flex items-start gap-2 p-3 rounded-xl border transition-colors cursor-pointer ${task.done
-                    ? "bg-page border-border/60 opacity-60"
-                    : "bg-surface border-border hover:border-ink-disabled"
-                    }`}
-                >
-                  <button
-                    type="button"
-                    className={`mt-0.5 flex h-4 w-4 items-center justify-center rounded border transition-colors ${task.done
-                      ? "bg-success-text border-success-text text-white"
-                      : "border-ink-disabled bg-surface"
-                      }`}
-                  >
-                    {task.done && <Lucide.Check size={14} />}
-                  </button>
-                  <span
-                    className={`min-w-0 flex-1 break-words text-label ${task.done
-                      ? "line-through text-ink-secondary font-normal"
-                      : "font-medium text-ink"
-                      }`}
-                  >
-                    {task.text}
-                  </span>
-                </div>
-              ))}
-            </div>
+            {tasks.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {tasks.map((task) => (
+                  <li key={task.id}>
+                    <Checkbox label={task.text} checked={task.done} onChange={() => handleToggleTask(task.id)} className={task.done ? "line-through opacity-70" : ""} />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
 
-            {/* Quick Add Task Input */}
-            <div className="flex items-center gap-2 pt-1">
-              <input
-                type="text"
+            <div className="flex items-center gap-2">
+              <TextField
+                aria-label="New task"
                 value={newTaskInput}
                 onChange={(e) => setNewTaskInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleAddTask()}
-                placeholder="Add front desk task..."
-                className={`${fieldClass} min-w-0 flex-1`}
+                placeholder="New front desk task"
+                className="min-w-0 flex-1"
               />
-              <button
-                type="button"
-                aria-label="Add front desk task"
-                title="Add front desk task"
-                onClick={handleAddTask}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-ink hover:bg-subtle transition-colors cursor-pointer shrink-0"
-              >
+              <IconButton aria-label="Add front desk task" title="Add front desk task" onClick={handleAddTask}>
                 <Lucide.Plus size={16} />
-              </button>
+              </IconButton>
             </div>
-          </div>
+          </Card>
 
           {/* Not locked while viewing: it only shows things, and its filter must work. */}
           <GuestActivityLog guestId={primaryGuestId} booking={editRow ? { id: editRow.id, code: editRow.bookingCode, status: bookingStatus } : undefined} />
         </div>
       </div>
 
-      {/* ================= FLOATING ACTION DOCK (BOTTOM BAR) ================= */}
       {viewOnly ? (
         <div className="sticky bottom-3 z-30 mx-auto w-full max-w-4xl">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3 shadow-md md:px-4">
-            <span className="tnum text-label font-semibold text-ink-secondary">
-              {requirements.length} room(s) · {nightsCount} night(s) · ₹{amountDue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
+          <div className="pms-dock">
+            <BookingTotal rooms={requirements.length} nights={nightsCount} total={amountDue} />
             <div className="ml-auto flex items-center gap-2">
-              <button type="button" onClick={() => go({ view: "reservations" })} className="pms-btn-ghost cursor-pointer">
+              <Button onClick={() => go({ view: "reservations" })} className="cursor-pointer">
                 Back to reservations
-              </button>
+              </Button>
               {editRow && (
                 <StayStepButton
                   booking={{ recordId: editRow.id, code: editRow.bookingCode, guest: guestName, status: editRow.status, version: editRow.version }}
@@ -2510,54 +1774,34 @@ function ReservationForm({
                 />
               )}
               {editRow && ["DRAFT", "CONFIRMED", "CHECKED_IN"].includes(editRow.status) ? (
-                <button type="button" onClick={() => go({ view: "new-reservation", focusId: editRow.id })} className="pms-btn-primary cursor-pointer">
+                <Button variant="primary" onClick={() => go({ view: "new-reservation", focusId: editRow.id })} className="cursor-pointer">
                   <Lucide.Pencil size={16} aria-hidden="true" /> Edit booking
-                </button>
+                </Button>
               ) : null}
             </div>
           </div>
         </div>
       ) : (
       <div className="sticky bottom-3 z-30 mx-auto w-full max-w-4xl">
-        <div className="rounded-xl border border-border bg-surface p-3 md:px-4 shadow-md flex flex-wrap items-center justify-between gap-2 md:gap-3">
-          {/* Center: Live Total Ticker */}
-          <div className="hidden md:flex items-center gap-2 text-label font-semibold px-1">
-            <span className="text-ink-secondary">
-              {requirements.length} Room(s) · {nightsCount} Night(s)
-            </span>
-            <span className="h-3 w-[1px] bg-ink-disabled" />
-            <span className="text-ink">
-              ₹{amountDue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-          </div>
+        <div className="pms-dock">
+          <BookingTotal rooms={requirements.length} nights={nightsCount} total={amountDue} />
 
-          {/* Right: Actions */}
-          <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-2 md:w-auto md:gap-2">
-            <button
-              type="button"
+          <div className="ml-auto flex w-full items-center justify-end gap-2 md:w-auto max-md:[&_svg]:hidden max-md:[&>button]:flex-1 max-md:[&>button]:justify-center max-md:[&>button]:whitespace-nowrap max-md:[&>button]:px-2">
+            <Button
               onClick={() => go({ view: "reservations" })}
-              className="pms-btn-ghost cursor-pointer"
+             
             >
               Cancel
-            </button>
+            </Button>
             {!isEdit && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCollectAmount(String(outstanding));
-                  setCollectModalOpen(true);
-                }}
-                className="pms-btn-ghost cursor-pointer"
-              >
-                <Lucide.Banknote size={16} />
-                <span>Save & pay</span>
-              </button>
+              <Button onClick={openPayment}>
+                <Lucide.Banknote size={16} aria-hidden="true" /> Save and pay
+              </Button>
             )}
-            <button
-              type="button"
+            <Button variant="primary"
               disabled={savingReservation}
               onClick={() => void handleConfirmReservation(true)}
-              className="pms-btn-primary cursor-pointer"
+             
             >
               {savingReservation ? (
                 <Lucide.LoaderCircle size={16} className="animate-spin" />
@@ -2565,14 +1809,13 @@ function ReservationForm({
                 <Lucide.CheckCircle2 size={16} />
               )}
               <span className="md:hidden">{savingReservation ? "Saving…" : isEdit ? "Save" : "Confirm"}</span>
-              <span className="hidden md:inline">{savingReservation ? "Saving…" : isEdit ? "Save changes" : "Confirm & Email"}</span>
-            </button>
+              <span className="hidden md:inline">{savingReservation ? "Saving…" : isEdit ? "Save changes" : "Confirm and email"}</span>
+            </Button>
           </div>
         </div>
       </div>
       )}
 
-      {/* ================= PAYMENT COLLECT MODAL ================= */}
       <Modal
         open={collectModalOpen}
         onClose={() => setCollectModalOpen(false)}
@@ -2580,69 +1823,44 @@ function ReservationForm({
         subtitle="Record advance or settle the outstanding bill"
         footer={
           <>
-            <button type="button" onClick={() => setCollectModalOpen(false)} className="pms-btn-ghost">
+            <Button onClick={() => setCollectModalOpen(false)}>
               Cancel
-            </button>
-            <button type="button" onClick={handleRecordPayment} className="pms-btn-primary">
+            </Button>
+            <Button variant="primary" onClick={handleRecordPayment}>
               Confirm payment
-            </button>
+            </Button>
           </>
         }
       >
         <div className="flex flex-col gap-3">
-              <div>
-                <label htmlFor="res-payment-amount" className={labelClass}>
-                  Payment amount (₹)
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-semibold text-ink-secondary">
-                    ₹
-                  </span>
-                  <PlainInput id="res-payment-amount"
-                    type="number"
-                    value={collectAmount}
-                    onChange={(e) => setCollectAmount(e.target.value)}
-                    className={iconFieldClass}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className={labelClass}>
-                  Payment mode
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {(
-                    ["UPI / QR", "Credit Card", "Debit Card", "Cash"] as const
-                  ).map((method) => (
-                    <button
-                      key={method}
-                      type="button"
-                      onClick={() => setCollectMethod(method)}
-                      className={`py-2 px-3 rounded-xl border text-label font-semibold transition-colors cursor-pointer ${collectMethod === method
-                        ? "bg-[var(--color-primary)] text-white border-transparent shadow-xs"
-                        : "bg-surface border-border text-ink hover:bg-page"
-                        }`}
-                    >
-                      {method}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="res-transaction-slip-reference" className={labelClass}>
-                  Transaction / slip reference
-                </label>
-                <input id="res-transaction-slip-reference"
-                  type="text"
-                  value={collectRef}
-                  onChange={(e) => setCollectRef(e.target.value)}
-                  placeholder="e.g. UPI-984210982 / POS Approval Code"
-                  className={fieldClass}
-                />
-              </div>
+          <Field label="Payment amount">
+            <TextField
+              icon={<span aria-hidden="true">₹</span>}
+              type="number"
+              inputMode="decimal"
+              value={collectAmount}
+              onChange={(e) => setCollectAmount(e.target.value)}
+            />
+          </Field>
+          <Field label="Payment mode">
+            <div className="grid grid-cols-2 gap-2">
+              {(["UPI / QR", "Credit Card", "Debit Card", "Cash"] as const).map((method) => (
+                <Button
+                  key={method}
+                  variant="bare"
+                  onClick={() => setCollectMethod(method)}
+                  aria-pressed={collectMethod === method}
+                  className={`pms-choice font-medium text-ink ${collectMethod === method ? "is-on" : ""}`}
+                >
+                  {method}
+                </Button>
+              ))}
             </div>
+          </Field>
+          <Field label="Transaction or slip reference">
+            <TextField value={collectRef} onChange={(e) => setCollectRef(e.target.value)} placeholder="UPI or approval number" />
+          </Field>
+        </div>
       </Modal>
 
       {allowing && (

@@ -36,17 +36,18 @@ import { DayNoteModal } from './day-log/DayNoteModal';
 import { DayEnquiriesModal } from './day-log/DayEnquiriesModal';
 import { dayLogApi, type DayLogSummaryRow } from '../../../shared/services/dayLogApi';
 import { holidayApi } from '../../../shared/services/holidayApi';
-import { todayIso } from '../../../shared/utils/date';
+import { showRange, todayIso } from '../../../shared/utils/date';
 import { reservationApi, type ReservationRow } from '../../../shared/services/reservationApi';
 import { roomHoldApi, type RoomHoldRow } from '../../../shared/services/roomHoldApi';
+import { Badge } from '../../../shared/components/ui/display';
 
 // ================= ROOM CALENDAR: 10-DAY VIEW =================
 const DAYS_IN_VIEW = 10;
 const PAGE_SIZE = 200; // the most the data layer returns at once
-const ROOM_COL_WIDTH = 108; // sticky room column
+const ROOM_COL_WIDTH = 92; // sticky room column
 const MIN_DAY_WIDTH = 84; // below this width the view scrolls sideways instead of shrinking
-const AVAIL_ROW_HEIGHT = 32;
-const ROW_HEIGHT = 56; // drag maths uses this to map vertical movement to rooms
+const AVAIL_ROW_HEIGHT = 24;
+const ROW_HEIGHT = 36; // drag maths uses this to map vertical movement to rooms
 const BAR_INSET = 3; // gap between a booking bar and the day lines it spans
 
 type DragType = 'move' | 'resize-start' | 'resize-end';
@@ -161,10 +162,10 @@ function nightlyAvailability(roomList: CalendarRoom[], days: string[], reservati
 
 function AvailabilityPill({ free, total }: { free: number; total: number }) {
   if (free === 0) {
-    return <span className="rounded-md bg-danger-bg px-2 py-0.5 text-micro font-semibold text-danger-text">All sold</span>;
+    return <Badge tone="danger">All sold</Badge>;
   }
   return (
-    <span className="tnum rounded-md bg-neutral-bg px-2 py-0.5 text-micro font-semibold text-ink" title={`${free} of ${total} rooms free`}>
+    <span className="tnum rounded-control bg-neutral-bg px-2 py-0.5 text-label font-semibold text-ink" title={`${free} of ${total} rooms free`}>
       {free} free
     </span>
   );
@@ -250,13 +251,13 @@ function ReservationBar({
           onOpen(e.currentTarget.getBoundingClientRect());
         }
       }}
-      aria-label={`${res.guestName}, ${overdue ? 'should have left, ' : ''}${res.status}, ${res.checkInDate} to ${res.checkOutDate}. Select to view, edit or cancel.`}
-      title={`${overdue ? 'Should have left · ' : ''}${res.guestName} (${res.id}) · ${res.checkInDate} to ${res.checkOutDate} (${res.nights}n) · ₹${res.totalAmount.toLocaleString('en-IN')}`}
+      aria-label={`${res.guestName}, ${overdue ? 'should have left, ' : ''}${res.status}, ${showRange(res.checkInDate, res.checkOutDate)}. Select to view, edit or cancel.`}
+      title={`${overdue ? 'Should have left · ' : ''}${res.guestName} (${res.id}) · ${showRange(res.checkInDate, res.checkOutDate)} (${res.nights}n) · ₹${res.totalAmount.toLocaleString('en-IN')}`}
       style={{
         left,
         width,
-        top: 6,
-        bottom: 6,
+        top: 3,
+        bottom: 3,
         background: tone.background,
         color: tone.color,
         borderColor: tone.border,
@@ -267,10 +268,10 @@ function ReservationBar({
       {!startedBefore && adjustable && (
         <ResizeHandle side="start" onPointerDown={(e) => onPointerDown(e, 'resize-start')} />
       )}
-      {startedBefore && !compact && <span className="font-mono text-micro opacity-75" aria-hidden="true">‹</span>}
+      {startedBefore && !compact && <span className="font-mono text-label opacity-75" aria-hidden="true">‹</span>}
       <span className={`min-w-0 truncate ${inactive ? 'line-through' : ''}`}>{res.guestName}</span>
       {!compact && (
-        <span className="shrink-0 rounded border px-1 text-micro font-medium" style={{ borderColor: tone.border }}>
+        <span className="shrink-0 rounded border px-1 text-label font-medium" style={{ borderColor: tone.border }}>
           {res.nights}n
         </span>
       )}
@@ -279,7 +280,7 @@ function ReservationBar({
           {overdue ? <Lucide.AlarmClock size={12} /> : <StatusGlyph status={res.status} />}
         </span>
       )}
-      {endsAfter && <span className="font-mono text-micro opacity-75" aria-hidden="true">›</span>}
+      {endsAfter && <span className="font-mono text-label opacity-75" aria-hidden="true">›</span>}
       {!endsAfter && adjustable && (
         <ResizeHandle side="end" onPointerDown={(e) => onPointerDown(e, 'resize-end')} />
       )}
@@ -564,7 +565,7 @@ export function RoomCalendar({
       view: 'new-reservation',
       draft: { roomId: room.id, roomNumber: room.number, roomType: room.type, checkIn, checkOut },
     });
-    toast.success('New reservation started', { detail: `Room ${room.number} · ${checkIn} → ${checkOut}` });
+    toast.success('New reservation started', { detail: `Room ${room.number} · ${showRange(checkIn, checkOut)}` });
   };
 
   // The calendar reloads after every change, refused ones too, so it shows what the data layer holds.
@@ -853,7 +854,7 @@ export function RoomCalendar({
           saved += 1;
         }
         toast.success('Reservation updated', {
-          detail: `${reservation.guestName}: Room ${proposedRoom.number} (${proposedCheckIn} → ${proposedCheckOut}).`,
+          detail: `${reservation.guestName}: Room ${proposedRoom.number} (${showRange(proposedCheckIn, proposedCheckOut)}).`,
         });
       } catch (error) {
         const reason = error instanceof Error ? error.message : 'The change was refused.';
@@ -877,10 +878,10 @@ export function RoomCalendar({
     : null;
 
   return (
-    <div className="flex w-full flex-col gap-4 font-sans text-ink select-none">
-      <section className="pms-card overflow-hidden" aria-label="Room reservation timeline">
+    <div className="pms-fill flex w-full flex-col gap-2 font-sans text-ink select-none">
+      <section className="pms-card flex-1 overflow-hidden" aria-label="Room reservation timeline">
         {/* Toolbar: the visible month, with the window navigation arrows at the left and right extremes */}
-        <div className="flex items-center justify-between border-b border-divider px-3 py-2 sm:px-4">
+        <div className="flex items-center justify-between border-b border-hairline px-2 py-2 sm:px-3">
           <IconButton
             variant="ghost"
             type="button"
@@ -890,7 +891,7 @@ export function RoomCalendar({
           >
             <Lucide.ChevronLeft size={16} />
           </IconButton>
-          <h2 className="text-center text-title font-medium text-ink" aria-live="polite">
+          <h2 className="text-center text-title font-semibold text-ink" aria-live="polite">
             {monthLabel}
           </h2>
           <IconButton
@@ -905,13 +906,13 @@ export function RoomCalendar({
         </div>
 
         {/* The only scroller. Vertical scrolling stays inside the card; the header sticks to its top. */}
-        <div ref={gridContainerRef} className="relative max-h-[72vh] overflow-auto">
+        <div ref={gridContainerRef} className="relative max-h-[max(20rem,calc(100dvh-var(--bar-h)-8.5rem))] overflow-auto">
           <div className="relative min-w-max" style={{ width: `${gridWidth}px` }}>
             {/* Dates and the per-day availability row share one sticky block, so they stay visible while scrolling */}
             <div className="sticky top-0 z-30 bg-surface">
               <div className="flex border-b border-border bg-surface" style={{ height: `${AVAIL_ROW_HEIGHT}px` }}>
                 <div
-                  className="sticky left-0 z-40 flex shrink-0 items-center border-r border-border bg-page px-3 text-micro font-semibold text-ink-secondary"
+                  className="sticky left-0 z-40 flex shrink-0 items-center border-r border-border bg-page px-2 text-label font-semibold text-ink-secondary"
                   style={{ width: `${ROOM_COL_WIDTH}px` }}
                 >
                   <span className="truncate">Holidays</span>
@@ -927,7 +928,7 @@ export function RoomCalendar({
                     >
                       {events.length > 0 && (
                         <span
-                          className="max-w-full truncate rounded-md bg-warning-bg px-2 py-0.5 text-micro font-medium text-warning-text"
+                          className="max-w-full truncate rounded-control bg-warning-bg px-2 py-0.5 text-label font-medium text-warning-text"
                           title={label}
                         >
                           {label}
@@ -939,7 +940,7 @@ export function RoomCalendar({
               </div>
               <div className="flex border-b border-border bg-surface">
                 <div
-                  className="sticky left-0 z-40 flex shrink-0 items-end border-r border-border bg-page px-3 pb-2 text-micro font-semibold text-ink-secondary"
+                  className="sticky left-0 z-40 flex shrink-0 items-end border-r border-border bg-page px-2 pb-2 text-label font-semibold text-ink-secondary"
                   style={{ width: `${ROOM_COL_WIDTH}px` }}
                 >
                   Room
@@ -953,7 +954,7 @@ export function RoomCalendar({
                   return (
                     <div
                       key={dateStr}
-                      className="flex shrink-0 flex-col items-center gap-2 border-r border-border px-1 py-2"
+                      className="flex shrink-0 flex-col items-center gap-0.5 border-r border-border px-1 py-1"
                       style={{
                         width: `${dayWidth}px`,
                         background: isToday
@@ -965,7 +966,7 @@ export function RoomCalendar({
                       }}
                     >
                       <span
-                        className={`text-micro font-medium leading-none ${isToday ? 'text-[var(--color-primary)]' : 'text-ink-secondary'}`}
+                        className={`text-label font-medium leading-none ${isToday ? 'text-[var(--color-primary)]' : 'text-ink-secondary'}`}
                       >
                         {info.weekday}
                       </span>
@@ -978,7 +979,7 @@ export function RoomCalendar({
                           onClick={() => setOpenLog({ date: dateStr, kind: 'note' })}
                         />
                         <span
-                          className={`tnum flex h-7 w-7 items-center justify-center rounded-full text-body font-semibold leading-none ${isToday ? 'bg-[var(--color-primary)] text-white' : 'text-ink'}`}
+                          className={`tnum flex h-6 w-6 items-center justify-center rounded-full text-body font-semibold leading-none ${isToday ? 'bg-[var(--color-primary)] text-white' : 'text-ink'}`}
                         >
                           {info.dayNum}
                         </span>
@@ -996,7 +997,7 @@ export function RoomCalendar({
               </div>
               <div className="flex border-b border-border bg-surface" style={{ height: `${AVAIL_ROW_HEIGHT}px` }}>
                 <div
-                  className="sticky left-0 z-40 flex shrink-0 items-center border-r border-border bg-page px-3 text-micro font-semibold text-ink-secondary"
+                  className="sticky left-0 z-40 flex shrink-0 items-center border-r border-border bg-page px-2 text-label font-semibold text-ink-secondary"
                   style={{ width: `${ROOM_COL_WIDTH}px` }}
                 >
                   Total
@@ -1015,7 +1016,7 @@ export function RoomCalendar({
 
             {/* Rooms */}
             {filteredRooms.length === 0 ? (
-              <div className="flex min-h-52 flex-col items-center justify-center gap-2 px-6 text-center" role="status">
+              <div className="flex min-h-14 flex-wrap items-center justify-center gap-2 px-3 text-center" role="status">
                 <Lucide.SearchX size={20} className="flex-none text-ink-secondary" aria-hidden="true" />
                 <span className="text-body font-medium text-ink">No rooms match these filters</span>
                 <span className="text-label text-ink-secondary">Try a different room type, floor, or search.</span>
@@ -1049,7 +1050,7 @@ export function RoomCalendar({
                           onClick={() => toggleType(room.type)}
                           aria-expanded={!isCollapsed}
                           title={`${isCollapsed ? 'Expand' : 'Collapse'} ${room.type} rooms`}
-                          className="flex h-full w-full items-center gap-1 px-2 text-left text-micro font-semibold text-ink hover:bg-page/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                          className="flex h-full w-full items-center gap-1 px-2 text-left text-label font-semibold text-ink hover:bg-page/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                         >
                           {isCollapsed ? <Lucide.ChevronRight size={12} aria-hidden="true" /> : <Lucide.ChevronDown size={12} aria-hidden="true" />}
                           <span className="min-w-0 truncate">{room.type}</span>
@@ -1084,7 +1085,7 @@ export function RoomCalendar({
                     style={{ height: `${ROW_HEIGHT}px` }}
                   >
                     <div
-                      className="sticky left-0 z-20 flex shrink-0 items-center border-r border-border px-3"
+                      className="sticky left-0 z-20 flex shrink-0 items-center border-r border-border px-2"
                       style={{
                         width: `${ROOM_COL_WIDTH}px`,
                         background: isTargetRow
@@ -1096,7 +1097,7 @@ export function RoomCalendar({
                     >
                       <RoomTag>{room.number}</RoomTag>
                       {!room.bookable && (
-                        <span className="ml-2 text-micro font-medium text-ink-secondary">
+                        <span className="ml-2 text-label font-medium text-ink-secondary">
                           {room.type === UNASSIGNED_TYPE_NAME ? 'Not linked' : 'Not bookable'}
                         </span>
                       )}
@@ -1153,7 +1154,7 @@ export function RoomCalendar({
                           >
                             {mark && (
                               <span
-                                className={`pointer-events-none max-w-full truncate rounded-md px-2 py-0.5 text-micro font-semibold ${mark.kind === 'HOLD' ? 'bg-warning-bg text-warning-text' : 'bg-danger-bg text-danger-text'}`}
+                                className={`pointer-events-none max-w-full truncate rounded-control px-2 py-0.5 text-label font-semibold ${mark.kind === 'HOLD' ? 'bg-warning-bg text-warning-text' : 'bg-danger-bg text-danger-text'}`}
                               >
                                 {markLabel}
                               </span>
@@ -1196,16 +1197,16 @@ export function RoomCalendar({
                       {/* Ghost preview while a booking is being moved or resized */}
                       {isTargetRow && dragState && ghost && (
                         <div
-                          className={`pointer-events-none absolute z-20 flex items-center justify-between rounded-xl border-2 border-dashed px-3 py-0.5 text-label font-semibold shadow-xl ${dragState.isValid
+                          className={`pointer-events-none absolute z-20 flex items-center justify-between rounded-card border-2 border-dashed px-2 py-0.5 text-label font-semibold shadow-lg ${dragState.isValid
                             ? 'border-surface bg-[var(--color-primary)]/90 text-white ring-2 ring-[var(--color-primary)]'
                             : 'border-surface bg-danger-text/90 text-white ring-2 ring-danger-text'
                             }`}
-                          style={{ left: ghost.left, width: ghost.width, top: 6, bottom: 6 }}
+                          style={{ left: ghost.left, width: ghost.width, top: 3, bottom: 3 }}
                         >
                           <span className="truncate">
-                            {dragState.isValid ? 'Move:' : 'Conflict:'} {dragState.proposedCheckIn} → {dragState.proposedCheckOut}
+                            {dragState.isValid ? 'Move:' : 'Conflict:'} {showRange(dragState.proposedCheckIn, dragState.proposedCheckOut)}
                           </span>
-                          <span className="shrink-0 text-micro">
+                          <span className="shrink-0 text-label">
                             {dragState.isValid ? 'Drop to confirm' : (dragState.invalidReason ?? '').slice(0, 24)}
                           </span>
                         </div>

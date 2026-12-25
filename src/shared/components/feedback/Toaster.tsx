@@ -83,7 +83,7 @@ function ToastCard({ toast: t, onDismiss }: ToastCardProps) {
       role={t.tone === 'danger' ? 'alert' : undefined}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className={`group pointer-events-auto relative flex w-full overflow-hidden rounded-[16px] border backdrop-blur-xl transition-colors duration-200 select-none ${
+      className={`group pointer-events-auto relative flex w-full overflow-hidden rounded-card border backdrop-blur-xl transition-colors duration-200 select-none ${
         t.isDismissing ? 'pms-toast-exit' : 'pms-toast-enter'
       }`}
       style={{
@@ -93,14 +93,14 @@ function ToastCard({ toast: t, onDismiss }: ToastCardProps) {
       }}
     >
       {/* Main content body */}
-      <div className="relative flex flex-1 items-start gap-4 p-4 sm:p-4 pr-3">
+      <div className="relative flex flex-1 items-start gap-2 p-3 sm:p-3 pr-3">
         <Icon size={20} className="mt-0.5 flex-none" style={{ color: cfg.accentColor }} aria-hidden="true" />
 
         {/* Text Area */}
         <div className="min-w-0 flex-1 pt-0.5">
           <div className="flex items-center justify-between gap-2 pr-1">
             <h4
-              className="text-body font-medium leading-snug truncate text-ink"
+              className="text-body font-semibold leading-snug truncate text-ink"
             >
               {t.title}
             </h4>
@@ -117,7 +117,7 @@ function ToastCard({ toast: t, onDismiss }: ToastCardProps) {
 
           {/* Action button if specified */}
           {t.action ? (
-            <div className="mt-2 flex items-center gap-2">
+            <div className="mt-1 flex items-center gap-2">
               <Button variant="secondary"
                 type="button"
                 onClick={() => {
@@ -180,6 +180,14 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   const [list, setList] = useState<ToastItem[]>(() => snapshotToasts());
   useEffect(() => subscribeToasts(setList), []);
 
+  // Dialogs open in the browser's top layer, so the list joins it, and rejoins with each new toast to stay in front.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!list.length || !box.current) return;
+    if (box.current.matches(':popover-open')) box.current.hidePopover();
+    box.current.showPopover();
+  }, [list.length]);
+
   if (list.length === 0) return null;
 
   const positionClasses = {
@@ -192,7 +200,9 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
 
   return (
     <div
-      className={`fixed z-[9999] flex w-[calc(100vw-32px)] sm:w-[390px] gap-2 pointer-events-none ${positionClasses}`}
+      ref={box}
+      popover="manual"
+      className={`fixed inset-auto z-[9999] m-0 flex overflow-visible border-0 bg-transparent p-0 w-[calc(100vw-32px)] sm:w-[390px] gap-2 pointer-events-none ${positionClasses}`}
       role="status"
       aria-live="polite"
     >

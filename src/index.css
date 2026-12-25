@@ -1,26 +1,35 @@
+/* Astryx sits under our own component styles, and Tailwind utilities stay on top. */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
 @import 'tailwindcss';
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
 @import './shared/theme/tokens.css';
+@import './shared/theme/astryx.css';
 
 
-/* One fixed type ladder for every page and breakpoint: micro 10 (badges),
-   label 12 (tables, helpers, controls), body 13, title 14 (section headings),
-   disp2/disp3 (KPI values, page titles). */
+/* One fixed type ladder for every page and breakpoint. Nothing is smaller than 12px.
+   label 12 (badges, labels, hints, table heads), body 13 (text, controls, table rows),
+   title 14 (card titles), disp2 16 (figures), disp3 18 (page titles), disp1 24 (sign-in pages). */
 :root {
-  --fs-micro: 10px; --fs-label: 12px; --fs-body: 13px;
-  --fs-title: 14px; --fs-disp2: 18px; --fs-disp3: 22px;
+  --fs-label: 12px; --fs-body: 13px;
+  --fs-title: 14px; --fs-disp2: 16px; --fs-disp3: 18px; --fs-disp1: 24px;
 }
+
+/* Astryx marks a disabled button with aria-disabled, so it can still explain itself. */
+@custom-variant disabled (&:is(:disabled, [aria-disabled='true']));
 
 @theme {
   --breakpoint-xs: 26rem;
 }
 
 @theme inline {
-  --text-micro: var(--fs-micro);
   --text-label: var(--fs-label);
   --text-body: var(--fs-body);
   --text-title: var(--fs-title);
   --text-disp2: var(--fs-disp2);
   --text-disp3: var(--fs-disp3);
+  --text-disp1: var(--fs-disp1);
   --color-primary: var(--color-primary);
   --color-primary-hover: var(--color-primary-hover);
   --color-primary-active: var(--color-primary-active);
@@ -68,7 +77,6 @@
   --radius-card: var(--radius-card);
   --radius-modal: var(--radius-modal);
   --radius-pill: var(--radius-pill);
-  --radius-xl: var(--radius-xl);
 
   --shadow-xs: var(--shadow-xs);
   --shadow-sm: var(--shadow-sm);
@@ -113,7 +121,7 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: var(--fs-body);
-  line-height: 1.55;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   transition:
@@ -147,6 +155,7 @@ body {
 
 /* Visible keyboard focus everywhere */
 /* A dialog takes focus when it opens; the ring is for the controls inside it. */
+dialog:focus-visible,
 [role='dialog'] [tabindex='-1']:focus-visible {
   outline: none;
 }
@@ -206,10 +215,31 @@ textarea {
 @layer components {
   main h1 {
     color: var(--color-ink);
-    font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.9rem);
+    font-size: var(--fs-disp3);
     font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+
+  .pms-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    min-width: 0;
+    min-height: var(--control-h);
+  }
+
+  /* Small grey text on the page or a table head needs a little more ink than on a white card. */
+  .pms-page-subtitle,
+  .pms-table thead th {
+    color: color-mix(in srgb, var(--color-ink-secondary) 75%, var(--color-ink));
+  }
+
+  /* A long subtitle wraps under the title instead of pushing the actions to a line of their own. */
+  .pms-page-header > :first-child {
+    flex: 1 1 280px;
   }
 
   main h2,
@@ -219,11 +249,247 @@ textarea {
   }
 
   .pms-card {
+    --card-pad: 12px;
     position: relative;
     background: var(--color-surface);
     border: 1px solid var(--color-hairline);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-xs);
+  }
+
+  /* The one inner padding of a card. Its header and its tables run to the card's edges. */
+  .pms-pad {
+    padding: var(--card-pad);
+  }
+
+  .pms-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    min-height: 40px;
+    padding: 4px var(--card-pad, 12px);
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  .pms-pad > .pms-card-head,
+  .pms-pad > .contents > .pms-card-head {
+    margin: calc(var(--card-pad) * -1) calc(var(--card-pad) * -1) var(--card-pad);
+    padding-inline: var(--card-pad);
+  }
+
+  /* A card that spaces its parts with a gap already leaves room under its header. */
+  .pms-pad.flex-col > .pms-card-head {
+    margin-bottom: 0;
+  }
+
+  /* A card that is only its header has no line and no strip under it. */
+  .pms-pad > .pms-card-head:only-child {
+    margin-bottom: calc(var(--card-pad) * -1);
+    border-bottom: 0;
+  }
+
+  /* Nothing to show: a frame of its own on the page, none inside a card. */
+  .pms-empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 8px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    text-align: center;
+  }
+
+  .pms-card .pms-empty {
+    min-height: 32px;
+    padding-block: 4px;
+    border: 0;
+    background: transparent;
+  }
+
+  /* One message box inside a page, card or dialog. Pick the tone with a second class. */
+  .pms-notice {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    padding: 8px 12px;
+    background: var(--color-subtle);
+    color: var(--color-ink-secondary);
+    font-size: var(--fs-label);
+    line-height: 1.4;
+  }
+
+  .pms-notice-danger { border-color: var(--color-danger-border); background: var(--color-danger-bg); color: var(--color-danger-text); }
+  .pms-notice-warning { border-color: var(--color-warning-border); background: var(--color-warning-bg); color: var(--color-warning-text); }
+  .pms-notice-info { border-color: var(--color-info-border); background: var(--color-info-bg); color: var(--color-info-text); }
+  .pms-notice-success { border-color: var(--color-success-border); background: var(--color-success-bg); color: var(--color-success-text); }
+
+  /* One group inside a card or dialog. `pms-panel-sunken` marks a read-only summary. */
+  .pms-panel {
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-control);
+    padding: 12px;
+    background: var(--color-surface);
+  }
+
+  .pms-panel-sunken {
+    background: var(--color-subtle);
+  }
+
+  /* One thing to pick from several. `is-on` marks the pick, `is-off` one that cannot be picked. */
+  .pms-choice {
+    min-height: 36px;
+    padding: 8px 12px;
+    cursor: pointer;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    font-size: var(--fs-body);
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  .pms-choice:hover {
+    border-color: color-mix(in srgb, var(--color-ink) 30%, var(--color-surface));
+  }
+
+  .pms-choice:has(:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .pms-choice.is-on,
+  .pms-choice:has(input:checked) {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 5%, var(--color-surface));
+  }
+
+  .pms-choice.is-off,
+  .pms-choice:disabled,
+  .pms-choice:has(input:disabled) {
+    cursor: not-allowed;
+    border-color: var(--color-hairline);
+    background: var(--color-subtle);
+    opacity: 0.7;
+  }
+
+  /* A setting that is on or off. The switch shows the state, so the row stays plain. */
+  .pms-toggle-row {
+    min-height: 36px;
+    padding: 6px 12px;
+    cursor: pointer;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+  }
+
+  .pms-toggle-row:hover {
+    background: var(--color-subtle);
+  }
+
+  .pms-toggle-row:has(:disabled) {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  /* An icon button without a frame, for the small actions of a row or a panel. */
+  .pms-icon-quiet {
+    display: inline-flex;
+    width: var(--control-h);
+    height: var(--control-h);
+    flex: none;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-control);
+    color: var(--color-ink-secondary);
+  }
+
+  .pms-icon-quiet:hover {
+    background: var(--color-subtle);
+    color: var(--color-ink);
+  }
+
+  /* The save bar that stays at the foot of a long form. */
+  .pms-dock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--color-ink) 10%, transparent);
+  }
+
+  /* A small square action: an icon over one word. */
+  .pms-tile {
+    display: flex;
+    min-width: 0;
+    min-height: 40px;
+    cursor: pointer;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-control);
+    color: var(--color-ink-secondary);
+    text-align: center;
+  }
+
+  .pms-tile:hover {
+    background: var(--color-subtle);
+  }
+
+  /* The navigation of every side of the product. It recolours the theme tokens inside it, so the
+     same utilities (text-ink, bg-subtle, text-primary) read correctly on the dark ground. */
+  .pms-rail {
+    --color-sidebar: var(--color-rail);
+    --color-surface: var(--color-rail);
+    --color-ink: #ffffff; /* palette-allow */
+    --color-ink-secondary: color-mix(in srgb, white 74%, var(--color-rail));
+    --color-ink-muted: color-mix(in srgb, white 56%, var(--color-rail));
+    --color-border: color-mix(in srgb, white 14%, var(--color-rail));
+    --color-hairline: color-mix(in srgb, white 14%, var(--color-rail));
+    --color-subtle: color-mix(in srgb, white 9%, var(--color-rail));
+    --color-hover-surface: color-mix(in srgb, white 9%, var(--color-rail));
+    --color-primary: #ffffff; /* palette-allow */
+    --color-primary-foreground: var(--color-rail);
+    --color-focus: #ffffff; /* palette-allow */
+    background: var(--color-rail);
+    color: var(--color-ink);
+    scrollbar-color: var(--color-border) transparent;
+  }
+
+  .pms-nav-item {
+    display: flex;
+    width: 100%;
+    min-height: 32px;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: var(--radius-control);
+    color: var(--color-ink-secondary);
+    font-size: var(--fs-body);
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: color var(--transition-fast), background-color var(--transition-fast);
+  }
+
+  .pms-nav-item:hover {
+    background: var(--color-subtle);
+    color: var(--color-ink);
+  }
+
+  .pms-nav-item[aria-current='page'] {
+    background: color-mix(in srgb, white 16%, var(--color-rail));
+    color: var(--color-ink);
+    font-weight: 600;
   }
 
   .pms-card-hover {
@@ -243,29 +509,30 @@ textarea {
   }
 
 
-  .pms-card-elevated {
-    box-shadow: var(--shadow-sm);
-  }
-
-  .pms-btn-primary {
+  .pms-btn-primary,
+  .pms-btn-danger,
+  .pms-btn-ghost {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    min-height: 34px;
-    padding: 0.25rem 0.75rem;
-    background: var(--color-primary);
-    color: var(--color-primary-foreground);
-    border: 0;
-    border-radius: var(--radius-control) !important;
+    gap: 0.375rem;
+    height: var(--btn-h);
+    min-height: var(--btn-h);
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
     font-weight: 600;
-    font-size: var(--fs-label);
+    font-size: var(--fs-body);
     cursor: pointer;
     transition:
       background-color var(--transition-fast),
       border-color var(--transition-fast),
-      color var(--transition-fast),
-      transform var(--transition-fast);
+      color var(--transition-fast);
+  }
+
+  .pms-btn-primary {
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
   }
 
   .pms-btn-primary:hover {
@@ -276,78 +543,54 @@ textarea {
     background: var(--color-primary-active);
   }
 
-  .pms-btn-primary:disabled {
-    opacity: 0.5;
-    transform: none;
-    cursor: not-allowed;
-  }
-
   .pms-btn-danger {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: 34px;
-    padding: 0.25rem 0.75rem;
     background: var(--color-danger-text);
     color: var(--color-danger-foreground);
-    border: 1px solid color-mix(in srgb, var(--color-danger-text) 72%, transparent);
-    border-radius: var(--radius-control) !important;
-    font-weight: 600;
-    font-size: var(--fs-label);
-    cursor: pointer;
-    transition:
-      background-color var(--transition-fast),
-      border-color var(--transition-fast),
-      color var(--transition-fast),
-      transform var(--transition-fast);
   }
 
   .pms-btn-danger:hover {
     background: color-mix(in srgb, var(--color-danger-text) 88%, var(--color-ink));
   }
 
-
-  .pms-btn-danger:disabled {
-    opacity: 0.5;
-    transform: none;
-    cursor: not-allowed;
-  }
-
   .pms-btn-ghost {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: 34px;
-    padding: 0.25rem 0.625rem;
     background: var(--color-surface);
-    color: var(--color-ink-secondary);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-control) !important;
-    font-weight: 600;
-    font-size: var(--fs-label);
-    cursor: pointer;
-    transition:
-      background-color var(--transition-fast),
-      border-color var(--transition-fast),
-      color var(--transition-fast),
-      transform var(--transition-fast);
+    color: var(--color-ink);
+    border-color: color-mix(in srgb, var(--color-ink) 18%, var(--color-surface));
   }
 
   .pms-btn-ghost:hover {
     background: var(--color-subtle);
-    color: var(--color-ink);
-    border-color: color-mix(in srgb, var(--color-ink) 22%, var(--color-surface));
+    border-color: color-mix(in srgb, var(--color-ink) 30%, var(--color-surface));
   }
 
+  :is(.pms-btn-primary, .pms-btn-danger, .pms-btn-ghost):is(:disabled, [aria-disabled='true']) {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* The small size: a button in a row of a table or of a ruled list. It stays quiet, so the row's own data leads. */
+  :is(.pms-table, .pms-rows, .pms-row) :is(.pms-btn-primary, .pms-btn-danger, .pms-btn-ghost) {
+    padding: 0 var(--btn-pad-row, 12px);
+    font-size: var(--btn-fs-row, var(--fs-body));
+  }
+
+  .pms-table .pms-btn-ghost,
+  .pms-rows .pms-btn-ghost,
+  .pms-row .pms-btn-ghost {
+    border-color: var(--btn-line-row, color-mix(in srgb, var(--color-ink) 18%, var(--color-surface)));
+    background: var(--btn-fill-row, var(--color-surface));
+  }
+
+  :is(.pms-table, .pms-rows, .pms-row) .pms-btn-ghost:hover {
+    background: color-mix(in srgb, var(--color-ink) 12%, var(--color-surface));
+  }
 
   .pms-input {
-    min-height: 34px;
-    padding: 0.25rem 0.625rem;
+    min-height: var(--control-h);
+    padding: 0 8px;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-control) !important;
+    border: 1px solid color-mix(in srgb, var(--color-ink) 18%, var(--color-surface));
+    border-radius: var(--radius-control);
     color: var(--color-ink);
     font-size: var(--fs-body);
     font-weight: 500;
@@ -357,32 +600,15 @@ textarea {
       background-color var(--transition-fast);
   }
 
-  @media (min-width: 768px) {
-    .pms-btn-primary,
-    .pms-btn-danger,
-    .pms-btn-ghost,
-    .pms-input {
-      min-height: 32px;
-    }
-    .pms-btn-primary {
-      padding-left: 1.25rem;
-      padding-right: 1.25rem;
-    }
-    .pms-btn-ghost {
-      padding-left: 0.875rem;
-      padding-right: 0.875rem;
-    }
-  }
-
   .pms-input:hover {
-    border-color: color-mix(in srgb, var(--color-ink-muted) 55%, var(--color-border));
+    border-color: color-mix(in srgb, var(--color-ink) 32%, var(--color-surface));
   }
 
   .pms-input::placeholder {
-    color: var(--color-ink-muted);
+    color: var(--color-ink-secondary);
   }
 
-  .pms-input:focus {
+  .pms-input:is(:focus, :focus-within) {
     border-color: var(--color-focus);
     box-shadow: var(--ring-focus);
     outline: none;
@@ -390,15 +616,17 @@ textarea {
   }
 
   /* Screens set their own inline background, so dim the whole control. */
-  .pms-input:disabled {
+  .pms-input:is(:disabled, [data-disabled]) {
     opacity: 0.6;
     cursor: not-allowed;
   }
 
   .pms-table {
+    /* Buttons and fields in a row are smaller, so they never set the row's height. */
+    --control-h: 24px;
     width: 100%;
     border-collapse: collapse;
-    font-size: var(--fs-label);
+    font-size: var(--fs-body);
     min-width: 0;
     background: var(--color-surface);
   }
@@ -412,19 +640,20 @@ textarea {
     text-align: left;
     font-size: var(--fs-label);
     font-weight: 500;
-    color: var(--color-ink-secondary);
-    padding: 8px 16px;
+    height: 32px;
+    padding: 4px 8px;
     border-bottom: 1px solid var(--color-hairline);
     background: var(--color-subtle);
     white-space: nowrap;
   }
 
   .pms-table tbody td {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--color-divider);
+    height: 36px;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--color-hairline);
     color: var(--color-ink);
     vertical-align: middle;
-    font-size: var(--fs-label);
+    font-size: var(--fs-body);
     font-weight: 400;
     background: var(--color-surface);
   }
@@ -439,11 +668,15 @@ textarea {
   }
 
   .pms-table tbody tr:hover {
-    background: var(--color-hover-surface);
+    background: var(--color-subtle);
   }
 
   .pms-table tbody tr:hover td {
-    background: var(--color-hover-surface);
+    background: var(--color-subtle);
+  }
+
+  .pms-table tbody tr[aria-selected='true'] td {
+    background: var(--color-muted-surface);
   }
 
   /* Custom matrices own their cell colors and density; they intentionally do
@@ -469,53 +702,12 @@ textarea {
 
   /* Shared section typography used by page and card primitives. */
   .pms-section-title {
-    font-size: var(--fs-disp3);
+    font-size: var(--fs-disp2);
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
     line-height: 1.3;
     color: var(--color-ink);
   }
-
-  .pms-kpi-value {
-    font-size: var(--fs-disp3);
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    line-height: 1.05;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-ink);
-  }
-
-  /* Label/value summary rows (folios, estimates, reports). The label may wrap
-     but must never force the row wider; the value keeps its width. */
-  .pms-summary-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    min-width: 0;
-  }
-
-  .pms-summary-row> :first-child {
-    min-width: 0;
-  }
-
-  .pms-summary-row> :last-child {
-    flex-shrink: 0;
-    text-align: right;
-  }
-
-  .pms-chip-row {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .pms-chip-row::-webkit-scrollbar {
-    display: none;
-  }
-
 }
 
 @keyframes pms-overlay-in {
@@ -609,11 +801,6 @@ textarea {
     padding-left: 12px;
     padding-right: 12px;
   }
-
-  .pms-card {
-    border-radius: 12px;
-  }
-
 }
 
 /* Low-end performance: cut costly blur/shadow on small screens, keep glass only on capable widths */
@@ -628,6 +815,31 @@ textarea {
   .pms-overlay-backdrop {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+}
+
+
+.pms-table {
+  --btn-h: var(--btn-h-row);
+  --btn-pad-row: 8px;
+  --btn-fs-row: var(--fs-label);
+  --btn-line-row: transparent;
+  --btn-fill-row: color-mix(in srgb, var(--color-ink) 6%, var(--color-surface));
+}
+
+/* With a mouse the targets can be smaller; a tablet keeps the taller ones. */
+@media (min-width: 768px) and (pointer: fine) {
+  :root {
+    --control-h: 32px;
+  }
+
+  .pms-rows,
+  .pms-row {
+    --btn-h: var(--btn-h-row);
+    --btn-pad-row: 8px;
+    --btn-fs-row: var(--fs-label);
+    --btn-line-row: transparent;
+    --btn-fill-row: color-mix(in srgb, var(--color-ink) 6%, var(--color-surface));
   }
 }
 
@@ -656,25 +868,12 @@ textarea {
   }
 }
 
-@media (min-width: 1536px) {
-  /* Keep ultrawide tables comfortable, not stretched */
-  .pms-table tbody td,
-  .pms-table thead th {
-    padding: 12px 16px;
-  }
-}
 
 /* Safe-area for notched mobile devices */
 @supports (padding: env(safe-area-inset-bottom)) {
   .pms-safe-bottom {
     padding-bottom: calc(12px + env(safe-area-inset-bottom));
   }
-}
-
-/* Sidebar nav hover — flat, subtle, no lift */
-aside nav button:not([aria-current='page']):hover {
-  background: color-mix(in srgb, var(--color-hover-surface) 78%, transparent);
-  color: var(--color-ink);
 }
 
 /* Low-end safeguards: never let flex/grid children force page-level sideways scroll */
@@ -688,12 +887,111 @@ main {
   background-color: var(--color-page);
 }
 
+/* The last strip of a card: a count or a note, ruled off from the content. */
+.pms-pad > .pms-card-foot {
+  margin: var(--card-pad) calc(var(--card-pad) * -1) calc(var(--card-pad) * -1);
+  padding: 8px var(--card-pad);
+  border-top: 1px solid var(--color-hairline);
+  color: var(--color-ink-secondary);
+  font-size: var(--fs-label);
+}
+
+.pms-pad > .pms-table-container + .pms-card-foot {
+  margin-top: 0;
+}
+
 /* The outer frame owns border, radius and elevation. The inner scroll viewport
    only handles horizontal overflow so it cannot create a second frame. */
 .pms-table-container {
   border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-control);
   background: var(--color-surface);
+}
+
+/* Straight inside a card, or the tab panel of one, a table runs to the card's edges. */
+:is(.pms-pad, .pms-pad > [role='tabpanel'], .pms-pad > .pms-bleed) > .pms-table-container {
+  margin-inline: calc(var(--card-pad) * -1);
+  border-inline: 0;
+  border-radius: 0;
+}
+
+.pms-pad > .pms-card-head + .pms-table-container,
+.pms-pad > .pms-rows[class*=':hidden']:first-child + .pms-table-container,
+.pms-pad > .pms-card-head + .pms-rows[class*=':hidden'] + .pms-table-container,
+.pms-pad > .pms-tabs + [role='tabpanel']:has(> .pms-table-container) {
+  margin-top: calc(var(--card-pad) * -1);
+}
+
+.pms-pad > .pms-card-head + .pms-table-container,
+.pms-pad > .pms-rows[class*=':hidden']:first-child + .pms-table-container,
+.pms-pad > .pms-card-head + .pms-rows[class*=':hidden'] + .pms-table-container,
+.pms-pad > .pms-tabs + [role='tabpanel'] > .pms-table-container {
+  border-top: 0;
+}
+
+.pms-pad > .pms-table-container:first-child {
+  margin-top: calc(var(--card-pad) * -1);
+  border-top: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+
+:is(.pms-pad, .pms-pad > [role='tabpanel']:last-child) > .pms-table-container:last-child {
+  margin-bottom: calc(var(--card-pad) * -1);
+  border-bottom: 0;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+}
+
+:is(.pms-pad, .pms-pad > [role='tabpanel']) > .pms-table-container .pms-table :is(th, td):first-child {
+  padding-left: var(--card-pad);
+}
+
+:is(.pms-pad, .pms-pad > [role='tabpanel']) > .pms-table-container .pms-table :is(th, td):last-child {
+  padding-right: var(--card-pad);
+}
+
+.pms-card > .pms-table-scroll .pms-table :is(th, td):first-child {
+  padding-left: var(--card-pad);
+}
+
+.pms-card > .pms-table-scroll .pms-table :is(th, td):last-child {
+  padding-right: var(--card-pad);
+}
+
+/* A card that is all another card holds is drawn once. */
+.pms-pad > .pms-card:only-child,
+.pms-pad > div:only-child > .pms-card:only-child {
+  margin: calc(var(--card-pad) * -1);
+  border: 0;
+  background: transparent;
+}
+
+/* Tabs at the top of a card, or right under its header, underline the whole width. */
+.pms-pad > .pms-tabs:first-child,
+.pms-pad > .pms-card-head + .pms-tabs {
+  margin: calc(var(--card-pad) * -1) calc(var(--card-pad) * -1) var(--card-pad);
+  width: calc(100% + 2 * var(--card-pad));
+  max-width: none;
+  padding-inline: calc(var(--card-pad) - 10px);
+}
+
+/* On a phone the table is a list instead, and needs the space back that the table gave up. */
+.pms-pad > .pms-tabs + [role='tabpanel']:has(> .pms-table-container) > .pms-rows {
+  padding-top: var(--card-pad);
+}
+
+/* A table's rows on a phone, and any short list in a card: ruled, not boxed. */
+.pms-rows > * {
+  padding-block: 8px;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.pms-rows > :first-child {
+  padding-top: 0;
+}
+
+.pms-rows > :last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 /* Table-only scroller: do not apply table overflow behavior to chart, tab, or
@@ -726,11 +1024,11 @@ main {
 }
 
 .pms-table-container .pms-table thead th:first-child {
-  border-top-left-radius: 9px;
+  border-top-left-radius: 7px;
 }
 
 .pms-table-container .pms-table thead th:last-child {
-  border-top-right-radius: 9px;
+  border-top-right-radius: 7px;
 }
 
 @media print {
@@ -820,16 +1118,110 @@ main {
   }
 }
 
-/* Page root: one vertical rhythm (16px between sections, 32px bottom room)
-   shared by every screen so spacing never drifts per page. */
+/* A name with its code or note: on one line while there is room, so a row stays one line tall. */
+.pms-pair {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+}
+
 .pms-page {
   display: flex;
   width: 100%;
   min-width: 0;
   flex-direction: column;
-  gap: 1rem;
-  padding-bottom: 2rem;
+  gap: 12px;
   color: var(--color-ink);
+}
+
+/* Every page uses the whole window. The page is as tall as the window at least, and its last list reaches the
+   bottom, so a short list never leaves half a screen of bare background. */
+.pms-app-scroll > main,
+#pos-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+:is(.pms-app-scroll > main, #pos-panel) > * {
+  width: 100%;
+  min-width: 0;
+}
+
+:is(.pms-app-scroll > main, #pos-panel) :is(.pms-page, .pms-side) {
+  flex: 1 0 auto;
+}
+
+/* A page with its own list of sections: the list on the left, the open section beside it. */
+.pms-side,
+.pms-side > :last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pms-side > :last-child {
+  flex: 1 1 0;
+}
+
+@media (min-width: 1024px) {
+  .pms-side {
+    flex-direction: row;
+  }
+}
+
+@media (min-width: 768px) {
+  /* The last block of a page takes the height that is left, so every page ends on the same line as its
+     window. When a save bar stands under that block, the block says so itself with `pms-fill`. */
+  :is(.pms-page, .pms-side > :last-child) > .pms-fill,
+  :is(.pms-page, .pms-side > :last-child) > :is(.pms-card, .pms-empty, .pms-table-container, .grid:has(> .pms-card, > li > .pms-card, > .flex-col > .pms-card)):nth-last-child(1 of .pms-card, .pms-empty, .pms-table-container, .grid, .flex, .pms-side, .pms-page, fieldset) {
+    flex: 1 0 auto;
+  }
+
+  :is(.pms-page, .pms-side > :last-child) > fieldset {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  :is(.pms-page, .pms-side > :last-child) > .pms-card:is(.pms-fill, :nth-last-child(1 of .pms-card, .pms-empty, .pms-table-container, .grid, .flex, .pms-side, .pms-page, fieldset)) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :is(.pms-page, .pms-side > :last-child) > .pms-card > .pms-card-foot {
+    margin-top: auto;
+  }
+
+  :is(.pms-page, .pms-side > :last-child) > .pms-card:nth-last-child(1 of .pms-card, .pms-empty, .pms-table-container, .grid, .flex, .pms-side, .pms-page, fieldset) > .pms-empty:last-child {
+    flex: 1 0 auto;
+  }
+
+  /* 16px between cards, everywhere cards stand together. Fields inside a card keep 12px. */
+  .pms-page,
+  .pms-side,
+  .pms-side > :last-child,
+  :is(.grid, .flex-col):has(> .pms-card),
+  .grid:has(> li > .pms-card),
+  .grid:has(> .flex-col > .pms-card) {
+    gap: 16px;
+  }
+
+  /* Cards side by side end on one line. */
+  .grid:has(> .pms-card) {
+    align-items: stretch;
+  }
+
+  .grid > .flex-col > .pms-card:last-child,
+  .grid > .flex-col > .grid:last-child:has(> .flex-col > .pms-card) {
+    flex: 1 0 auto;
+  }
+
+  .grid > li:has(> .pms-card) {
+    display: grid;
+  }
 }
 
 /* One line weight for every icon. */
@@ -842,7 +1234,7 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 22px;
+  min-height: 24px;
   padding: 0 8px 0 6px;
   border: 1px solid color-mix(in srgb, var(--color-ink) 22%, var(--color-surface));
   border-radius: 11px 5px 5px 11px;
@@ -892,4 +1284,10 @@ input[type='radio'] {
 
 .pms-folio tfoot tr {
   border-top: 3px double var(--color-ink);
+}
+
+/* The page area takes focus from the skip link; a ring around the whole page says nothing. */
+main[tabindex='-1']:focus,
+main[tabindex='-1']:focus-visible {
+  outline: none;
 }

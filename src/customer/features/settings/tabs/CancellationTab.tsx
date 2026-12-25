@@ -5,6 +5,7 @@ import { useApiResource } from '../../../../shared/services/useApiResource';
 import { displayError } from '../../../../shared/services/errors';
 import { toast } from '../../../../shared/utils/toast';
 import type { BadgeTone } from '../../../../shared/utils/status';
+import { OpsEmpty } from '../../../../shared/components/ui/ops';
 import { Button, IconButton, TextField } from '../../../../shared/components/ui/primitives';
 import { Field } from '../../../../shared/components/ui/controls';
 import { Modal } from '../../../../shared/components/ui/overlays';
@@ -12,7 +13,9 @@ import { CardSkeleton } from '../../../../shared/components/feedback/Skeleton';
 import { Badge, Card, CardTitle, TableContainer } from '../../../../shared/components/ui/display';
 import { BookingRulesCard } from './BookingRulesCard';
 import { ReadOnlyNotice } from '../components/SettingsKit';
-import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../../shared/components/ui/table';
+import { showDate } from '../../../../shared/utils/date';
 
 /** What the dialog works on. `id` is null while a new rule is being added. */
 interface RuleForm {
@@ -37,12 +40,7 @@ const formFromRule = (rule: CancellationRuleDetails): RuleForm => ({
 });
 
 const formatDay = (value: string) =>
-  new Date(`${dayOf(value)}T00:00:00Z`).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  showDate(dayOf(value));
 
 const dayWord = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 
@@ -80,7 +78,7 @@ function Preview({ form, errors }: { form: RuleForm; errors: RuleErrors }) {
   const days = Number(form.daysFromCheckin);
   const penalty = Number(form.penaltyPercent);
   return (
-    <p className="flex items-start gap-2 rounded-xl bg-subtle px-3 py-2 text-label text-ink-secondary sm:col-span-2" aria-live="polite">
+    <p className="flex items-start gap-2 rounded-control bg-subtle px-2 py-2 text-label text-ink-secondary sm:col-span-2" aria-live="polite">
       <Lucide.Info size={16} className="mt-px flex-none text-ink-secondary" aria-hidden="true" />
       <span>
         For stays checking in {formatDay(form.startDate)} to {formatDay(form.endDate)}, cancelling {dayWord(days)} or fewer before
@@ -117,7 +115,7 @@ function RuleDialog({
     <Modal
       open={editing !== null}
       onClose={onClose}
-      title={editing?.id === null ? 'Add Cancellation Rule' : 'Edit Cancellation Rule'}
+      title={editing?.id === null ? 'Add cancellation rule' : 'Edit cancellation rule'}
       subtitle="The penalty applies to stays checking in between the start and end dates"
       footer={
         <div className="flex justify-end gap-2">
@@ -128,16 +126,16 @@ function RuleDialog({
             variant="primary"
             onClick={submit}
             disabled={saving}
-            icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Save size={16} />}
+            icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : undefined}
           >
-            {saving ? 'Saving…' : 'Save Rule'}
+            {saving ? 'Saving…' : 'Save rule'}
           </Button>
         </div>
       }
     >
       {editing && (
-        <div className="grid grid-cols-1 gap-x-4 gap-y-4 py-2 sm:grid-cols-2">
-          <p className="text-micro font-semibold text-ink-secondary sm:col-span-2">Check-in window</p>
+        <div className="grid grid-cols-1 gap-x-2 gap-y-2 py-2 sm:grid-cols-2">
+          <p className="text-label font-semibold text-ink-secondary sm:col-span-2">Check-in window</p>
           <Field label="Start date" required error={shown.startDate}>
             <TextField
               type="date"
@@ -155,7 +153,7 @@ function RuleDialog({
             />
           </Field>
 
-          <p className="mt-1 text-micro font-semibold text-ink-secondary sm:col-span-2">Penalty</p>
+          <p className="mt-1 text-label font-semibold text-ink-secondary sm:col-span-2">Penalty</p>
           <Field
             label="Days before check-in"
             required
@@ -225,15 +223,10 @@ export function CancellationTab({ propertyId, canEdit }: { propertyId: string; c
   const adminOnly = 'Only administrators can change cancellation rules';
 
   return (
-    <div className="flex flex-col gap-5">
-      <SettingsHeader
+    <div className="pms-page">
+      <PageHeader
         title="Cancellation"
-        description="Penalty charged when a guest cancels close to check-in"
-        action={
-          <Button variant="primary" onClick={addRule} disabled={!canEdit} title={canEdit ? undefined : adminOnly} icon={<Lucide.Plus size={16} />}>
-            Add rule
-          </Button>
-        }
+        subtitle="Penalty charged when a guest cancels close to check-in"
       />
       {!canEdit ? <ReadOnlyNotice what="cancellation rules" /> : null}
 
@@ -241,42 +234,39 @@ export function CancellationTab({ propertyId, canEdit }: { propertyId: string; c
 
       <Card>
         <CardTitle
-          icon={Lucide.CalendarX}
           title="Rules"
           subtitle="Each rule covers a window of check-in dates and is used before the booking rules above"
-          badge={rules.length > 0 ? <Badge tone="neutral" size="sm">{rules.length}</Badge> : undefined}
+          badge={rules.length > 0 ? <Badge tone="neutral">{rules.length}</Badge> : undefined}
+          action={
+            <Button variant="secondary" onClick={addRule} disabled={!canEdit} title={canEdit ? undefined : adminOnly} icon={<Lucide.Plus size={16} />}>
+              Add rule
+            </Button>
+          }
         />
 
         {rules.length === 0 ? (
           resource.loading && !resource.error ? (
             <CardSkeleton lines={3} label="Loading cancellation rules" />
           ) : resource.error ? (
-            <p role="alert" className="py-8 text-center text-label text-danger-text">
+            <p role="alert" className="py-2 text-center text-label text-danger-text">
               {resource.error}
             </p>
           ) : (
-            <div className="flex flex-col items-center gap-3 py-10 text-center">
-              <Lucide.CalendarX size={28} className="text-ink-secondary" aria-hidden="true" />
-              <div>
-                <p className="text-body font-medium text-ink">No cancellation rules yet</p>
-                <p className="mt-0.5 text-label text-ink-secondary">Without a rule here, the booking rules above decide what a late cancellation costs.</p>
-              </div>
-              {canEdit ? (
-                <Button variant="primary" onClick={addRule} icon={<Lucide.Plus size={16} />}>
-                  Add the first rule
-                </Button>
-              ) : null}
-            </div>
+            <OpsEmpty
+              icon={Lucide.CalendarX}
+              title="No cancellation rules yet"
+              hint="Without a rule here, the booking rules above decide what a late cancellation costs"
+            />
           )
         ) : (
           <>
             {/* Phones and small tablets: one card per rule. */}
             <ul className="flex flex-col gap-2 md:hidden">
               {rules.map((rule, index) => (
-                <li key={rule.id} className="rounded-xl border border-border bg-surface p-4">
-                  <div className="flex items-start justify-between gap-3">
+                <li key={rule.id} className="pms-panel">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-micro font-semibold text-ink-secondary">Rule {index + 1}</p>
+                      <p className="text-label font-semibold text-ink-secondary">Rule {index + 1}</p>
                       <p className="mt-0.5 text-body font-medium text-ink">
                         {formatDay(rule.startDate)} – {formatDay(rule.endDate)}
                       </p>
@@ -290,7 +280,7 @@ export function CancellationTab({ propertyId, canEdit }: { propertyId: string; c
                       <Lucide.Pencil size={16} />
                     </IconButton>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-2">
                     <Badge tone={penaltyTone(Number(rule.penaltyPercent))}>{penaltyLabel(Number(rule.penaltyPercent))}</Badge>
                     <span className="text-label text-ink-secondary">if cancelled {dayWord(rule.daysFromCheckin)} or fewer before check-in</span>
                   </div>
@@ -301,28 +291,28 @@ export function CancellationTab({ propertyId, canEdit }: { propertyId: string; c
             {/* Tablet and up: the same rules as a table. */}
             <div className="hidden md:block">
               <TableContainer>
-                <table className="pms-table w-full text-left">
-                  <thead>
-                    <tr>
-                      <th className="w-16">Rule</th>
-                      <th>Check-in window</th>
-                      <th>Cancelled within</th>
-                      <th>Penalty</th>
-                      <th className="text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHeaderCell className="w-16">Rule</TableHeaderCell>
+                      <TableHeaderCell>Check-in window</TableHeaderCell>
+                      <TableHeaderCell>Cancelled within</TableHeaderCell>
+                      <TableHeaderCell>Penalty</TableHeaderCell>
+                      <TableHeaderCell className="text-right">Action</TableHeaderCell>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {rules.map((rule, index) => (
-                      <tr key={rule.id} className="border-b border-divider transition-colors last:border-b-0 hover:bg-hover-surface/60">
-                        <td className="py-3 text-label font-semibold text-ink">{index + 1}</td>
-                        <td className="py-3 text-label font-medium text-ink">
+                      <TableRow key={rule.id} className="border-b border-hairline transition-colors last:border-b-0 hover:bg-hover-surface/60">
+                        <TableCell className="font-semibold text-ink">{index + 1}</TableCell>
+                        <TableCell className="font-medium text-ink">
                           {formatDay(rule.startDate)} – {formatDay(rule.endDate)}
-                        </td>
-                        <td className="py-3 text-label text-ink-secondary">{dayWord(rule.daysFromCheckin)} or fewer before check-in</td>
-                        <td className="py-3">
+                        </TableCell>
+                        <TableCell className="text-ink-secondary">{dayWord(rule.daysFromCheckin)} or fewer before check-in</TableCell>
+                        <TableCell>
                           <Badge tone={penaltyTone(Number(rule.penaltyPercent))}>{penaltyLabel(Number(rule.penaltyPercent))}</Badge>
-                        </td>
-                        <td className="py-3 text-right">
+                        </TableCell>
+                        <TableCell className="text-right">
                           <IconButton
                             title="Edit cancellation rule"
                             aria-label={`Edit rule ${index + 1}`}
@@ -331,11 +321,11 @@ export function CancellationTab({ propertyId, canEdit }: { propertyId: string; c
                           >
                             <Lucide.Pencil size={16} />
                           </IconButton>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </TableContainer>
             </div>
           </>

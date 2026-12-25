@@ -16,10 +16,12 @@ import { StepNotice } from '../reservations/StayStepParts';
 import { ChooseRoomFor } from './ChooseRoomPanel';
 import { ChangeDatesDialog, ChangeTypeDialog, ComingLateDialog, ConfirmBookingDialog, MoreTimeDialog, NotesDialog, PaymentDialog } from './DeskDialogs';
 import { ChangeStayDialog } from './ChangeStayDialog';
-import { EmptyNote, GuaranteeTag, Line, PageHead, StatusTag } from './DeskParts';
+import { GuaranteeTag, Line, StatusTag } from './DeskParts';
 import { day, freeUntil, guestsText, hotelToday, needsRoom, planText, plural, roomText, rupees, stayBooking, stayText, when } from './deskText';
 import { printRegistrationCard } from './registrationCard';
 import { IdRecords, InvoicesCard } from './StayPapers';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { EmptyNote } from '../../../shared/components/ui/ops';
 
 type Tab = 'overview' | 'guests' | 'bill' | 'history';
 type What = 'confirm' | 'time' | 'pay' | 'dates' | 'stay' | 'type' | 'notes' | 'late' | 'room' | 'cancel' | 'no-show';
@@ -33,8 +35,8 @@ export function BookingPage({ id, go }: { id: string; go: (target: NavTarget) =>
   const booking = useApiResource(() => deskApi.get(id), [id]);
   if (!booking.data) {
     return (
-      <div className="pms-page gap-4">
-        <PageHead title="Booking"><Button variant="secondary" onClick={() => go({ view: 'front-desk' })}>Back to the front desk</Button></PageHead>
+      <div className="pms-page">
+        <PageHeader title="Booking" action={<><Button variant="secondary" onClick={() => go({ view: 'front-desk' })}>Back to the front desk</Button></>} />
         {booking.error ? <StepNotice tone="danger" text={booking.error} /> : <PanelLoadState label="Reading the booking" lines={6} />}
       </div>
     );
@@ -81,15 +83,15 @@ function Loaded({ row, refresh, go }: { row: Booking; refresh: () => void; go: (
   const at = progressOf(row);
 
   return (
-    <div className="pms-page gap-4">
-      <PageHead title={row.guestName} subtitle={<span className="flex flex-wrap items-center gap-2"><span>{row.bookingCode}</span><StatusTag status={row.status} /><GuaranteeTag row={row} />{row.releaseAt && !row.closing ? <Badge size="sm" tone="warning">{row.status === 'QUOTE' ? 'Good until' : 'Room kept until'} {when(row.releaseAt)}</Badge> : null}</span>}>
+    <div className="pms-page">
+      <PageHeader title={row.guestName} subtitle={<span className="flex flex-wrap items-center gap-2"><span>{row.bookingCode}</span><StatusTag status={row.status} /><GuaranteeTag row={row} />{row.releaseAt && !row.closing ? <Badge tone="warning">{row.status === 'QUOTE' ? 'Good until' : 'Room kept until'} {when(row.releaseAt)}</Badge> : null}</span>} action={<>
         <Button variant="secondary" onClick={() => go({ view: 'front-desk' })} icon={<Lucide.ArrowLeft size={16} />}>Front desk</Button>
         <UndoStepButton booking={stayBooking(row)} onDone={refresh} />
         {nextStep()}
-      </PageHead>
+      </>} />
 
       {row.closing ? <StepNotice tone="warning" text={`${row.closing.reason ?? 'No reason was given'}. ${Number(row.closing.charge) > 0 ? `Charge ${rupees(Number(row.closing.charge) + Number(row.closing.tax))} with GST` : 'Free of charge'}${row.closing.by ? ` · ${row.closing.by}` : ''} · ${when(row.closing.at)}`} /> : (
-        <ol className="grid grid-cols-4 gap-2" aria-label="Progress">
+        <ol className="grid grid-cols-4 gap-3" aria-label="Progress">
           {PROGRESS.map((name, index) => (
             <li key={name} aria-current={index === at ? 'step' : undefined} className="min-w-0">
               <span className={`block h-1.5 rounded-full ${index <= at ? 'bg-primary' : 'bg-divider'}`} />
@@ -104,18 +106,18 @@ function Loaded({ row, refresh, go }: { row: Booking; refresh: () => void; go: (
         tabs={[{ id: 'overview', label: 'Overview' }, { id: 'guests', label: 'Guests' }, { id: 'bill', label: 'Bill and payments' }, { id: 'history', label: 'History' }]}
       />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div id="booking-panel" role="tabpanel" aria-labelledby={`booking-tab-${tab}`} className="flex min-w-0 flex-col gap-4">
+      <div className="pms-fill grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div id="booking-panel" role="tabpanel" aria-labelledby={`booking-tab-${tab}`} className="flex min-w-0 flex-col gap-3">
           {tab === 'overview' ? <Overview row={row} edit={edit && open} canChoose={edit && keepsRoom} onNotes={() => ask('notes')} onRoom={(line) => { setLineId(line); ask('room'); }} />
             : tab === 'guests' ? <><Guests row={row} />{!early && can('stay.check-in') ? <IdRecords reservationId={row.id} version={row.version} /> : null}</>
               : tab === 'bill' ? <><Bill row={row} go={go} mayOpen={can('folio.read')} />{can('folio.read') && !early ? <InvoicesCard reservationId={row.id} bookingCode={row.bookingCode} version={row.version} /> : null}</>
-                : can('guest.read') ? <GuestActivityLog guestId={row.guestId} booking={{ id: row.id, code: row.bookingCode, status: `${row.status} ${row.version}` }} /> : <Card><EmptyNote>You may not see the history.</EmptyNote></Card>}
+                : can('guest.read') ? <GuestActivityLog guestId={row.guestId} booking={{ id: row.id, code: row.bookingCode, status: `${row.status} ${row.version}` }} /> : <Card><EmptyNote>You may not see the history</EmptyNote></Card>}
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-3">
           {actions.some((action) => action.show) ? (
             <Card>
-              <h2 className="text-title font-semibold text-ink">Change this booking</h2>
-              <div className="mt-3 flex flex-col gap-2">
+              <CardTitle title="Change this booking" />
+              <div className="flex flex-col gap-1">
                 {actions.filter((action) => action.show).map(({ label, icon: Icon, run, danger }) => (
                   <Button key={label} variant="secondary" className={`w-full !justify-start ${danger ? '!text-danger-text' : ''}`} icon={<Icon size={16} aria-hidden="true" />} onClick={run}>{label}</Button>
                 ))}
@@ -149,8 +151,8 @@ function BeforeArrival({ row, advanceOpen }: { row: Booking; advanceOpen: number
   ];
   return (
     <Card>
-      <h2 className="text-title font-semibold text-ink">Before arrival</h2>
-      <ul className="mt-3 flex flex-col gap-2">
+      <CardTitle title="Before arrival" />
+      <ul className="flex flex-col gap-2">
         {items.map(({ done, text }) => (
           <li key={text} className="flex items-start gap-2 text-body text-ink">
             {done ? <Lucide.CircleCheck size={16} className="mt-0.5 flex-none text-success-text" aria-label="Done" /> : <Lucide.CircleDashed size={16} className="mt-0.5 flex-none text-warning-text" aria-label="Open" />}{text}
@@ -163,48 +165,52 @@ function BeforeArrival({ row, advanceOpen }: { row: Booking; advanceOpen: number
 
 function Overview({ row, edit, canChoose, onNotes, onRoom }: { row: Booking; edit: boolean; canChoose: boolean; onNotes: () => void; onRoom: (lineId: string) => void }) {
   return (
-    <>
-      <Card>
-        <CardTitle icon={Lucide.CalendarDays} title="Stay" />
-        <dl className="flex flex-col gap-2">
-          <Line label="Dates">{stayText(row)}</Line>
-          <Line label="Guests">{guestsText(row)}</Line>
-          <Line label="Price">{planText(row)}, {rupees(row.rooms[0]?.nightlyRate ?? 0)} a night</Line>
-          <Line label="Booked through">{[row.bookingSource, row.bookingMode].filter(Boolean).join(', ')}{row.referenceId ? ` · ${row.referenceId}` : ''}</Line>
-          {row.visitReason ? <Line label="Reason for the visit">{row.visitReason}</Line> : null}
-        </dl>
-        <ul className="mt-3 divide-y divide-divider border-t border-divider">
-          {row.rooms.map((line) => (
-            <li key={line.id} className="flex flex-wrap items-center gap-3 py-2 text-body">
-              <span className="min-w-0 flex-1 text-ink">{line.roomNumber && line.roomChosen ? <RoomTag>{line.roomNumber}</RoomTag> : <strong>No room yet</strong>} · {line.roomCategory ?? 'Room'} · {guestsText(line)}{line.roomLocked ? <span className="ml-2 inline-flex items-center gap-1 text-label text-ink-secondary"><Lucide.Lock size={14} aria-hidden="true" />Promised</span> : null}</span>
-              {canChoose ? <Button variant="secondary" onClick={() => onRoom(line.id)}>{line.roomChosen ? 'Change room' : 'Choose a room'}</Button> : null}
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <Card>
-        <CardTitle icon={Lucide.Wallet} title="Money" />
-        <Money row={row} />
-      </Card>
-      {row.terms ? (
+    <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-3">
         <Card>
-          <CardTitle icon={Lucide.CalendarX2} title="If plans change" subtitle="The rule this booking was sold with" />
+          <CardTitle title="Stay" />
           <dl className="flex flex-col gap-2">
-            {freeUntil(row.terms) ? <Line label="Free to cancel until">{freeUntil(row.terms)}</Line> : null}
-            <Line label={freeUntil(row.terms) ? 'After that' : 'Cancelling costs'}>{row.terms.late}</Line>
-            <Line label="Does not arrive">{row.terms.noShow}</Line>
-            {row.terms.told ? <Line label="The guest was told">{when(row.terms.told.at)}, {row.terms.told.by}</Line> : null}
+            <Line label="Dates">{stayText(row)}</Line>
+            <Line label="Guests">{guestsText(row)}</Line>
+            <Line label="Price">{planText(row)}, {rupees(row.rooms[0]?.nightlyRate ?? 0)} a night</Line>
+            <Line label="Booked through">{[row.bookingSource, row.bookingMode].filter(Boolean).join(', ')}{row.referenceId ? ` · ${row.referenceId}` : ''}</Line>
+            {row.visitReason ? <Line label="Reason for the visit">{row.visitReason}</Line> : null}
+          </dl>
+          <ul className="pms-rows mt-2 border-t border-hairline pt-2">
+            {row.rooms.map((line) => (
+              <li key={line.id} className="flex flex-wrap items-center gap-2 text-body">
+                <span className="min-w-0 flex-1 text-ink">{line.roomNumber && line.roomChosen ? <RoomTag>{line.roomNumber}</RoomTag> : <strong>No room yet ·</strong>} {line.roomCategory ?? 'Room'} · {guestsText(line)}{line.roomLocked ? <span className="ml-2 inline-flex items-center gap-1 text-label text-ink-secondary"><Lucide.Lock size={14} aria-hidden="true" />Promised</span> : null}</span>
+                {canChoose ? <Button variant="secondary" onClick={() => onRoom(line.id)}>{line.roomChosen ? 'Change room' : 'Choose a room'}</Button> : null}
+              </li>
+            ))}
+          </ul>
+        </Card>
+        {row.terms ? (
+          <Card>
+            <CardTitle title="If plans change" subtitle="The rule this booking was sold with" />
+            <dl className="flex flex-col gap-2">
+              {freeUntil(row.terms) ? <Line label="Free to cancel until">{freeUntil(row.terms)}</Line> : null}
+              <Line label={freeUntil(row.terms) ? 'After that' : 'Cancelling costs'}>{row.terms.late}</Line>
+              <Line label="Does not arrive">{row.terms.noShow}</Line>
+              {row.terms.told ? <Line label="The guest was told">{when(row.terms.told.at)}, {row.terms.told.by}</Line> : null}
+            </dl>
+          </Card>
+        ) : null}
+      </div>
+      <div className="flex min-w-0 flex-col gap-3">
+        <Card>
+          <CardTitle title="Money" />
+          <Money row={row} />
+        </Card>
+        <Card>
+          <CardTitle title="Requests and notes" action={edit ? <Button variant="secondary" onClick={onNotes}>Edit</Button> : undefined} />
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <div><dt className="text-label font-medium text-ink-secondary">Guest asks for</dt><dd className="whitespace-pre-wrap break-words text-body text-ink">{row.specialRequests || 'Nothing special'}</dd></div>
+            <div><dt className="text-label font-medium text-ink-secondary">Staff only</dt><dd className="whitespace-pre-wrap break-words text-body text-ink">{row.internalNotes || 'No note'}</dd></div>
           </dl>
         </Card>
-      ) : null}
-      <Card>
-        <CardTitle icon={Lucide.StickyNote} title="Requests and notes" action={edit ? <Button variant="secondary" onClick={onNotes}>Edit</Button> : undefined} />
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <div><dt className="text-label font-medium text-ink-secondary">Guest asks for</dt><dd className="whitespace-pre-wrap break-words text-body text-ink">{row.specialRequests || 'Nothing special'}</dd></div>
-          <div><dt className="text-label font-medium text-ink-secondary">Staff only</dt><dd className="whitespace-pre-wrap break-words text-body text-ink">{row.internalNotes || 'No note'}</dd></div>
-        </dl>
-      </Card>
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -215,7 +221,7 @@ function Money({ row }: { row: Booking }) {
       <Line label="Total with GST">{rupees(row.totalAmount)}</Line>
       <Line label="Paid">{rupees(row.paid)}</Line>
       {Number(row.advanceDue ?? 0) > Number(row.paid) ? <Line label={`Advance due${row.advanceDueBy ? ` by ${when(row.advanceDueBy)}` : ''}`}>{rupees(Number(row.advanceDue) - Number(row.paid))}</Line> : null}
-      <div className="border-t border-divider pt-2"><Line label={back ? 'To pay back to the guest' : 'Left to pay'} strong>{rupees(Math.abs(Number(row.balance)))}</Line></div>
+      <div className="border-t border-hairline pt-2"><Line label={back ? 'To pay back to the guest' : 'Left to pay'} strong>{rupees(Math.abs(Number(row.balance)))}</Line></div>
       {row.billToCompany || row.companyName ? <Line label="Company">{row.companyName ?? 'Not named'}{row.companyGst ? ` · GST ${row.companyGst}` : ''}</Line> : null}
     </dl>
   );
@@ -224,7 +230,7 @@ function Money({ row }: { row: Booking }) {
 function Guests({ row }: { row: Booking }) {
   return (
     <Card>
-      <CardTitle icon={Lucide.Users} title="Guests" subtitle="ID details are asked for at check-in" />
+      <CardTitle title="Guests" subtitle="ID details are asked for at check-in" />
       <dl className="flex flex-col gap-2">
         <Line label="Main guest">{row.guestName}</Line>
         <Line label="Mobile">{row.guestPhone ? <a className="hover:underline" href={`tel:${row.guestPhone}`}>{row.guestPhone}</a> : 'Not known'}</Line>
@@ -232,10 +238,10 @@ function Guests({ row }: { row: Booking }) {
         <Line label="Nationality">{row.guestNationality ?? 'Not known'}</Line>
         {row.bookerName ? <Line label="Booked by">{row.bookerName}</Line> : null}
       </dl>
-      <ul className="mt-3 divide-y divide-divider border-t border-divider">
+      <ul className="pms-rows">
         {row.rooms.map((line) => (
-          <li key={line.id} className="py-2 text-body">
-            <p className="font-medium text-ink">{line.roomNumber && line.roomChosen ? <RoomTag className="mr-1">{line.roomNumber}</RoomTag> : line.roomCategory ?? 'Room'} · {guestsText(line)}</p>
+          <li key={line.id} className=" text-body">
+            <p className="font-medium text-ink">{line.roomNumber && line.roomChosen ? <RoomTag className="mr-1">{line.roomNumber}</RoomTag> : `${line.roomCategory ?? 'Room'} · `}{guestsText(line)}</p>
             <p className="break-words text-label text-ink-secondary">{line.occupants.map((person) => person.name).filter(Boolean).join(', ') || 'No other names yet'}</p>
           </li>
         ))}
@@ -249,7 +255,7 @@ function Bill({ row, go, mayOpen }: { row: Booking; go: (target: NavTarget) => v
   return (
     <>
       <Card>
-        <CardTitle icon={Lucide.ReceiptText} title="Bill" action={mayOpen && !['QUOTE', 'WAITLIST'].includes(row.status) ? <Button variant="secondary" onClick={() => go({ view: 'folios' })}>Open folios</Button> : undefined} />
+        <CardTitle title="Bill" action={mayOpen && !['QUOTE', 'WAITLIST'].includes(row.status) ? <Button variant="secondary" onClick={() => go({ view: 'folios' })}>Open folios</Button> : undefined} />
         <dl className="flex flex-col gap-2">
           <Line label={`Rooms, ${plural(row.rooms.length, 'room')}`}>{rupees(row.roomTotal)}</Line>
           {amount(row.extrasTotal) ? <Line label="Extras">{rupees(row.extrasTotal)}</Line> : null}
@@ -257,14 +263,14 @@ function Bill({ row, go, mayOpen }: { row: Booking; go: (target: NavTarget) => v
           {amount(row.discountAmount) ? <Line label="Discount">−{rupees(row.discountAmount)}</Line> : null}
           <Line label="GST in the total">{rupees(row.taxTotal)}</Line>
         </dl>
-        <div className="mt-2 border-t border-divider pt-2"><Money row={row} /></div>
+        <div className="mt-1 border-t border-hairline pt-2"><Money row={row} /></div>
       </Card>
       <Card>
-        <CardTitle icon={Lucide.Wallet} title="Payments" />
-        {row.advancePayments.length === 0 ? <EmptyNote>Nothing is paid yet.</EmptyNote> : (
-          <ul className="divide-y divide-divider">
+        <CardTitle title="Payments" />
+        {row.advancePayments.length === 0 ? <EmptyNote>Nothing is paid yet</EmptyNote> : (
+          <ul className="pms-rows">
             {row.advancePayments.map((payment, index) => (
-              <li key={index} className="flex items-center justify-between gap-3 py-2 text-body">
+              <li key={index} className="flex items-center justify-between gap-2 py-2 text-body">
                 <span className="min-w-0 text-ink">{payment.method}{payment.reference ? ` · ${payment.reference}` : ''}<span className="block text-label text-ink-secondary">{payment.recordedAt ? when(payment.recordedAt) : day(row.checkIn)}</span></span>
                 <span className="tnum font-medium text-ink">{rupees(payment.amount)}</span>
               </li>

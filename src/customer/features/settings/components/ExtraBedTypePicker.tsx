@@ -38,11 +38,11 @@ export function ExtraBedTypePicker({
       {chosen.length === 0 ? (
         <p className="text-label text-ink-secondary">No extra bed types added.</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {chosen.map((b) => (
             <li
               key={b.code}
-              className="flex items-center justify-between gap-2 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2"
+              className="pms-panel flex items-center justify-between gap-2 !py-2"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Lucide.BedSingle size={16} className="flex-none text-primary" aria-hidden="true" />

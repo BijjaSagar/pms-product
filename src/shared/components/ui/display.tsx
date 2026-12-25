@@ -1,26 +1,27 @@
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, CSSProperties, ReactNode } from 'react';
+import { Avatar as AstryxAvatar } from '@astryxdesign/core/Avatar';
+import type { AvatarSize } from '@astryxdesign/core/Avatar';
+import { Badge as AstryxBadge } from '@astryxdesign/core/Badge';
+import { Card as AstryxCard } from '@astryxdesign/core/Card';
 import type { BadgeTone } from '../../utils/status';
 import { TONE_CLASSES, TONE_VARS } from '../../theme/tone';
-import { Button } from './primitives';
+import { IconButton } from './primitives';
 
 export function Badge({
   tone,
   children,
   dot = false,
-  size = 'md',
 }: {
   tone: BadgeTone;
   children: ReactNode;
   dot?: boolean;
-  /** md = status pills (reference "Official Records"); sm = room and tag chips. */
-  size?: 'md' | 'sm';
 }) {
-  const sizing = size === 'sm' ? 'px-2 py-0.5 text-micro' : 'px-2 py-0.5 text-label';
   return (
-    <span className={`inline-flex items-center gap-2 rounded-md border font-medium whitespace-nowrap ${sizing} ${TONE_CLASSES[tone].badge}`}>
-      {dot ? <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" /> : null}
-      {children}
-    </span>
+    <AstryxBadge
+      label={children}
+      icon={dot ? <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" /> : undefined}
+      className={`pms-badge ${TONE_CLASSES[tone].badge}`}
+    />
   );
 }
 
@@ -28,52 +29,39 @@ export function Card({
   children,
   className = '',
   hover = false,
-  elevated = false,
+  ...rest
 }: {
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
   hover?: boolean;
-  elevated?: boolean;
-}) {
+} & Omit<HTMLAttributes<HTMLDivElement>, 'className' | 'children' | 'style'>) {
   return (
-    <section
-      className={`pms-card min-w-0 p-5 sm:p-6 ${hover ? 'pms-card-hover pms-card-interactive' : ''} ${elevated ? 'pms-card-elevated' : ''} ${className}`}
-    >
+    <AstryxCard {...rest} className={`pms-card pms-pad min-w-0 ${hover ? 'pms-card-hover pms-card-interactive' : ''} ${className}`}>
       {children}
-    </section>
+    </AstryxCard>
   );
 }
 
+/** The header row of a card. It runs to the card's edges, with the card's actions at the far end. */
 export function CardTitle({
   title,
   subtitle,
   action,
-  icon: Icon,
   badge,
 }: {
   title: string;
   subtitle?: string;
   action?: ReactNode;
-  icon?: React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
   badge?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-hairline pb-3">
-      <div className="flex min-w-0 items-center gap-2">
-        {Icon ? (
-          <span className="flex w-5 flex-none items-center justify-center text-ink-secondary" aria-hidden="true">
-            <Icon size={18} />
-          </span>
-        ) : null}
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-title font-semibold text-ink ">{title}</h2>
-            {badge}
-          </div>
-          {subtitle ? <p className="text-label text-ink-secondary mt-0.5">{subtitle}</p> : null}
-        </div>
+    <div className="pms-card-head">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <h2 className="text-title font-semibold text-ink">{title}</h2>
+        {badge}
+        {subtitle ? <p className="text-label text-ink-secondary">{subtitle}</p> : null}
       </div>
-      {action ? <div className="flex flex-none items-center gap-2">{action}</div> : null}
+      {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
     </div>
   );
 }
@@ -81,12 +69,15 @@ export function CardTitle({
 export function TableContainer({
   children,
   className = '',
+  busy = false,
 }: {
   children: ReactNode;
   className?: string;
+  /** The rows are being loaded again: they stay, dimmed. */
+  busy?: boolean;
 }) {
   return (
-    <div className={`pms-table-container overflow-hidden min-w-0 w-full ${className}`}>
+    <div className={`pms-table-container min-w-0 overflow-hidden ${busy ? 'opacity-60' : ''} ${className}`} aria-busy={busy}>
       <div className="pms-table-scroll w-full min-w-0">{children}</div>
     </div>
   );
@@ -101,25 +92,12 @@ export function TableActionBtn({
   icon: React.ComponentType<{ size?: number; className?: string }>;
   onClick?: () => void;
   title?: string;
-  variant?: 'default' | 'danger' | 'primary';
+  variant?: 'default' | 'danger';
 }) {
-  const variantClass =
-    variant === 'danger'
-      ? 'text-danger-text hover:text-danger-text bg-danger-bg hover:bg-danger-border'
-      : variant === 'primary'
-      ? 'text-primary hover:text-primary-active bg-primary/10 hover:bg-primary/15'
-      : 'text-ink-secondary hover:text-ink bg-subtle hover:bg-hover-surface';
-
   return (
-    <Button variant="secondary"
-      type="button"
-      onClick={onClick}
-      title={title}
-      aria-label={title}
-      className={`w-8 !px-0 inline-flex items-center justify-center transition-colors cursor-pointer ${variantClass}`}
-    >
-      <Icon size={16} className="shrink-0" />
-    </Button>
+    <IconButton onClick={onClick} title={title} className={variant === 'danger' ? 'text-danger-text' : ''}>
+      <Icon size={16} />
+    </IconButton>
   );
 }
 
@@ -142,30 +120,11 @@ function getAvatarPalette(name: string) {
   return AVATAR_PALETTES[index];
 }
 
-export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase() || 'U';
-
+export function Avatar({ name, size = 24 }: { name: string; size?: AvatarSize }) {
   const palette = getAvatarPalette(name);
-
   return (
-    <span
-      className="inline-flex flex-none items-center justify-center rounded-full text-label font-medium"
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: palette.bg,
-        color: palette.text,
-        border: `1px solid ${palette.border}`,
-      }}
-      aria-hidden="true"
-    >
-      {initials}
+    <span aria-hidden="true" className="pms-avatar flex-none" style={{ '--avatar-bg': palette.bg, '--avatar-ink': palette.text, '--avatar-line': palette.border } as CSSProperties}>
+      <AstryxAvatar name={name || 'U'} size={size} tooltip={false} />
     </span>
   );
 }

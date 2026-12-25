@@ -85,8 +85,8 @@ export function EntryDialog({
     <Modal
       open
       onClose={onClose}
-      title={`New ${KIND[kind].label}`}
-      subtitle={takesCash ? `Cash in hand: ${money(balance, currency)}.` : undefined}
+      title={`New ${KIND[kind].label.toLowerCase()}`}
+      subtitle={takesCash ? `Cash in hand: ${money(balance, currency)}` : undefined}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
@@ -98,12 +98,12 @@ export function EntryDialog({
         <Field label="Date" required>
           <TextField type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
         </Field>
-        <Field label={kind === 'EXPENSE' ? 'Expense no.' : `${KIND[kind].label} no.`} hint="Given when you save.">
-          <p className="tnum pms-input flex min-h-[34px] items-center text-ink-secondary md:min-h-[32px]">{nextNumber}</p>
+        <Field label={kind === 'EXPENSE' ? 'Expense no.' : `${KIND[kind].label} no.`} hint="Given when you save">
+          <p className="tnum pms-input flex items-center text-ink-secondary">{nextNumber}</p>
         </Field>
 
         {kind === 'EXPENSE' ? (
-          <Field label="Category" required className="sm:col-span-2">
+          <Field label="Category" required>
             <SelectField value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
               <option value="">Choose…</option>
               {categories.filter((c) => c.isActive).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -128,14 +128,14 @@ export function EntryDialog({
           </>
         )}
 
-        <Field label="Description" required className="sm:col-span-2">
-          <TextArea rows={2} maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} />
-        </Field>
         <Field label={`Amount (${currency})`} required error={tooMuch ? `More than the ${money(balance, currency)} in hand.` : undefined}>
           <TextField inputMode="decimal" value={rawAmount} onChange={(e) => setRawAmount(e.target.value)} placeholder="0.00" className="tnum" />
         </Field>
+        <Field label="Description" required className="sm:col-span-2">
+          <TextArea rows={2} maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </Field>
       </div>
-      {error ? <p role="alert" className="mt-3 text-label font-medium text-danger-text">{error}</p> : null}
+      {error ? <p role="alert" className="mt-2 text-label font-medium text-danger-text">{error}</p> : null}
     </Modal>
   );
 }

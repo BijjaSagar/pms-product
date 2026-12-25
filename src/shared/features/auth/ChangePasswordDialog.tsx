@@ -39,7 +39,7 @@ function DialogBody({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="Change password"
-      subtitle="Your other signed-in devices are signed out when you save."
+      subtitle="Your other signed-in devices are signed out when you save"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>
@@ -49,7 +49,7 @@ function DialogBody({ onClose }: { onClose: () => void }) {
             variant="primary"
             onClick={() => void save()}
             disabled={saving}
-            icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Save size={16} />}
+            icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : undefined}
           >
             {saving ? 'Saving…' : 'Change password'}
           </Button>
@@ -57,7 +57,7 @@ function DialogBody({ onClose }: { onClose: () => void }) {
       }
     >
       <form
-        className="flex flex-col gap-4 py-2"
+        className="flex flex-col gap-2 py-2"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -74,14 +74,14 @@ function DialogBody({ onClose }: { onClose: () => void }) {
           <TextField type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </Field>
         {error ? (
-          <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text">
+          <p role="alert" className="pms-notice pms-notice-danger">
             {error}
           </p>
         ) : null}
         {/* Lets Enter submit the form. */}
-        <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">
+        <Button variant="bare" type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">
           Change password
-        </button>
+        </Button>
       </form>
     </Modal>
   );

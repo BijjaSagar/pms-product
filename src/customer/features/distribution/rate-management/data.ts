@@ -1,5 +1,5 @@
 import { BUSINESS_DATE } from '../../../../shared/mocks/catalog';
-import { shiftDate } from '../../../../shared/utils/date';
+import { shiftDate, showRange } from '../../../../shared/utils/date';
 
 export { BUSINESS_DATE, shiftDate };
 import type { DistributionChannel, Occupancy, RatePlan, SalesChannel } from './types';
@@ -83,15 +83,7 @@ export function buildDateRange(startDate: string, length = 15) {
 }
 
 export function formatDateRange(startDate: string, endDate: string): string {
-  const start = new Date(`${startDate}T12:00:00Z`);
-  const end = new Date(`${endDate}T12:00:00Z`);
-  const format = (date: Date, includeYear: boolean) => date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    ...(includeYear ? { year: 'numeric' } : {}),
-    timeZone: 'UTC',
-  });
-  return `${format(start, false)} – ${format(end, true)}`;
+  return showRange(startDate, endDate);
 }
 
 export const SALES_CHANNELS: SalesChannel[] = ['Direct', 'OTA', 'Agent', 'BookingEngine', 'Meta', 'OTA-B2B'];

@@ -93,7 +93,7 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'Rates & Distribution',
+    title: 'Rates & distribution',
     items: [
       { id: 'rate-management', label: 'Rate management', hint: 'Rates, restrictions & seasonal' },
       { id: 'channel-manager', label: 'Channel manager', hint: 'OTAs & rate sync' },

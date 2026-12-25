@@ -1,101 +1,169 @@
-import { useState } from 'react';
-import type {
-  ButtonHTMLAttributes,
-  Ref,
-  InputHTMLAttributes,
-  LabelHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
-} from 'react';
+import { Children, Fragment, isValidElement, useState } from 'react';
+import type { ButtonHTMLAttributes, ChangeEvent, InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import { Button as AstryxButton } from '@astryxdesign/core/Button';
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
+import { DateInput } from '@astryxdesign/core/DateInput';
+import type { DateInputProps } from '@astryxdesign/core/DateInput';
+import { FieldLabel as AstryxFieldLabel } from '@astryxdesign/core/Field';
+import { IconButton as AstryxIconButton } from '@astryxdesign/core/IconButton';
+import { Selector } from '@astryxdesign/core/Selector';
+import type { SelectorOptionData } from '@astryxdesign/core/Selector';
+import { TextArea as AstryxTextArea } from '@astryxdesign/core/TextArea';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import type { TextInputProps } from '@astryxdesign/core/TextInput';
+import { TimeInput } from '@astryxdesign/core/TimeInput';
+import type { TimeInputProps } from '@astryxdesign/core/TimeInput';
+import { useFieldProps } from './fieldContext';
+import { plainText, splitClasses } from './reactText';
+import { showDate } from '../../utils/date';
 
 /*
- * Shared form and action primitives. The sizes come from NewReservationPage,
- * the reference layout: 34px controls on phones, 32px from tablet up, body
- * text for fields and label text for actions. Sizing lives in index.css
- * (.pms-btn-*, .pms-input, .pms-label), so every page that uses these
- * components matches the reference without per-page classes.
+ * Shared form and action controls, built on Astryx. They keep the props of the native elements, so a page never
+ * imports the library itself. Every control has one height, --control-h. Colours and sizes live in tokens.css,
+ * theme/astryx.css and index.css (.pms-btn-*, .pms-input, .pms-label), never in a page.
  */
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'warning' | 'success' | 'link' | 'text';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'warning' | 'success' | 'bare';
+
 
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
   primary: 'pms-btn-primary',
   secondary: 'pms-btn-ghost',
   ghost: 'pms-btn-ghost',
   danger: 'pms-btn-danger',
-  warning: 'pms-btn-primary !bg-warning-text hover:!bg-warning-text md:!px-4',
-  success: 'pms-btn-primary !bg-success-text hover:!bg-success-text md:!px-4',
-  link: 'inline-flex items-center text-label font-medium text-[var(--color-primary)] hover:underline bg-transparent border-0 shadow-none min-h-0 p-0',
-  /* Text action with no colour of its own: the caller sets the colour. */
-  text: 'inline-flex items-center text-label font-medium bg-transparent border-0 shadow-none min-h-0 p-0',
+  warning: 'pms-btn-primary !bg-warning-text hover:!bg-warning-text',
+  success: 'pms-btn-primary !bg-success-text hover:!bg-success-text',
+  /* No look at all, for tiles, rows and menu items: the caller's classes lay it out like a plain element. */
+  bare: 'pms-bare',
 };
 
-/** Action button. `icon` is any lucide element, rendered before the label. */
+/* Astryx's own variant behind each of ours: it decides the focus ring and the forced-colours look. */
+const ASTRYX_VARIANT = (variant: ButtonVariant) =>
+  variant === 'danger' ? 'destructive' as const
+    : variant === 'primary' || variant === 'warning' || variant === 'success' ? 'primary' as const
+      : variant === 'secondary' ? 'secondary' as const : 'ghost' as const;
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { ref?: Ref<HTMLButtonElement> };
+
+/** Action button. `icon` is any lucide element, rendered before the label. `title` shows as a tooltip. */
 export function Button({
   variant = 'secondary',
   icon,
   className = '',
   children,
-  type = 'button',
+  title,
+  disabled,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
+}: ButtonProps & {
   variant?: ButtonVariant;
   icon?: ReactNode;
 }) {
+  const text = plainText(children);
+  // Astryx cuts a plain label with an ellipsis. Anything richer keeps the layout the page gives it.
+  const plain = text !== null && variant !== 'bare';
   return (
-    <button
-      type={type}
-      className={`${BUTTON_VARIANT[variant]} gap-2 whitespace-nowrap cursor-pointer ${className}`}
+    <AstryxButton
       {...rest}
+      label={rest['aria-label'] ?? (plain ? text : '')}
+      variant={ASTRYX_VARIANT(variant)}
+      isDisabled={disabled}
+      tooltip={title}
+      icon={plain ? icon : undefined}
+      className={`${BUTTON_VARIANT[variant]} ${variant === 'bare' ? '' : 'gap-1.5 whitespace-nowrap'} ${plain ? '' : 'pms-action'} ${className}`}
     >
-      {icon}
-      {children}
-    </button>
+      {plain ? (rest['aria-label'] === undefined ? undefined : text) : <>{icon}{children}</>}
+    </AstryxButton>
   );
 }
 
-/** Field label: the reference label style (text-label, bold, ink). */
-export function FieldLabel({ className = '', ...rest }: LabelHTMLAttributes<HTMLLabelElement>) {
-  return (
-    <label
-      className={`block pms-label font-semibold text-ink mb-2 ${className}`}
-      {...rest}
-    />
-  );
+/** The label of a control that stands outside a Field. `htmlFor` is the control's id. */
+export function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
+  return <AstryxFieldLabel label={plainText(children) ?? ''} inputID={htmlFor} className="mb-1 block" />;
 }
 
-/* Full width unless the caller sets its own width class. */
-const fieldWidth = (className: string) => (/(^|\s)w-/.test(className) ? '' : 'w-full');
+type InputProps = InputHTMLAttributes<HTMLInputElement> & {
+  ref?: Ref<HTMLInputElement>;
+  /** An icon at the start of the field, such as a magnifier. */
+  icon?: ReactNode;
+};
 
-type InputProps = InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> };
+/** A change made by a control that has no native event, in the shape pages already read. */
+const changed = (value: string) => ({ target: { value }, currentTarget: { value } });
+
+
+const asText = (value: InputProps['value']) => (value === undefined || value === null ? '' : String(value));
 
 /**
- * An input without styling of its own. In a number field a lone 0 never gets in the way:
+ * One-line field: text, number, date and time. In a number field a lone 0 never gets in the way:
  * it is selected on focus, and a digit typed after it replaces it, so "0" then "5" is 5 and not 05.
  */
-export function PlainInput({ onFocus, onChange, ...rest }: InputProps) {
-  const numeric = rest.type === 'number' || (rest.type !== 'password' && (rest.inputMode === 'numeric' || rest.inputMode === 'decimal'));
-  if (!numeric) return <input onFocus={onFocus} onChange={onChange} {...rest} />;
+export function TextField({
+  className = '',
+  type = 'text',
+  value,
+  onChange,
+  onFocus,
+  disabled,
+  readOnly,
+  autoFocus,
+  name,
+  icon,
+  inputMode,
+  'aria-label': ariaLabel,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
+  ...rest
+}: InputProps) {
+  const field = useFieldProps(ariaLabel, rest.id ? '' : rest.placeholder);
+  const { outer, frame } = splitClasses(className);
+  const shared = {
+    ...rest,
+    ...field,
+    'aria-describedby': describedBy ?? field['aria-describedby'],
+    status: field.status ?? (invalid ? { type: 'error' as const } : undefined),
+    containerClassName: outer,
+    controlClassName: `pms-input ${frame}`,
+  };
+
+  if (type === 'date' || type === 'time') {
+    const picked = {
+      ...shared,
+      isDisabled: disabled || readOnly,
+      value: asText(value) || undefined,
+      // The page reads only the value, which is what a native date or time input would have given it.
+      onChange: (next: string | undefined) => onChange?.(changed(next ?? '') as ChangeEvent<HTMLInputElement>),
+    };
+    return type === 'date'
+      ? <DateInput {...(picked as DateInputProps)} format={showDate} weekStartsOn="mon" />
+      : <TimeInput {...(picked as TimeInputProps)} />;
+  }
+
+  const numeric = type === 'number' || (type !== 'password' && (inputMode === 'numeric' || inputMode === 'decimal'));
   return (
-    <input
-      {...rest}
+    <TextInput
+      {...(shared as Partial<TextInputProps>)}
+      label={field.label}
+      // Astryx hands the type to the input unchanged, and number keeps the native keyboard and limits.
+      type={type as TextInputProps['type']}
+      isDisabled={disabled}
+      isReadOnly={readOnly}
+      hasAutoFocus={autoFocus}
+      htmlName={name}
+      inputMode={inputMode}
+      startIcon={icon}
+      value={asText(value)}
       onFocus={(event) => {
-        if (/^0(\.0*)?$/.test(event.currentTarget.value)) event.currentTarget.select();
-        onFocus?.(event);
+        const input = event.currentTarget as HTMLInputElement;
+        if (numeric && /^0(\.0*)?$/.test(input.value)) input.select();
+        onFocus?.(event as Parameters<NonNullable<typeof onFocus>>[0]);
       }}
-      onChange={(event) => {
-        const field = event.currentTarget;
-        if (String(rest.value) === '0' && /^0\d$/.test(field.value)) field.value = field.value.slice(1);
+      onChange={(_next, event) => {
+        const input = event.currentTarget;
+        if (numeric && asText(value) === '0' && /^0\d$/.test(input.value)) input.value = input.value.slice(1);
         onChange?.(event);
       }}
     />
   );
-}
-
-/** Single-line text input. */
-export function TextField({ className = '', ...rest }: InputProps) {
-  return <PlainInput className={`pms-input ${fieldWidth(className)} ${className}`} {...rest} />;
 }
 
 /**
@@ -132,7 +200,7 @@ export function NumberInput({
     setDraft(null);
   };
   return (
-    <PlainInput
+    <TextField
       inputMode={whole ? 'numeric' : 'decimal'}
       {...rest}
       type="number"
@@ -158,84 +226,150 @@ export function NumberInput({
   );
 }
 
-/** Dropdown with the same sizing as TextField. */
-export function SelectField({ className = '', children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+/** The part of a change event a dropdown can give: what was picked. */
+interface PickEvent {
+  target: { value: string };
+  currentTarget: { value: string };
+}
+
+/** Reads the <option> elements of a dropdown, through fragments and lists. */
+function readOptions(children: ReactNode): SelectorOptionData[] {
+  return Children.toArray(children).flatMap((child) => {
+    if (!isValidElement<{ value?: string | number; disabled?: boolean; children?: ReactNode }>(child)) return [];
+    if (child.type === Fragment) return readOptions(child.props.children);
+    const label = plainText(child.props.children) ?? '';
+    return [{ value: String(child.props.value ?? label), label, disabled: child.props.disabled }];
+  });
+}
+
+/** A list this long gets a search box. */
+const SEARCH_FROM = 12;
+
+/** Dropdown. Takes <option> children like a native select, and is sized like TextField. */
+export function SelectField({
+  className = '',
+  children,
+  value,
+  onChange,
+  disabled,
+  name,
+  title,
+  'aria-label': ariaLabel,
+  ...rest
+}: Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> & { onChange?: (event: PickEvent) => void }) {
+  const field = useFieldProps(ariaLabel, rest.id ? '' : title);
+  const { outer, frame } = splitClasses(className);
+  const options = readOptions(children);
   return (
-    <select className={`pms-input ${fieldWidth(className)} cursor-pointer ${className}`} {...rest}>
-      {children}
-    </select>
+    <Selector
+      {...(rest as Record<string, unknown>)}
+      {...field}
+      options={options}
+      value={String(value ?? '')}
+      onChange={(next: string) => onChange?.(changed(next))}
+      isDisabled={disabled}
+      htmlName={name}
+      hasSearch={options.length >= SEARCH_FROM}
+      containerClassName={outer}
+      controlClassName={`pms-input ${frame}`}
+    />
   );
 }
 
 /** Multi-line text input. */
-export function TextArea({ className = '', ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={`pms-input ${fieldWidth(className)} resize-none py-2 ${className}`} {...rest} />;
+export function TextArea({
+  className = '',
+  value,
+  onChange,
+  disabled,
+  readOnly,
+  autoFocus,
+  name,
+  maxLength,
+  'aria-label': ariaLabel,
+  ...rest
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: Ref<HTMLTextAreaElement> }) {
+  const field = useFieldProps(ariaLabel, rest.id ? '' : rest.placeholder);
+  const { outer, frame } = splitClasses(className);
+  return (
+    <AstryxTextArea
+      {...(rest as Record<string, unknown>)}
+      {...field}
+      value={asText(value)}
+      onChange={(_next, event) => onChange?.(event)}
+      isDisabled={disabled}
+      isReadOnly={readOnly}
+      hasAutoFocus={autoFocus}
+      htmlName={name}
+      htmlMaxLength={maxLength}
+      containerClassName={outer}
+      /* The text box inside has its own side padding, so the frame adds none. */
+      controlClassName={`pms-input !px-0 ${frame}`}
+    />
+  );
 }
 
-/** Icon-only action at the reference control height (34px phone, 32px tablet and up). */
+/** Icon-only action, as tall as every other control. Its `title` shows as a tooltip. */
 export function IconButton({
   variant = 'ghost',
   className = '',
   children,
-  type = 'button',
+  title,
+  disabled,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant | 'plain' }) {
+}: ButtonProps & { variant?: ButtonVariant | 'plain' }) {
   /* 'plain' is a borderless icon control (sidebar and toolbar icons). */
-  const base = variant === 'plain'
-    ? 'bg-transparent border-0 shadow-none rounded-xl'
-    : BUTTON_VARIANT[variant];
+  const base = variant === 'plain' ? 'pms-bare !inline-flex !rounded-control' : BUTTON_VARIANT[variant];
   return (
-    <button
-      type={type}
-      className={`${base} inline-flex shrink-0 cursor-pointer items-center justify-center p-0 h-[34px] w-[34px] md:h-[32px] md:w-[32px] ${className}`}
+    <AstryxIconButton
       {...rest}
-    >
-      {children}
-    </button>
+      label={rest['aria-label'] ?? title ?? ''}
+      variant={variant === 'plain' ? 'ghost' : ASTRYX_VARIANT(variant)}
+      isDisabled={disabled}
+      tooltip={title}
+      icon={children}
+      className={`${base} shrink-0 items-center justify-center !p-0 h-(--btn-h) w-(--btn-h) ${className}`}
+    />
   );
 }
 
-/*
- * Checkbox: the reference box from NewReservationPage (16px, 4px radius, primary
- * tint, soft focus ring). Pass `label` to get the reference label beside it.
- */
+/** Checkbox. Pass `label` to get the words beside it, and `description` for a line under them. */
 export function Checkbox({
   label,
+  description,
   className = '',
+  checked = false,
+  onChange,
+  disabled,
+  readOnly,
+  name,
+  'aria-label': ariaLabel,
   ...rest
-}: InputHTMLAttributes<HTMLInputElement> & { label?: ReactNode }) {
-  const box = (
-    <input
-      type="checkbox"
-      className={`w-4 h-4 rounded border-border text-[var(--color-primary)] focus:ring-[var(--color-primary)]/20 cursor-pointer ${className}`}
-      {...rest}
-    />
-  );
-  if (label === undefined) return box;
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & { label?: string; description?: string }) {
   return (
-    <label className="flex items-center gap-2 cursor-pointer">
-      {box}
-      <span className="pms-label font-medium text-ink">{label}</span>
-    </label>
-  );
-}
-
-/*
- * ListItem: full-width row button used for dropdown items, menu rows and list
- * rows. Sizing matches the reference body text and control padding; layout,
- * colour and hover classes are passed in by the caller.
- */
-export function ListItem({ className = '', type = 'button', ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      type={type}
-      className={`flex w-full items-center gap-2 text-left rounded-xl px-3 py-2 text-body font-medium transition-colors cursor-pointer ${className}`}
-      {...rest}
+    <CheckboxInput
+      {...(rest as Record<string, unknown>)}
+      label={label ?? ariaLabel ?? ''}
+      description={description}
+      isLabelHidden={label === undefined}
+      value={checked}
+      onChange={(_checked, event) => onChange?.(event)}
+      isDisabled={disabled}
+      isReadOnly={readOnly}
+      htmlName={name}
+      size="sm"
+      className={className}
     />
   );
 }
 
-/** Full-screen click target behind a dialog, drawer or flyout. */
-export function Backdrop({ className = '', type = 'button', ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type={type} className={`pms-overlay-backdrop absolute inset-0 h-full w-full ${className}`} {...rest} />;
+/** Full-width row button for dropdown items, menu rows and list rows. The caller adds colour and hover classes. */
+export function ListItem({ className = '', ...rest }: ButtonProps) {
+  return (
+    <Button
+      variant="bare"
+      className={`!flex w-full items-center gap-2 !rounded-control !px-2 !py-1 !min-h-(--control-h) text-left !text-body !font-medium ${className}`}
+      {...rest}
+    />
+  );
 }

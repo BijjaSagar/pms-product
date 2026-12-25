@@ -3,7 +3,7 @@ import * as Lucide from 'lucide-react';
 import { PanelLoadState } from '../../../shared/components/feedback/Skeleton';
 import { Modal } from '../../../shared/components/ui/overlays';
 import { Field } from '../../../shared/components/ui/controls';
-import { Button, SelectField, TextField } from '../../../shared/components/ui/primitives';
+import { Button, Checkbox, SelectField, TextField } from '../../../shared/components/ui/primitives';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
 import { deskApi, type Booking } from '../../../shared/services/deskApi';
 import { frontDeskApi } from '../../../shared/services/frontDeskApi';
@@ -20,6 +20,7 @@ import { useDeskChange } from './deskHooks';
 import { day, hotelClock, hotelToday, plural, roomText, rupees, stayText } from './deskText';
 import { InvoiceList } from './StayPapers';
 import { Steps } from './Steps';
+import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 
 const EARLY: Array<{ value: EarlyLeave; title: string }> = [
   { value: 'ONE_MORE', title: 'One more night' },
@@ -41,10 +42,10 @@ export function CheckOutFlow({ booking, onDone, onClose }: { booking: StayBookin
   if (left) {
     return (
       <Modal open xl onClose={leave} title={`${booking.guest} is checked out`} subtitle={booking.code} footer={<Button variant="primary" type="button" onClick={leave}>Done</Button>}>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
           <Steps label="Check-out" names={['Check the bill', 'Settle', 'Finish']} at={2} reached={0} onGo={() => undefined} />
           <StepNotice tone="info" text={`Room ${roomText(left.row).main} is now dirty, and housekeeping has a cleaning job for it.`} />
-          <InvoiceList invoices={left.invoices} bookingCode={booking.code} empty="Nothing was charged, so there is no invoice." />
+          <InvoiceList invoices={left.invoices} bookingCode={booking.code} empty="Nothing was charged, so there is no invoice" />
         </div>
       </Modal>
     );
@@ -132,48 +133,48 @@ function Flow({ row, info, paid, refresh, onLeft, onClose }: { row: Booking; inf
         </>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
         <Steps label="Check-out" names={['Check the bill', 'Settle', 'Finish']} at={step} reached={step} onGo={go} />
         {step === 0 ? (
           <>
             {info.overdueNights > 0 ? <StepNotice tone="warning" text={`The guest should have left ${info.overdueNights === 1 ? 'yesterday' : `${info.overdueNights} days ago`}. To charge the extra ${info.overdueNights === 1 ? 'night' : 'nights'}, extend the stay first.`} /> : null}
             {info.openOrders ? <StepNotice tone="danger" text="An order in the restaurant is still open on this room. Bill it or cancel it there first." /> : null}
             <div className="overflow-x-auto">
-              <table className="pms-folio">
+              <Table className="pms-folio">
                 <caption className="sr-only">The bill</caption>
-                <thead className="text-label text-ink-secondary"><tr>{['Date', 'What', 'Amount', 'GST', 'Total'].map((name, index) => <th key={name} scope="col" className={`px-3 py-2 font-medium ${index > 1 ? 'text-right' : 'text-left'} ${index === 2 || index === 3 ? 'hidden sm:table-cell' : ''}`}>{name}</th>)}</tr></thead>
-                <tbody>
+                <TableHeader className="text-label text-ink-secondary"><TableRow>{['Date', 'What', 'Amount', 'GST', 'Total'].map((name, index) => <TableHeaderCell key={name} scope="col" className={`px-2 py-2 font-medium ${index > 1 ? 'text-right' : 'text-left'} ${index === 2 || index === 3 ? 'hidden sm:table-cell' : ''}`}>{name}</TableHeaderCell>)}</TableRow></TableHeader>
+                <TableBody>
                   {lines.map((line, index) => (
-                    <tr key={index}>
-                      <td className="whitespace-nowrap px-3 py-2">{day(line.date)}</td><td className="px-3 py-2 text-ink">{line.description}</td>
-                      <td className="tnum hidden px-3 py-2 text-right sm:table-cell">{rupees(line.amount)}</td><td className="tnum hidden px-3 py-2 text-right sm:table-cell">{rupees(line.tax)}</td><td className="tnum px-3 py-2 text-right font-medium text-ink">{rupees(line.total)}</td>
-                    </tr>
+                    <TableRow key={index}>
+                      <TableCell className="whitespace-nowrap px-2 py-2">{day(line.date)}</TableCell><TableCell className="px-2 py-2 text-ink">{line.description}</TableCell>
+                      <TableCell className="tnum hidden px-2 py-2 text-right sm:table-cell">{rupees(line.amount)}</TableCell><TableCell className="tnum hidden px-2 py-2 text-right sm:table-cell">{rupees(line.tax)}</TableCell><TableCell className="tnum px-2 py-2 text-right font-medium text-ink">{rupees(line.total)}</TableCell>
+                    </TableRow>
                   ))}
                   {(info.bill?.payments ?? []).map((payment, index) => (
-                    <tr key={`p${index}`}>
-                      <td className="whitespace-nowrap px-3 py-2">{day(hotelClock(payment.at).slice(0, 10))}</td><td className="break-words px-3 py-2 text-ink">{Number(payment.amount) < 0 ? 'Paid back' : 'Paid'} by {payment.mode}{payment.reference ? ` · ${payment.reference}` : ''}</td><td colSpan={2} className="hidden sm:table-cell" />
-                      <td className="tnum px-3 py-2 text-right font-medium text-success-text">{Number(payment.amount) < 0 ? '' : '−'}{rupees(Math.abs(Number(payment.amount)))}</td>
-                    </tr>
+                    <TableRow key={`p${index}`}>
+                      <TableCell className="whitespace-nowrap px-2 py-2">{day(hotelClock(payment.at).slice(0, 10))}</TableCell><TableCell className="break-words px-2 py-2 text-ink">{Number(payment.amount) < 0 ? 'Paid back' : 'Paid'} by {payment.mode}{payment.reference ? ` · ${payment.reference}` : ''}</TableCell><TableCell colSpan={2} className="hidden sm:table-cell" />
+                      <TableCell className="tnum px-2 py-2 text-right font-medium text-success-text">{Number(payment.amount) < 0 ? '' : '−'}{rupees(Math.abs(Number(payment.amount)))}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-                <tfoot><tr><th scope="row" colSpan={2} className="px-3 py-2 text-left font-semibold text-ink">{Number(info.owed) < 0 ? 'Paid ahead' : 'Left to pay'}{info.early ? ', if the whole stay is charged' : ''}</th><td colSpan={2} className="hidden sm:table-cell" /><td className="tnum px-3 py-2 text-right font-semibold text-ink">{rupees(Math.abs(Number(info.owed)))}</td></tr></tfoot>
-              </table>
+                </TableBody>
+                <TableFooter><TableRow><TableCell scope="row" colSpan={2} className="px-2 py-2 text-left font-semibold text-ink">{Number(info.owed) < 0 ? 'Paid ahead' : 'Left to pay'}{info.early ? ', if the whole stay is charged' : ''}</TableCell><TableCell colSpan={2} className="hidden sm:table-cell" /><TableCell className="tnum px-2 py-2 text-right font-semibold text-ink">{rupees(Math.abs(Number(info.owed)))}</TableCell></TableRow></TableFooter>
+              </Table>
             </div>
             {info.companyPays ? <StepNotice tone="info" text="The company has a bill of its own. It is not in this list." /> : null}
             {info.early ? (
               <ChoiceCards<EarlyLeave>
-                legend="The guest leaves early. What is charged?" name="early-leave" value={early} onChange={setEarly}
+                legend="The guest leaves early. What is charged?" value={early} onChange={setEarly}
                 options={EARLY.map(({ value, title }) => ({ value, title, text: `${plural(info.early![value].nights, 'night')} in all, bill ${rupees(info.early![value].total)}`, disabled: value === 'USED' && !manager ? 'Only a manager can choose this' : undefined }))}
               />
             ) : null}
-            <div className="grid gap-4 lg:grid-cols-2">
-              <section className="flex flex-col gap-3 rounded-xl border border-border p-4">
-                <h3 className="text-title font-semibold text-ink">Before the guest goes</h3>
-                <label className="flex cursor-pointer items-center gap-2 text-body text-ink"><input type="checkbox" className="accent-[var(--color-primary)]" checked={checked} onChange={(event) => setChecked(event.target.checked)} />Minibar and room are checked</label>
+            <div className="grid gap-3 lg:grid-cols-2">
+              <section className="pms-panel flex flex-col gap-2">
+                <h3 className="text-body font-semibold text-ink">Before the guest goes</h3>
+                <Checkbox label="Minibar and room are checked" checked={checked} onChange={(event) => setChecked(event.target.checked)} />
                 <Field label="Key cards returned" error={keysOk ? undefined : 'Enter a number.'} hint={info.keysGiven ? `${info.keysGiven} given at check-in${missingKeys > 0 ? `, ${missingKeys} missing` : ''}` : undefined}><TextField type="number" min={0} max={50} value={keys} onChange={(event) => setKeys(event.target.value)} /></Field>
               </section>
-              <section className="flex flex-col gap-3 rounded-xl border border-border p-4">
-                <h3 className="text-title font-semibold text-ink">Invoice to {company.trim() || row.guestName}</h3>
+              <section className="pms-panel flex flex-col gap-2">
+                <h3 className="text-body font-semibold text-ink">Invoice to {company.trim() || row.guestName}</h3>
                 <Field label="Company" hint="Leave empty for an invoice in the guest's name"><TextField maxLength={150} disabled={!can('reservation.update')} value={company} onChange={(event) => setCompany(event.target.value)} /></Field>
                 <Field label="GST number of the company" error={companyOk ? undefined : 'Enter the company and its 15-character GST number, or neither.'}><TextField maxLength={15} disabled={!can('reservation.update')} value={gst} onChange={(event) => setGst(event.target.value.toUpperCase())} /></Field>
               </section>
@@ -184,7 +185,7 @@ function Flow({ row, info, paid, refresh, onLeft, onClose }: { row: Booking; inf
             <dl className="flex flex-col gap-2">
               {choice ? <Line label={`${EARLY.find((item) => item.value === early)!.title}: ${plural(choice.nights, 'night')}`}>{rupees(choice.total)}</Line> : null}
               <Line label="Paid before">{rupees(paid)}</Line>
-              <div className="border-t border-divider pt-2"><Line label={owed < 0 ? 'Pay back to the guest' : 'To pay'} strong>{rupees(Math.abs(owed))}</Line></div>
+              <div className="border-t border-hairline pt-2"><Line label={owed < 0 ? 'Pay back to the guest' : 'To pay'} strong>{rupees(Math.abs(owed))}</Line></div>
             </dl>
             {taking && can('payment.record') ? (
               <div className="grid gap-3 sm:grid-cols-2">
@@ -195,7 +196,7 @@ function Flow({ row, info, paid, refresh, onLeft, onClose }: { row: Booking; inf
             {taking && !can('payment.record') ? <StepNotice tone="warning" text="The bill must be paid first. Ask someone who may take payments." /> : null}
             {owed < 0 ? <RefundField value={refundBy} onChange={setRefundBy} /> : null}
             {owed > 0 ? (manager
-              ? <label className="flex cursor-pointer items-center gap-2 text-body text-ink"><input type="checkbox" className="accent-[var(--color-primary)]" checked={unpaid} onChange={(event) => setUnpaid(event.target.checked)} />Let the guest leave without paying</label>
+              ? <Checkbox label="Let the guest leave without paying" checked={unpaid} onChange={(event) => setUnpaid(event.target.checked)} />
               : <p className="flex items-center gap-2 text-label text-ink-secondary"><Lucide.Lock size={16} aria-hidden="true" /> Only a manager can let a guest leave without paying.</p>) : null}
             {needsWhy ? (
               <div className="grid gap-3 sm:grid-cols-2">

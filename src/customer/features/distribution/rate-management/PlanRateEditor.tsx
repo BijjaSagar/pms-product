@@ -21,9 +21,9 @@ interface Props {
   onSaved: (channel: SalesChannel) => void;
 }
 
-const HEAD = 'border border-border bg-subtle px-3 py-2 text-left font-medium text-ink';
-const CELL = 'border border-border px-3 py-1 text-ink-secondary';
-const RATE_INPUT = inputClass('tnum min-h-[34px] w-full min-w-[84px] md:min-h-[32px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none');
+const HEAD = 'border border-border bg-subtle px-2 py-2 text-left font-medium text-ink';
+const CELL = 'border border-border px-2 py-1 text-ink-secondary';
+const RATE_INPUT = inputClass('tnum min-h-(--control-h) w-full min-w-[84px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none');
 const DAYS: RateWeekDay[] = WEEK_DAYS as RateWeekDay[];
 
 function applyEdits(categories: ChannelCategoryRates[], channel: SalesChannel, edits: Record<string, number>): ChannelCategoryRates[] {
@@ -104,8 +104,8 @@ export function PlanRateEditor({ plan, onBack, onEditPlan, onSaved }: Props) {
   };
 
   return (
-    <section className="flex min-w-0 flex-col gap-3" aria-labelledby="plan-rates-title">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="flex min-w-0 flex-col gap-2" aria-labelledby="plan-rates-title">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <IconButton variant="ghost" type="button" onClick={onBack} aria-label="Back to plans" title="Back to plans">
             <Lucide.ArrowLeft size={16} />
@@ -127,11 +127,11 @@ export function PlanRateEditor({ plan, onBack, onEditPlan, onSaved }: Props) {
         panelId="plan-rates-panel"
         active={channel}
         onChange={setChannel}
-        tabs={SALES_CHANNELS.map((id) => ({ id, label: id }))}
+        tabs={SALES_CHANNELS.map((id) => ({ id, label: id === 'BookingEngine' ? 'Booking engine' : id }))}
       />
 
-      <div id="plan-rates-panel" role="tabpanel" aria-labelledby={`plan-rates-tab-${channel}`} className="flex min-w-0 flex-col gap-3">
-        <Checkbox label="Day wise Breakup" checked={dayWise} onChange={(event) => setDayWise(event.target.checked)} />
+      <div id="plan-rates-panel" role="tabpanel" aria-labelledby={`plan-rates-tab-${channel}`} className="flex min-w-0 flex-col gap-2">
+        <Checkbox label="Price each day separately" checked={dayWise} onChange={(event) => setDayWise(event.target.checked)} />
         {saveError && <p role="alert" className="text-label text-danger-text">{saveError}</p>}
         {ratesResource.error ? (
           <p role="alert" className="text-label text-danger-text">Could not load {channel} rates: {ratesResource.error}</p>

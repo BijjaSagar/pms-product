@@ -7,20 +7,21 @@ import { SummaryStrip } from '../shared/components/ui/SummaryStrip';
 import { useAuth } from '../shared/features/auth/AuthContext';
 import { posApi, type PosReport, type PosSalesGroup } from '../shared/services/posApi';
 import { formatCurrency } from '../shared/utils/currency';
-import { todayIso } from '../shared/utils/date';
+import { showDay, todayIso } from '../shared/utils/date';
 import { usePos } from './posContext';
 import { clock } from './posData';
-import { Empty, PosPage } from './PosPage';
+import { PosPage } from './PosPage';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../shared/components/ui/table';
+import { EmptyNote, OpsEmpty } from '../shared/components/ui/ops';
 
-type Table = { title: string; icon: Lucide.LucideIcon; head: string[]; rows: (string | number)[][] };
+type Table = { title: string; head: string[]; rows: (string | number)[][] };
 
-const TABLE_CLASS = 'pms-table w-full [&_th]:px-3 [&_th]:py-2 [&_td]:px-3 [&_td]:py-2';
 const TENDER = { CASH: 'Cash', CARD: 'Card', UPI: 'UPI', ROOM: 'Room' } as const;
 const KIND = { VOID: 'Void', DISCOUNT: 'Discount', REFUND: 'Refund' } as const;
 const TYPE: Record<string, string> = { DINE_IN: 'Dine in', DELIVERY: 'Delivery', ROOM: 'Room', PICK_UP: 'Other' };
 
 const money = (value: string) => formatCurrency(Number(value));
-const when = (at: number) => `${new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} ${clock(at)}`;
+const when = (at: number) => `${showDay(at)}, ${clock(at)}`;
 /** A leading = + - @ would be run as a formula by a spreadsheet, and names and reasons are typed by people. */
 const csvCell = (value: string | number) => `"${String(value).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`;
 
@@ -35,36 +36,33 @@ function download(tables: Table[], name: string) {
   URL.revokeObjectURL(url);
 }
 
-const sales = (title: string, icon: Lucide.LucideIcon, head: string, groups: PosSalesGroup[], label = (name: string) => name): Table => ({
+const sales = (title: string, head: string, groups: PosSalesGroup[], label = (name: string) => name): Table => ({
   title,
-  icon,
   head: [head, 'Bills', 'Sales'],
   rows: groups.map((group) => [label(group.name), group.bills, money(group.sales)]),
 });
 
 function tablesOf(report: PosReport): Table[] {
   const open: Table[] = [
-    sales('Sales by outlet', Lucide.Store, 'Outlet', report.byOutlet),
-    sales('Sales by day', Lucide.CalendarDays, 'Day', report.byDay),
-    sales('Sales by hour', Lucide.Clock, 'Hour', report.byHour),
-    sales('Sales by order type', Lucide.Armchair, 'Type', report.byType, (name) => TYPE[name] ?? name),
-    { title: 'Items sold', icon: Lucide.Flame, head: ['Item', 'Sold', 'Sales'], rows: report.items.map((item) => [item.name, item.qty, money(item.sales)]) },
+    sales('Sales by outlet', 'Outlet', report.byOutlet),
+    sales('Sales by day', 'Day', report.byDay),
+    sales('Sales by hour', 'Hour', report.byHour),
+    sales('Sales by order type', 'Type', report.byType, (name) => TYPE[name] ?? name),
+    { title: 'Items sold', head: ['Item', 'Sold', 'Sales'], rows: report.items.map((item) => [item.name, item.qty, money(item.sales)]) },
   ];
   const detail = report.financial;
   if (!detail) return open;
   return [
     ...open,
-    { title: 'Tax collected', icon: Lucide.Percent, head: ['Rate', 'Taxable value', 'Tax'], rows: detail.tax.map((row) => [`${row.rate}%`, money(row.taxable), money(row.tax)]) },
-    { title: 'Payments', icon: Lucide.Wallet, head: ['Method', 'Amount'], rows: detail.payments.map((row) => [TENDER[row.tender], money(row.amount)]) },
+    { title: 'Tax collected', head: ['Rate', 'Taxable value', 'Tax'], rows: detail.tax.map((row) => [`${row.rate}%`, money(row.taxable), money(row.tax)]) },
+    { title: 'Payments', head: ['Method', 'Amount'], rows: detail.payments.map((row) => [TENDER[row.tender], money(row.amount)]) },
     {
       title: 'Voids, discounts and refunds',
-      icon: Lucide.TriangleAlert,
       head: ['When', 'Kind', 'What', 'Amount', 'Reason', 'By', 'Approved by'],
       rows: detail.exceptions.map((row) => [when(row.at), KIND[row.kind], row.what, row.amount ? money(row.amount) : '', row.reason, row.by, row.approvedBy ?? '']),
     },
     {
       title: 'Cash book hand-over',
-      icon: Lucide.BookOpen,
       head: ['Closed', 'Outlet', 'By', 'Float', 'Expected', 'Counted', 'Difference', 'Handed over', 'Entry'],
       rows: detail.shifts.map((shift) => [
         when(shift.closedAt),
@@ -110,7 +108,6 @@ export function PosReportsPage() {
 
   return (
     <PosPage
-      icon={Lucide.ChartColumn}
       title="POS reports"
       subtitle="Sales, tax, payments and the cash handed over"
       action={
@@ -121,7 +118,7 @@ export function PosReportsPage() {
         )
       }
     >
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
         <Field label="From">
           <TextField type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
         </Field>
@@ -139,53 +136,51 @@ export function PosReportsPage() {
           </SelectField>
         </Field>
       </div>
-      {problem && <Empty icon={Lucide.TriangleAlert} title="The report could not be loaded" hint={problem} />}
+      {problem && <OpsEmpty icon={Lucide.TriangleAlert} title="The report could not be loaded" hint={problem} />}
       {!report && !problem && <p className="text-label text-ink-secondary">Loading…</p>}
       {report && (
         <>
           <SummaryStrip
             label="Totals"
             items={[
-              { label: 'Sales', value: money(report.totals.sales), hint: 'After refunds', icon: Lucide.IndianRupee, tone: 'success' },
-              { label: 'Billed', value: money(report.totals.billed), hint: `${report.totals.bills} bills`, icon: Lucide.ReceiptText, tone: 'primary' },
-              { label: 'Refunded', value: money(report.totals.refunded), hint: `${report.totals.refunds} bills`, icon: Lucide.Undo2, tone: 'danger' },
-              { label: 'Discounts', value: money(report.totals.discounts), hint: 'Given', icon: Lucide.Percent, tone: 'warning' },
+              { label: 'Sales', value: money(report.totals.sales), hint: 'After refunds', tone: 'success' },
+              { label: 'Billed', value: money(report.totals.billed), hint: `${report.totals.bills} bills`, tone: 'primary' },
+              { label: 'Refunded', value: money(report.totals.refunded), hint: `${report.totals.refunds} bills`, tone: 'danger' },
+              { label: 'Discounts', value: money(report.totals.discounts), hint: 'Given', tone: 'warning' },
             ]}
           />
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 2xl:grid-cols-3">
             {tables.map((table) => (
               <Card key={table.title} className={table.head.length > 3 ? 'lg:col-span-2' : undefined}>
-                <CardTitle title={table.title} icon={table.icon} />
-                <div className="mt-3">
-                  {table.rows.length === 0 ? (
-                    <Empty icon={table.icon} title="Nothing here" hint="Nothing in these dates." />
-                  ) : (
-                    <TableContainer>
-                      <table className={TABLE_CLASS}>
-                        <thead>
-                          <tr>
-                            {table.head.map((head) => (
-                              <th key={head} className="whitespace-nowrap text-label font-medium">
-                                {head}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {table.rows.map((row, index) => (
-                            <tr key={index}>
-                              {row.map((cell, at) => (
-                                <td key={at} className="whitespace-nowrap text-ink">
-                                  {cell}
-                                </td>
-                              ))}
-                            </tr>
+                <CardTitle title={table.title} />
+                {table.rows.length === 0 ? (
+                  <EmptyNote>Nothing in these dates</EmptyNote>
+                ) : (
+                  <TableContainer>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          {table.head.map((head) => (
+                            <TableHeaderCell key={head}>
+                              {head}
+                            </TableHeaderCell>
                           ))}
-                        </tbody>
-                      </table>
-                    </TableContainer>
-                  )}
-                </div>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {table.rows.map((row, index) => (
+                          <TableRow key={index}>
+                            {row.map((cell, at) => (
+                              <TableCell key={at} className="whitespace-nowrap text-ink">
+                                {cell}
+                              </TableCell>
+                            ))}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                )}
               </Card>
             ))}
           </div>

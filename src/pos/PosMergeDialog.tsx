@@ -40,13 +40,13 @@ export function MergeTablesDialog({ table, onClose }: { table: PosTable; onClose
         </>
       }
     >
-      <div className="flex flex-col gap-4 py-2">
+      <div className="flex flex-col gap-2 py-2">
         {Boolean(table.joined?.length) && (
           <section aria-label="Merged now" className="flex flex-col gap-2">
-            <h3 className="text-label font-semibold text-ink">Merged now</h3>
+            <h3 className="text-body font-semibold text-ink">Merged now</h3>
             <ul className="flex flex-col gap-2">
               {table.joined!.map((entry) => (
-                <li key={entry.id} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-body text-ink">
+                <li key={entry.id} className="pms-panel flex items-center justify-between gap-2 text-body text-ink">
                   <span className="min-w-0 break-words font-medium">{entry.name}</span>
                   <Button variant="secondary" disabled={busy} onClick={() => void run(() => separateTable(entry.id), 'Table separated', entry.name)}>
                     Separate
@@ -61,23 +61,22 @@ export function MergeTablesDialog({ table, onClose }: { table: PosTable; onClose
           <p className="text-label text-ink-secondary">
             {others.length ? 'Pick a table to join. Both share one order and one bill until it is paid.' : 'There is no other table to merge in this outlet.'}
           </p>
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {others.map((entry) => {
               const state = stateOf(entry);
               return (
                 <li key={entry.id}>
-                  <button
-                    type="button"
+                  <Button variant="bare"
                     aria-pressed={picked === entry.id}
                     disabled={busy}
                     onClick={() => setPicked(entry.id)}
-                    className={`flex h-full w-full cursor-pointer flex-col items-center gap-1 rounded-lg border p-3 text-label ${picked === entry.id ? 'border-primary bg-primary/10' : 'border-border hover:border-primary'}`}
+                    className={`flex h-full w-full flex-col items-center gap-1 pms-choice ${picked === entry.id ? 'is-on' : ''}`}
                   >
                     <span className="max-w-full break-words text-title font-semibold text-ink">{placeOf(entry)}</span>
                     <span className="text-ink-secondary">{seatsOf(entry)} seats</span>
-                    <Badge size="sm" tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Badge>
+                    <Badge tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Badge>
                     {state !== 'free' && <span className="tnum text-ink-secondary">{formatCurrency(billOf(entry.lines, entry.discount).total)}</span>}
-                  </button>
+                  </Button>
                 </li>
               );
             })}

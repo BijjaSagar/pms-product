@@ -1,6 +1,6 @@
 import * as Lucide from 'lucide-react';
 import { BrandStepper } from '../../../components/brand/BrandControls';
-import { Button } from '../../../components/ui/primitives';
+import { Button, SelectField } from '../../../components/ui/primitives';
 import { CARD, HEADING, LABEL } from '../../../components/brand/brandStyles';
 import { selectClass } from '../../../components/ui/formStyles';
 import { MAX_ROOMS_PER_FLOOR, roomNumber } from '../../../utils/floorPlan';
@@ -51,12 +51,12 @@ function FloorCard({ floor, rooms, categories, roomsLeft, defaultCategoryId, onC
 
   return (
     <section className={`${CARD} flex-none overflow-hidden`} aria-label={`Floor ${floor}`}>
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border/70 bg-subtle px-3 py-2">
-        <div className="flex items-center gap-3">
-          <span className={`flex h-9 w-9 items-center justify-center rounded-xl border border-primary/25 bg-white text-[15px] font-semibold text-primary ${HEADING}`}>{floor}</span>
+      <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-b border-hairline px-(--card-pad) py-2">
+        <div className="flex items-center gap-2">
+          <span className={`flex h-8 w-8 items-center justify-center rounded-control bg-subtle text-body font-semibold text-ink ${HEADING}`}>{floor}</span>
           <div>
-            <h3 className={`text-[16px] font-medium leading-tight text-ink ${HEADING}`}>Floor {floor}</h3>
-            <p className="text-[12px] text-ink-secondary">Rooms on this floor</p>
+            <h3 className={`text-body font-semibold leading-tight text-ink ${HEADING}`}>Floor {floor}</h3>
+            <p className="text-label text-ink-secondary">Rooms on this floor</p>
           </div>
         </div>
 
@@ -74,12 +74,12 @@ function FloorCard({ floor, rooms, categories, roomsLeft, defaultCategoryId, onC
             Add room
           </Button>
           <span className="relative max-sm:order-last max-sm:w-full">
-            <select
+            <SelectField
               aria-label={`Set every room on floor ${floor} to a category`}
               disabled={rooms.length === 0}
               value=""
               onChange={(e) => e.target.value && onChange(rooms.map((r) => ({ ...r, categoryId: e.target.value })))}
-              className={`${selectClass} max-md:text-[16px] max-sm:!w-full sm:!w-36`}
+              className={`${selectClass} max-md:text-title max-sm:!w-full sm:!w-36`}
             >
               <option value="">Set all to…</option>
               {categories
@@ -89,41 +89,40 @@ function FloorCard({ floor, rooms, categories, roomsLeft, defaultCategoryId, onC
                     {c.name.trim()}
                   </option>
                 ))}
-            </select>
+            </SelectField>
           </span>
-          <button
-            type="button"
+          <Button variant="bare"
             title="Clear this floor"
             aria-label={`Clear floor ${floor}`}
             disabled={rooms.length === 0}
             onClick={() => onChange([])}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-danger-bg hover:text-danger-text disabled:cursor-not-allowed disabled:opacity-35"
+            className="pms-icon-quiet"
           >
             <Lucide.Eraser size={16} />
-          </button>
+          </Button>
         </div>
       </header>
 
       {rooms.length === 0 ? (
-        <div className="m-4 flex flex-col items-center gap-1 rounded-2xl border border-dashed border-border py-8 text-center">
+        <div className="m-4 flex flex-col items-center gap-1 rounded-card border border-dashed border-border py-4 text-center">
           <Lucide.Plus size={20} className="text-ink-secondary" aria-hidden="true" />
-          <p className="text-[13px] text-ink-secondary">No rooms yet — set the number of rooms on this floor</p>
+          <p className="text-label text-ink-secondary">No rooms yet — set the number of rooms on this floor</p>
         </div>
       ) : (
-        <ul className="grid grid-cols-1 gap-2 p-3 md:grid-cols-2 xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-3 p-2 md:grid-cols-2 xl:grid-cols-4">
           {rooms.map((room, index) => {
             const tone = toneOf(room.categoryId);
             return (
-              <li key={room.id} className={`flex items-center gap-2 rounded-xl border p-2 ${tone.tile}`}>
-                <span className={`tnum flex h-8 w-12 flex-none items-center justify-center rounded-lg bg-white text-[13px] font-semibold text-ink ${HEADING}`} title="Room number">
+              <li key={room.id} className={`flex items-center gap-2 rounded-control border p-2 ${tone.tile}`}>
+                <span className={`tnum flex h-8 w-12 flex-none items-center justify-center rounded-control bg-surface text-label font-semibold text-ink ${HEADING}`} title="Room number">
                   {roomNumber(floor, index + 1)}
                 </span>
                 <span className="relative min-w-0 flex-1">
-                  <select
+                  <SelectField
                     aria-label={`Category of room ${roomNumber(floor, index + 1)}`}
                     value={room.categoryId}
                     onChange={(e) => onChange(rooms.map((r) => (r.id === room.id ? { ...r, categoryId: e.target.value } : r)))}
-                    className="h-8 w-full cursor-pointer appearance-none truncate rounded-lg bg-transparent pl-2 pr-6 text-[13px] font-medium outline-none md:text-[12px] focus-visible:ring-2 focus-visible:ring-primary/30"
+                    className="h-8 w-full cursor-pointer appearance-none truncate rounded-control bg-transparent pl-2 pr-6 text-label font-medium outline-none md:text-label focus-visible:ring-2 focus-visible:ring-primary/30"
                   >
                     <option value="">Choose category</option>
                     {categories
@@ -133,18 +132,17 @@ function FloorCard({ floor, rooms, categories, roomsLeft, defaultCategoryId, onC
                           {c.name.trim()}
                         </option>
                       ))}
-                  </select>
+                  </SelectField>
                   <Lucide.ChevronDown size={16} className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 opacity-70" aria-hidden="true" />
                 </span>
-                <button
-                  type="button"
+                <Button variant="bare"
                   title="Remove room"
                   aria-label={`Remove room ${roomNumber(floor, index + 1)}`}
                   onClick={() => onChange(rooms.filter((r) => r.id !== room.id))}
-                  className="flex h-7 w-7 flex-none cursor-pointer items-center justify-center rounded-lg opacity-70 transition-opacity hover:opacity-100"
+                  className="pms-icon-quiet"
                 >
                   <Lucide.X size={16} />
-                </button>
+                </Button>
               </li>
             );
           })}
@@ -165,12 +163,12 @@ export function FloorsStep({ floorCount, floors, categories, totalRooms, onChang
   const percent = Math.min(100, (placed / totalRooms) * 100);
 
   return (
-    <div className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
-      <section className={`${CARD} flex-none px-4 py-3`} aria-label="Rooms placed">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="flex flex-col gap-2 lg:min-h-0 lg:flex-1">
+      <section className={`${CARD} flex-none px-3 py-2`} aria-label="Rooms placed">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
           <div>
             <p className={LABEL}>Rooms placed</p>
-            <p className={`tnum mt-0.5 text-[22px] font-medium leading-none text-ink ${HEADING}`}>
+            <p className={`tnum mt-0.5 text-disp2 font-medium leading-none text-ink ${HEADING}`}>
               {placed}
               <span className="text-ink-secondary"> / {totalRooms}</span>
             </p>
@@ -179,13 +177,13 @@ export function FloorsStep({ floorCount, floors, categories, totalRooms, onChang
             <div className="h-2 overflow-hidden rounded-full bg-subtle" aria-hidden="true">
               <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
             </div>
-            <p className="mt-1 text-[12px] text-ink-secondary">{placed === totalRooms ? 'All placed' : `${totalRooms - placed} to place`}</p>
+            <p className="mt-1 text-label text-ink-secondary">{placed === totalRooms ? 'All placed' : `${totalRooms - placed} to place`}</p>
           </div>
 
           <ul className="flex min-w-0 flex-1 flex-wrap gap-2">
             {categories.map((c, i) => {
               return (
-                <li key={c.id} className={`flex items-center gap-2 rounded-md border px-3 py-1 text-[12px] font-medium ${categoryTone(i).tile}`}>
+                <li key={c.id} className={`flex items-center gap-2 rounded-control border px-2 py-1 text-label font-medium ${categoryTone(i).tile}`}>
                   <span className={`h-2 w-2 rounded-full ${categoryTone(i).dot}`} aria-hidden="true" />
                   {c.name.trim() || `Category ${i + 1}`}
                   <span className="tnum">

@@ -1,9 +1,10 @@
 import type { Entry, EntryKind, Party } from '../../../shared/services/pettyCashApi';
 import { formatCurrency } from '../../../shared/utils/currency';
+import { showDate } from '../../../shared/utils/date';
 
 export const KIND: Record<EntryKind, { label: string; noun: string; add: string }> = {
-  CASH_IN: { label: 'Cash in', noun: 'cash in', add: 'Cash In' },
-  CASH_OUT: { label: 'Cash out', noun: 'cash out', add: 'Cash Out' },
+  CASH_IN: { label: 'Cash in', noun: 'cash in', add: 'Cash in' },
+  CASH_OUT: { label: 'Cash out', noun: 'cash out', add: 'Cash out' },
   EXPENSE: { label: 'Cash expense', noun: 'expense', add: 'Expense' },
 };
 
@@ -31,11 +32,8 @@ export function counterparty(entry: Entry): string {
 /** "₹1,234.50" from the server's "1234.50". */
 export const money = (value: string | number | null | undefined, currency: string): string => formatCurrency(Number(value ?? 0), currency);
 
-export const day = (iso: string | null | undefined): string =>
-  iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+export const day = (iso: string | null | undefined): string => showDate(iso);
 
-/** "2:35 pm": when the entry was recorded. */
-export const time = (iso: string): string => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
 /** A typed amount as a number, or null when it is not one. */
 export const parseAmount = (raw: string): number | null => {

@@ -1,8 +1,8 @@
-import { NumberInput } from '../ui/primitives';
+import { IconButton, NumberInput, TextField } from '../ui/primitives';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactNode, SelectHTMLAttributes } from 'react';
+import type { KeyboardEvent } from 'react';
 import * as Lucide from 'lucide-react';
-import { FIELD, LABEL } from './brandStyles';
+import { FIELD } from './brandStyles';
 
 /** Most matches drawn at once; a list of thousands of cities stays quick, and typing narrows it. */
 const MAX_SHOWN = 100;
@@ -31,49 +31,6 @@ function placeList(field: HTMLElement, footerHeight: number): { up: boolean; hei
   return { up, height: Math.max(96, Math.min(LIST_HEIGHT, up ? above : below)) };
 }
 
-/** A labelled form field with an optional hint and an inline error. */
-export function BrandField({
-  label,
-  hint,
-  error,
-  className = '',
-  children,
-}: {
-  label: string;
-  hint?: string;
-  error?: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <label className={`flex min-w-0 flex-col gap-2 ${className}`}>
-      <span className={LABEL}>{label}</span>
-      {children}
-      {error ? (
-        <span className="text-[12px] font-medium text-danger-text" role="alert">
-          {error}
-        </span>
-      ) : hint ? (
-        <span className="text-[12px] text-ink-secondary">{hint}</span>
-      ) : null}
-    </label>
-  );
-}
-
-/** A dropdown at the same size as the New Reservation dropdowns. */
-export function BrandSelect({
-  invalid,
-  className = '',
-  children,
-  ...rest
-}: SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }) {
-  return (
-    <select {...rest} className={`${FIELD} cursor-pointer ${invalid ? '!border-danger-text' : ''} ${className}`}>
-      {children}
-    </select>
-  );
-}
-
 /** A number field with minus and plus buttons, at the same height as the other controls. */
 export function BrandStepper({
   value,
@@ -91,26 +48,16 @@ export function BrandStepper({
   className?: string;
 }) {
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
-  const button =
-    'flex w-9 flex-none cursor-pointer md:w-8 items-center justify-center text-ink-secondary transition-colors hover:bg-hover-surface hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
   return (
-    <span role="group" aria-label={label} className={`pms-input flex w-full items-stretch overflow-hidden !p-0 focus-within:border-[var(--color-focus)] focus-within:[box-shadow:var(--ring-focus),var(--shadow-sm)] ${className}`}>
-      <button type="button" className={button} aria-label={`Fewer: ${label}`} disabled={value <= min} onClick={() => onChange(clamp(value - 1))}>
+    <div role="group" aria-label={label} className={`flex w-full items-center gap-1 ${className}`}>
+      <IconButton aria-label={`Fewer: ${label}`} disabled={value <= min} onClick={() => onChange(clamp(value - 1))}>
         <Lucide.Minus size={16} />
-      </button>
-      <NumberInput
-        whole
-        min={min}
-        max={max}
-        value={value}
-        aria-label={label}
-        onChange={onChange}
-        className="tnum min-w-0 flex-1 bg-transparent text-center text-title font-medium outline-none focus-visible:!shadow-none focus-visible:!outline-none max-md:text-[16px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-      />
-      <button type="button" className={button} aria-label={`More: ${label}`} disabled={value >= max} onClick={() => onChange(clamp(value + 1))}>
+      </IconButton>
+      <NumberInput whole min={min} max={max} value={value} aria-label={label} onChange={onChange} className="tnum min-w-0 flex-1 text-center" />
+      <IconButton aria-label={`More: ${label}`} disabled={value >= max} onClick={() => onChange(clamp(value + 1))}>
         <Lucide.Plus size={16} />
-      </button>
-    </span>
+      </IconButton>
+    </div>
   );
 }
 
@@ -232,7 +179,7 @@ export function BrandCombobox({
 
   return (
     <div ref={root} className="relative">
-      <input
+      <TextField
         role="combobox"
         aria-expanded={open}
         aria-controls={listId}
@@ -262,7 +209,7 @@ export function BrandCombobox({
         // Pressing inside the list must not take focus from the input.
         <div
           onMouseDown={(e) => e.preventDefault()}
-          className={`absolute left-0 right-0 z-30 ${place.up ? 'bottom-full mb-1' : 'top-full mt-1'} overflow-hidden rounded-xl border border-border bg-elevated shadow-lg`}
+          className={`absolute left-0 right-0 z-30 ${place.up ? 'bottom-full mb-1' : 'top-full mt-1'} overflow-hidden rounded-card border border-border bg-elevated shadow-lg`}
         >
           <ul ref={listRef} id={listId} role="listbox" className="relative overflow-y-auto py-1" style={{ maxHeight: place.height }}>
             {shown.map((option, i) => (
@@ -277,16 +224,16 @@ export function BrandCombobox({
                   choose(option);
                 }}
                 onMouseEnter={() => setActive(i)}
-                className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-[14px] text-ink ${i === active ? 'bg-hover-surface' : ''} ${option === value ? 'font-medium' : ''}`}
+                className={`flex cursor-pointer items-center justify-between gap-2 px-2 py-2 text-body text-ink ${i === active ? 'bg-hover-surface' : ''} ${option === value ? 'font-medium' : ''}`}
               >
                 <span className="truncate">{option}</span>
                 {option === value && <Lucide.Check size={16} className="flex-none text-primary" aria-hidden="true" />}
               </li>
             ))}
-            {shown.length === 0 && <li className="px-3 py-2 text-[13px] text-ink-secondary">{emptyText}</li>}
+            {shown.length === 0 && <li className="px-2 py-2 text-label text-ink-secondary">{emptyText}</li>}
           </ul>
           {total > shown.length && (
-            <p className="border-t border-border/70 px-3 py-2 text-[12px] text-ink-secondary">
+            <p className="border-t border-border/70 px-2 py-2 text-label text-ink-secondary">
               Showing {shown.length} of {total}. Keep typing to narrow the list.
             </p>
           )}

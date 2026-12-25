@@ -39,7 +39,7 @@ const BASE_NAV_GROUPS: NavGroup<SettingsTab>[] = [
     items: [
       { id: 'reservation-settings', label: 'Reservation settings', icon: Lucide.CalendarCheck },
       { id: 'post-master-settings', label: 'Post master settings', icon: Lucide.Wallet },
-      { id: 'house-keeping', label: 'House keeping', icon: Lucide.SprayCan },
+      { id: 'house-keeping', label: 'Housekeeping', icon: Lucide.SprayCan },
     ],
   },
   {

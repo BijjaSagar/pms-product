@@ -1,9 +1,10 @@
 import type { Invoice } from '../../../shared/services/stayApi';
 import { printHtml } from '../../../shared/utils/printHtml';
 import { hotelClock, rupees } from './deskText';
+import { showDate } from '../../../shared/utils/date';
 
 const e = (value: unknown): string => String(value ?? '').replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-const fullDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const fullDay = (iso: string) => showDate(iso);
 const cents = (value: string | number) => Math.round(Number(value) * 100);
 
 /** GST on a stay goes half to the centre and half to the state of the hotel, wherever the guest lives. */

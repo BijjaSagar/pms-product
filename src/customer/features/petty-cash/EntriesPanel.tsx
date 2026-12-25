@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import * as Lucide from 'lucide-react';
 import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { Field } from '../../../shared/components/ui/controls';
 import { Badge, Card, CardTitle, TableContainer } from '../../../shared/components/ui/display';
@@ -12,7 +11,10 @@ import { displayError } from '../../../shared/services/errors';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { shiftDate } from '../../../shared/utils/date';
 import { toast } from '../../../shared/utils/toast';
-import { KIND, counterparty, day, money, time } from './pettyCashFormat';
+import { KIND, counterparty, day, money } from './pettyCashFormat';
+import { showTime } from '../../../shared/utils/date';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
+import { EmptyNote } from '../../../shared/components/ui/ops';
 
 const TYPE_TONE: Record<EntryKind, 'success' | 'info' | 'warning'> = { CASH_IN: 'success', CASH_OUT: 'info', EXPENSE: 'warning' };
 
@@ -59,8 +61,8 @@ export function EntriesPanel({
 
   return (
     <Card>
-      <CardTitle title="Transactions" icon={Lucide.BookOpen} action={action} />
-      <div className="mt-3 flex flex-wrap items-end gap-3">
+      <CardTitle title="Transactions" action={action} />
+      <div className="flex flex-wrap items-end gap-2">
         <Field label="From"><TextField type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label="To"><TextField type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} /></Field>
         <Field label="Type">
@@ -71,66 +73,65 @@ export function EntriesPanel({
         </Field>
       </div>
 
-      <div className={`mt-3 ${book.loading && data ? 'opacity-60' : ''}`} aria-busy={book.loading}>
+      <div className={`pms-bleed mt-2 ${book.loading && data ? 'opacity-60' : ''}`} aria-busy={book.loading}>
         {book.error && !data ? (
-          <p role="alert" className="py-6 text-center text-label text-danger-text">Could not load the transactions: {book.error}</p>
+          <p role="alert" className="py-2 text-center text-label text-danger-text">Could not load the transactions: {book.error}</p>
         ) : !data ? (
           <CardSkeleton lines={4} label="Loading transactions" />
         ) : rows.length === 0 ? (
-          <p className="py-10 text-center text-label text-ink-secondary">No transactions between these dates.</p>
+          <EmptyNote>No transactions between these dates</EmptyNote>
         ) : (
           <TableContainer>
-            <table className="pms-table w-full text-left">
-              <thead>
-                <tr>
-                  <th>Sr</th>
-                  <th>Date / time</th>
-                  <th className="text-right">Amount</th>
-                  <th>Transaction type</th>
-                  <th>Category</th>
-                  <th>Voucher ID</th>
-                  <th>Description</th>
-                  <th>User</th>
-                  {canVoid ? <th className="text-right"><span className="sr-only">Action</span></th> : null}
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>Sr</TableHeaderCell>
+                  <TableHeaderCell>Date / time</TableHeaderCell>
+                  <TableHeaderCell className="text-right">Amount</TableHeaderCell>
+                  <TableHeaderCell>Transaction type</TableHeaderCell>
+                  <TableHeaderCell>Category</TableHeaderCell>
+                  <TableHeaderCell>Voucher ID</TableHeaderCell>
+                  <TableHeaderCell>Description</TableHeaderCell>
+                  <TableHeaderCell>User</TableHeaderCell>
+                  {canVoid ? <TableHeaderCell className="text-right"><span className="sr-only">Action</span></TableHeaderCell> : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((e, index) => {
                   const struck = e.voided ? 'line-through text-ink-secondary' : '';
                   const incoming = e.kind === 'CASH_IN';
                   return (
-                    <tr key={e.id}>
-                      <td className="tnum text-label text-ink-secondary">{index + 1}</td>
-                      <td className={`whitespace-nowrap text-label ${struck || 'text-ink'}`}>
-                        <span className="block">{day(e.date)}</span>
-                        <span className="block text-micro text-ink-secondary">{time(e.createdAt)}</span>
-                      </td>
-                      <td className={`tnum whitespace-nowrap text-right text-label font-medium ${struck || (incoming ? 'text-success-text' : 'text-danger-text')}`}>
+                    <TableRow key={e.id}>
+                      <TableCell className="tnum text-ink-secondary">{index + 1}</TableCell>
+                      <TableCell className={`whitespace-nowrap text-label ${struck || 'text-ink'}`}>
+                        {day(e.date)} <span className="text-ink-secondary">{showTime(e.createdAt)}</span>
+                      </TableCell>
+                      <TableCell className={`tnum whitespace-nowrap text-right text-label font-medium ${struck || (incoming ? 'text-success-text' : 'text-danger-text')}`}>
                         {incoming ? '+' : '−'}{money(e.amount, currency)}
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         <span className="inline-flex flex-wrap items-center gap-2">
-                          <Badge tone={e.voided ? 'neutral' : TYPE_TONE[e.kind]} size="sm">{KIND[e.kind].label}</Badge>
-                          {e.voided ? <Badge tone="neutral" size="sm">Voided</Badge> : null}
+                          <Badge tone={e.voided ? 'neutral' : TYPE_TONE[e.kind]}>{KIND[e.kind].label}</Badge>
+                          {e.voided ? <Badge tone="neutral">Voided</Badge> : null}
                         </span>
-                      </td>
-                      <td className={`text-label ${struck || 'text-ink'}`}>{counterparty(e)}</td>
-                      <td className={`tnum whitespace-nowrap text-label font-medium ${struck || 'text-ink'}`}>{e.code}</td>
-                      <td className="max-w-[280px] text-label text-ink-secondary">
+                      </TableCell>
+                      <TableCell className={`text-label ${struck || 'text-ink'}`}>{counterparty(e)}</TableCell>
+                      <TableCell className={`tnum whitespace-nowrap text-label font-medium ${struck || 'text-ink'}`}>{e.code}</TableCell>
+                      <TableCell className="max-w-[280px] text-ink-secondary">
                         <span className={`block truncate ${struck}`} title={e.description}>{e.description}</span>
-                        {e.voided?.reason ? <span className="block truncate text-micro text-ink-secondary">Voided by {e.voided.by}: {e.voided.reason}</span> : null}
-                      </td>
-                      <td className="whitespace-nowrap text-label text-ink-secondary">{e.createdBy}</td>
+                        {e.voided?.reason ? <span className="block truncate text-label text-ink-secondary">Voided by {e.voided.by}: {e.voided.reason}</span> : null}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-ink-secondary">{e.createdBy}</TableCell>
                       {canVoid ? (
-                        <td className="text-right">
-                          {e.voided ? null : <Button variant="link" onClick={() => setVoiding(e)}>Void</Button>}
-                        </td>
+                        <TableCell className="text-right">
+                          {e.voided ? null : <Button variant="secondary" onClick={() => setVoiding(e)}>Void</Button>}
+                        </TableCell>
                       ) : null}
-                    </tr>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableContainer>
         )}
       </div>
@@ -146,7 +147,7 @@ export function EntriesPanel({
           await voidEntry(entry, reason.trim());
         }}
         title={voiding ? `Void ${voiding.code}?` : 'Void?'}
-        subtitle="The entry stays in the list, struck through, and stops counting. This cannot be undone."
+        subtitle="The entry stays in the list, struck through, and stops counting. This cannot be undone"
         label="Reason"
         confirmLabel="Void entry"
         danger

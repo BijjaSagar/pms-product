@@ -126,7 +126,7 @@ export function TableDialog({ outletId: first, table, onClose }: { outletId: str
     >
       <form
         id={FORM}
-        className="grid grid-cols-1 gap-4 py-2 sm:grid-cols-2"
+        className="grid grid-cols-1 gap-3 py-2 sm:grid-cols-2"
         onSubmit={(e) => {
           e.preventDefault();
           void save(false);

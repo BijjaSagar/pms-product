@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Field } from '../../../shared/components/ui/controls';
+import { Field, RadioChoices } from '../../../shared/components/ui/controls';
 import { Modal } from '../../../shared/components/ui/overlays';
 import { Button, Checkbox, TextArea, TextField } from '../../../shared/components/ui/primitives';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
@@ -32,7 +32,7 @@ function Frame({ title, row, action, ready, busy, onSave, onClose, children }: {
         </>
       }
     >
-      <div className="flex flex-col gap-4">{children}</div>
+      <div className="flex flex-col gap-2">{children}</div>
     </Modal>
   );
 }
@@ -71,7 +71,7 @@ export function ConfirmBookingDialog({ row, onDone, onClose }: DialogProps) {
       <Frame title={row.status === 'DRAFT' ? 'Confirm this booking' : 'Make this a booking'} row={row} action={as === 'HOLD' ? 'Keep on hold' : 'Confirm booking'} ready={ready} busy={busy} onSave={() => void save()} onClose={onClose}>
         <p className="text-body text-ink-secondary">{stayText(row)} · <span className="tnum font-medium text-ink">{rupees(row.totalAmount)}</span>{Number(row.paid) > 0 ? ` · ${rupees(row.paid)} paid` : ''}</p>
         <ChoiceCards<Guarantee | 'HOLD'>
-          legend="How is the hotel sure of its money?" name="confirm-guarantee" value={as} onChange={setAs}
+          legend="How is the hotel sure of its money?" value={as} onChange={setAs}
           options={[
             ...options,
             ...(row.status === 'DRAFT' ? [] : [{ value: 'HOLD' as const, title: 'Only keep a room on hold', text: 'The guest decides later. The hold ends by itself.' }]),
@@ -197,18 +197,21 @@ export function ChangeTypeDialog({ row, onDone, onClose }: DialogProps) {
         {types.map((type) => {
           const no = type.tooSmall ?? type.full;
           return (
-            <fieldset key={type.id} className="rounded-xl border border-border p-3">
+            <fieldset key={type.id} className="pms-panel">
               <legend className="px-1 text-body font-medium text-ink">{type.name}</legend>
-              {no || type.offers.length === 0 ? <p className="text-label text-ink-secondary">{no ?? 'No price is saved for this type.'}</p> : type.offers.map((offer) => {
-                const id = `${type.id}|${offer.key}`;
-                return (
-                  <label key={id} className="flex cursor-pointer items-center gap-3 py-2 text-body text-ink">
-                    <input type="radio" name="new-type" className="accent-[var(--color-primary)]" checked={picked === id} onChange={() => setPicked(id)} />
-                    <span className="min-w-0 flex-1">{offer.planName} · {offer.mealName}</span>
-                    <span className="tnum font-medium">{rupees(offer.nightly)} a night</span>
-                  </label>
-                );
-              })}
+              {no || type.offers.length === 0 ? <p className="text-label text-ink-secondary">{no ?? 'No price is saved for this type.'}</p> : (
+                <RadioChoices
+                  hideLabel
+                  label={type.name}
+                  value={picked ?? ''}
+                  onChange={setPicked}
+                  options={type.offers.map((offer) => ({
+                    value: `${type.id}|${offer.key}`,
+                    title: `${offer.planName} · ${offer.mealName}`,
+                    end: <span className="tnum font-medium">{rupees(offer.nightly)} a night</span>,
+                  }))}
+                />
+              )}
             </fieldset>
           );
         })}

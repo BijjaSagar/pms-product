@@ -77,7 +77,7 @@ function DemoStepDialog({ step, booking, onDone, onClose }: StepProps & { step: 
         </>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
         {owed > 0 ? (
           <>
             <p className="text-body text-ink">The guest has to pay <strong className="tnum">{formatCurrency(owed, booking.currencyCode ?? 'INR')}</strong>.</p>
@@ -127,7 +127,7 @@ export function UndoStepDialog({ booking, onDone, onClose }: StepProps) {
         </>
       }
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <p className="text-body text-ink-secondary">The booking goes back to how it was before. Charges of the step come off the bill; money already taken or paid back stays as it is.</p>
         <div>
           <FieldLabel htmlFor="undo-reason">Why is it undone?</FieldLabel>

@@ -8,6 +8,7 @@ import { PasswordField } from './PasswordField';
 import { SIGN_IN_BUTTON, SIGN_IN_FIELD } from './authStyles';
 import { EYEBROW, HEADING, LABEL } from '../../components/brand/brandStyles';
 import { MIN_PASSWORD, registrationProblem } from '../../utils/passwordRules';
+import { Button, TextField } from '../../components/ui/primitives';
 
 /**
  * Self sign-up. Everyone who registers here becomes an owner (the server decides the role, not this form)
@@ -43,18 +44,17 @@ export function RegisterPage({ onSignIn }: { onSignIn: () => void }) {
     <AuthLayout sectionLabel="Create account">
       <header>
         <p className={`${EYEBROW} [@media(max-height:560px)]:hidden`}>Get started</p>
-        <h1 className={`mt-3 text-[30px] font-semibold leading-tight text-ink sm:text-[36px] [@media(max-height:560px)]:mt-0 ${HEADING}`}>
+        <h1 className={`mt-2 text-disp1 font-semibold leading-tight text-ink [@media(max-height:560px)]:mt-0 ${HEADING}`}>
           Create account
         </h1>
-        <p className="mt-2 text-[15px] text-ink-secondary sm:mt-3 sm:text-[16px] [@media(max-height:560px)]:hidden">Set up your owner account for Hotel PMX.</p>
+        <p className="mt-1 text-body text-ink-secondary sm:mt-2 sm:text-title [@media(max-height:560px)]:hidden">Set up your owner account for Hotel PMX.</p>
       </header>
 
-      <form onSubmit={(e) => void handleSubmit(e)} noValidate className="mt-6 flex flex-col gap-4 sm:mt-8 sm:gap-5 lg:[@media(max-height:600px)]:mt-4 lg:[@media(max-height:600px)]:gap-3">
+      <form onSubmit={(e) => void handleSubmit(e)} noValidate className="mt-2 flex flex-col gap-2 sm:mt-4 sm:gap-2 lg:[@media(max-height:600px)]:mt-2 lg:[@media(max-height:600px)]:gap-2">
         <label className="flex flex-col gap-2" htmlFor="register-name">
           <span className={LABEL}>Name</span>
-          <input
+          <TextField
             id="register-name"
-            type="text"
             autoComplete="name"
             autoFocus
             value={name}
@@ -69,7 +69,7 @@ export function RegisterPage({ onSignIn }: { onSignIn: () => void }) {
 
         <label className="flex flex-col gap-2" htmlFor="register-email">
           <span className={LABEL}>Email address</span>
-          <input
+          <TextField
             id="register-email"
             type="email"
             autoComplete="username"
@@ -95,13 +95,13 @@ export function RegisterPage({ onSignIn }: { onSignIn: () => void }) {
         />
 
         {error && (
-          <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger-border bg-danger-bg px-3 py-2 text-[13px] font-medium text-danger-text">
+          <div role="alert" className="pms-notice pms-notice-danger flex items-start gap-2 font-medium">
             <Lucide.AlertCircle size={16} className="mt-px flex-none" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
-        <button type="submit" disabled={isSubmitting} className={SIGN_IN_BUTTON}>
+        <Button variant="bare" type="submit" disabled={isSubmitting} className={SIGN_IN_BUTTON}>
           {isSubmitting ? (
             <>
               <Lucide.Loader2 size={16} className="animate-spin" />
@@ -113,14 +113,14 @@ export function RegisterPage({ onSignIn }: { onSignIn: () => void }) {
               <Lucide.ArrowRight size={16} />
             </>
           )}
-        </button>
+        </Button>
       </form>
 
-      <p className="mt-5 text-center text-[14px] text-ink-secondary">
+      <p className="mt-2 text-center text-body text-ink-secondary">
         Already have an account?{' '}
-        <button type="button" onClick={onSignIn} className="cursor-pointer font-medium text-primary hover:underline">
+        <Button variant="bare" onClick={onSignIn} className="cursor-pointer font-medium text-primary hover:underline">
           Sign in
-        </button>
+        </Button>
       </p>
     </AuthLayout>
   );

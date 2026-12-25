@@ -3,8 +3,9 @@ import * as Lucide from 'lucide-react';
 import { Button, IconButton } from '../shared/components/ui/primitives';
 import { usePos } from './posContext';
 import type { Named } from './posData';
-import { Empty, PosPage } from './PosPage';
+import { PosPage } from './PosPage';
 import { NameDialog, RemoveDialog } from './PosSetupDialogs';
+import { EmptyNote, OpsEmpty } from '../shared/components/ui/ops';
 
 /** The menu's categories: added once here, then picked for every item. */
 export function PosCategoriesPage() {
@@ -15,7 +16,6 @@ export function PosCategoriesPage() {
 
   return (
     <PosPage
-      icon={Lucide.Tags}
       title="Menu categories"
       subtitle="Add each category once, then pick it when adding menu items"
       action={
@@ -26,15 +26,15 @@ export function PosCategoriesPage() {
     >
       {categories.length === 0 &&
         (loaded ? (
-          <Empty icon={Lucide.Tags} title="No categories yet" hint="Add the first one, such as Starters or Drinks. Menu items are grouped by it." />
+          <OpsEmpty icon={Lucide.Tags} title="No categories yet" hint="Add the first one, such as Starters or Drinks. Menu items are grouped by it" />
         ) : (
-          <p className="py-8 text-center text-label text-ink-secondary">Loading the categories…</p>
+          <EmptyNote>Loading the categories…</EmptyNote>
         ))}
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {categories.map((category) => {
           const items = menu.filter((item) => item.category === category.name).length;
           return (
-            <li key={category.id} className="pms-card flex min-w-0 items-center gap-3 p-4">
+            <li key={category.id} className="pms-card pms-pad flex min-w-0 items-center gap-2">
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-title font-semibold text-ink">{category.name}</span>
                 <span className="text-label text-ink-secondary">

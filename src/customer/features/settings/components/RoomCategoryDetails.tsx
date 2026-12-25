@@ -54,11 +54,11 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className={`rounded-xl border bg-surface p-4 transition-colors sm:p-5 ${editing ? 'border-primary/50' : 'border-border'}`}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-3">
+    <section className={`rounded-control border bg-surface p-3 transition-colors sm:p-3 ${editing ? 'border-primary/50' : 'border-border'}`}>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-2">
         <div className="flex min-w-0 items-center gap-2">
           <Icon size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
-          <h3 className="text-title font-semibold text-ink">{title}</h3>
+          <h3 className="text-body font-semibold text-ink">{title}</h3>
         </div>
         {editing ? (
           <div className="flex gap-2">
@@ -255,7 +255,7 @@ export function RoomCategoryDetails({
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2">
       <Section
         icon={Lucide.Tag}
         title="Category details"
@@ -266,7 +266,7 @@ export function RoomCategoryDetails({
         onCancel={details.cancel}
         onSave={() => void details.commit()}
       >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Name">
             <TextField value={detailsForm.name} onChange={(e) => details.setDraft({ ...detailsForm, name: e.target.value })} />
           </Field>
@@ -318,30 +318,30 @@ export function RoomCategoryDetails({
         onCancel={occupancy.cancel}
         onSave={() => void occupancy.commit()}
       >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {number('baseOccupancy', 'Base occupancy', 'Minimum occupancy at which the room sells')}
           {number('idealOccupancy', 'Ideal occupancy', 'Generally the total number of beds in the room')}
           {number('maxAdults', 'Max adults')}
           {number('maxChildren', 'Max children')}
           {number('maxOccupancy', 'Total guests')}
         </div>
-        <div className="mt-4">
-          <span className="pms-label mb-2 block">Bed types</span>
+        <div className="mt-2">
+          <span className="pms-label mb-1 block">Bed types</span>
           <BedTypePicker
             catalog={bedCatalog}
             value={occupancyForm.bedTypes}
             onChange={(bedTypes) => occupancy.setDraft({ ...occupancyForm, bedTypes })}
           />
         </div>
-        <div className="mt-4">
-          <span className="pms-label mb-2 block">Extra bed types</span>
+        <div className="mt-2">
+          <span className="pms-label mb-1 block">Extra bed types</span>
           <ExtraBedTypePicker
             catalog={extraBedCatalog}
             value={occupancyForm.extraBedTypes}
             onChange={(extraBedTypes) => occupancy.setDraft({ ...occupancyForm, extraBedTypes })}
           />
         </div>
-        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {flag('syncCategoryOnOta', 'Sync category on OTA', 'Publish this category to connected channels')}
           {flag('excludeFromRevenue', 'Exclude from revenue', 'Left out of revenue reports')}
           {flag('excludeFromOccupancy', 'Exclude from occupancy', 'Left out of occupancy figures')}
@@ -360,7 +360,7 @@ export function RoomCategoryDetails({
         onSave={() => void meals.commit()}
       >
         {mealCatalog.data ? (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {mealCatalog.data.map(({ code, displayName, shortDisplayName }) => (
               <ToggleRow
                 key={code}

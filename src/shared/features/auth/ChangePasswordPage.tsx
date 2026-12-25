@@ -8,6 +8,7 @@ import { AuthLayout } from './AuthLayout';
 import { PasswordField } from './PasswordField';
 import { SIGN_IN_BUTTON } from './authStyles';
 import { MIN_PASSWORD, newPasswordProblem } from '../../utils/passwordRules';
+import { Button } from '../../components/ui/primitives';
 
 /**
  * Shown instead of the app while the account still has the password a super admin set for it. The data layer
@@ -48,15 +49,15 @@ export function ChangePasswordPage() {
     <AuthLayout sectionLabel="Set a new password">
       <header>
         <p className={`${EYEBROW} [@media(max-height:560px)]:hidden`}>One last step</p>
-        <h1 className={`mt-3 text-[30px] font-semibold leading-tight text-ink sm:text-[36px] [@media(max-height:560px)]:mt-0 ${HEADING}`}>
+        <h1 className={`mt-2 text-disp1 font-semibold leading-tight text-ink [@media(max-height:560px)]:mt-0 ${HEADING}`}>
           Choose your password
         </h1>
-        <p className="mt-2 text-[15px] text-ink-secondary sm:mt-3 sm:text-[16px] [@media(max-height:560px)]:hidden">
+        <p className="mt-1 text-body text-ink-secondary sm:mt-2 sm:text-title [@media(max-height:560px)]:hidden">
           {me?.user.email ? `${me.user.email} is signed in with a temporary password. ` : ''}Set your own to continue.
         </p>
       </header>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-4 sm:mt-8 sm:gap-5 lg:[@media(max-height:600px)]:mt-4 lg:[@media(max-height:600px)]:gap-3">
+      <form onSubmit={handleSubmit} noValidate className="mt-2 flex flex-col gap-2 sm:mt-4 sm:gap-2 lg:[@media(max-height:600px)]:mt-2 lg:[@media(max-height:600px)]:gap-2">
         <PasswordField
           id="change-current"
           label="Temporary password"
@@ -83,23 +84,23 @@ export function ChangePasswordPage() {
         />
 
         {error && (
-          <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger-border bg-danger-bg px-3 py-2 text-[13px] font-medium text-danger-text">
+          <div role="alert" className="pms-notice pms-notice-danger flex items-start gap-2 font-medium">
             <Lucide.AlertCircle size={16} className="mt-px flex-none" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
-        <button type="submit" disabled={submitting} className={SIGN_IN_BUTTON}>
+        <Button variant="bare" type="submit" disabled={submitting} className={SIGN_IN_BUTTON}>
           <span>{submitting ? 'Saving…' : 'Save and continue'}</span>
           <Lucide.ArrowRight size={16} />
-        </button>
+        </Button>
       </form>
 
-      <p className="mt-5 text-center text-[14px] text-ink-secondary">
+      <p className="mt-2 text-center text-body text-ink-secondary">
         Not you?{' '}
-        <button type="button" onClick={() => void logout()} className="cursor-pointer font-medium text-primary hover:underline">
+        <Button variant="bare" onClick={() => void logout()} className="cursor-pointer font-medium text-primary hover:underline">
           Sign out
-        </button>
+        </Button>
       </p>
     </AuthLayout>
   );

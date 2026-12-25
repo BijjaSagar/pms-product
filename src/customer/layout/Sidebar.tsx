@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Drawer, DrawerHeader } from '@astryxdesign/core/Drawer';
 import * as Lucide from 'lucide-react';
 import { NAV_SECTIONS, sectionOf } from '../../shared/config/navigation';
 import type { ViewId } from '../../shared/config/navigation';
 import { useAuth } from '../../shared/features/auth/AuthContext';
+import { RailBrand } from '../../shared/components/layout/Rail';
 import { NAV_ICONS, SECTION_ICONS } from './navIcons';
-import { Backdrop, Button, IconButton, ListItem } from '../../shared/components/ui/primitives';
+import { Button, IconButton, ListItem } from '../../shared/components/ui/primitives';
 
 function NavIcon({ id, className = 'flex-none' }: { id: ViewId; className?: string }) {
   const Icon = NAV_ICONS[id] || Lucide.CircleDot;
-  return <Icon className={className} size={16} aria-hidden="true" />;
+  return <Icon className={className} size={18} aria-hidden="true" />;
 }
 
 function NavButton({
@@ -23,16 +25,19 @@ function NavButton({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const spot = useRef<HTMLSpanElement>(null);
+  // Keeps the open page visible in a menu longer than the window.
+  useEffect(() => {
+    if (selected) spot.current?.scrollIntoView({ block: 'nearest' });
+  }, [selected]);
   return (
     <ListItem
       type="button"
       onClick={onSelect}
       aria-current={selected ? 'page' : undefined}
-      className={`flex w-full items-center gap-2 text-left text-body font-medium transition-colors cursor-pointer ${
-        selected ? '!bg-primary/10 text-primary' : 'text-ink hover:bg-subtle'
-      }`}
+      className="pms-nav-item"
     >
-      <span className={selected ? 'flex-none' : 'flex-none text-ink-secondary'}>
+      <span ref={spot} className="flex-none scroll-my-3">
         <NavIcon id={id} />
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -53,6 +58,12 @@ interface FlyoutData {
   x: number;
   y: number;
 }
+
+/** An icon button keeps a 16px slot for its icon; the rail's icons are larger, so they may pass it. */
+const RAIL_ICON = '!max-w-none flex-none';
+
+/** Where a tooltip or flyout starts: just past the rail, whatever the size of the button it belongs to. */
+const besideRail = (el: HTMLElement) => (el.closest('aside') ?? el).getBoundingClientRect().right + 4;
 
 export function Sidebar({
   active,
@@ -159,7 +170,7 @@ export function Sidebar({
     }
     const rect = e.currentTarget.getBoundingClientRect();
     setTooltip({
-      x: rect.right + 12,
+      x: besideRail(e.currentTarget),
       y: rect.top + rect.height / 2,
       title,
       hint,
@@ -189,7 +200,7 @@ export function Sidebar({
       setTooltip(null);
       setFlyout({
         sectionTitle: section.title,
-        x: rect.right + 10,
+        x: besideRail(e.currentTarget),
         y: Math.max(16, Math.min(window.innerHeight - 440, rect.top - 12)),
       });
     }
@@ -197,45 +208,22 @@ export function Sidebar({
 
   // ================= EXPANDED FULL PANEL (Used when expanded or inside mobile drawer) =================
   const fullPanel = (
-    <div className="flex h-full flex-col bg-surface text-ink" style={{ background: 'var(--color-sidebar)' }}>
-      {/* Brand Header */}
-      <div className="flex items-center justify-between border-b px-4 pb-4 pt-5 border-border">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => go(home.id)}
-            className="flex h-10 w-10 items-center justify-center rounded-lg font-brand text-title font-semibold cursor-pointer bg-primary text-primary-foreground"
-            aria-label={home.label}
-          >
-            T
-          </button>
-          <div className="min-w-0">
-            <p className="font-brand truncate text-disp2 font-semibold leading-none text-ink">
-              Hotel PMX
-            </p>
-            <p className="mt-1 text-label font-medium text-ink-secondary">
-              Hotel PMS
-            </p>
-          </div>
-        </div>
-
-        {/* Collapse button on desktop */}
-        <button
-          type="button"
-          onClick={toggleCollapsed}
-          title="Collapse to icon sidebar (Ctrl+\)"
-          className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-subtle hover:text-ink transition-colors cursor-pointer"
-        >
-          <Lucide.ChevronsLeft size={16} />
-        </button>
-      </div>
+    <div className="flex h-full flex-col">
+      <RailBrand
+        onHome={() => go(home.id)}
+        homeLabel={home.label}
+        trailing={(
+          <Button variant="bare" onClick={toggleCollapsed} title="Collapse to icons (Ctrl+\)" aria-label="Collapse to icons" className="pms-icon-quiet hidden lg:inline-flex">
+            <Lucide.ChevronsLeft size={18} />
+          </Button>
+        )}
+      />
 
       {/* Nav Menu Items */}
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3" aria-label="Primary">
+      <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-label="Primary">
         <ul className="flex flex-col gap-0.5">
           {visibleSections.map((section) => {
             const open = openSections.includes(section.title);
-            const SectionIcon = SECTION_ICONS[section.title] || Lucide.Layers;
 
             if (section.title === 'Overview') {
               return (
@@ -252,24 +240,21 @@ export function Sidebar({
             }
 
             return (
-              <li key={section.title} className="mt-4 first:mt-0">
+              <li key={section.title} className="mt-2 first:mt-0">
                 <ListItem
                   type="button"
                   onClick={() => toggleSection(section.title)}
                   aria-expanded={open}
-                  className="flex w-full items-center justify-between text-left text-label font-medium text-ink-secondary transition-colors cursor-pointer hover:bg-subtle"
+                  className="justify-between text-label font-medium text-ink-muted hover:text-ink"
                 >
-                  <span className="flex items-center gap-2">
-                    <SectionIcon size={16} aria-hidden="true" />
-                    <span>{section.title}</span>
-                  </span>
+                  <span>{section.title}</span>
                   <Lucide.ChevronDown
                     size={16}
                     className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
                   />
                 </ListItem>
                 {open ? (
-                  <ul className="mt-1 flex flex-col gap-0.5 pl-2">
+                  <ul className="flex flex-col gap-0.5">
                     {section.items.map((item) => (
                       <li key={item.id}>
                         <NavButton id={item.id} label={item.label} selected={item.id === active} onSelect={() => go(item.id)} />
@@ -284,23 +269,23 @@ export function Sidebar({
       </nav>
 
       {/* Footer controls in full panel */}
-      <div className="border-t p-3 flex flex-col gap-2 border-border">
+      <div className="flex flex-col gap-0.5 border-t border-border p-2">
         {onOpenThemes && (
           <ListItem
             type="button"
             onClick={onOpenThemes}
-            className="flex items-center gap-2 text-label font-medium text-ink hover:bg-subtle transition-colors cursor-pointer"
+            className="pms-nav-item"
           >
-            <Lucide.Palette size={16} className="text-[var(--color-primary)]" />
-            <span>Theme colors</span>
+            <Lucide.Palette size={18} />
+            <span>Theme colours</span>
           </ListItem>
         )}
         <ListItem
           type="button"
           onClick={toggleCollapsed}
-          className="items-center gap-2 rounded-md px-3 py-2 text-label font-medium text-ink-secondary hover:bg-subtle hover:text-ink transition-colors cursor-pointer !hidden lg:!flex"
+          className="pms-nav-item !hidden lg:!flex"
         >
-          <Lucide.ChevronsLeft size={16} />
+          <Lucide.ChevronsLeft size={18} />
           <span>Collapse sidebar</span>
         </ListItem>
       </div>
@@ -309,23 +294,22 @@ export function Sidebar({
 
   // ================= COMPACT ICON RAIL (Desktop Default) =================
   const compactRail = (
-    <div className="flex h-full flex-col items-center justify-between bg-surface" style={{ background: 'var(--color-sidebar)' }}>
+    <div className="flex h-full flex-col items-center justify-between">
       {/* 1. Top Brand Logo */}
-      <div className="flex h-16 w-full items-center justify-center border-b border-border">
-        <button
-          type="button"
+      <div className="flex h-(--bar-h) w-full flex-none items-center justify-center border-b border-border">
+        <Button variant="bare"
           onClick={() => go(home.id)}
           onMouseEnter={(e) => handleMouseEnter(e, 'Hotel PMX', `Go to ${home.label}`, 'PMS')}
           onMouseLeave={handleMouseLeave}
-          className="flex h-10 w-10 items-center justify-center rounded-lg font-brand text-title font-semibold cursor-pointer bg-primary text-primary-foreground"
+          className="flex h-8 w-8 flex-none items-center justify-center rounded-control cursor-pointer bg-primary text-primary-foreground"
           aria-label="Hotel PMX Home"
         >
-          T
-        </button>
+          <Lucide.Hotel size={18} aria-hidden="true" />
+        </Button>
       </div>
 
       {/* 2. Middle Icon Navigation Rail */}
-      <nav className="flex-1 w-full overflow-y-auto px-2 py-4 flex flex-col items-center gap-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Icon navigation">
+      <nav className="flex-1 w-full overflow-y-auto px-2 py-2 flex flex-col items-center gap-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Icon navigation">
         {visibleSections.map((section) => {
           const isDirectItem = section.items.length === 1;
           const directItem = isDirectItem ? section.items[0] : null;
@@ -338,7 +322,7 @@ export function Sidebar({
               {/* Active left indicator pill */}
               {isSectionActive && (
                 <span
-                  className="absolute left-0 top-3 bottom-3 w-0.5 rounded-r-full bg-primary"
+                  className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full bg-primary"
                 />
               )}
 
@@ -358,7 +342,7 @@ export function Sidebar({
                 aria-expanded={isFlyoutOpen}
                 className={`!h-11 !w-11 relative flex items-center justify-center transition-colors duration-150 cursor-pointer ${isSectionActive ? '!bg-primary/10 text-primary' : isFlyoutOpen ? '!bg-subtle text-ink' : 'text-ink-secondary hover:bg-subtle hover:text-ink'}`}
               >
-                <Icon size={20} aria-hidden="true" />
+                <Icon size={20} className={RAIL_ICON} aria-hidden="true" />
               </IconButton>
             </div>
           );
@@ -366,18 +350,18 @@ export function Sidebar({
       </nav>
 
       {/* 3. Bottom Utility Actions */}
-      <div className="flex h-20 w-full flex-col items-center justify-center border-t gap-2 py-2 border-border">
+      <div className="flex w-full flex-none flex-col items-center justify-center gap-1 border-t border-border py-2">
         {/* Theme Swatcher Trigger */}
         {onOpenThemes && (
           <IconButton variant="plain"
             type="button"
             onClick={onOpenThemes}
-            onMouseEnter={(e) => handleMouseEnter(e, 'Hotel Theme', 'Switch between 9 color palettes', 'Theme')}
+            onMouseEnter={(e) => handleMouseEnter(e, 'Hotel theme', 'Switch between 9 colour palettes', 'Theme')}
             onMouseLeave={handleMouseLeave}
-            className="!h-9 !w-9 flex items-center justify-center transition-colors hover:bg-subtle cursor-pointer text-ink-secondary hover:text-ink"
+            className="!h-8 !w-8 flex items-center justify-center transition-colors hover:bg-subtle cursor-pointer text-ink-secondary hover:text-ink"
             aria-label="Change theme"
           >
-            <Lucide.Palette size={16} />
+            <Lucide.Palette size={18} className={RAIL_ICON} />
           </IconButton>
         )}
 
@@ -385,12 +369,12 @@ export function Sidebar({
         <IconButton variant="plain"
           type="button"
           onClick={toggleCollapsed}
-          onMouseEnter={(e) => handleMouseEnter(e, 'Expand Sidebar', 'Show full navigation (Ctrl+\\)', 'Shortcut')}
+          onMouseEnter={(e) => handleMouseEnter(e, 'Expand sidebar', 'Show full navigation (Ctrl+\\)', 'Shortcut')}
           onMouseLeave={handleMouseLeave}
           className="!h-8 !w-8 flex items-center justify-center transition-colors hover:bg-subtle cursor-pointer text-ink-secondary hover:text-ink"
           aria-label="Expand sidebar"
         >
-          <Lucide.ChevronsRight size={16} />
+          <Lucide.ChevronsRight size={18} className={RAIL_ICON} />
         </IconButton>
       </div>
     </div>
@@ -398,11 +382,10 @@ export function Sidebar({
 
   return (
     <>
-      {/* Desktop Sidebar: Smoothly transitions between compact 72px icon rail and full 260px panel */}
+      {/* The desktop rail is either icons only or the full menu. */}
       <aside
-        className={`hidden flex-none self-start border-r lg:sticky lg:top-0 lg:block lg:h-screen transition-[width] duration-200 ease-in-out ${collapsed ? 'w-[72px]' : 'w-[260px]'
+        className={`pms-rail hidden flex-none self-start lg:sticky lg:top-0 lg:block lg:h-screen transition-[width] duration-200 ease-in-out ${collapsed ? 'w-(--rail-min-w)' : 'w-(--rail-w)'
           }`}
-        style={{ borderColor: 'var(--color-border)', background: 'var(--color-sidebar)' }}
       >
         {collapsed ? compactRail : fullPanel}
       </aside>
@@ -418,13 +401,13 @@ export function Sidebar({
               transform: 'translateY(-50%)',
             }}
           >
-            <div className="rounded-lg bg-ink px-3 py-2 text-left text-surface shadow-md">
+            <div className="rounded-control bg-ink px-2 py-2 text-left text-surface shadow-md">
               <div className="flex items-center gap-2">
                 <span className="text-label font-medium">
                   {tooltip.title}
                 </span>
                 {tooltip.badge && (
-                  <span className="text-micro opacity-70">
+                  <span className="text-label opacity-70">
                     {tooltip.badge}
                   </span>
                 )}
@@ -449,16 +432,16 @@ export function Sidebar({
           return createPortal(
             <div
               ref={flyoutRef}
-              className="fixed z-[9990] w-[310px] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-hairline bg-surface text-ink shadow-lg duration-150"
+              className="fixed z-[9990] w-[310px] max-w-[calc(100vw-1rem)] overflow-hidden rounded-card border border-hairline bg-surface text-ink shadow-lg duration-150"
               style={{
                 left: `${flyout.x}px`,
                 top: `${flyout.y}px`,
               }}
             >
               {/* Flyout Header */}
-              <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
+              <div className="flex items-center justify-between border-b border-hairline px-3 py-2">
                 <div className="flex items-center gap-2">
-                  <SectionIcon size={16} className="text-ink-secondary" aria-hidden="true" />
+                  <SectionIcon size={18} className="text-ink-secondary" aria-hidden="true" />
                   <div>
                     <p className="text-body font-semibold text-ink leading-tight">
                       {activeSection.title}
@@ -488,7 +471,7 @@ export function Sidebar({
                         setFlyout(null);
                         setTooltip(null);
                       }}
-                      className={`flex w-full items-start gap-3 text-left transition-colors cursor-pointer ${isItemActive ? '!bg-primary/10 text-primary' : 'text-ink hover:bg-subtle'}`}
+                      className={`flex w-full items-start gap-2 text-left transition-colors cursor-pointer ${isItemActive ? '!bg-primary/10 text-primary' : 'text-ink hover:bg-subtle'}`}
                     >
                       <span className={`mt-0.5 flex-none ${isItemActive ? '' : 'text-ink-secondary'}`}>
                         <NavIcon id={item.id} />
@@ -510,25 +493,10 @@ export function Sidebar({
 
       {/* Mobile Drawer */}
       {mobileOpen ? (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-          <Backdrop
-            type="button"
-            aria-label="Close navigation"
-            
-            style={{ background: 'var(--color-scrim)' }}
-            onClick={onClose}
-          />
-          <aside
-            className="pms-overlay-enter absolute left-0 top-0 h-full w-[86vw] max-w-[320px] overflow-hidden rounded-r-[16px] border-r border-border bg-sidebar"
-            style={{ boxShadow: 'var(--shadow-2xl)' }}
-          >
-            <div className="flex items-center justify-between border-b px-4 py-3 lg:hidden border-border">
-              <span className="text-label font-semibold text-ink-secondary">Menu</span>
-              <Button variant="secondary" type="button" onClick={onClose} aria-label="Close navigation" className="min-w-[38px] cursor-pointer">✕</Button>
-            </div>
-            <div className="h-[calc(100%-53px)]">{fullPanel}</div>
-          </aside>
-        </div>
+        <Drawer isOpen onOpenChange={onClose} label="Navigation" side="start" width="min(86vw, 320px)" padding={0} className="pms-rail pms-dialog">
+          <DrawerHeader title="Menu" onOpenChange={onClose} hasDivider className="pms-dialog-head" />
+          <div className="min-h-0 flex-1">{fullPanel}</div>
+        </Drawer>
       ) : null}
     </>
   );

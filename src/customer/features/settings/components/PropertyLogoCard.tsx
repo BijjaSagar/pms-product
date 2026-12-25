@@ -60,7 +60,7 @@ export function PropertyLogoCard({
 
   return (
     <Card>
-      <CardTitle icon={Lucide.Image} title="Logo" subtitle="JPEG, PNG or WebP, up to 2 MB" />
+      <CardTitle title="Logo" subtitle="JPEG, PNG or WebP, up to 2 MB" />
       <input
         ref={fileInput}
         type="file"
@@ -68,15 +68,15 @@ export function PropertyLogoCard({
         className="hidden"
         onChange={(e) => void upload(e.target.files?.[0])}
       />
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="flex h-32 w-full items-center justify-center overflow-hidden rounded-xl border border-border bg-subtle sm:max-w-[16rem]">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex h-20 w-full items-center justify-center overflow-hidden rounded-control border border-border bg-subtle sm:max-w-[12rem]">
           {logo.hasLogo ? (
             <AuthImage key={logo.logoUpdatedAt} load={() => propertyLogoApi.image(propertyId)} alt="Property logo" fit="contain" />
           ) : (
             <span className="text-label text-ink-secondary">No logo yet</span>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-start">
+        <div className="flex flex-wrap items-center gap-2 ">
           <Button
             variant="secondary"
             onClick={() => fileInput.current?.click()}

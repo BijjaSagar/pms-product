@@ -9,6 +9,7 @@ import { toast } from '../shared/utils/toast';
 import { usePos } from './posContext';
 import { TAX_CATEGORIES, taxOf, type MenuItem, type TaxId } from './posData';
 import { PosPage } from './PosPage';
+import { EmptyNote } from '../shared/components/ui/ops';
 
 function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => void }) {
   const { categories, stations, saveItem } = usePos();
@@ -47,7 +48,7 @@ function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => v
     >
       {categories.length === 0 && <p className="text-label text-ink-secondary">Add a category in POS Settings first.</p>}
       {stations.length === 0 && <p className="text-label text-ink-secondary">Add a kitchen station in POS Settings first.</p>}
-      <div className="grid grid-cols-1 gap-4 py-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 py-2 sm:grid-cols-2">
         <Field label="Item name" required>
           <TextField autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
         </Field>
@@ -93,7 +94,6 @@ export function PosMenu() {
 
   return (
     <PosPage
-      icon={Lucide.UtensilsCrossed}
       title="Menu"
       subtitle="Items, prices before tax, tax category and station"
       action={
@@ -102,16 +102,16 @@ export function PosMenu() {
         </Button>
       }
     >
-      {menu.length === 0 && <p className="py-8 text-center text-label text-ink-secondary">{loaded ? 'No items yet.' : 'Loading the menu…'}</p>}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {menu.length === 0 && <EmptyNote>{loaded ? 'No items yet' : 'Loading the menu…'}</EmptyNote>}
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 2xl:grid-cols-3">
         {categories.map(({ name }) => name).filter((name) => menu.some((item) => item.category === name)).map((category) => (
           <Card key={category}>
-            <CardTitle title={category} icon={Lucide.UtensilsCrossed} />
-            <ul className="mt-3 divide-y divide-divider">
+            <CardTitle title={category} />
+            <ul className="pms-rows">
               {menu
                 .filter((item) => item.category === category)
                 .map((item) => (
-                  <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-label">
+                  <li key={item.id} className="flex items-center justify-between gap-2 text-label">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-ink">{item.name}</span>
                       <span className="text-ink-secondary">

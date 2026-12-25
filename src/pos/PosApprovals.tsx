@@ -7,7 +7,8 @@ import { formatCurrency } from '../shared/utils/currency';
 import { toast } from '../shared/utils/toast';
 import { usePos } from './posContext';
 import { clock } from './posData';
-import { Empty, PosPage } from './PosPage';
+import { PosPage } from './PosPage';
+import { OpsEmpty } from '../shared/components/ui/ops';
 
 /** The PIN a manager types at someone else's screen. */
 function PinCard() {
@@ -15,11 +16,11 @@ function PinCard() {
   const [value, setValue] = useState('');
   return (
     <Card>
-      <CardTitle title="Your approval PIN" icon={Lucide.KeyRound} />
-      <p className="mt-3 text-label text-ink-secondary">
+      <CardTitle title="Your approval PIN" />
+      <p className="text-label text-ink-secondary">
         {hasPin ? 'Set. Type a new one to change it.' : 'Set one to approve voids, discounts and refunds at any screen.'}
       </p>
-      <div className="mt-2 flex items-end gap-2">
+      <div className="mt-1 flex items-end gap-2">
         <Field label="PIN, 4 to 6 digits">
           <TextField type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={value} onChange={(e) => setValue(e.target.value)} />
         </Field>
@@ -55,19 +56,17 @@ export function PosApprovalsPage() {
     : [];
 
   return (
-    <PosPage icon={Lucide.BadgeCheck} title="Approvals & day close" subtitle="Answer the floor, then close the day">
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-4">
+    <PosPage title="Approvals and day close" subtitle="Answer the floor, then close the day">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="flex flex-col gap-3">
           <Card>
-            <CardTitle title="Waiting for you" icon={Lucide.BellRing} />
+            <CardTitle title="Waiting for you" />
             {waiting.length === 0 ? (
-              <div className="mt-3">
-                <Empty icon={Lucide.BadgeCheck} title="Nothing to approve" hint="Requests from the floor show here." />
-              </div>
+              <OpsEmpty icon={Lucide.BadgeCheck} title="Nothing to approve" hint="Requests from the floor show here" />
             ) : (
-              <ul className="mt-3 divide-y divide-divider">
+              <ul className="pms-rows">
                 {waiting.map((entry) => (
-                  <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-label">
+                  <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 text-label">
                     <span>
                       <span className="block font-medium text-ink">{entry.label}</span>
                       <span className="text-ink-secondary">
@@ -75,10 +74,10 @@ export function PosApprovalsPage() {
                       </span>
                     </span>
                     <span className="flex gap-2">
-                      <Button variant="success" onClick={() => void decide(entry.id, true)}>
+                      <Button variant="secondary" icon={<Lucide.Check size={16} />} onClick={() => void decide(entry.id, true)}>
                         Approve
                       </Button>
-                      <Button variant="secondary" onClick={() => void decide(entry.id, false)}>
+                      <Button variant="secondary" icon={<Lucide.X size={16} />} onClick={() => void decide(entry.id, false)}>
                         Refuse
                       </Button>
                     </span>
@@ -87,14 +86,14 @@ export function PosApprovalsPage() {
               </ul>
             )}
             {decided.length > 0 && (
-              <ul className="mt-3 border-t border-divider pt-2">
+              <ul className="mt-2 border-t border-hairline pt-2">
                 {decided.map((entry) => (
                   <li key={entry.id} className="flex justify-between gap-2 py-1 text-label text-ink-secondary">
                     <span>
                       {entry.label} · {entry.reason}
                       {entry.decidedBy && ` · ${entry.decidedBy}`}
                     </span>
-                    <Badge size="sm" tone={entry.status === 'approved' ? 'success' : 'neutral'}>
+                    <Badge tone={entry.status === 'approved' ? 'success' : 'neutral'}>
                       {entry.status === 'approved' ? 'Approved' : 'Refused'}
                     </Badge>
                   </li>
@@ -105,19 +104,20 @@ export function PosApprovalsPage() {
           <PinCard />
         </div>
         <Card>
-          <CardTitle title="Close the day" icon={Lucide.MoonStar} />
-          <ul className="mt-3 flex flex-col gap-2 text-label">
-            {!day?.closed &&
-              checks.map((check) => (
+          <CardTitle title="Close the day" />
+          {day?.closed ? null : (
+            <ul className="mb-2 flex flex-col gap-2 border-b border-hairline pb-2 text-label">
+              {checks.map((check) => (
                 <li key={check.label} className="flex items-center gap-2 text-ink">
                   {check.done ? <Lucide.CircleCheck size={16} className="text-success-text" /> : <Lucide.CircleAlert size={16} className="text-warning-text" />}
                   {check.label}
                 </li>
               ))}
-          </ul>
+            </ul>
+          )}
           {day && (
             <>
-              <div className="mt-3 flex flex-col gap-1 border-t border-divider pt-3 text-label text-ink-secondary">
+              <div className="flex flex-col gap-1 text-label text-ink-secondary">
                 {([['Cash', day.totals.cash], ['Card', day.totals.card], ['UPI', day.totals.upi], ['Room', day.totals.room]] as const).map(([label, value]) => (
                   <p key={label} className="flex justify-between">
                     <span>{label}</span>
@@ -130,11 +130,11 @@ export function PosApprovalsPage() {
                 </p>
               </div>
               {day.closed ? (
-                <div className="mt-3 flex flex-col gap-2">
+                <div className="mt-2 flex flex-col gap-2">
                   <p role="status" className="text-label font-semibold text-success-text">
                     Day closed at {clock(day.closed.at)} by {day.closed.by}. No new orders or shifts until it is re-opened.
                   </p>
-                  <div className="flex items-end gap-2">
+                  <div className="flex flex-wrap items-end gap-2">
                     <Field label="Why re-open">
                       <TextField value={reason} maxLength={100} onChange={(e) => setReason(e.target.value)} />
                     </Field>
@@ -144,7 +144,7 @@ export function PosApprovalsPage() {
                   </div>
                 </div>
               ) : (
-                <Button variant="primary" className="mt-3 w-full" disabled={checks.some((check) => !check.done)} onClick={() => void closeDay()}>
+                <Button variant="primary" className="mt-2 w-full" disabled={checks.some((check) => !check.done)} onClick={() => void closeDay()}>
                   Close the day
                 </Button>
               )}

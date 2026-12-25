@@ -6,7 +6,7 @@ import { toast } from '../../../shared/utils/toast';
 import { folioApi, type FolioDetailRow } from '../../../shared/services/folioApi';
 import { frontDeskApi, type StayRow } from '../../../shared/services/frontDeskApi';
 import { BUSINESS_DATE, GUESTS } from '../../../shared/mocks/catalog';
-import { todayIso } from '../../../shared/utils/date';
+import { showDate, showTime, todayIso } from '../../../shared/utils/date';
 import { addDays, nightsBetween } from '../../../shared/mocks/model';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { formatINR, formatNumber } from '../../../shared/utils/currency';
@@ -23,6 +23,11 @@ import {
   type InvoiceLineItem,
   type InvoicePaymentRow,
 } from './invoiceUtils';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { OpsEmpty } from '../../../shared/components/ui/ops';
+import { PageTabs } from '../../../shared/components/ui/PageTabs';
+import { Card } from '../../../shared/components/ui/display';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 
 // Types
 export interface BillingTransaction {
@@ -115,20 +120,11 @@ function toDisplayDate(iso: string): string {
   return `${d}-${m}-${y}`;
 }
 
-function formatLongDate(iso: string): string {
-  return new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-}
-
 function formatDateTime(iso: string): { date: string; time: string } {
   const d = new Date(iso);
   return {
-    date: d.toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }),
-    time: d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }),
+    date: showDate(d),
+    time: showTime(d),
   };
 }
 
@@ -194,7 +190,7 @@ function billingGuestFromStore(stay: StayRow, folio: FolioDetailRow): GuestBilli
     status: 'In-house',
     phone: guest?.phone ?? '',
     email: guest?.email ?? '',
-    stayDates: `${formatLongDate(checkIn)} → ${formatLongDate(checkOut)} (${nights} night${nights === 1 ? '' : 's'})`,
+    stayDates: `${showDate(checkIn)} → ${showDate(checkOut)} (${nights} night${nights === 1 ? '' : 's'})`,
     fromDate: checkIn,
     toDate: checkOut,
     nights,
@@ -439,7 +435,7 @@ export function Billing() {
 
       const now = new Date();
       const dateStr = `${now.getDate()} Oct ${now.getFullYear()}`;
-      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const timeStr = showTime(now);
 
       let iconType: BillingTransaction['iconType'] = 'other';
       if (postChargeData.category === 'room') iconType = 'room';
@@ -509,7 +505,7 @@ export function Billing() {
 
       const now = new Date();
       const dateStr = `${now.getDate()} Oct ${now.getFullYear()}`;
-      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const timeStr = showTime(now);
 
       const newPayment = {
         id: `pm-${Date.now()}`,
@@ -643,7 +639,7 @@ export function Billing() {
 
     const now = new Date();
     const dateStr = `${now.getDate()} Oct ${now.getFullYear()}`;
-    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const timeStr = showTime(now);
     const ref = `PAY-SETTLE-${Math.floor(1000 + Math.random() * 9000)}`;
 
     const newPayment = {
@@ -738,55 +734,21 @@ export function Billing() {
   if (!currentGuest) {
     return (
       <div className="pms-page">
-        <div className="flex items-start gap-3">
-          <Lucide.ReceiptText size={20} className="mt-0.5 flex-none text-ink-secondary" aria-hidden="true" />
-          <div>
-            <h1 className="text-disp3 font-semibold leading-tight text-ink">Folios & billing</h1>
-            <p className="mt-1 text-label text-ink-secondary">
-              View, manage and settle guest folios, post charges and generate invoices
-            </p>
-          </div>
-        </div>
-        <div className="pms-card flex flex-col items-center gap-2 p-8 text-center">
-          <Lucide.ReceiptText size={28} className="text-ink-secondary" aria-hidden="true" />
-          <p className="text-body font-medium text-ink">No open folios</p>
-          <p className="text-label text-ink-secondary">No in-house guests have an open folio. Check in a guest to start billing.</p>
-        </div>
+        <PageHeader title="Folios &amp; billing" subtitle="View, manage and settle guest folios, post charges and generate invoices" />
+        <OpsEmpty icon={Lucide.ReceiptText} title="No open folios" hint="No in-house guests have an open folio. Check in a guest to start billing" />
       </div>
     );
   }
 
   return (
     <div className="pms-page">
-      {/* 1. TOP HEADER & GUEST SELECTOR */}
-      <div className="flex flex-col gap-4">
-        {/* Title & Action Buttons Row */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <Lucide.ReceiptText size={20} className="flex-none mt-0.5 text-ink-secondary" aria-hidden="true" />
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-disp3 font-semibold text-ink leading-tight">
-                  Folios & billing
-                </h1>
-                <span className="flex items-center gap-2 rounded-md bg-success-bg px-3 py-0.5 text-micro font-semibold text-success-text border border-success-border/60">
-                  <span className="relative flex h-1.5 w-1.5">
-                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-success-text"></span>
-                  </span>
-                  Active ledger
-                </span>
-              </div>
-              <p className="text-label text-ink-secondary mt-1">
-                View, manage and settle guest folios, post charges and generate invoices
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
+      <PageHeader
+        title="Folios &amp; billing"
+        subtitle="View, manage and settle guest folios, post charges and generate invoices"
+        action={<>
             <Button variant="secondary"
               type="button"
               onClick={() => setInvoiceModalOpen(true)}
-              className="flex items-center gap-2"
             >
               <Lucide.Printer size={16} />
               <span>Print invoice</span>
@@ -794,7 +756,6 @@ export function Billing() {
             <Button variant="secondary"
               type="button"
               onClick={() => setEmailModalOpen(true)}
-              className="flex items-center gap-2"
             >
               <Lucide.Mail size={16} />
               <span>Email</span>
@@ -802,80 +763,40 @@ export function Billing() {
             <Button variant="primary"
               type="button"
               onClick={() => setPostChargeModalOpen(true)}
-              className="flex items-center gap-2"
             >
               <Lucide.Plus size={16} />
               <span>Add charge</span>
-              <Lucide.ChevronDown size={16} className="opacity-70" />
             </Button>
-          </div>
-        </div>
+        </>}
+      />
 
-        {/* PROMINENT GUEST SELECT BOX AT THE TOP (User requested) */}
-        <div
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border shadow-xs bg-surface border-border"
-        >
-          <div className="flex items-center gap-2">
-            <div
-              className="w-8 h-8 rounded-xl flex items-center justify-center font-semibold text-primary"
-              style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)' }}
-            >
-              <Lucide.UserCheck size={16} />
-            </div>
-            <div>
-              <label htmlFor="top-guest-select" className="text-label font-semibold text-ink-secondary block">
-                Select guest / folio
-              </label>
-              <span className="text-label text-ink-secondary font-medium">
-                Choose an in-house guest to manage charges &amp; invoices
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="relative min-w-[280px] sm:min-w-[360px]">
-              <SelectField
-                id="top-guest-select"
-                value={selectedGuestId}
-                onChange={(e) => setSelectedGuestId(e.target.value)}
-                className="w-full cursor-pointer transition-colors pl-4 pr-10 bg-page border-border"
-              >
-                {guests.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name} · Room {g.roomNumber} ({g.roomType}) — {g.reservationCode}
-                  </option>
-                ))}
-              </SelectField>
-              <Lucide.ChevronDown size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-secondary pointer-events-none" />
-            </div>
-
-            <span
-              className="hidden md:inline-flex items-center gap-2 px-3 py-2 rounded-md text-label font-medium border bg-subtle text-primary border-border"
-            >
-              <span className="w-2 h-2 rounded-full bg-success-text" />
-              <span>In-house ({guests.length})</span>
-            </span>
-          </div>
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="top-guest-select" className="pms-label">Guest</label>
+        <SelectField id="top-guest-select" value={selectedGuestId} onChange={(e) => setSelectedGuestId(e.target.value)} className="w-full sm:w-[26rem]">
+          {guests.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name} · Room {g.roomNumber} ({g.roomType}), {g.reservationCode}
+            </option>
+          ))}
+        </SelectField>
+        <span className="text-label text-ink-secondary">{guests.length} in house</span>
       </div>
 
       {/* 2. GUEST & STAY SUMMARY BANNER (Matching reference 100%) */}
-      <div
-        className="rounded-2xl border p-4 sm:p-5 shadow-xs grid grid-cols-1 md:grid-cols-12 gap-5 items-center bg-surface border-border"
-      >
+      <Card className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
         {/* Left Column: Avatar & Guest Profile */}
-        <div className="md:col-span-5 flex items-center gap-4">
+        <div className="md:col-span-5 flex items-center gap-2">
           <div className="w-14 h-14 rounded-full bg-primary text-primary-foreground font-semibold text-disp2 flex items-center justify-center flex-shrink-0 shadow-xs">
             {currentGuest.avatarInitials}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-title font-semibold text-ink truncate">{currentGuest.name}</h2>
-              <span className="px-3 py-0.5 rounded-md text-label font-medium bg-info-bg text-info-text border border-info-border">
+              <span className="px-2 py-0.5 rounded-control text-label font-medium bg-info-bg text-info-text border border-info-border">
                 {currentGuest.status}
               </span>
             </div>
-            <div className="flex items-center gap-3 text-label text-ink-secondary mt-2 flex-wrap">
+            <div className="flex items-center gap-2 text-label text-ink-secondary mt-1 flex-wrap">
               <span className="flex items-center gap-1">
                 <Lucide.Phone size={16} className="text-ink-secondary" />
                 <span>{currentGuest.phone}</span>
@@ -893,7 +814,7 @@ export function Billing() {
         </div>
 
         {/* Center Column: Stay Details */}
-        <div className="md:col-span-4 border-t md:border-t-0 md:border-l pt-4 md:pt-0 md:pl-5 flex flex-col gap-2 text-label text-ink-secondary" style={{ borderColor: 'var(--color-divider)' }}>
+        <div className="md:col-span-4 border-t md:border-t-0 md:border-l pt-2 md:pt-0 md:pl-5 flex flex-col gap-2 text-label text-ink-secondary" style={{ borderColor: 'var(--color-divider)' }}>
           <p className="font-medium text-ink-secondary text-label ">Stay details</p>
           <div className="flex items-center gap-2 text-ink">
             <Lucide.Calendar size={16} className="text-ink-secondary flex-shrink-0" />
@@ -910,86 +831,58 @@ export function Billing() {
         </div>
 
         {/* Right Column: Reservation & Status */}
-        <div className="md:col-span-3 border-t md:border-t-0 md:border-l pt-4 md:pt-0 md:pl-5 flex flex-col justify-center gap-2" style={{ borderColor: 'var(--color-divider)' }}>
+        <div className="md:col-span-3 border-t md:border-t-0 md:border-l pt-2 md:pt-0 md:pl-5 flex flex-col justify-center gap-2" style={{ borderColor: 'var(--color-divider)' }}>
           <div>
             <p className="font-medium text-ink-secondary text-label ">Reservation</p>
             <div className="flex items-center gap-2 mt-0.5">
               <span className="font-semibold text-ink text-title">{currentGuest.reservationCode}</span>
-              <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-md text-label font-semibold bg-success-bg text-success-text border border-success-border">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-control text-label font-semibold bg-success-bg text-success-text border border-success-border">
                 <span className="w-1.5 h-1.5 rounded-full bg-success-text" />
                 <span>{currentGuest.reservationStatus}</span>
               </span>
             </div>
           </div>
-          <Button variant="link"
+          <Button variant="secondary"
             type="button"
-            onClick={() => toast(`Opening details for ${currentGuest.reservationCode}`, { tone: 'info' })}
-            className="hover:underline flex items-center gap-1 w-fit mt-0.5"
+            onClick={() => toast(`Opening details for ${currentGuest.reservationCode}`, { tone: 'info' })} className="mt-0.5"
           >
             <span>View reservation</span>
             <Lucide.ArrowRight size={16} />
           </Button>
         </div>
-      </div>
+      </Card>
 
-      {/* 3. NAVIGATION TABS */}
-      <div className="border-b border-divider">
-        <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
-          {(
-            [
-              'Guest Folio',
-              'Room Folios (1)',
-              'Other Folios (0)',
-              'Payments',
-              'Statements',
-              'History',
-            ] as const
-          ).map((tab) => {
-            const isActive = activeTab === tab;
-            return (
-              <Button variant="text"
-                key={tab}
-                type="button"
-                onClick={() => setActiveTab(tab)}
-                className={`pb-3 text-body font-medium whitespace-nowrap transition-colors relative ${ isActive ? 'text-primary' : 'text-ink-secondary hover:text-ink' }`}
-              >
-                <span>{tab}</span>
-                {isActive ? (
-                  <span
-                    className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-primary"
-                  />
-                ) : null}
-              </Button>
-            );
-          })}
-        </div>
-      </div>
+      <PageTabs
+        label="Folio sections"
+        idPrefix="folio"
+        panelId="folio-panel"
+        active={activeTab}
+        onChange={setActiveTab}
+        tabs={(['Guest Folio', 'Room Folios (1)', 'Other Folios (0)', 'Payments', 'Statements', 'History'] as const).map((id) => ({ id, label: `${id[0]}${id.slice(1).toLowerCase()}` }))}
+      />
 
-      {/* TAB CONTENT: GUEST FOLIO VIEW */}
+      <div id="folio-panel" role="tabpanel" className="pms-page">
       {activeTab === 'Guest Folio' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
           {/* LEFT COLUMN: CHARGES & TRANSACTIONS TABLE (~68%) */}
-          <div className="lg:col-span-8 flex flex-col gap-4">
+          <div className="lg:col-span-8 flex flex-col gap-2">
             {/* Filters Bar above table */}
-            <div
-              className="p-3 rounded-2xl border shadow-xs flex flex-wrap items-center justify-between gap-3 bg-surface border-border"
-            >
+            <Card className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-wrap flex-1 min-w-[280px]">
                 {/* Category Select */}
                 <div className="relative min-w-[130px]">
                   <SelectField
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
-                    className="w-full cursor-pointer pl-3 pr-8 bg-page border-border"
+                    className="w-full"
                   >
                     <option value="All">All charges</option>
                     <option value="Room charges">Room charges</option>
-                    <option value="Extra Services">Extra Services</option>
+                    <option value="Extra Services">Extra services</option>
                     <option value="Food &amp; Beverage">Food &amp; Beverage</option>
                     <option value="Other charges">Other charges</option>
                     <option value="Payments &amp; Credits">Payments &amp; Credits</option>
                   </SelectField>
-                  <Lucide.ChevronDown size={16} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-secondary pointer-events-none" />
                 </div>
 
                 {/* From Date */}
@@ -1000,7 +893,7 @@ export function Billing() {
                       type="text"
                       value={fromDate}
                       onChange={(e) => setFromDate(e.target.value)}
-                      className="w-[110px] pl-3 pr-7 bg-page border-border"
+                      className="!w-[124px] !pr-8"
                     />
                     <Lucide.Calendar size={16} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-secondary pointer-events-none" />
                   </div>
@@ -1014,7 +907,7 @@ export function Billing() {
                       type="text"
                       value={toDate}
                       onChange={(e) => setToDate(e.target.value)}
-                      className="w-[110px] pl-3 pr-7 bg-page border-border"
+                      className="!w-[124px] !pr-8"
                     />
                     <Lucide.Calendar size={16} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-secondary pointer-events-none" />
                   </div>
@@ -1022,13 +915,12 @@ export function Billing() {
 
                 {/* Search Input */}
                 <div className="relative flex-1 min-w-[180px]">
-                  <Lucide.Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-secondary pointer-events-none" />
-                  <TextField
+                  <TextField icon={<Lucide.Search size={16} aria-hidden="true" />}
                     type="text"
-                    placeholder="Search description or reference..."
+                    placeholder="Search description or reference"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full placeholder:text-ink-muted transition-colors focus:outline-none focus:ring-2 pl-9 pr-8 bg-page border-border"
+                    className="w-full placeholder:text-ink-muted transition-colors focus:outline-none focus:ring-2 pr-8"
                   />
                   {searchQuery ? (
                     <IconButton variant="plain"
@@ -1052,39 +944,34 @@ export function Billing() {
                 <Lucide.SlidersHorizontal size={16} />
                 <span>More filters</span>
               </Button>
-            </div>
+            </Card>
 
             {/* More filters drawer panel if toggled */}
             {moreFiltersOpen ? (
-              <div
-                className="p-4 rounded-2xl border text-label flex flex-wrap items-center gap-4 bg-surface border-border"
-              >
+              <Card className="text-label flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-ink">Active filters:</span>
                 <span className="text-ink-secondary">Showing charges for stay period 13-10-2026 to 17-10-2026.</span>
-                <Button variant="link"
+                <Button variant="secondary"
                   type="button"
                   onClick={() => {
                     setCategoryFilter('All');
                     setSearchQuery('');
-                  }}
-                  className="hover:underline ml-auto"
+                  }} className="ml-auto"
                 >
                   Reset all filters
                 </Button>
-              </div>
+              </Card>
             ) : null}
 
             {/* Charges Table Card */}
-            <div
-              className="rounded-2xl border shadow-xs overflow-hidden bg-surface border-border"
-            >
+            <Card>
               <div className="pms-table-scroll overflow-x-auto">
-                <table className="pms-table w-full text-left border-collapse min-w-[700px]">
-                  <thead>
-                    <tr
-                      className="border-b text-label font-semibold text-ink-secondary bg-page/90 border-divider"
+                <Table className="min-w-[700px]">
+                  <TableHeader>
+                    <TableRow
+                      className="border-b text-label font-semibold text-ink-secondary bg-page/90 border-hairline"
                     >
-                      <th className="py-2 px-3 w-10 text-center">
+                      <TableHeaderCell className="w-10">
                         <Checkbox
                           type="checkbox"
                           onChange={handleSelectAll}
@@ -1093,75 +980,75 @@ export function Billing() {
                             selectedTxIds.length === filteredTransactions.length
                           }
                         />
-                      </th>
-                      <th className="py-2 px-3 font-semibold">Date</th>
-                      <th className="py-2 px-3 font-semibold">Description</th>
-                      <th className="py-2 px-3 font-semibold">Reference</th>
-                      <th className="py-2 px-3 font-semibold text-right">Charges ({currentGuest.currency})</th>
-                      <th className="py-2 px-3 font-semibold text-right">Credits ({currentGuest.currency})</th>
-                      <th className="py-2 px-3 font-semibold text-right">Balance ({currentGuest.currency})</th>
-                      <th className="py-2 px-3 font-semibold text-center w-12">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y text-label text-ink border-divider">
+                      </TableHeaderCell>
+                      <TableHeaderCell>Date</TableHeaderCell>
+                      <TableHeaderCell>Description</TableHeaderCell>
+                      <TableHeaderCell>Reference</TableHeaderCell>
+                      <TableHeaderCell className="text-right">Charges ({currentGuest.currency})</TableHeaderCell>
+                      <TableHeaderCell className="text-right">Credits ({currentGuest.currency})</TableHeaderCell>
+                      <TableHeaderCell className="text-right">Balance ({currentGuest.currency})</TableHeaderCell>
+                      <TableHeaderCell className="w-12">Actions</TableHeaderCell>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-hairline text-label text-ink">
                     {filteredTransactions.map((tx) => {
                       const isSelected = selectedTxIds.includes(tx.id);
                       return (
-                        <tr
+                        <TableRow
                           key={tx.id}
                           className={`transition-colors hover:bg-ink/[0.015] ${
                             isSelected ? 'bg-primary/5' : ''
                           }`}
                         >
-                          <td className="py-2 px-3 text-center">
+                          <TableCell>
                             <Checkbox
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => handleToggleSelect(tx.id)}
                             />
-                          </td>
+                          </TableCell>
 
                           {/* Date & Time */}
-                          <td className="py-2 px-3 whitespace-nowrap">
+                          <TableCell className="whitespace-nowrap">
                             <div className="font-medium text-ink text-label">{tx.date}</div>
                             <div className="text-label text-ink-secondary font-medium">{tx.time}</div>
-                          </td>
+                          </TableCell>
 
                           {/* Description with Icon */}
-                          <td className="py-2 px-3">
-                            <div className="flex items-center gap-3">
+                          <TableCell>
+                            <div className="flex items-center gap-2">
                               {renderItemIcon(tx.iconType)}
                               <div>
                                 <div className="font-semibold text-ink text-label">{tx.title}</div>
                                 <div className="text-label text-ink-secondary">{tx.detail}</div>
                               </div>
                             </div>
-                          </td>
+                          </TableCell>
 
                           {/* Reference */}
-                          <td className="py-2 px-3 whitespace-nowrap">
-                            <span className="font-mono text-label font-medium text-ink-secondary bg-subtle border border-border/40 px-2 py-0.5 rounded">
+                          <TableCell className="whitespace-nowrap">
+                            <span title={tx.reference} className="block max-w-[140px] truncate text-label text-ink-secondary">
                               {tx.reference}
                             </span>
-                          </td>
+                          </TableCell>
 
                           {/* Charges */}
-                          <td className="py-2 px-3 text-right whitespace-nowrap font-medium text-ink text-label">
+                          <TableCell className="text-right whitespace-nowrap font-medium text-ink">
                             {tx.charge > 0 ? formatNumber(tx.charge) : '—'}
-                          </td>
+                          </TableCell>
 
                           {/* Credits */}
-                          <td className="py-2 px-3 text-right whitespace-nowrap font-medium text-success-text text-label">
+                          <TableCell className="text-right whitespace-nowrap font-medium text-success-text">
                             {tx.credit > 0 ? formatNumber(tx.credit) : '—'}
-                          </td>
+                          </TableCell>
 
                           {/* Running Balance */}
-                          <td className="py-2 px-3 text-right whitespace-nowrap font-semibold text-ink text-label">
+                          <TableCell className="text-right whitespace-nowrap font-semibold text-ink">
                             {formatNumber(tx.balance)}
-                          </td>
+                          </TableCell>
 
                           {/* Actions */}
-                          <td className="py-2 px-3 text-center whitespace-nowrap">
+                          <TableCell className="whitespace-nowrap">
                             <div className="relative inline-block text-left group">
                               <IconButton variant="ghost"
                                 type="button"
@@ -1170,7 +1057,7 @@ export function Billing() {
                               >
                                 <Lucide.MoreVertical size={16} />
                               </IconButton>
-                              <div className="hidden group-hover:flex group-focus-within:flex flex-col absolute right-0 top-full z-20 w-36 bg-surface rounded-xl border border-border shadow-lg py-1 text-label">
+                              <div className="hidden group-hover:flex group-focus-within:flex flex-col absolute right-0 top-full z-20 w-36 bg-surface rounded-card border border-border shadow-lg py-1 text-label">
                                 <ListItem
                                   type="button"
                                   onClick={() => toast(`Item details: ${tx.title} (${tx.reference})`, { tone: 'info' })}
@@ -1199,25 +1086,25 @@ export function Billing() {
                                 ) : null}
                               </div>
                             </div>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
 
                     {filteredTransactions.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} className="py-8 text-center text-ink-secondary">
+                      <TableRow>
+                        <TableCell colSpan={8} className="text-ink-secondary">
                           No transactions found matching the selected filters.
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ) : null}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
 
               {/* Table Footer: Add Manual Charge & Pagination */}
               <div
-                className="p-4 border-t flex flex-wrap items-center justify-between gap-3 text-label bg-surface border-divider"
+                className="p-3 border-t flex flex-wrap items-center justify-between gap-2 text-label bg-surface border-hairline"
               >
                 <div>
                   <Button variant="secondary"
@@ -1230,9 +1117,9 @@ export function Billing() {
                   </Button>
                 </div>
 
-                <div className="flex items-center gap-4 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
                   <div className="flex items-center gap-2 text-ink-secondary font-medium">
-                    <span>Rows per page</span>
+                    <span className="whitespace-nowrap">Rows per page</span>
                     <SelectField
                       value={rowsPerPage}
                       onChange={(e) => setRowsPerPage(Number(e.target.value))}
@@ -1279,25 +1166,22 @@ export function Billing() {
                   </div>
                 </div>
               </div>
-            </div>
+            </Card>
           </div>
 
           {/* RIGHT COLUMN: FOLIO SUMMARY & ACTIONS (~32%) */}
-          <div className="lg:col-span-4 flex flex-col gap-4">
+          <div className="lg:col-span-4 flex flex-col gap-2">
             {/* Card 1: Folio Summary */}
-            <div
-              className="rounded-2xl border p-4 sm:p-5 shadow-xs flex flex-col gap-4 bg-surface border-border"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-divider">
+            <Card className="flex flex-col gap-2">
+              <div className="pms-card-head">
                 <div className="flex items-center gap-2">
-                  <Lucide.ReceiptText size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
                   <div>
-                    <h3 className="text-title font-semibold text-ink ">Folio summary</h3>
+                    <h3 className="text-body font-semibold text-ink">Folio summary</h3>
                     <p className="text-label text-ink-secondary mt-0.5">Department breakdown & balances</p>
                   </div>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-2 px-3 py-0.5 rounded-md text-micro font-semibold border ${
+                  className={`inline-flex items-center gap-2 px-2 py-0.5 rounded-control text-label font-semibold border ${
                     currentGuest.folioStatus === 'Settled'
                       ? 'bg-info-bg text-info-text border-info-border/60'
                       : 'bg-success-bg text-success-text border-success-border/60'
@@ -1356,7 +1240,7 @@ export function Billing() {
               </div>
 
               {/* Subtotal & Taxes */}
-              <div className="border-t pt-3 flex flex-col gap-2 text-label border-divider">
+              <div className="border-t pt-2 flex flex-col gap-2 text-label border-hairline">
                 <div className="flex items-center justify-between text-ink font-medium">
                   <span>Subtotal</span>
                   <span className="text-body font-semibold">{formatINR(currentGuest.summary.subtotal)}</span>
@@ -1387,7 +1271,7 @@ export function Billing() {
                   </ListItem>
 
                   {taxesExpanded ? (
-                    <div className="mt-2 pl-5 pr-1 flex flex-col gap-1 text-label text-ink-secondary">
+                    <div className="mt-1 pl-5 pr-1 flex flex-col gap-1 text-label text-ink-secondary">
                       <div className="flex items-center justify-between">
                         <span>GST (12%)</span>
                         <span className="font-medium text-ink-secondary">
@@ -1406,7 +1290,7 @@ export function Billing() {
               </div>
 
               {/* Total Amount Box (Soft green-tinted card) */}
-              <div className="rounded-xl border border-success-border bg-success-bg/70 p-4 flex items-center justify-between">
+              <div className="pms-notice pms-notice-success flex items-center justify-between">
                 <span className="font-semibold text-ink text-body">Total amount</span>
                 <span className="font-semibold text-ink text-disp2 ">
                   {formatINR(currentGuest.summary.totalAmount)}
@@ -1425,7 +1309,7 @@ export function Billing() {
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between pt-1 border-t border-divider">
+                <div className="flex items-center justify-between pt-1 border-t border-hairline">
                   <span className="flex items-center gap-2 font-semibold text-danger-text text-label ">
                     <Lucide.AlertCircle size={16} />
                     <span>Outstanding balance</span>
@@ -1437,7 +1321,7 @@ export function Billing() {
               </div>
 
               {/* CTA Buttons Side-by-Side */}
-              <div className="grid grid-cols-2 gap-2 pt-2">
+              <div className="grid grid-cols-2 gap-3 pt-2">
                 <Button variant="primary"
                   type="button"
                   onClick={() => setSettleFolioModalOpen(true)}
@@ -1453,15 +1337,13 @@ export function Billing() {
                   Generate invoice
                 </Button>
               </div>
-            </div>
+            </Card>
 
             {/* Card 2: Payment Details */}
-            <div
-              className="rounded-2xl border p-4 sm:p-5 shadow-xs flex flex-col gap-4 bg-surface border-border"
-            >
+            <Card className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <h4 className="font-semibold text-ink text-title">Payment details</h4>
-                <Button variant="link"
+                <h4 className="font-semibold text-ink text-body">Payment details</h4>
+                <Button variant="secondary"
                   type="button"
                   onClick={() => {
                     setPaymentData({
@@ -1471,7 +1353,6 @@ export function Billing() {
                     });
                     setPaymentModalOpen(true);
                   }}
-                  className="hover:underline flex items-center gap-1"
                 >
                   <Lucide.Plus size={16} />
                   <span>Add payment</span>
@@ -1482,14 +1363,14 @@ export function Billing() {
               {currentGuest.payments.map((p) => (
                 <div
                   key={p.id}
-                  className="rounded-xl border p-3 flex items-center justify-between gap-3 text-label bg-page border-border"
+                  className="pms-panel pms-panel-sunken flex items-center justify-between gap-2 text-label"
                 >
                   <div className="flex items-center gap-2">
                     <Lucide.CreditCard size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-ink text-label">{p.date}</span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.2 rounded-md text-micro font-semibold bg-success-bg/70 text-success-text">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.2 rounded-control text-label font-semibold bg-success-bg/70 text-success-text">
                           <span className="w-1 h-1 rounded-full bg-success-text" />
                           <span>{p.status}</span>
                         </span>
@@ -1506,14 +1387,12 @@ export function Billing() {
                   </span>
                 </div>
               ))}
-            </div>
+            </Card>
 
             {/* Card 3: Quick Actions */}
-            <div
-              className="rounded-2xl border p-4 sm:p-5 shadow-xs flex flex-col gap-3 bg-surface border-border"
-            >
-              <h4 className="font-semibold text-ink text-title">Quick actions</h4>
-              <div className="grid grid-cols-3 gap-2">
+            <Card className="flex flex-col gap-2">
+              <h4 className="font-semibold text-ink text-body">Quick actions</h4>
+              <div className="grid grid-cols-3 gap-3">
                 <Button variant="secondary"
                   type="button"
                   onClick={() => setPostChargeModalOpen(true)}
@@ -1539,11 +1418,11 @@ export function Billing() {
                   <span>Split folio</span>
                 </Button>
               </div>
-            </div>
+            </Card>
 
             {/* Card 4: Info Note */}
             <div
-              className="rounded-2xl border p-4 flex items-start gap-2 text-label text-ink-secondary"
+              className="rounded-card border p-3 flex items-start gap-2 text-label text-ink-secondary"
               style={{ background: 'color-mix(in srgb, var(--color-primary) 6%, var(--color-surface))', borderColor: 'color-mix(in srgb, var(--color-primary) 20%, transparent)' }}
             >
               <Lucide.Info size={16} className="text-primary flex-shrink-0 mt-0.5" />
@@ -1557,19 +1436,18 @@ export function Billing() {
 
       {/* OTHER TABS CONTENT (Room Folios, Payments, Statements, History) */}
       {activeTab === 'Room Folios (1)' ? (
-        <div className="p-6 rounded-2xl border bg-surface flex flex-col gap-4 border-border">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-divider">
+        <Card className="flex flex-col gap-2">
+          <div className="pms-card-head">
             <div className="flex items-center gap-2">
-              <Lucide.BedDouble size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
               <div>
-                <h3 className="text-title font-semibold text-ink ">Room Folio 1 — {currentGuest.room}</h3>
+                <h3 className="text-body font-semibold text-ink">Room Folio 1 — {currentGuest.room}</h3>
                 <p className="text-label text-ink-secondary mt-0.5">Master room tariff and lodging charges for {currentGuest.stayDates}</p>
               </div>
             </div>
             <span className="font-semibold text-primary text-title">{formatINR(currentGuest.summary.roomCharges)}</span>
           </div>
-          <div className="border rounded-xl p-4 text-label flex flex-col gap-2 border-divider">
-            <div className="flex justify-between py-1 border-b border-divider">
+          <div className="border rounded-control p-3 text-label flex flex-col gap-2 border-hairline">
+            <div className="flex justify-between py-1 border-b border-hairline">
               <span className="font-medium text-ink">Room tariff (Deluxe King, {currentGuest.nights} nights)</span>
               <span className="font-semibold text-ink">{formatINR(currentGuest.summary.roomCharges)}</span>
             </div>
@@ -1578,16 +1456,15 @@ export function Billing() {
               <span>{formatINR(currentGuest.summary.roomCharges / currentGuest.nights)} / night</span>
             </div>
           </div>
-        </div>
+        </Card>
       ) : null}
 
       {activeTab === 'Payments' ? (
-        <div className="rounded-2xl border bg-surface p-5 shadow-xs flex flex-col gap-4 border-border">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-divider">
+        <Card className="flex flex-col gap-2">
+          <div className="pms-card-head">
             <div className="flex items-center gap-2">
-              <Lucide.CreditCard size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
               <div>
-                <h3 className="text-title font-semibold text-ink ">Payment transactions &amp; vouchers</h3>
+                <h3 className="text-body font-semibold text-ink">Payment transactions &amp; vouchers</h3>
                 <p className="text-label text-ink-secondary mt-0.5">All successful receipts and settlement transactions on record</p>
               </div>
             </div>
@@ -1608,19 +1485,18 @@ export function Billing() {
             </Button>
           </div>
 
-          <div className="divide-y border rounded-xl overflow-hidden border-divider">
+          <div className="divide-y divide-hairline border rounded-control overflow-hidden border-hairline">
             {currentGuest.payments.map((pm) => (
-              <div key={pm.id} className="p-4 flex items-center justify-between text-label">
+              <div key={pm.id} className="p-3 flex items-center justify-between text-label">
                 <div>
                   <div className="font-semibold text-ink">{pm.method}</div>
                   <div className="text-ink-secondary text-label mt-0.5">{pm.date} · Ref: {pm.ref}</div>
                 </div>
                 <div className="text-right">
                   <div className="font-semibold text-success-text text-body">{formatINR(pm.amount)}</div>
-                  <Button variant="link"
+                  <Button variant="secondary"
                     type="button"
                     onClick={() => window.print()}
-                    className="hover:underline"
                   >
                     Download receipt
                   </Button>
@@ -1628,16 +1504,15 @@ export function Billing() {
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       ) : null}
 
       {activeTab === 'Statements' ? (
-        <div className="rounded-2xl border bg-surface p-6 shadow-xs flex flex-col gap-4 border-border">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-divider">
+        <Card className="flex flex-col gap-2">
+          <div className="pms-card-head">
             <div className="flex items-center gap-2">
-              <Lucide.FileSpreadsheet size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
               <div>
-                <h3 className="text-title font-semibold text-ink ">Guest account statement</h3>
+                <h3 className="text-body font-semibold text-ink">Guest account statement</h3>
                 <p className="text-label text-ink-secondary mt-0.5">Detailed line-by-line financial statement for checkout presentation</p>
               </div>
             </div>
@@ -1651,8 +1526,8 @@ export function Billing() {
             </Button>
           </div>
 
-          <div className="border rounded-2xl p-6 flex flex-col gap-4 font-mono text-label border-divider">
-            <div className="flex justify-between border-b pb-4 border-divider">
+          <div className="border rounded-card p-4 flex flex-col gap-2 font-mono text-label border-hairline">
+            <div className="flex justify-between border-b pb-2 border-hairline">
               <div>
                 <p className="font-semibold text-body font-sans">{currentGuest.name}</p>
                 <p className="text-ink-secondary">{currentGuest.room} · {currentGuest.reservationCode}</p>
@@ -1663,11 +1538,11 @@ export function Billing() {
               </div>
             </div>
 
-            <div className="flex justify-between font-semibold py-2 border-b border-divider">
+            <div className="flex justify-between font-semibold py-2 border-b border-hairline">
               <span>Total charges &amp; taxes</span>
               <span>{formatINR(currentGuest.summary.totalAmount)}</span>
             </div>
-            <div className="flex justify-between font-semibold py-2 border-b text-success-text border-divider">
+            <div className="flex justify-between font-semibold py-2 border-b text-success-text border-hairline">
               <span>Total payments received</span>
               <span>-{formatINR(currentGuest.summary.paymentsReceived)}</span>
             </div>
@@ -1676,29 +1551,22 @@ export function Billing() {
               <span>{formatINR(currentGuest.summary.outstandingBalance)}</span>
             </div>
           </div>
-        </div>
+        </Card>
       ) : null}
 
       {activeTab === 'History' || activeTab === 'Other Folios (0)' ? (
-        <div className="rounded-2xl border bg-surface p-6 shadow-xs flex flex-col gap-3 border-border">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-divider">
+        <Card className="flex flex-col gap-2">
+          <div className="pms-card-head">
             <div className="flex items-center gap-2">
-              <Lucide.Clock size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-title font-semibold text-ink ">Folio audit timeline</h3>
-                  <span className="flex items-center gap-2 rounded-md bg-success-bg px-3 py-0.5 text-micro font-semibold text-success-text border border-success-border/60">
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-success-text"></span>
-                    </span>
-                    Live feed
-                  </span>
+                  <h3 className="text-body font-semibold text-ink">Folio audit timeline</h3>
                 </div>
                 <p className="text-label text-ink-secondary mt-0.5">All system postings, modifications, and payments logged for this reservation</p>
               </div>
             </div>
           </div>
-          <div className="border-l-2 border-primary/30 pl-4 ml-2 flex flex-col gap-4 mt-2 text-label">
+          <div className="border-l-2 border-primary/30 pl-4 ml-2 flex flex-col gap-2 mt-1 text-label">
             {currentGuest.transactions.map((tx) => (
               <div key={tx.id} className="relative">
                 <span className="w-2.5 h-2.5 rounded-full bg-primary absolute -left-[21px] top-1" />
@@ -1707,8 +1575,10 @@ export function Billing() {
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       ) : null}
+
+      </div>
 
       {/* 4. MODALS & OVERLAYS (Portaled to document.body) */}
 
@@ -1737,7 +1607,7 @@ export function Billing() {
           </div>
         }
       >
-        <div className="flex flex-col gap-4 py-2 text-label">
+        <div className="flex flex-col gap-2 py-2 text-label">
           <div>
             <label className="font-semibold text-ink block mb-1">Department / category</label>
             <SelectField
@@ -1745,13 +1615,13 @@ export function Billing() {
               onChange={(e) => setPostChargeData({ ...postChargeData, category: e.target.value as BillingTransaction['category'] })}
               className="w-full"
             >
-              <option value="service">Extra Services / Amenities</option>
+              <option value="service">Extra services / amenities</option>
               <option value="food">Food &amp; Beverage / Restaurant</option>
               <option value="spa">Spa &amp; Wellness</option>
-              <option value="transport">Airport Transfer / Car</option>
-              <option value="minibar">Minibar Consumption</option>
-              <option value="room">Room Charge Extension</option>
-              <option value="other">Other Incidentals</option>
+              <option value="transport">Airport transfer / car</option>
+              <option value="minibar">Minibar</option>
+              <option value="room">Room charge extension</option>
+              <option value="other">Other incidentals</option>
             </SelectField>
           </div>
 
@@ -1829,7 +1699,7 @@ export function Billing() {
           </div>
         }
       >
-        <div className="flex flex-col gap-4 py-2 text-label">
+        <div className="flex flex-col gap-2 py-2 text-label">
           <div>
             <label className="font-semibold text-ink block mb-1">Payment method</label>
             <SelectField
@@ -1839,10 +1709,10 @@ export function Billing() {
             >
               <option value="Card (VISA **** 4242)">Card (VISA **** 4242)</option>
               <option value="Card (Mastercard **** 8812)">Card (Mastercard)</option>
-              <option value="Cash Counter">Cash Counter</option>
+              <option value="Cash Counter">Cash counter</option>
               <option value="Bank Transfer (NEFT/IMPS)">Bank transfer (NEFT/IMPS)</option>
               <option value="UPI / QR Payment">UPI / QR Code</option>
-              <option value="Corporate Account">Corporate Account Billing</option>
+              <option value="Corporate Account">Corporate account</option>
             </SelectField>
           </div>
 
@@ -1850,10 +1720,9 @@ export function Billing() {
             <div className="flex items-center justify-between mb-1">
               <label className="font-semibold text-ink">Payment amount ({currentGuest.currency})</label>
               {currentGuest.summary.outstandingBalance > 0 ? (
-                <Button variant="link"
+                <Button variant="secondary"
                   type="button"
                   onClick={() => setPaymentData({ ...paymentData, amount: String(currentGuest.summary.outstandingBalance) })}
-                  className="hover:underline"
                 >
                   Pay full balance ({formatINR(currentGuest.summary.outstandingBalance)})
                 </Button>
@@ -1905,26 +1774,26 @@ export function Billing() {
           </div>
         }
       >
-        <div className="flex flex-col gap-4 py-2 text-label">
-          <div className="p-4 rounded-xl border bg-page flex flex-col gap-2">
+        <div className="flex flex-col gap-2 py-2 text-label">
+          <div className="pms-panel pms-panel-sunken flex flex-col gap-2">
             <div className="flex justify-between">
-              <span className="text-ink-secondary">Guest Name:</span>
+              <span className="text-ink-secondary">Guest name:</span>
               <span className="font-semibold text-ink">{currentGuest.name}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-ink-secondary">Reservation:</span>
               <span className="font-mono font-semibold text-ink">{currentGuest.reservationCode}</span>
             </div>
-            <div className="flex justify-between border-t pt-2 border-divider">
-              <span className="font-semibold text-ink">Total Billed:</span>
+            <div className="flex justify-between border-t pt-2 border-hairline">
+              <span className="font-semibold text-ink">Total billed:</span>
               <span className="font-semibold text-ink">{formatINR(currentGuest.summary.totalAmount)}</span>
             </div>
             <div className="flex justify-between text-success-text">
-              <span className="font-semibold">Payments Received:</span>
+              <span className="font-semibold">Payments received:</span>
               <span className="font-semibold">-{formatINR(currentGuest.summary.paymentsReceived)}</span>
             </div>
-            <div className="flex justify-between text-title font-semibold text-danger-text border-t pt-2 border-divider">
-              <span>Settlement Amount Due:</span>
+            <div className="flex justify-between text-title font-semibold text-danger-text border-t pt-2 border-hairline">
+              <span>Amount due:</span>
               <span>{formatINR(currentGuest.summary.outstandingBalance)}</span>
             </div>
           </div>
@@ -2049,7 +1918,7 @@ export function Billing() {
           </div>
         }
       >
-        <div className="flex flex-col gap-4 py-2 text-label">
+        <div className="flex flex-col gap-2 py-2 text-label">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="font-semibold text-ink block mb-1">Discount type</label>
@@ -2119,10 +1988,10 @@ export function Billing() {
           </div>
         }
       >
-        <div className="flex flex-col gap-4 py-2 text-label">
+        <div className="flex flex-col gap-2 py-2 text-label">
           <div>
             <label className="font-semibold text-ink block mb-1">Split strategy</label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               <ListItem
                 type="button"
                 onClick={() => setSplitMethod('percent')}
@@ -2185,13 +2054,12 @@ export function Billing() {
               }}
               className="flex items-center gap-2"
             >
-              <Lucide.Mail size={16} />
               <span>Send email</span>
             </Button>
           </div>
         }
       >
-        <div className="flex flex-col gap-4 py-2 text-label">
+        <div className="flex flex-col gap-2 py-2 text-label">
           <div>
             <label className="font-semibold text-ink block mb-1">Recipient email</label>
             <TextField
@@ -2210,7 +2078,7 @@ export function Billing() {
           </div>
           <div>
             <label className="font-semibold text-ink block mb-1">Attachment</label>
-            <div className="p-3 rounded-xl border bg-page flex items-center gap-2 text-ink-secondary">
+            <div className="pms-panel pms-panel-sunken flex items-center gap-2 text-ink-secondary">
               <Lucide.FileText size={16} className="text-primary" />
               <span className="font-medium">Folio_{currentGuest.reservationCode}.pdf (Generated)</span>
             </div>
@@ -2241,7 +2109,7 @@ export function Billing() {
           </div>
         }
       >
-        <div className="flex flex-col gap-3 py-2 text-label">
+        <div className="flex flex-col gap-2 py-2 text-label">
           <p className="text-ink">
             Are you sure you want to void this item from the guest folio? This action will adjust the running balance and tax calculations.
           </p>

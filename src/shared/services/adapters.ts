@@ -2,16 +2,9 @@ import type { Guest, Invoice, Payment, Reservation, ReservationStatus } from '..
 import type { GuestRow } from './guestApi';
 import type { InvoiceRow, PaymentRow } from './folioApi';
 import type { ReservationRow } from './reservationApi';
+import { showDay } from '../utils/date';
 
-/** "Oct 14" for a day this year, "Oct 14, 2027" for any other year, so two years never look alike. */
-const shortDate = (value: unknown): string => {
-  if (!value) return '—';
-  const day = String(value).slice(0, 10);
-  const parsed = new Date(`${day}T12:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return day;
-  const sameYear = parsed.getUTCFullYear() === new Date().getFullYear();
-  return parsed.toLocaleDateString('en-US', { month: 'short', day: '2-digit', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'UTC' });
-};
+const shortDate = (value: unknown): string => (value ? showDay(String(value).slice(0, 10)) : '—');
 
 export const apiReservationStatus = (value: string): ReservationStatus => ({
   DRAFT: 'Pending', CONFIRMED: 'Confirmed', CHECKED_IN: 'Checked-in',

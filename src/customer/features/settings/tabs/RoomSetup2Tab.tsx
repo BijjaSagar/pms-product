@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import * as Lucide from 'lucide-react';
 import { propertyApi, type PropertyDetails } from '../../../../shared/services/propertyApi';
 import { roomListingApi, type RoomDetails } from '../../../../shared/services/roomListingApi';
 import { isServerProperty } from '../../../../shared/services/serverProperty';
@@ -13,44 +12,8 @@ import { CategoryOrderList } from '../room-settings/CategoryOrderList';
 import { sortByChartOrder } from '../room-settings/chartOrder';
 import { FloorsSection } from '../room-settings/FloorsSection';
 import { useFloorPlanEditor } from '../room-settings/useFloorPlanEditor';
-import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
-
-interface Stat {
-  label: string;
-  value: string;
-  hint: string;
-  icon: Lucide.LucideIcon;
-  /** Draws attention when something needs doing. */
-  warn?: boolean;
-}
-
-function StatStrip({ stats }: { stats: Stat[] }) {
-  return (
-    <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-      {stats.map(({ label, value, hint, icon: Icon, warn }) => (
-        <div
-          key={label}
-          className={`flex min-w-0 items-center gap-3 rounded-xl border p-4 ${
-            warn ? 'border-warning-border bg-warning-bg' : 'border-border bg-surface'
-          }`}
-        >
-          <span
-            className={`hidden h-9 w-9 flex-none items-center justify-center rounded-xl sm:flex ${
-              warn ? 'bg-warning-text/10 text-warning-text' : 'bg-primary/10 text-primary'
-            }`}
-          >
-            <Icon size={16} aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <dt className="truncate text-micro font-medium text-ink-secondary">{label}</dt>
-            <dd className={`text-title font-semibold leading-tight tnum ${warn ? 'text-warning-text' : 'text-ink'}`}>{value}</dd>
-            <dd className="truncate text-micro text-ink-secondary">{hint}</dd>
-          </div>
-        </div>
-      ))}
-    </dl>
-  );
-}
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
+import { SummaryStrip, type SummaryItem } from '../../../../shared/components/ui/SummaryStrip';
 
 export function RoomSetup2Tab({ propertyId, canEdit }: { propertyId: string; canEdit: boolean }) {
   const load = useCallback(() => roomListingApi.list(propertyId), [propertyId]);
@@ -83,22 +46,20 @@ export function RoomSetup2Tab({ propertyId, canEdit }: { propertyId: string; can
   const linked = rooms.reduce((sum, room) => sum + room.roomCount, 0);
   const unlinked = totalRooms === null ? null : Math.max(totalRooms - linked, 0);
   const withoutBeds = rooms.filter((room) => Object.keys(room.bedTypes).length === 0).length;
-  const stats: Stat[] = [
-    { label: 'Categories', value: String(rooms.length), hint: 'Room types you sell', icon: Lucide.Layers },
-    { label: 'Rooms', value: totalRooms === null ? String(linked) : `${linked} / ${totalRooms}`, hint: 'Linked to a category', icon: Lucide.DoorOpen },
+  const stats: SummaryItem[] = [
+    { label: 'Categories', value: String(rooms.length), hint: 'Room types you sell', tone: 'primary' },
+    { label: 'Rooms', value: totalRooms === null ? String(linked) : `${linked} / ${totalRooms}`, hint: 'Linked to a category', tone: 'neutral' },
     {
       label: 'Unlinked',
       value: unlinked === null ? '–' : String(unlinked),
       hint: unlinked ? 'Link them on the floor plan' : 'Every room is linked',
-      icon: Lucide.Unlink,
-      warn: Boolean(unlinked),
+      tone: 'warning',
     },
     {
       label: 'No bed type',
       value: String(withoutBeds),
       hint: withoutBeds ? 'Add beds with Edit' : 'Every category has beds',
-      icon: Lucide.BedDouble,
-      warn: withoutBeds > 0,
+      tone: 'warning',
     },
   ];
 
@@ -118,10 +79,10 @@ export function RoomSetup2Tab({ propertyId, canEdit }: { propertyId: string; can
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <SettingsHeader title="Room setup" description="Set up your room categories, their order on the smart chart and the floors of the property" />
+    <div className="pms-page">
+      <PageHeader title="Room setup" subtitle="Set up your room categories, their order on the smart chart and the floors of the property" />
 
-      {rooms.length > 0 ? <StatStrip stats={stats} /> : null}
+      {rooms.length > 0 ? <SummaryStrip label="Rooms in numbers" items={stats} /> : null}
 
       <CategoryOrderList
         rooms={ordered}

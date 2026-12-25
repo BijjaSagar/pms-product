@@ -1,6 +1,7 @@
 import type { PropertyDetails } from '../../../shared/services/propertyApi';
 import type { FolioCharge, FolioDetail, FolioPayer, FolioPayment } from '../../../shared/services/serverFolioApi';
 import { formatCurrency } from '../../../shared/utils/currency';
+import { showDate, showDateTime } from '../../../shared/utils/date';
 
 export type InvoiceCopyLabel =
   | 'ORIGINAL FOR RECIPIENT'
@@ -124,17 +125,11 @@ export function nightsBetween(checkIn: string, checkOut: string): number {
 }
 
 export function formatInvoiceDate(iso: string): string {
-  if (!iso) return '—';
-  const parsed = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  return parsed.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  return showDate(iso);
 }
 
 export function formatInvoiceDateTime(iso: string): string {
-  if (!iso) return '—';
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  return parsed.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return showDateTime(iso);
 }
 
 export function groupTaxSlabs(lines: InvoiceLineItem[]): TaxSlabRow[] {

@@ -9,6 +9,8 @@ import { auditApi, type ActivityDetail, type AuditEventRow } from '../../../../s
 import { useApiResource } from '../../../../shared/services/useApiResource';
 import { formatINR } from '../../../../shared/utils/currency';
 import type { BadgeTone } from '../../../../shared/utils/status';
+import { Card, CardTitle } from '../../../../shared/components/ui/display';
+import { showDate } from '../../../../shared/utils/date';
 
 /** The events a guest's history can hold, in the words of the desk. */
 const EVENTS: Record<string, [label: string, Icon: LucideIcon, tone: BadgeTone]> = {
@@ -54,15 +56,15 @@ function shown(kind: ActivityDetail['kind'], value: string | null | undefined): 
   if (value === null || value === undefined) return 'None';
   if (kind === 'money') return formatINR(Number(value));
   // Midday, so the reader's own time zone cannot move the day.
-  if (kind === 'date') return new Date(`${value}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (kind === 'date') return showDate(value);
   return value;
 }
 
 function Particulars({ changes }: { changes: ActivityDetail[] }) {
   return (
-    <dl className="mt-2 flex flex-col gap-1 rounded-xl border border-border bg-page/60 px-3 py-2">
+    <dl className="pms-panel pms-panel-sunken mt-1 flex flex-col gap-1">
       {changes.map((change) => (
-        <div key={change.label} className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-2 text-label">
+        <div key={change.label} className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-3 text-label">
           <dt className="break-words text-ink-secondary">{change.label}</dt>
           <dd className="tnum min-w-0 break-words text-ink">
             {change.from !== undefined ? (
@@ -132,18 +134,11 @@ export function GuestActivityLog({ guestId, booking }: {
   }
 
   return (
-    <section aria-label="Activity log" className="min-w-0 pms-card p-3 min-[1440px]:p-5 flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Lucide.History size={16} className="flex-none text-ink-secondary" aria-hidden="true" />
-          <h3 className="min-w-0 flex-1 text-title font-semibold text-ink ">Activity log</h3>
-        </div>
-        {guestId && activity.data && (
-          <span className="flex-none text-micro font-semibold px-2 py-0.5 rounded-md bg-subtle text-ink">
-            {rows.length} {rows.length === 1 ? 'Entry' : 'Entries'}
-          </span>
-        )}
-      </div>
+    <Card className="flex flex-col gap-2" role="region" aria-label="Activity log">
+      <CardTitle
+        title="Activity log"
+        action={guestId && activity.data ? <span className="tnum text-label text-ink-secondary">{rows.length} {rows.length === 1 ? 'entry' : 'entries'}</span> : undefined}
+      />
 
       {guestId && booking ? (
         <SegmentedControl
@@ -161,19 +156,19 @@ export function GuestActivityLog({ guestId, booking }: {
       ) : null}
 
       {!guestId ? (
-        <p className="text-label text-ink-secondary">Select or add a guest to see their activity.</p>
+        <p className="text-label text-ink-secondary">Select or add a guest to see their activity</p>
       ) : activity.error ? (
         <p role="alert" className="text-label text-danger-text">Could not load activity: {activity.error}</p>
       ) : activity.loading && !activity.data ? (
         <CardSkeleton lines={3} label="Loading activity" />
       ) : rows.length === 0 ? (
-        <p className="text-label text-ink-secondary">No activity recorded for this {onlyBooking ? 'booking' : 'Guest'} yet.</p>
+        <p className="text-label text-ink-secondary">No activity recorded for this {onlyBooking ? 'booking' : 'guest'} yet</p>
       ) : (
         <>
           {days.map((group) => (
             <div key={group.day} className="flex flex-col gap-2">
-              {group.day ? <h4 className="text-label font-medium text-ink-secondary">{group.day}</h4> : null}
-              <ol className="flex flex-col gap-4">
+              {group.day ? <h4 className="text-body font-medium text-ink-secondary">{group.day}</h4> : null}
+              <ol className="flex flex-col gap-2">
                 {group.rows.map((row) => <Entry key={row.id} row={row} withReference={!onlyBooking} />)}
               </ol>
             </div>
@@ -185,6 +180,6 @@ export function GuestActivityLog({ guestId, booking }: {
           ) : null}
         </>
       )}
-    </section>
+    </Card>
   );
 }

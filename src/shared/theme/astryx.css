@@ -1,0 +1,320 @@
+/*
+ * The bridge from our theme to Astryx. Every Astryx token points at one of ours, so a preset recolours the
+ * library with the rest of the product. Change colours and sizes in tokens.css, never here.
+ */
+
+:root,
+.pms-rail,
+.pms-table {
+  --color-accent: var(--color-primary);
+  --color-accent-muted: color-mix(in srgb, var(--color-focus) 28%, transparent);
+  --color-on-accent: var(--color-primary-foreground);
+  --color-neutral: var(--color-subtle);
+  --color-background-body: var(--color-page);
+  --color-background-surface: var(--color-surface);
+  --color-background-card: var(--color-surface);
+  --color-background-popover: var(--color-surface);
+  --color-background-muted: var(--color-subtle);
+  --color-background-inverted: var(--color-ink);
+  --color-text-primary: var(--color-ink);
+  --color-text-secondary: var(--color-ink-secondary);
+  --color-text-disabled: var(--color-ink-muted);
+  --color-text-accent: var(--color-primary);
+  --color-text-error: var(--color-danger-text);
+  --color-text-success: var(--color-success-text);
+  --color-text-warning: var(--color-warning-text);
+  --color-text-info: var(--color-info-text);
+  --color-icon-primary: var(--color-ink);
+  --color-icon-secondary: var(--color-ink-secondary);
+  --color-icon-disabled: var(--color-ink-muted);
+  --color-icon-accent: var(--color-primary);
+  --color-icon-error: var(--color-danger-text);
+  --color-icon-success: var(--color-success-text);
+  --color-icon-warning: var(--color-warning-text);
+  --color-icon-info: var(--color-info-text);
+  --color-border-control: color-mix(in srgb, var(--color-ink) 18%, var(--color-surface));
+  --color-border-emphasized: color-mix(in srgb, var(--color-ink) 32%, var(--color-surface));
+  --color-border-error: var(--color-danger-text);
+  --color-border-success: var(--color-success-text);
+  --color-border-warning: var(--color-warning-text);
+  --color-border-info: var(--color-info-text);
+  --color-success: var(--color-success-text);
+  --color-success-muted: var(--color-success-bg);
+  --color-on-success: var(--color-success-foreground);
+  --color-on-success-muted: var(--color-success-text);
+  --color-info: var(--color-info-text);
+  --color-info-muted: var(--color-info-bg);
+  --color-on-info: var(--color-info-foreground);
+  --color-on-info-muted: var(--color-info-text);
+  --color-warning: var(--color-warning-text);
+  --color-warning-muted: var(--color-warning-bg);
+  --color-on-warning: var(--color-warning-foreground);
+  --color-on-warning-muted: var(--color-warning-text);
+  --color-error: var(--color-danger-text);
+  --color-error-muted: var(--color-danger-bg);
+  --color-on-error: var(--color-danger-foreground);
+  --color-on-error-muted: var(--color-danger-text);
+  --color-overlay: var(--color-scrim);
+  --color-overlay-hover: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  --color-overlay-pressed: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  --color-tint-hover: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  --color-track: color-mix(in srgb, var(--color-ink) 22%, var(--color-surface));
+  --color-skeleton: var(--color-subtle);
+
+  --size-element-sm: var(--control-h);
+  --size-element-md: var(--control-h);
+  --size-element-lg: var(--control-h);
+}
+
+:root {
+  --font-family-body: var(--font-sans);
+  --font-family-heading: var(--font-sans);
+  --font-family-code: var(--font-mono);
+
+  --radius-inner: 4px;
+  --radius-element: var(--radius-control);
+  --radius-container: var(--radius-card);
+  --radius-page: var(--radius-modal);
+
+  --shadow-low: var(--shadow-xs);
+  --shadow-med: var(--shadow-popover);
+  --shadow-high: var(--shadow-2xl);
+
+  --text-body-size: var(--fs-body);
+  --text-body-leading: 1.4;
+  --text-label-size: var(--fs-label);
+  --text-label-leading: 1.4;
+  --text-supporting-size: var(--fs-label);
+  --text-supporting-leading: 1.4;
+  --text-large-size: var(--fs-title);
+  --text-heading-1-size: var(--fs-disp3);
+  --text-heading-2-size: var(--fs-title);
+  --text-heading-3-size: var(--fs-title);
+  --text-heading-4-size: var(--fs-body);
+}
+
+@layer components {
+  /* A button whose content the page lays out itself: Astryx's two inner boxes step aside. */
+  .pms-action > span:not([role], [aria-hidden]),
+  .pms-action > span:not([role], [aria-hidden]) > span:only-child {
+    display: contents;
+  }
+
+  /* The current step cannot be pressed, but it is not greyed out. */
+  .pms-bare[aria-current],
+  [aria-current='step'] > .pms-bare {
+    opacity: 1;
+  }
+
+  /* The bare button: no frame, size or colour of its own. The page's classes give it all three. */
+  .pms-bare {
+    display: inline-block;
+    min-width: auto;
+    max-width: none;
+    height: auto;
+    align-items: normal;
+    justify-content: normal;
+    gap: normal;
+    background-image: none;
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    text-align: center;
+    white-space: normal;
+  }
+
+  /* Fields: the frame carries the look, the input inside follows it. */
+  .astryx-field {
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .pms-input > :is(input, textarea) {
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    text-transform: inherit;
+  }
+
+  .pms-input > :is(input, textarea)::placeholder {
+    color: var(--color-ink-secondary);
+  }
+
+  .astryx-field-label {
+    color: var(--color-ink);
+    font-size: var(--fs-label);
+    font-weight: 500;
+  }
+
+  /* The word "Required" stays for screen readers; the eye gets the star the product has always used. */
+  .astryx-field-label > span:has(> [aria-hidden]) {
+    font-size: 0;
+  }
+
+  .astryx-field-label > span:has(> [aria-hidden])::after {
+    margin-left: 2px;
+    color: var(--color-danger-text);
+    content: '*' / '';
+    font-size: var(--fs-label);
+  }
+
+  /* Our table frame already runs to the card's edges. */
+  .astryx-table-scroll-wrapper {
+    width: 100%;
+    margin: 0;
+  }
+
+  /* More choices than fit scroll sideways, so their names stay whole. */
+  .astryx-segmented-control {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: color-mix(in srgb, var(--color-ink) 7%, var(--color-surface));
+  }
+
+  .astryx-segmented-control-item {
+    flex-shrink: 0;
+    padding-inline: 12px;
+    font-size: var(--fs-body);
+  }
+
+  /* Page numbers look like every other button. */
+  .pms-pages button {
+    min-height: var(--btn-h);
+    font-size: var(--fs-body);
+    font-weight: 600;
+  }
+
+  /* Dates and times shrink with their column instead of covering the next field. */
+  .astryx-date-input,
+  .astryx-time-input {
+    min-width: min(100%, 128px);
+  }
+
+  .pms-badge {
+    height: 20px;
+    padding-inline: 6px;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 4px;
+    font-size: var(--fs-label);
+  }
+
+  /* An avatar takes its colours from the name, set by the Avatar part. */
+  .pms-avatar :is(.astryx-avatar, .astryx-avatar *) {
+    color: var(--avatar-ink);
+    font-size: 11px; /* two initials in a 24px circle; the name stands beside it */
+    font-weight: 500;
+  }
+
+  .pms-avatar .astryx-avatar-fallback {
+    border: 1px solid var(--avatar-line);
+    background-color: var(--avatar-bg);
+  }
+
+  /* One line when there is room: icon, title, hint. The text wraps as one piece, so the icon stays beside it. */
+  .pms-empty.astryx-empty-state {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 2px 8px;
+  }
+
+  .pms-empty.astryx-empty-state > div {
+    display: block;
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .pms-empty .astryx-empty-state-title,
+  .pms-empty .astryx-empty-state-description {
+    display: inline;
+    max-width: none;
+  }
+
+  .pms-empty .astryx-empty-state-description {
+    margin-inline-start: 8px;
+  }
+
+  .pms-empty-note .astryx-empty-state-title {
+    color: var(--color-ink-secondary);
+    font-weight: 400;
+  }
+
+  .pms-empty-note.is-danger .astryx-empty-state-title {
+    color: var(--color-danger-text);
+  }
+
+  .astryx-empty-state-title {
+    font-size: var(--fs-body);
+    font-weight: 500;
+  }
+
+  .astryx-empty-state-description {
+    font-size: var(--fs-label);
+  }
+
+  .astryx-tab-list,
+  .astryx-tab {
+    --size-element-sm: 36px;
+    font-size: var(--fs-body);
+  }
+
+  .astryx-popover {
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-popover);
+  }
+
+  .astryx-checkbox-indicator,
+  .astryx-radio-indicator {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* An empty box stays visible, also when it cannot be used. */
+  .astryx-checkbox-indicator:not([data-checked]),
+  .astryx-radio-indicator:not([data-checked]) {
+    border-color: color-mix(in srgb, var(--color-ink) 45%, var(--color-surface));
+  }
+
+  .astryx-radio-indicator-dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  .pms-dialog {
+    border: 1px solid var(--color-border);
+    --radius-container: var(--radius-modal);
+  }
+
+  /* The panel fills its height, so its actions stay at the bottom. */
+  .astryx-drawer > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .pms-dialog-head {
+    padding: 12px 16px;
+  }
+
+  /* Radio choices: cards one under the other, or a grid the page sets. */
+  .pms-radios-row [role='radiogroup'] {
+    flex-direction: row;
+  }
+}
+
+/* The ring belongs to the frame, not to the input inside it. */
+.pms-input > :is(input, textarea):focus-visible {
+  outline: none;
+  box-shadow: none;
+}

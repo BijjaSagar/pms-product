@@ -31,9 +31,9 @@ export function PosSettingsPage() {
   const show = (section: Section, outletId?: string) => setTarget({ section, outletId });
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-5">
-      <SectionNav label="POS settings" className="lg:w-[232px]" groups={groups} active={target.section} onSelect={(section) => show(section)} />
-      <div className="min-w-0 flex-1">
+    <div className="pms-side">
+      <SectionNav label="POS settings" groups={groups} active={target.section} onSelect={(section) => show(section)} />
+      <div>
         {target.section === 'outlets' && <PosOutletsPage onTables={(outletId) => show('tables', outletId)} />}
         {target.section === 'tables' && <PosTablesPage outletId={target.outletId} onOutlets={() => show('outlets')} />}
         {target.section === 'categories' && <PosCategoriesPage />}

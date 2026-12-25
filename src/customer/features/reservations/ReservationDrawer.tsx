@@ -13,6 +13,7 @@ import { useAuth } from '../../../shared/features/auth/AuthContext';
 import { CloseBookingDialog } from './CloseBookingDialog';
 import { StayStepButton, UndoStepButton } from './StayStepControls';
 import { PAYMENT_METHODS } from './stayStep';
+import { showRange } from '../../../shared/utils/date';
 
 /* Reservation status as a badge; the tone comes from the shared status mapping. */
 export function StatusPill({ status }: { status: ReservationStatus }) {
@@ -77,7 +78,7 @@ export function ReservationDrawer({
     const ok = await onEdit(r.recordId ?? r.id, { checkInDate: editCheckIn, checkOutDate: editCheckOut, version: r.version });
     setIsUpdating(false);
     if (ok) {
-      toast('Stay dates updated', { detail: `${editCheckIn} to ${editCheckOut}`, tone: 'success' });
+      toast('Stay dates updated', { detail: showRange(editCheckIn, editCheckOut), tone: 'success' });
       setEditOpen(false);
     }
   };
@@ -110,8 +111,8 @@ export function ReservationDrawer({
 
   return (
     <>
-      <div className="flex flex-col gap-4 text-label text-ink">
-        <div className="flex items-center justify-between border-b pb-3 border-border">
+      <div className="flex flex-col gap-2 text-label text-ink">
+        <div className="flex items-center justify-between border-b pb-2 border-border">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-body text-ink">{r.guest}</span>
             <StatusPill status={r.status} />
@@ -119,7 +120,7 @@ export function ReservationDrawer({
           <span className="font-semibold text-body text-ink">{money(r.total)}</span>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 rounded-md border border-border bg-page p-3">
+        <div className="grid grid-cols-2 gap-3 rounded-control border border-border bg-page p-2">
           <div>
             <span className="text-label text-ink-secondary">Room</span>
             <p className="font-medium text-ink">{r.roomSummary ?? (r.roomNumber ? `Room ${r.roomNumber} (${r.roomType})` : `Unassigned (${r.roomType})`)}</p>
@@ -130,7 +131,7 @@ export function ReservationDrawer({
           </div>
           <div>
             <span className="text-label text-ink-secondary">Stay dates</span>
-            <p className="font-medium text-ink">{r.checkIn} → {r.checkOut} ({r.nights}n)</p>
+            <p className="font-medium text-ink">{r.checkIn} – {r.checkOut} ({r.nights}n)</p>
           </div>
           <div>
             <span className="text-label text-ink-secondary">Guests</span>
@@ -138,7 +139,7 @@ export function ReservationDrawer({
           </div>
         </div>
 
-        <div className="rounded-md border border-border p-3 flex flex-col gap-2">
+        <div className="rounded-control border border-border p-2 flex flex-col gap-2">
           <div className="flex justify-between">
             <span className="text-ink-secondary">Charges (before tax):</span>
             <span className="font-medium text-ink">{money(charges)}</span>
@@ -147,16 +148,16 @@ export function ReservationDrawer({
             <span className="text-ink-secondary">Tax:</span>
             <span className="font-medium text-ink">{money(tax)}</span>
           </div>
-          <div className="flex justify-between border-t border-divider pt-1">
+          <div className="flex justify-between border-t border-hairline pt-1">
             <span className="text-ink-secondary">Total:</span>
             <span className="font-medium text-ink">{money(r.total)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-ink-secondary">Amount Paid:</span>
+            <span className="text-ink-secondary">Amount paid:</span>
             <span className="font-medium text-success-text">{money(r.paid)}</span>
           </div>
-          <div className="flex justify-between font-semibold border-t border-divider pt-1">
-            <span>Balance Due:</span>
+          <div className="flex justify-between font-semibold border-t border-hairline pt-1">
+            <span>Balance due:</span>
             <span className={balance > 0 ? 'text-warning-text' : 'text-ink'}>{money(balance)}</span>
           </div>
           {r.balance < 0 ? (
@@ -166,14 +167,14 @@ export function ReservationDrawer({
             </div>
           ) : null}
           {r.closing ? (
-            <p className="border-t border-divider pt-2 text-ink-secondary">
+            <p className="border-t border-hairline pt-2 text-ink-secondary">
               {r.closing.reason ?? 'No reason was given'} · {Number(r.closing.charge) > 0 ? `charge ${money(Number(r.closing.charge) + Number(r.closing.tax))} with GST` : 'free of charge'}{r.closing.by ? ` · ${r.closing.by}` : ''}
             </p>
           ) : null}
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-2">
+      <div className="mt-2 flex flex-wrap gap-2">
         {r.status === 'Pending' && (
           <Button variant="primary" type="button" className="flex-1 flex items-center justify-center gap-2 cursor-pointer" onClick={() => setStep('confirm')}>
             <Lucide.CheckCircle2 size={16} />
@@ -201,15 +202,15 @@ export function ReservationDrawer({
           </Button>
         )}
         {canClose && (
-          <Button variant="danger" type="button" className="flex items-center justify-center gap-2 cursor-pointer" onClick={() => setStep('no-show')}>
+          <Button variant="secondary" type="button" className="flex-1 flex items-center justify-center gap-2 cursor-pointer" onClick={() => setStep('no-show')}>
             <Lucide.UserX size={16} />
             <span>No-show</span>
           </Button>
         )}
         {canClose && (
-          <Button variant="danger" type="button" className="flex items-center justify-center gap-2 cursor-pointer" onClick={() => setStep('cancel')}>
+          <Button variant="secondary" type="button" className="flex-1 flex items-center justify-center gap-2 cursor-pointer" onClick={() => setStep('cancel')}>
             <Lucide.XCircle size={16} />
-            <span>Cancel</span>
+            <span>Cancel booking</span>
           </Button>
         )}
       </div>
@@ -226,12 +227,12 @@ export function ReservationDrawer({
               Cancel
             </Button>
             <Button variant="primary" type="button" onClick={() => void handleSaveDates()} disabled={isUpdating}>
-              {isUpdating ? 'Saving…' : 'Save Dates'}
+              {isUpdating ? 'Saving…' : 'Save dates'}
             </Button>
           </>
         }
       >
-        <div className="flex flex-col gap-4 py-2">
+        <div className="flex flex-col gap-2 py-2">
           <div>
             <label className="block text-label font-medium text-ink mb-1">Check-in date</label>
             <TextField
@@ -271,7 +272,7 @@ export function ReservationDrawer({
           </>
         }
       >
-        <div className="flex flex-col gap-4 py-2">
+        <div className="flex flex-col gap-2 py-2">
           <div>
             <label className="block text-label font-medium text-ink mb-1" htmlFor="pay-amount">Amount</label>
             <TextField id="pay-amount" type="number" min="0" step="0.01" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} className="w-full" />
@@ -285,7 +286,7 @@ export function ReservationDrawer({
             </SelectField>
           </div>
           <div>
-            <label className="block text-label font-medium text-ink mb-1" htmlFor="pay-ref">Reference (optional)</label>
+            <label className="block text-label font-medium text-ink mb-1" htmlFor="pay-ref">Reference</label>
             <TextField id="pay-ref" value={payReference} maxLength={120} onChange={(e) => setPayReference(e.target.value)} className="w-full" />
           </div>
         </div>

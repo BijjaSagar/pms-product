@@ -49,7 +49,7 @@ export function SignaturePad({ row, guests, busy, onSign, onClose }: { row: Book
         </>
       }
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <dl className="flex flex-col gap-2">
           <Line label="Guests">{guests.join(', ')}</Line>
           <Line label="Stay">{stayText(row)}</Line>
@@ -59,7 +59,7 @@ export function SignaturePad({ row, guests, busy, onSign, onClose }: { row: Book
         {row.terms ? <p className="text-label text-ink-secondary">Cancellation: {row.terms.late} Not arriving: {row.terms.noShow}</p> : null}
         <p className="text-body text-ink">My details are correct, and I follow the rules of the hotel.</p>
         <canvas
-          ref={canvas} width={WIDTH} height={HEIGHT} aria-label="Sign here" className="w-full touch-none rounded-xl border border-dashed border-border cursor-crosshair"
+          ref={canvas} width={WIDTH} height={HEIGHT} aria-label="Sign here" className="w-full touch-none rounded-control border border-dashed border-border cursor-crosshair"
           onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); last.current = point(event); }}
           onPointerMove={draw} onPointerUp={() => { last.current = null; }} onPointerCancel={() => { last.current = null; }}
         />

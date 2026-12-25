@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import * as Lucide from 'lucide-react';
-import { Badge, Card, CardTitle, TableContainer } from '../../../shared/components/ui/display';
+import { Badge, Card, TableContainer } from '../../../shared/components/ui/display';
 import { Field, Switch } from '../../../shared/components/ui/controls';
 import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { Modal } from '../../../shared/components/ui/overlays';
@@ -9,6 +9,9 @@ import { toast } from '../../../shared/utils/toast';
 import { displayError } from '../../../shared/services/errors';
 import { otaChannelApi, type OtaChannel } from '../../../shared/services/otaChannelApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
+import { OpsEmpty } from '../../../shared/components/ui/ops';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 
 function OtaDialog({ ota, nextOrder, onClose, onSaved }: { ota: OtaChannel | null; nextOrder: number; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState(ota?.name ?? '');
@@ -47,7 +50,7 @@ function OtaDialog({ ota, nextOrder, onClose, onSaved }: { ota: OtaChannel | nul
       open
       onClose={onClose}
       title={ota ? `Edit ${ota.name}` : 'Add an OTA'}
-      subtitle="A property can use only the OTAs you enable for it."
+      subtitle="A property can use only the OTAs you enable for it"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>
@@ -57,24 +60,24 @@ function OtaDialog({ ota, nextOrder, onClose, onSaved }: { ota: OtaChannel | nul
             variant="primary"
             onClick={() => void save()}
             disabled={saving}
-            icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Check size={16} />}
+            icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : undefined}
           >
             {saving ? 'Saving…' : ota ? 'Save changes' : 'Add OTA'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-4 py-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-2 gap-y-2 py-2 sm:grid-cols-2">
         <Field label="OTA name" required error={attempted ? errors.name : undefined} className="sm:col-span-2">
           <TextField autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoComplete="off" placeholder="e.g. Booking.com" />
         </Field>
-        <Field label="Region" hint="Shown under the name, e.g. Global or India.">
+        <Field label="Region" hint="Shown under the name, e.g. Global or India">
           <TextField value={region} maxLength={60} onChange={(e) => setRegion(e.target.value)} autoComplete="off" />
         </Field>
-        <Field label="Position" error={attempted ? errors.sortOrder : undefined} hint="Lowest shows first.">
+        <Field label="Position" error={attempted ? errors.sortOrder : undefined} hint="Lowest shows first">
           <TextField inputMode="numeric" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} autoComplete="off" />
         </Field>
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 sm:col-span-2">
+        <div className="pms-panel flex items-center justify-between gap-2 sm:col-span-2">
           <span>
             <span className="block text-body font-medium text-ink">Switched on</span>
             <span className="block text-label text-ink-secondary">Off hides it from every property and stops it being enabled for any.</span>
@@ -82,7 +85,7 @@ function OtaDialog({ ota, nextOrder, onClose, onSaved }: { ota: OtaChannel | nul
           <Switch label="Switched on" checked={isActive} onChange={setIsActive} />
         </div>
         {error ? (
-          <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text sm:col-span-2">
+          <p role="alert" className="pms-notice pms-notice-danger sm:col-span-2">
             {error}
           </p>
         ) : null}
@@ -120,77 +123,71 @@ export function OtaChannelsAdmin() {
   };
 
   return (
-    <Card>
-      <CardTitle
+    <div className="pms-page">
+      <PageHeader
         title="OTA channels"
-        subtitle="The booking channels the platform offers. Switch one off to hide it everywhere."
-        icon={Lucide.Share2}
+        subtitle="The booking channels the platform offers. Switch one off to hide it everywhere"
         action={
           <Button variant="primary" onClick={() => setDialog({ kind: 'edit', ota: null })} icon={<Lucide.Plus size={16} />}>
             Add OTA
           </Button>
         }
       />
-
+      <Card>
       {!list && otas.loading ? (
         <CardSkeleton lines={5} label="Loading OTAs" />
       ) : otas.error && !list ? (
-        <p role="alert" className="py-6 text-center text-label text-danger-text">
+        <p role="alert" className="py-2 text-center text-label text-danger-text">
           Could not load the OTAs: {otas.error}
         </p>
       ) : list && list.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-12 text-center">
-          <Lucide.Share2 size={28} className="text-ink-secondary" aria-hidden="true" />
-          <p className="text-body font-medium text-ink">No OTAs yet</p>
-          <p className="text-label text-ink-secondary">Properties have no channels until at least one active OTA exists and is enabled for them.</p>
-        </div>
+        <OpsEmpty icon={Lucide.Share2} title="No OTAs yet" hint="Properties have no channels until at least one active OTA exists and is enabled for them" />
       ) : list ? (
-        <div className={`mt-3 ${otas.loading ? 'opacity-60' : ''}`} aria-busy={otas.loading}>
-          <TableContainer>
-            <table className="pms-table w-full text-left">
-              <thead>
-                <tr>
-                  <th>OTA</th>
-                  <th>Region</th>
-                  <th>Position</th>
-                  <th>Switched on</th>
-                  <th className="text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
+        <TableContainer busy={otas.loading}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>OTA</TableHeaderCell>
+                  <TableHeaderCell>Region</TableHeaderCell>
+                  <TableHeaderCell>Position</TableHeaderCell>
+                  <TableHeaderCell>Switched on</TableHeaderCell>
+                  <TableHeaderCell className="text-right">Action</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {list.map((ota) => (
-                  <tr key={ota.code}>
-                    <td>
+                  <TableRow key={ota.code}>
+                    <TableCell>
                       <span className="flex items-center gap-2 text-label font-medium text-ink">
                         {ota.name}
                         {!ota.isActive ? (
-                          <Badge tone="neutral" size="sm">
+                          <Badge tone="neutral">
                             Off
                           </Badge>
                         ) : null}
                       </span>
-                    </td>
-                    <td className="text-label text-ink-secondary">{ota.region ?? '—'}</td>
-                    <td className="tnum text-label text-ink-secondary">{ota.sortOrder}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell className="text-ink-secondary">{ota.region ?? '—'}</TableCell>
+                    <TableCell className="tnum text-ink-secondary">{ota.sortOrder}</TableCell>
+                    <TableCell>
                       <Switch label={`${ota.name} switched on`} checked={ota.isActive} disabled={busy === ota.code} onChange={(next) => void toggle(ota, next)} />
-                    </td>
-                    <td className="text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <span className="inline-flex items-center justify-end gap-2">
                         <IconButton title={`Edit ${ota.name}`} aria-label={`Edit ${ota.name}`} onClick={() => setDialog({ kind: 'edit', ota })}>
                           <Lucide.Pencil size={16} />
                         </IconButton>
                       </span>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableContainer>
-        </div>
       ) : null}
 
       {dialog.kind === 'edit' ? <OtaDialog ota={dialog.ota} nextOrder={(list?.reduce((m, o) => Math.max(m, o.sortOrder), 0) ?? 0) + 1} onClose={close} onSaved={saved} /> : null}
-    </Card>
+      </Card>
+    </div>
   );
 }

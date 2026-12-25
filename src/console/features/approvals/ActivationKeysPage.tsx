@@ -3,7 +3,7 @@ import * as Lucide from 'lucide-react';
 import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { ActivationKeyDialog } from '../../../shared/components/ui/ActivationKeyDialog';
 import { Tabs } from '../../../shared/components/ui/controls';
-import { Badge, Card, CardTitle, TableContainer } from '../../../shared/components/ui/display';
+import { Badge, Card, TableContainer } from '../../../shared/components/ui/display';
 import { ConfirmDialog } from '../../../shared/components/ui/overlays';
 import { Button } from '../../../shared/components/ui/primitives';
 import { approvalApi } from '../../../shared/services/approvalApi';
@@ -12,6 +12,10 @@ import { displayError } from '../../../shared/services/errors';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import type { BadgeTone } from '../../../shared/utils/status';
 import { toast } from '../../../shared/utils/toast';
+import { OpsEmpty } from '../../../shared/components/ui/ops';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
+import { showDate } from '../../../shared/utils/date';
 
 type Filter = KeyStatus | 'ALL';
 
@@ -29,8 +33,6 @@ const TABS: Array<{ id: Filter; label: string }> = [
   { id: 'EXPIRED', label: 'Expired' },
   { id: 'REVOKED', label: 'Revoked' },
 ];
-
-const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
 /** SUPER_ADMIN only: every activation key with its status. A key is never shown again after it is issued. */
 export function ActivationKeysPage() {
@@ -69,74 +71,66 @@ export function ActivationKeysPage() {
   };
 
   return (
-    <Card>
-      <CardTitle
+    <div className="pms-page">
+      <PageHeader
         title="Activation keys"
-        subtitle="Each approved property has one key. It works once, and only the last four characters are kept."
-        icon={Lucide.KeyRound}
+        subtitle="Each approved property has one key. It works once, and only the last four characters are kept"
         action={
           <Button variant="secondary" onClick={keys.refresh} icon={<Lucide.RefreshCw size={16} />}>
             Refresh
           </Button>
         }
       />
-      <div className="mt-3">
-        <Tabs label="Key status" active={filter} onChange={setFilter} tabs={TABS} />
-      </div>
-
+      <Tabs label="Key status" active={filter} onChange={setFilter} tabs={TABS} />
+      <Card>
       {!rows && keys.loading ? (
         <CardSkeleton lines={5} label="Loading keys" />
       ) : keys.error && !rows ? (
-        <p role="alert" className="py-6 text-center text-label text-danger-text">
+        <p role="alert" className="py-2 text-center text-label text-danger-text">
           Could not load the keys: {keys.error}
         </p>
       ) : visible.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-12 text-center">
-          <Lucide.KeyRound size={28} className="text-ink-secondary" aria-hidden="true" />
-          <p className="text-body font-medium text-ink">No keys here</p>
-          <p className="text-label text-ink-secondary">A key is issued when you approve a property on Approvals.</p>
-        </div>
+        <OpsEmpty icon={Lucide.KeyRound} title="No keys here" hint="A key is issued when you approve a property on Approvals" />
       ) : (
-        <div className={`mt-3 ${keys.loading ? 'opacity-60' : ''}`} aria-busy={keys.loading}>
-          <TableContainer>
-            <table className="pms-table w-full text-left">
-              <thead>
-                <tr>
-                  <th>Property</th>
-                  <th>Owner</th>
-                  <th>Key</th>
-                  <th>Issued</th>
-                  <th>Expires</th>
-                  <th>Status</th>
-                  <th className="text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
+        <TableContainer busy={keys.loading}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>Property</TableHeaderCell>
+                  <TableHeaderCell>Owner</TableHeaderCell>
+                  <TableHeaderCell>Key</TableHeaderCell>
+                  <TableHeaderCell>Issued</TableHeaderCell>
+                  <TableHeaderCell>Expires</TableHeaderCell>
+                  <TableHeaderCell>Status</TableHeaderCell>
+                  <TableHeaderCell className="text-right">Action</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {visible.map((row) => {
                   const status = STATUS[row.status];
                   const waiting = row.status === 'ISSUED' || row.status === 'EXPIRED';
                   return (
-                    <tr key={row.id}>
-                      <td className="text-label font-medium text-ink">{row.propertyName}</td>
-                      <td className="text-label text-ink-secondary">{row.ownerName}</td>
-                      <td>
+                    <TableRow key={row.id}>
+                      <TableCell className="font-medium text-ink">{row.propertyName}</TableCell>
+                      <TableCell className="text-ink-secondary">{row.ownerName}</TableCell>
+                      <TableCell>
                         <code className="font-mono text-label text-ink-secondary">•••• •••• •••• {row.last4}</code>
-                      </td>
-                      <td className="text-label text-ink-secondary">{day(row.issuedAt)}</td>
-                      <td className="text-label text-ink-secondary">{row.status === 'USED' ? `Used ${day(row.usedAt)}` : row.status === 'REVOKED' ? `Revoked ${day(row.revokedAt)}` : day(row.expiresAt)}</td>
-                      <td>
-                        <Badge tone={status.tone} size="sm" dot>
+                      </TableCell>
+                      <TableCell className="text-ink-secondary">{showDate(row.issuedAt)}</TableCell>
+                      <TableCell className="text-ink-secondary">{row.status === 'USED' ? `Used ${showDate(row.usedAt)}` : row.status === 'REVOKED' ? `Revoked ${showDate(row.revokedAt)}` : showDate(row.expiresAt)}</TableCell>
+                      <TableCell>
+                        <Badge tone={status.tone} dot>
                           {status.label}
                         </Badge>
-                      </td>
-                      <td className="text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         {waiting ? (
                           <span className="inline-flex items-center justify-end gap-2">
                             <Button variant="secondary" disabled={busy === row.id} onClick={() => void reissue(row)} icon={<Lucide.RefreshCw size={16} />}>
                               Issue new
                             </Button>
                             {row.status === 'ISSUED' ? (
-                              <Button variant="danger" disabled={busy === row.id} onClick={() => setRevoking(row)} icon={<Lucide.Ban size={16} />}>
+                              <Button variant="secondary" disabled={busy === row.id} onClick={() => setRevoking(row)} icon={<Lucide.Ban size={16} />}>
                                 Revoke
                               </Button>
                             ) : null}
@@ -144,14 +138,13 @@ export function ActivationKeysPage() {
                         ) : (
                           <span className="text-label text-ink-secondary">—</span>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableContainer>
-        </div>
       )}
 
       <ConfirmDialog
@@ -165,6 +158,7 @@ export function ActivationKeysPage() {
         danger
       />
       <ActivationKeyDialog issued={shown} onClose={() => setShown(null)} />
-    </Card>
+      </Card>
+    </div>
   );
 }
