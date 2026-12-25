@@ -142,6 +142,7 @@ function ShiftPanel({ outlet }: { outlet: Named }) {
             </Field>
             <Button
               variant={shift ? 'secondary' : 'primary'}
+              className="flex-none"
               disabled={!ready}
               onClick={() =>
                 void (shift ? closeShift(shift.id, Number(amount)) : openShift(outlet.id, Number(amount))).then((done) => {

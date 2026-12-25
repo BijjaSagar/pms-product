@@ -29,7 +29,7 @@ export function DayLogButton({
       onClick={onClick}
       title={label}
       aria-label={label}
-      className={`flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-control border transition-[filter] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${palette}`}
+      className={`flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-control border transition-[filter] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${palette}`}
     >
       {icon}
     </Button>

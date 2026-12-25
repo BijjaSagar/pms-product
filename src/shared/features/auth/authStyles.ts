@@ -1,6 +1,6 @@
 import { fieldClass } from '../../components/ui/formStyles';
 
-/** The shared field, a little taller than the app's 32px so the sign-in and register forms feel roomier. */
+/** The shared field; phones use a larger text so iOS does not zoom the page on focus. */
 export const SIGN_IN_FIELD = `${fieldClass} !min-h-8 max-md:text-title md:!min-h-8`;
 
 /** The submit button: as tall as the fields, with the same small corner radius as them (the shared Button is fully rounded). */

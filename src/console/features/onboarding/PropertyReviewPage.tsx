@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as Lucide from 'lucide-react';
-import { EYEBROW, HEADING } from '../../../shared/components/brand/brandStyles';
+import { HEADING } from '../../../shared/components/brand/brandStyles';
 import { PropertyStatusBadge } from '../../../shared/components/ui/PropertyStatusBadge';
 import { Button } from '../../../shared/components/ui/primitives';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
@@ -69,7 +69,6 @@ export function PropertyReviewPage() {
     <AuthLayout sectionLabel="Property under review">
       <header>
         <Lucide.Hourglass size={20} className="flex-none text-ink-secondary" aria-hidden="true" />
-        <p className={`${EYEBROW} mt-2`}>{sentBack ? 'Needs changes' : 'Under review'}</p>
         <h1 className={`mt-2 text-disp1 font-semibold leading-tight text-ink ${HEADING}`}>
           {sentBack ? 'Your property was sent back' : 'Your property is submitted for review'}
         </h1>

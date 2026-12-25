@@ -6,7 +6,7 @@
 :root,
 .pms-rail,
 .pms-table {
-  --color-accent: var(--color-primary);
+  --color-accent: var(--color-primary-fill);
   --color-accent-muted: color-mix(in srgb, var(--color-focus) 28%, transparent);
   --color-on-accent: var(--color-primary-foreground);
   --color-neutral: var(--color-subtle);
@@ -19,7 +19,7 @@
   --color-text-primary: var(--color-ink);
   --color-text-secondary: var(--color-ink-secondary);
   --color-text-disabled: var(--color-ink-muted);
-  --color-text-accent: var(--color-primary);
+  --color-text-accent: var(--color-primary-text);
   --color-text-error: var(--color-danger-text);
   --color-text-success: var(--color-success-text);
   --color-text-warning: var(--color-warning-text);
@@ -27,7 +27,7 @@
   --color-icon-primary: var(--color-ink);
   --color-icon-secondary: var(--color-ink-secondary);
   --color-icon-disabled: var(--color-ink-muted);
-  --color-icon-accent: var(--color-primary);
+  --color-icon-accent: var(--color-primary-text);
   --color-icon-error: var(--color-danger-text);
   --color-icon-success: var(--color-success-text);
   --color-icon-warning: var(--color-warning-text);
@@ -242,6 +242,13 @@
 
   .pms-empty .astryx-empty-state-description {
     margin-inline-start: 8px;
+  }
+
+  @media (max-width: 639px) {
+    .pms-empty :is(.astryx-empty-state-title, .astryx-empty-state-description) {
+      display: block;
+      margin-inline: 0;
+    }
   }
 
   .pms-empty-note .astryx-empty-state-title {

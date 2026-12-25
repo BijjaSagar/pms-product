@@ -396,7 +396,7 @@ export function NightAudit({ go }: NightAuditProps) {
                     <span
                       className={`w-6 h-6 rounded-full flex items-center justify-center font-semibold text-label ${
                         auditStep === s.step
-                          ? 'bg-primary text-white shadow-xs'
+                          ? 'bg-primary text-primary-foreground'
                           : auditStep > s.step
                           ? 'bg-success-bg text-success-text'
                           : 'bg-ink/5 text-ink-secondary'

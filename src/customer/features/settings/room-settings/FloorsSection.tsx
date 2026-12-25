@@ -175,7 +175,7 @@ export function FloorsSection({
       <Card>
         <CardTitle
           title="Floor management"
-          subtitle="Set the floors, then the rooms on each, and link every room to an offering"
+          subtitle="Set the floors, then the rooms on each, and link every room to a category"
           action={
             <Button
               variant="primary"
@@ -248,7 +248,7 @@ export function FloorsSection({
               <>
                 <span className="font-medium text-ink">{drawn.length}</span>
                 {totalRooms ? ` of ${totalRooms}` : ''} rooms drawn on {floorCount} floor{floorCount === 1 ? '' : 's'} ·{' '}
-                <span className="font-medium text-ink">{assignedCount}</span> linked to an offering
+                <span className="font-medium text-ink">{assignedCount}</span> linked to a category
               </>
             )}
           </p>
@@ -258,23 +258,18 @@ export function FloorsSection({
           <OpsEmpty icon={Lucide.Building2} title="The building appears here once you set the number of floors." />
         ) : (
           <>
-            <ol className="flex flex-col gap-2" aria-label="Building floors, top floor first">
+            <ol className="pms-rows" aria-label="Building floors, top floor first">
               {floors.map((floor) => {
                 const count = roomsOn(floor);
                 const linked = Array.from({ length: count }, (_, i) => i + 1).filter((i) => roomFor(floor, i)).length;
                 return (
-                  <li key={floor} className="pms-panel overflow-hidden !p-0">
-                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-b border-hairline bg-subtle px-2 py-2">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-8 min-w-8 items-center justify-center rounded-control bg-primary px-2 text-body font-semibold text-primary-foreground tnum">
-                          {floor}
-                        </span>
-                        <div>
-                          <p className="text-body font-medium leading-tight text-ink">Floor {floor}</p>
-                          <p className="text-label text-ink-secondary">
-                            {count === 0 ? 'No rooms yet' : `${linked} of ${count} linked`}
-                          </p>
-                        </div>
+                  <li key={floor} className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="pms-pair">
+                        <h3 className="text-body font-semibold text-ink">Floor {floor}</h3>
+                        <p className="text-label text-ink-secondary">
+                          {count === 0 ? 'No rooms yet' : `${linked} of ${count} linked`}
+                        </p>
                       </div>
                       <Stepper
                         label={`Rooms on floor ${floor}`}
@@ -290,7 +285,7 @@ export function FloorsSection({
                       <EmptyNote>Add rooms to this floor to draw them</EmptyNote>
                     ) : (
                       <ul
-                        className="grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-3 p-2"
+                        className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2"
                         aria-label={`Rooms on floor ${floor}`}
                       >
                         {Array.from({ length: count }, (_, i) => {
@@ -304,14 +299,14 @@ export function FloorsSection({
                                 disabled={!canSave}
                                 title={room ? `${number} · ${room.name}` : `Link a room to ${number}`}
                                 aria-label={room ? `Room ${number}, ${room.name}. Change` : `Room ${number}, not linked. Link a room`}
-                                className={`flex h-full min-h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-control border px-2 py-2 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${
+                                className={`flex h-full min-h-12 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-control border px-2 py-2 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${
                                   room
-                                    ? 'border-primary/30 bg-primary/5 text-ink hover:bg-primary/10'
-                                    : 'border-dashed border-border bg-surface text-ink-secondary hover:border-primary/40 hover:bg-hover-surface'
+                                    ? 'border-border bg-surface text-ink hover:bg-subtle'
+                                    : 'border-dashed border-warning-text/50 bg-warning-bg/40 text-ink hover:bg-warning-bg'
                                 }`}
                               >
                                 <span className="text-body font-semibold tnum">{number}</span>
-                                <span className={`w-full truncate text-label ${room ? 'text-ink-secondary' : 'text-ink-secondary'}`}>
+                                <span className={`w-full truncate text-label ${room ? 'text-ink-secondary' : 'text-warning-text'}`}>
                                   {room ? room.name : 'Choose category'}
                                 </span>
                               </Button>
@@ -325,13 +320,13 @@ export function FloorsSection({
               })}
             </ol>
 
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-ink-secondary">
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-ink-secondary">
               <span className="inline-flex items-center gap-2">
-                <span className="h-3 w-3 rounded border border-primary/30 bg-primary/5" aria-hidden="true" />
-                Linked to an offering
+                <span className="h-3 w-3 rounded border border-border bg-surface" aria-hidden="true" />
+                Linked to a category
               </span>
               <span className="inline-flex items-center gap-2">
-                <span className="h-3 w-3 rounded border border-dashed border-border" aria-hidden="true" />
+                <span className="h-3 w-3 rounded border border-dashed border-warning-text/50 bg-warning-bg/40" aria-hidden="true" />
                 Not linked yet
               </span>
               <span>Select a room to choose or change its category.</span>
@@ -346,7 +341,7 @@ export function FloorsSection({
         open={picked !== null}
         onClose={() => setPicked(null)}
         title={picked ? `Room ${roomNumber(picked.floor, picked.index)}` : 'Room'}
-        subtitle={picked ? `Floor ${picked.floor} · choose the offering this room belongs to` : undefined}
+        subtitle={picked ? `Floor ${picked.floor} · choose the category this room belongs to` : undefined}
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setPicked(null)}>
@@ -363,11 +358,11 @@ export function FloorsSection({
             <RadioChoices
               cards
               hideLabel
-              label="Room offering"
+              label="Room category"
               value={pickedRoomId}
               onChange={setPickedRoomId}
               options={[
-                { value: '', title: 'Not linked', text: 'Leave this room without an offering' },
+                { value: '', title: 'Not linked', text: 'Leave this room without a category' },
                 ...options.map((r) => ({
                   value: r.id,
                   title: r.name,
@@ -379,7 +374,7 @@ export function FloorsSection({
 
             {rooms.length === 0 ? (
               <p className="rounded-control bg-subtle px-2 py-2 text-label text-ink-secondary">
-                This property has no room offerings yet, so there is nothing to link.
+                This property has no room categories yet, so there is nothing to link.
               </p>
             ) : null}
           </div>

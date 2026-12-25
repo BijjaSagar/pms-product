@@ -122,10 +122,10 @@ export function HousekeepingTasks() {
       <SummaryStrip
         label="Cleaning summary"
         items={[
-          { label: 'To clean', value: String(tasks.length), hint: 'open jobs', tone: 'primary' },
-          { label: 'Started', value: String(started), hint: 'being cleaned now', tone: 'info' },
-          { label: 'Urgent', value: String(urgent), hint: 'do these first', tone: urgent > 0 ? 'danger' : 'neutral' },
-          { label: 'Not given out', value: String(unassigned), hint: 'nobody has these yet', tone: unassigned > 0 ? 'warning' : 'neutral' },
+          { label: 'To clean', value: String(tasks.length), hint: 'Open jobs', tone: 'primary' },
+          { label: 'Started', value: String(started), hint: 'Being cleaned now', tone: 'info' },
+          { label: 'Urgent', value: String(urgent), hint: 'Do these first', tone: urgent > 0 ? 'danger' : 'neutral' },
+          { label: 'Not given out', value: String(unassigned), hint: 'Nobody has these yet', tone: unassigned > 0 ? 'warning' : 'neutral' },
         ]}
       />
 

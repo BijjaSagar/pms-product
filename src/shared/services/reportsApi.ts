@@ -54,7 +54,10 @@ export const reportsApi = {
     await syncReservations(requireActivePropertyId(), { checkInTo: to, checkOutFrom: from });
     return store.revenueReport(from, to);
   },
-  movement: async (from: string, to: string) => store.movementReport(from, to),
+  movement: async (from: string, to: string) => {
+    await syncReservations(requireActivePropertyId(), { checkInTo: to, checkOutFrom: from });
+    return store.movementReport(from, to);
+  },
   /** Null when the property keeps no housekeeping on the server, or the person may not read it. */
   housekeeping: async (from: string, to: string): Promise<HousekeepingWorkload | null> => {
     const propertyId = requireActivePropertyId();

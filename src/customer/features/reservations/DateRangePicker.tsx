@@ -125,11 +125,11 @@ export function DateRangePicker({ from, to, onChange }: DateRange & { onChange: 
                   onMouseEnter={() => setHovered(day)}
                   className={`h-8 w-full text-label tnum transition-colors cursor-pointer ${
                     isEndpoint
-                      ? 'rounded-control bg-[var(--color-primary)] font-semibold text-primary-foreground'
+                      ? 'rounded-control bg-primary font-semibold text-primary-foreground'
                       : inRange
                         ? 'bg-[var(--color-muted-surface)] text-ink'
                         : 'rounded-control text-ink hover:bg-page'
-                  } ${isToday && !isEndpoint ? 'ring-1 ring-inset ring-[var(--color-primary)]/50' : ''}`}
+                  } ${isToday && !isEndpoint ? 'ring-1 ring-inset ring-primary/50' : ''}`}
                 >
                   {Number(day.slice(8))}
                 </Button>

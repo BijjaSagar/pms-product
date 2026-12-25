@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
+import * as Lucide from 'lucide-react';
+import { useAuth } from '../../../../shared/features/auth/AuthContext';
 import { mealPlanApi, type MealPlanDetails } from '../../../../shared/services/mealPlanApi';
 import { useApiResource } from '../../../../shared/services/useApiResource';
 import { displayError } from '../../../../shared/services/errors';
 import { toast } from '../../../../shared/utils/toast';
-import { TextField } from '../../../../shared/components/ui/primitives';
+import { Button, TextField } from '../../../../shared/components/ui/primitives';
 import { Card, TableContainer } from '../../../../shared/components/ui/display';
 import { TableStateRows } from '../../../../shared/components/feedback/Skeleton';
 import { PageHeader } from '../../../../shared/components/layout/PageHeader';
@@ -13,7 +15,7 @@ type NameField = 'displayName' | 'shortDisplayName';
 
 const MAX_LENGTH: Record<NameField, number> = { displayName: 60, shortDisplayName: 10 };
 
-/** Text that turns into an input on double-click (or Enter), and saves on Enter or blur. */
+/** Text that turns into an input when pressed, and saves on Enter or blur. */
 function EditableText({
   value,
   label,
@@ -52,21 +54,18 @@ function EditableText({
     );
   }
 
+  if (!canEdit) return <span className="block py-0.5">{value}</span>;
   return (
-    <span
-      role={canEdit ? 'button' : undefined}
-      tabIndex={canEdit ? 0 : undefined}
-      title={canEdit ? 'Double-click to edit' : undefined}
-      onDoubleClick={canEdit ? () => setDraft(value) : undefined}
-      onKeyDown={canEdit ? (e) => e.key === 'Enter' && setDraft(value) : undefined}
-      className={canEdit ? 'block cursor-text rounded px-1 py-0.5 hover:bg-subtle' : 'block px-1 py-0.5'}
-    >
+    <Button variant="bare" onClick={() => setDraft(value)} aria-label={`Change ${label.toLowerCase()}: ${value}`} className="flex cursor-pointer items-center gap-2 rounded-control py-0.5 text-left hover:text-primary">
       {value}
-    </span>
+      <Lucide.Pencil size={14} className="flex-none text-ink-secondary" aria-hidden="true" />
+    </Button>
   );
 }
 
-export function MealPlansTab({ propertyId, canEdit }: { propertyId: string; canEdit: boolean }) {
+export function MealPlansTab({ propertyId }: { propertyId: string }) {
+  // The server keeps one list for every property and lets only the platform owner rename it.
+  const canEdit = useAuth().me?.user.role === 'SUPER_ADMIN';
   const load = useCallback(() => mealPlanApi.list(propertyId), [propertyId]);
   const resource = useApiResource(load);
   // Saved renames sit on top of what was loaded, so the table never reloads.
@@ -83,7 +82,7 @@ export function MealPlansTab({ propertyId, canEdit }: { propertyId: string; canE
 
   return (
     <div className="pms-page">
-      <PageHeader title="Meal plans" subtitle="How each meal plan is named. Double-click a name to change it" />
+      <PageHeader title="Meal plans" subtitle={canEdit ? 'How each meal plan is named, in every property' : 'How each meal plan is named. The names are shared by every property, so only the platform owner can change them'} />
       <Card>
       <TableContainer>
         <Table>

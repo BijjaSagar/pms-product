@@ -37,10 +37,10 @@ function CategoryRow({
 }) {
   const flags = flagsOf(room);
   return (
-    <li className="pms-row pms-panel group flex flex-col gap-2 hover:border-primary/30 hover:bg-hover-surface/40 md:flex-row md:items-center md:gap-2">
+    <li className="flex flex-col gap-2 md:flex-row md:items-center">
       <div className="flex min-w-0 flex-1 items-start gap-2">
         <span
-          className="flex h-8 w-8 flex-none items-center justify-center rounded-control bg-primary/10 text-body font-semibold text-primary tnum"
+          className="tnum w-6 flex-none text-center text-body leading-5 text-ink-secondary"
           aria-label={`Position ${index + 1} on the smart chart`}
         >
           {index + 1}
@@ -73,11 +73,8 @@ function CategoryRow({
         </div>
       </div>
 
-      <div className="flex flex-none items-center justify-between gap-2 border-t border-hairline pt-2 md:justify-end md:border-0 md:pt-0">
-        <div className="text-left md:min-w-[4.5rem] md:text-right">
-          <p className="text-title font-semibold leading-none text-ink tnum">{room.roomCount}</p>
-          <p className="text-label text-ink-secondary">{room.roomCount === 1 ? 'room' : 'rooms'}</p>
-        </div>
+      <div className="flex flex-none items-center justify-between gap-2 max-md:pl-8 md:justify-end">
+        <p className="tnum text-body text-ink md:min-w-[4.5rem] md:text-right">{plural(room.roomCount, 'room')}</p>
         <div className="flex items-center gap-2">
           <IconButton
             title={`Move ${room.name} up`}
@@ -137,7 +134,7 @@ export function CategoryOrderList({
           <EmptyNote tone={error ? 'danger' : undefined}>{error ?? 'No room categories yet'}</EmptyNote>
         )
       ) : (
-        <ol className="flex flex-col gap-2">
+        <ol className="pms-rows">
           {rooms.map((room, index) => (
             <CategoryRow
               key={room.id}

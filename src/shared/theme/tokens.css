@@ -18,6 +18,12 @@
   --color-subtle: color-mix(in srgb, var(--color-ink) 4%, var(--color-surface));
   --color-hairline: color-mix(in srgb, var(--color-ink) 10%, var(--color-surface));
 
+  /* The preset's main colour where words are involved: as a ground under white text, and as the colour of
+     small text. Both stay inside the preset's own steps; Sky Blue needs its deeper ones to be readable. */
+  --color-primary-fill: var(--color-primary);
+  --color-primary-fill-hover: var(--color-primary-hover);
+  --color-primary-text: var(--color-primary-hover);
+
   /* The navigation rail: the active theme's own dark accent, deepened. Follows every preset. */
   --color-rail: color-mix(in srgb, var(--color-dark-accent) 58%, var(--color-ink));
 
@@ -90,7 +96,7 @@
   --color-hover-surface: #f5f5f5;
   --color-muted-surface: #ffebee;
   --color-ink: #0f172a;
-  --color-ink-secondary: #64748b;
+  --color-ink-secondary: #586779;
   --color-ink-muted: #94a3b8;
   --color-ink-disabled: #cbd5e1;
   --color-border: #e0e0e0;
@@ -118,13 +124,16 @@
   --color-hover-surface: #f0f9ff;
   --color-muted-surface: #e0f2fe;
   --color-ink: #0f172a;
-  --color-ink-secondary: #64748b;
+  --color-ink-secondary: #586779;
   --color-ink-muted: #94a3b8;
   --color-ink-disabled: #cbd5e1;
   --color-border: #bfe6f8;
   --color-divider: #e3f3fd;
-  --color-focus: #0ea5e9;
+  --color-focus: #0284c7;
   --color-selection: rgb(14 165 233 / 0.18);
+  --color-primary-fill: color-mix(in srgb, var(--color-primary-hover) 60%, var(--color-primary-active));
+  --color-primary-fill-hover: var(--color-primary-active);
+  --color-primary-text: color-mix(in srgb, var(--color-primary-hover) 35%, var(--color-primary-active));
 }
 
 /* ================= Theme B — Luxury Beige & Taupe ================= */
@@ -142,7 +151,7 @@
   --color-hover-surface: #f3ece3;
   --color-muted-surface: #f0e8de;
   --color-ink: #0f172a;
-  --color-ink-secondary: #64748b;
+  --color-ink-secondary: #586779;
   --color-ink-muted: #94a3b8;
   --color-ink-disabled: #cbd5e1;
   --color-border: #e7ded3;
@@ -166,7 +175,7 @@
   --color-hover-surface: #eef3ef;
   --color-muted-surface: #e9efeb;
   --color-ink: #0f172a;
-  --color-ink-secondary: #64748b;
+  --color-ink-secondary: #586779;
   --color-ink-muted: #94a3b8;
   --color-ink-disabled: #cbd5e1;
   --color-border: #e2e8e2;
@@ -190,7 +199,7 @@
   --color-hover-surface: #eef2f7;
   --color-muted-surface: #e8edf2;
   --color-ink: #0f172a;
-  --color-ink-secondary: #64748b;
+  --color-ink-secondary: #586779;
   --color-ink-muted: #94a3b8;
   --color-ink-disabled: #cbd5e1;
   --color-border: #dce4ec;
@@ -214,7 +223,7 @@
   --color-hover-surface: #ecf3f0;
   --color-muted-surface: #e6eeeb;
   --color-ink: #0f172a;
-  --color-ink-secondary: #64748b;
+  --color-ink-secondary: #586779;
   --color-ink-muted: #94a3b8;
   --color-ink-disabled: #cbd5e1;
   --color-border: #dde7e2;
@@ -238,7 +247,7 @@
   --color-hover-surface: #f0f3ea;
   --color-muted-surface: #e9eee5;
   --color-ink: #0f172a;
-  --color-ink-secondary: #64748b;
+  --color-ink-secondary: #586779;
   --color-ink-muted: #94a3b8;
   --color-ink-disabled: #cbd5e1;
   --color-border: #e2e5d9;
@@ -262,7 +271,7 @@
   --color-hover-surface: #f2edf7;
   --color-muted-surface: #f0ebf5;
   --color-ink: #0f172a;
-  --color-ink-secondary: #64748b;
+  --color-ink-secondary: #586779;
   --color-ink-muted: #94a3b8;
   --color-ink-disabled: #cbd5e1;
   --color-border: #e5dfec;
@@ -286,7 +295,7 @@
   --color-hover-surface: #e8f0fe;
   --color-muted-surface: #dbeafe;
   --color-ink: #0f172a;
-  --color-ink-secondary: #64748b;
+  --color-ink-secondary: #586779;
   --color-ink-muted: #94a3b8;
   --color-ink-disabled: #cbd5e1;
   --color-border: #cbddf0;
@@ -310,7 +319,7 @@
   --color-hover-surface: #f5f5f5;
   --color-muted-surface: #ffebee;
   --color-ink: #0f172a;
-  --color-ink-secondary: #64748b;
+  --color-ink-secondary: #586779;
   --color-ink-muted: #94a3b8;
   --color-ink-disabled: #cbd5e1;
   --color-border: #e0e0e0;

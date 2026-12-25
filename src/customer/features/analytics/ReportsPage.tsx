@@ -24,7 +24,7 @@ import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { SummaryStrip } from '../../../shared/components/ui/SummaryStrip';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 import { showDate, showRange } from '../../../shared/utils/date';
-import { EmptyNote } from '../../../shared/components/ui/ops';
+import { EmptyNote, OpsEmpty } from '../../../shared/components/ui/ops';
 import { useKept, useSection } from '../../../shared/navigation/address';
 
 const RANGES = ['7 days', '14 days', '30 days'] as const;
@@ -114,7 +114,7 @@ export function Reports({
     const rooms = data?.flash.rooms;
     const total = rooms?.total ?? 0;
     const parts: Array<{ label: string; count: number; stroke: string; dot: string }> = [
-      { label: 'Occupied', count: rooms?.occupied ?? 0, stroke: CHART_COLORS.primary, dot: 'bg-primary' },
+      { label: 'Occupied', count: rooms?.occupied ?? 0, stroke: 'var(--color-ink)', dot: 'bg-ink' },
       { label: 'Ready', count: rooms?.ready ?? 0, stroke: CHART_COLORS.success, dot: 'bg-success-text' },
       { label: 'Dirty', count: rooms?.dirty ?? 0, stroke: CHART_COLORS.warning, dot: 'bg-warning-text' },
       { label: 'To inspect', count: rooms?.toInspect ?? 0, stroke: CHART_COLORS.info, dot: 'bg-info-text' },
@@ -220,16 +220,15 @@ export function Reports({
           {/* 14-Day Demand Forecast & Room Status Distribution */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
             {/* 14-Day Demand Forecast Chart */}
-            <Card className="lg:col-span-8">
+            <Card className="flex flex-col lg:col-span-8">
               <div className="contents">
                 <div className="pms-card-head">
                   <div className="flex min-w-0 flex-wrap items-baseline gap-x-2"><h2 className="text-title font-semibold text-ink">Booked occupancy & rate (next 14 nights)</h2><p className="text-label text-ink-secondary">Bookings held now, and the average rate they were booked at</p></div>
 
-                  {/* Legend & Tab Trigger */}
-                  <div className="flex items-center gap-2">
-                    <div className="pms-panel pms-panel-sunken flex items-center gap-2 text-label text-ink-secondary">
+                  {/* Legend */}
+                    <div className="flex items-center gap-3 text-label text-ink-secondary">
                       <span className="flex items-center gap-2 font-medium">
-                        <span className="h-2.5 w-2.5 rounded-xs bg-[var(--color-primary)]" />
+                        <span className="h-2.5 w-2.5 rounded-xs bg-primary" />
                         <span className="whitespace-nowrap">Occupancy %</span>
                       </span>
                       {showRates && (
@@ -239,20 +238,10 @@ export function Reports({
                         </span>
                       )}
                     </div>
-
-                    <Button variant="secondary"
-                      type="button"
-                      onClick={() => setActiveTab('occupancy')}
-                      className="cursor-pointer transition-colors flex items-center gap-1"
-                    >
-                      <span>Deep dive</span>
-                      <Lucide.ArrowRight size={14} className="text-ink-secondary" />
-                    </Button>
-                  </div>
                 </div>
 
                 {/* Bar + Line Combo Chart */}
-                <div className="relative h-48 w-full flex items-end pt-2">
+                {peak ? <div className="relative h-48 w-full flex items-end pt-2">
                   {/* Y-axis left lines */}
                   <div className="absolute inset-0 flex flex-col justify-between text-label text-ink-secondary pointer-events-none select-none">
                     <div className="border-b border-dashed border-hairline pb-0.5">100%</div>
@@ -271,14 +260,14 @@ export function Reports({
                   {/* 14 Day Bars */}
                   <div className="relative z-10 w-full pl-7 pr-8 flex items-end justify-between h-40">
                     {forecast.map((item, index) => (
-                      <div key={item.date} className="flex flex-col items-center flex-1 h-full justify-end group relative">
+                      <div key={item.date} className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end">
                         {/* Tooltip on hover */}
-                        <div className="hidden group-hover:block absolute -top-5 text-label font-semibold bg-ink text-white rounded-control px-2 py-0.5 pointer-events-none z-30 whitespace-nowrap shadow-md">
+                        <div className="hidden group-hover:block absolute -top-5 text-label font-semibold bg-ink text-surface rounded-control px-2 py-0.5 pointer-events-none z-30 whitespace-nowrap shadow-md">
                           {item.day} {item.month}: {item.occupancyPct}%{item.adr === null ? '' : ` · ${formatCurrency(item.adr, currencyCode)}`}
                         </div>
                         {/* The bar */}
                         <div
-                          className="w-3.5 sm:w-5 md:w-6 rounded-t bg-[var(--color-primary)] group-hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer"
+                          className="w-3.5 sm:w-5 md:w-6 rounded-t bg-primary group-hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer"
                           style={{ height: `${item.occupancyPct}%` }}
                         />
                         <span className={`text-label text-ink-secondary mt-1 leading-tight text-center font-medium ${index % 2 ? 'max-sm:invisible' : ''}`}>
@@ -303,10 +292,10 @@ export function Reports({
                       ))}
                     </svg>
                   </div>
-                </div>
+                </div> : <OpsEmpty icon={Lucide.CalendarRange} title="No bookings in the next 14 nights" hint="Each night shows here as rooms are booked for it" />}
               </div>
 
-              <div className="pt-2 mt-2 border-t border-hairline flex items-center justify-between text-label text-ink-secondary">
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-label text-ink-secondary">
                 <span className="text-label text-ink-secondary">{peak ? `Busiest night: ${peak.day} ${peak.month} (${peak.occupancyPct}% booked${peak.adr === null ? '' : ` · ${formatCurrency(peak.adr, currencyCode)} ADR`})` : 'No bookings in the next 14 nights'}</span>
                 <Button variant="secondary"
                   type="button"
@@ -319,9 +308,9 @@ export function Reports({
             </Card>
 
             {/* Room Status Overview (Donut Chart) */}
-            <Card className="lg:col-span-4">
+            <Card className="flex flex-col lg:col-span-4">
               <div className="contents">
-                <CardTitle title="Room status breakdown" subtitle="Live operational room allocation" badge={<span className="tnum text-body text-ink-secondary">{roomSlices.total} Rooms</span>} />
+                <CardTitle title="Room status breakdown" subtitle="Live operational room allocation" />
 
                 <div className="flex items-center justify-between gap-2 py-2">
                   {/* SVG Donut Chart */}
@@ -354,8 +343,8 @@ export function Reports({
                 </div>
               </div>
 
-              <div className="pt-2 mt-2 border-t border-hairline flex items-center justify-between text-label">
-                <span className="text-label text-ink-secondary">Available to sell: 10 units</span>
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-label">
+                <span className="text-label text-ink-secondary">{data ? `${data.flash.rooms.ready} ready to sell tonight` : ''}</span>
                 <Button variant="secondary"
                   type="button"
                   onClick={() => go({ view: 'room-overview' })}
@@ -510,15 +499,18 @@ export function Reports({
           {/* Occupancy Trend BarChart */}
           <Card>
             <CardTitle
-              title={`Occupancy trend (${occRange})`}
+              title="Occupancy"
               subtitle={occupancy ? `${showRange(occupancy.from, occupancy.to)}` : 'Loading occupancy data…'}
             />
             {occupancy ? (
               <div>
-                <BarChart
-                  label={`Occupancy over ${occRange}`}
-                  data={[{ label: occRange, value: Number(occupancy.occupancyPct), highlight: true }]}
-                />
+                <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="tnum text-disp3 font-semibold text-ink">{occupancy.occupancyPct}%</span>
+                  <span className="tnum text-ink-secondary">{occupancy.soldRoomNights} of {occupancy.availableRoomNights} room nights sold</span>
+                </p>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10" aria-hidden="true">
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Number(occupancy.occupancyPct))}%` }} />
+                </div>
               </div>
             ) : null}
           </Card>
@@ -528,7 +520,7 @@ export function Reports({
             <Card>
               <CardTitle
                 title="Sold and unsold inventory"
-                subtitle="Room-night utilization in this selected range"
+                subtitle="How the room nights in this range were used"
               />
               {occupancy ? (
                 <div>
@@ -536,7 +528,7 @@ export function Reports({
                     label="Sold versus unsold room nights"
                     slices={[
                       { label: 'Sold', value: occupancy.soldRoomNights, color: 'var(--color-primary)' },
-                      { label: 'Unsold', value: occupancy.unsoldRoomNights, color: CHART_COLORS.warning },
+                      { label: 'Unsold', value: occupancy.unsoldRoomNights, color: 'color-mix(in srgb, var(--color-ink) 16%, var(--color-surface))' },
                     ]}
                   />
                 </div>
@@ -566,12 +558,12 @@ export function Reports({
                     {occupancy.reconciliation.matches ? (
                       <span className="flex items-center gap-2 text-success-text font-semibold text-label bg-success-bg px-2 py-1 rounded-control">
                         <Lucide.CheckCircle2 size={16} />
-                        <span>Balanced & verified</span>
+                        <span>Within the rooms you have</span>
                       </span>
                     ) : (
                       <span className="flex items-center gap-2 text-warning-text font-semibold text-label bg-warning-bg px-2 py-1 rounded-control">
                         <Lucide.AlertTriangle size={16} />
-                        <span>Discrepancy found</span>
+                        <span>More nights sold than rooms</span>
                       </span>
                     )}
                   </div>
@@ -640,6 +632,7 @@ export function Reports({
               <div>
                 <BarChart
                   label="Revenue components"
+                  format={(value) => formatCurrency(value, currencyCode)}
                   data={[
                     { label: 'Room revenue', value: Number(revenue.roomRevenue) },
                     { label: 'Other revenue', value: Number(revenue.otherRevenue) },
@@ -744,9 +737,9 @@ export function Reports({
           <SummaryStrip
             label="Movements in numbers"
             items={[
-              { label: 'Expected arrivals', value: String(arrivals.length), tone: 'primary' },
-              { label: 'Expected departures', value: String(departures.length), tone: 'neutral' },
-              { label: 'Net room change', value: netMovements >= 0 ? `+${netMovements}` : `${netMovements}`, tone: netMovements < 0 ? 'danger' : 'neutral' },
+              { label: 'Expected arrivals', value: data ? String(arrivals.length) : '—', tone: 'primary' },
+              { label: 'Expected departures', value: data ? String(departures.length) : '—', tone: 'neutral' },
+              { label: 'Net room change', value: !data ? '—' : netMovements > 0 ? `+${netMovements}` : `${netMovements}`, tone: netMovements < 0 ? 'danger' : 'neutral' },
               { label: 'Manifest date', value: showDate(movementDay), tone: 'neutral' },
             ]}
           />
@@ -757,7 +750,7 @@ export function Reports({
             <Card>
               <CardTitle title="Arrivals manifest" badge={<span className="tnum text-body text-ink-secondary">{arrivals.length} expected</span>} />
 
-              {arrivals.length === 0 ? <EmptyNote>{`No arrivals scheduled for ${showDate(movementDay)}`}</EmptyNote> : (
+              {arrivals.length === 0 ? <EmptyNote>{data ? `No arrivals scheduled for ${showDate(movementDay)}` : 'Loading arrivals…'}</EmptyNote> : (
                 <ul className="pms-rows">
                   {arrivals.map((row) => (
                     <li
@@ -784,7 +777,7 @@ export function Reports({
             <Card>
               <CardTitle title="Departures manifest" badge={<span className="tnum text-body text-ink-secondary">{departures.length} scheduled</span>} />
 
-              {departures.length === 0 ? <EmptyNote>{`No departures scheduled for ${showDate(movementDay)}`}</EmptyNote> : (
+              {departures.length === 0 ? <EmptyNote>{data ? `No departures scheduled for ${showDate(movementDay)}` : 'Loading departures…'}</EmptyNote> : (
                 <ul className="pms-rows">
                   {departures.map((row) => (
                     <li

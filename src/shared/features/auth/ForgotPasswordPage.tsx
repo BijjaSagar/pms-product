@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import * as Lucide from 'lucide-react';
 import { displayError } from '../../services/errors';
-import { authApi } from '../../services/authApi';
+import { CAN_RESET_BY_EMAIL, authApi } from '../../services/authApi';
 import { toast } from '../../utils/toast';
-import { EYEBROW, HEADING, LABEL } from '../../components/brand/brandStyles';
+import { HEADING, LABEL } from '../../components/brand/brandStyles';
 import { AuthLayout } from './AuthLayout';
 import { PasswordField } from './PasswordField';
 import { SIGN_IN_BUTTON, SIGN_IN_FIELD } from './authStyles';
@@ -20,6 +20,13 @@ function ErrorNote({ message }: { message: string }) {
     </div>
   );
 }
+
+/** Who can set a temporary password for whom. */
+const WHO_HELPS = [
+  ['Hotel staff', 'Your property admin'],
+  ['Owners', 'A colleague, or your Relationship Manager'],
+  ['Relationship Managers', 'The platform team'],
+] as const;
 
 /**
  * Forgot password in two steps on one page: ask for a code by email, then enter the code with a new
@@ -75,12 +82,31 @@ export function ForgotPasswordPage({ onSignIn }: { onSignIn: () => void }) {
     }
   };
 
+  if (!CAN_RESET_BY_EMAIL) {
+    return (
+      <AuthLayout sectionLabel="Reset your password">
+        <h1 className={`text-disp1 font-semibold leading-tight text-ink ${HEADING}`}>Forgot password?</h1>
+        <p className="mt-1 text-body text-ink-secondary sm:mt-2 sm:text-title">
+          Someone who manages your account can give you a temporary password
+        </p>
+        <dl className="mt-4 divide-y divide-hairline border-y border-hairline text-body sm:mt-6">
+          {WHO_HELPS.map(([you, them]) => (
+            <div key={you} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 py-3">
+              <dt className="text-ink-secondary">{you}</dt>
+              <dd className="font-medium text-ink">{them}</dd>
+            </div>
+          ))}
+        </dl>
+        <Button variant="bare" onClick={onSignIn} className={`${SIGN_IN_BUTTON} !mt-6`}>Back to sign in</Button>
+      </AuthLayout>
+    );
+  }
+
   return (
     <AuthLayout sectionLabel="Reset your password">
       <header>
-        <p className={`${EYEBROW} [@media(max-height:560px)]:hidden`}>Account recovery</p>
-        <h1 className={`mt-2 text-disp1 font-semibold leading-tight text-ink [@media(max-height:560px)]:mt-0 ${HEADING}`}>
-          {step === 'email' ? 'Forgot password?' : 'Set a new password.'}
+        <h1 className={`text-disp1 font-semibold leading-tight text-ink [@media(max-height:560px)]:mt-0 ${HEADING}`}>
+          {step === 'email' ? 'Forgot password?' : 'Set a new password'}
         </h1>
         <p className="mt-1 text-body text-ink-secondary sm:mt-2 sm:text-title [@media(max-height:560px)]:hidden">
           {step === 'email' ? 'Enter your email and we will send you a 6-digit code.' : `Enter the 6-digit code for ${normalisedEmail}.`}
@@ -88,8 +114,8 @@ export function ForgotPasswordPage({ onSignIn }: { onSignIn: () => void }) {
       </header>
 
       {step === 'email' ? (
-        <form onSubmit={(e) => void sendCode(e)} noValidate className="mt-2 flex flex-col gap-2 sm:mt-4 sm:gap-2">
-          <label className="flex flex-col gap-2" htmlFor="forgot-email">
+        <form onSubmit={(e) => void sendCode(e)} noValidate className="mt-4 flex flex-col gap-3 sm:mt-6 sm:gap-4">
+          <label className="flex flex-col gap-1" htmlFor="forgot-email">
             <span className={LABEL}>Email address</span>
             <TextField
               id="forgot-email"
@@ -121,7 +147,7 @@ export function ForgotPasswordPage({ onSignIn }: { onSignIn: () => void }) {
           </Button>
         </form>
       ) : (
-        <form onSubmit={(e) => void resetPassword(e)} noValidate className="mt-2 flex flex-col gap-2 sm:mt-4 sm:gap-2">
+        <form onSubmit={(e) => void resetPassword(e)} noValidate className="mt-4 flex flex-col gap-3 sm:mt-6 sm:gap-4">
           <div role="status" className="pms-panel pms-panel-sunken flex items-start gap-2 text-label font-medium text-ink-secondary">
             <Lucide.Mail size={16} className="mt-px flex-none" aria-hidden="true" />
             <span>
@@ -131,7 +157,7 @@ export function ForgotPasswordPage({ onSignIn }: { onSignIn: () => void }) {
             </span>
           </div>
 
-          <label className="flex flex-col gap-2" htmlFor="forgot-otp">
+          <label className="flex flex-col gap-1" htmlFor="forgot-otp">
             <span className={LABEL}>6-digit code</span>
             <TextField
               id="forgot-otp"

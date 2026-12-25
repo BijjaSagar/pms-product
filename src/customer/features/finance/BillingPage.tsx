@@ -26,7 +26,7 @@ import {
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
 import { OpsEmpty } from '../../../shared/components/ui/ops';
 import { PageTabs } from '../../../shared/components/ui/PageTabs';
-import { Card } from '../../../shared/components/ui/display';
+import { Card, CardTitle } from '../../../shared/components/ui/display';
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 
 // Types
@@ -1146,11 +1146,8 @@ export function Billing() {
                         key={page}
                         type="button"
                         onClick={() => setCurrentPage(page)}
-                        className={`transition-colors ${ currentPage === page ? 'bg-primary text-primary-foreground shadow-xs' : 'border text-ink hover:bg-ink/5' }`}
-                        style={{
-                          borderColor: currentPage === page ? 'transparent' : 'var(--color-border)',
-                          background: currentPage === page ? 'var(--color-primary)' : 'transparent',
-                        }}
+                        aria-current={currentPage === page ? 'page' : undefined}
+                        className={`transition-colors ${currentPage === page ? 'bg-primary text-primary-foreground' : 'border border-hairline text-ink hover:bg-ink/5'}`}
                       >
                         {page}
                       </IconButton>
@@ -1556,25 +1553,20 @@ export function Billing() {
 
       {activeTab === 'History' || activeTab === 'Other Folios (0)' ? (
         <Card className="flex flex-col gap-2">
-          <div className="pms-card-head">
-            <div className="flex items-center gap-2">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-body font-semibold text-ink">Folio audit timeline</h3>
-                </div>
-                <p className="text-label text-ink-secondary mt-0.5">All system postings, modifications, and payments logged for this reservation</p>
-              </div>
-            </div>
-          </div>
-          <div className="border-l-2 border-primary/30 pl-4 ml-2 flex flex-col gap-2 mt-1 text-label">
+          <CardTitle title="Folio audit timeline" subtitle="Every posting, change and payment logged for this reservation" />
+          <ul className="pms-rows">
             {currentGuest.transactions.map((tx) => (
-              <div key={tx.id} className="relative">
-                <span className="w-2.5 h-2.5 rounded-full bg-primary absolute -left-[21px] top-1" />
-                <p className="font-semibold text-ink">{tx.title}</p>
-                <p className="text-ink-secondary text-label">{tx.date} {tx.time} · {tx.reference} · {tx.charge > 0 ? `Charged ${formatINR(tx.charge)}` : `Credited ${formatINR(tx.credit)}`}</p>
-              </div>
+              <li key={tx.id} className="flex items-baseline justify-between gap-3 py-2">
+                <div className="min-w-0">
+                  <p className="font-medium text-ink">{tx.title}</p>
+                  <p className="tnum text-label text-ink-secondary">{tx.date} {tx.time} · {tx.reference}</p>
+                </div>
+                <span className={`tnum flex-none font-medium ${tx.charge > 0 ? 'text-ink' : 'text-success-text'}`}>
+                  {tx.charge > 0 ? formatINR(tx.charge) : `− ${formatINR(tx.credit)}`}
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         </Card>
       ) : null}
 

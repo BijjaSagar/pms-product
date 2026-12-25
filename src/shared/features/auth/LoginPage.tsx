@@ -44,8 +44,8 @@ export function LoginPage({ onForgotPassword, onRegister }: { onForgotPassword: 
         <p className="mt-1 text-body text-ink-secondary sm:mt-2 sm:text-title [@media(max-height:560px)]:hidden">Sign in to continue to Hotel PMX.</p>
       </header>
 
-      <form onSubmit={handleSubmit} className="mt-2 flex flex-col gap-2 sm:mt-4 sm:gap-2 lg:[@media(max-height:600px)]:mt-2 lg:[@media(max-height:600px)]:gap-2">
-        <label className="flex flex-col gap-2" htmlFor="login-email">
+      <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3 sm:mt-6 sm:gap-4 lg:[@media(max-height:600px)]:mt-2 lg:[@media(max-height:600px)]:gap-2">
+        <label className="flex flex-col gap-1" htmlFor="login-email">
           <span className={LABEL}>Email address</span>
           <TextField
             id="login-email"
@@ -73,7 +73,7 @@ export function LoginPage({ onForgotPassword, onRegister }: { onForgotPassword: 
           autoComplete="current-password"
           placeholder="Enter your password"
         />
-        <Button variant="bare" onClick={onForgotPassword} className="-mt-2 cursor-pointer self-end text-label font-medium text-primary hover:underline">
+        <Button variant="bare" onClick={onForgotPassword} className="-mt-2 cursor-pointer self-end sm:-mt-3 text-label font-medium text-primary hover:underline">
           Forgot password?
         </Button>
 

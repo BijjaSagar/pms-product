@@ -54,49 +54,42 @@ type DragType = 'move' | 'resize-start' | 'resize-end';
 
 const RESERVATION_BAR_TONES: Record<
   CalendarReservationStatus,
-  { background: string; color: string; border: string; accent: string }
+  { background: string; color: string; border: string }
 > = {
   Confirmed: {
     background: 'var(--color-success-bg)',
     color: 'var(--color-success-text)',
     border: 'var(--color-success-border)',
-    accent: 'var(--color-success-text)',
   },
   'Checked-in': {
     background: 'var(--color-info-bg)',
     color: 'var(--color-info-text)',
     border: 'var(--color-info-border)',
-    accent: 'var(--color-info-text)',
   },
   Pending: {
     background: 'var(--color-warning-bg)',
     color: 'var(--color-warning-text)',
     border: 'var(--color-warning-border)',
-    accent: 'var(--color-warning-text)',
   },
   Tentative: {
     background: 'var(--color-warning-bg)',
     color: 'var(--color-warning-text)',
     border: 'var(--color-warning-border)',
-    accent: 'var(--color-warning-text)',
   },
   'Checked-out': {
     background: 'var(--color-neutral-bg)',
     color: 'var(--color-neutral-text)',
     border: 'var(--color-neutral-border)',
-    accent: 'var(--color-neutral-text)',
   },
   Cancelled: {
     background: 'var(--color-danger-bg)',
     color: 'var(--color-danger-text)',
     border: 'var(--color-danger-border)',
-    accent: 'var(--color-danger-text)',
   },
   'No-show': {
     background: 'var(--color-danger-bg)',
     color: 'var(--color-danger-text)',
     border: 'var(--color-danger-border)',
-    accent: 'var(--color-danger-text)',
   },
 };
 
@@ -181,7 +174,7 @@ function AvailabilityWithStatus({ free, total, label, onOpen }: { free: number; 
         onClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())}
         title="Distribution status"
         aria-label={`Distribution status for ${label}`}
-        className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-success-text hover:bg-success-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+        className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-success-text hover:bg-success-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <Lucide.Check size={14} aria-hidden="true" />
       </button>
@@ -232,7 +225,7 @@ function ReservationBar({
   onOpen: (anchor: DOMRect) => void;
 }) {
   const tone = overdue
-    ? { background: 'var(--color-danger-bg)', color: 'var(--color-danger-text)', border: 'var(--color-danger-border)', accent: 'var(--color-danger-text)' }
+    ? { background: 'var(--color-danger-bg)', color: 'var(--color-danger-text)', border: 'var(--color-danger-border)' }
     : RESERVATION_BAR_TONES[res.status];
   const inactive = res.status === 'Cancelled' || res.status === 'No-show';
   const adjustable = res.status !== 'Cancelled';
@@ -261,9 +254,8 @@ function ReservationBar({
         background: tone.background,
         color: tone.color,
         borderColor: tone.border,
-        borderLeft: `3px solid ${tone.accent}`,
       }}
-      className={`group absolute z-10 flex select-none items-center gap-2 overflow-hidden border px-2 text-label font-medium shadow-xs transition-[filter,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${startedBefore ? 'rounded-l-none' : 'rounded-l-lg'} ${endsAfter ? 'rounded-r-none' : 'rounded-r-lg'} ${res.status === 'Cancelled' ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'} ${isDragging ? 'opacity-30' : 'hover:brightness-[0.98]'} ${inactive ? 'opacity-75' : ''}`}
+      className={`group absolute z-10 flex select-none items-center gap-2 overflow-hidden border px-2 text-label font-medium shadow-xs transition-[filter,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${startedBefore ? 'rounded-l-none' : 'rounded-l-lg'} ${endsAfter ? 'rounded-r-none' : 'rounded-r-lg'} ${res.status === 'Cancelled' ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'} ${isDragging ? 'opacity-30' : 'hover:brightness-[0.98]'} ${inactive ? 'opacity-75' : ''}`}
     >
       {!startedBefore && adjustable && (
         <ResizeHandle side="start" onPointerDown={(e) => onPointerDown(e, 'resize-start')} />
@@ -485,7 +477,7 @@ export function RoomCalendar({
         reservations.some(
           (res) =>
             res.roomId === r.id &&
-            (res.guestName.toLowerCase().includes(needle) || res.id.toLowerCase().includes(needle))
+            [res.guestName, res.bookingCode, res.id].some((text) => text?.toLowerCase().includes(needle))
         );
       return matchType && matchSearch;
     }).sort((a, b) => (typeOrder.get(a.type) ?? 0) - (typeOrder.get(b.type) ?? 0) || a.number.localeCompare(b.number));
@@ -966,7 +958,7 @@ export function RoomCalendar({
                       }}
                     >
                       <span
-                        className={`text-label font-medium leading-none ${isToday ? 'text-[var(--color-primary)]' : 'text-ink-secondary'}`}
+                        className={`text-label font-medium leading-none ${isToday ? 'text-primary' : 'text-ink-secondary'}`}
                       >
                         {info.weekday}
                       </span>
@@ -979,7 +971,7 @@ export function RoomCalendar({
                           onClick={() => setOpenLog({ date: dateStr, kind: 'note' })}
                         />
                         <span
-                          className={`tnum flex h-6 w-6 items-center justify-center rounded-full text-body font-semibold leading-none ${isToday ? 'bg-[var(--color-primary)] text-white' : 'text-ink'}`}
+                          className={`tnum flex h-6 w-6 items-center justify-center rounded-full text-body font-semibold leading-none ${isToday ? 'bg-primary text-primary-foreground' : 'text-ink'}`}
                         >
                           {info.dayNum}
                         </span>
@@ -1050,7 +1042,7 @@ export function RoomCalendar({
                           onClick={() => toggleType(room.type)}
                           aria-expanded={!isCollapsed}
                           title={`${isCollapsed ? 'Expand' : 'Collapse'} ${room.type} rooms`}
-                          className="flex h-full w-full items-center gap-1 px-2 text-left text-label font-semibold text-ink hover:bg-page/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                          className="flex h-full w-full items-center gap-1 px-2 text-left text-label font-semibold text-ink hover:bg-page/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         >
                           {isCollapsed ? <Lucide.ChevronRight size={12} aria-hidden="true" /> : <Lucide.ChevronDown size={12} aria-hidden="true" />}
                           <span className="min-w-0 truncate">{room.type}</span>
@@ -1076,7 +1068,7 @@ export function RoomCalendar({
                   <div
                     className={`relative flex border-b border-border/80 transition-colors ${isTargetRow
                       ? dragState?.isValid
-                        ? 'bg-[var(--color-muted-surface)] ring-1 ring-inset ring-[var(--color-primary)]/40'
+                        ? 'bg-[var(--color-muted-surface)] ring-1 ring-inset ring-primary/40'
                         : 'bg-[var(--color-danger-bg)] ring-1 ring-inset ring-[var(--color-danger-border)]'
                       : isOOO
                         ? 'bg-page/50'
@@ -1160,7 +1152,7 @@ export function RoomCalendar({
                               </span>
                             )}
                             {canCreate && (
-                              <span className="pointer-events-none flex h-6 w-6 items-center justify-center rounded-full border border-dashed border-[var(--color-primary)]/40 bg-[var(--color-primary)]/5 text-[var(--color-primary)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                              <span className="pointer-events-none flex h-6 w-6 items-center justify-center rounded-full border border-dashed border-primary/40 bg-primary/5 text-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                                 <Lucide.Plus size={12} />
                               </span>
                             )}
@@ -1198,8 +1190,8 @@ export function RoomCalendar({
                       {isTargetRow && dragState && ghost && (
                         <div
                           className={`pointer-events-none absolute z-20 flex items-center justify-between rounded-card border-2 border-dashed px-2 py-0.5 text-label font-semibold shadow-lg ${dragState.isValid
-                            ? 'border-surface bg-[var(--color-primary)]/90 text-white ring-2 ring-[var(--color-primary)]'
-                            : 'border-surface bg-danger-text/90 text-white ring-2 ring-danger-text'
+                            ? 'border-surface bg-primary text-primary-foreground ring-2 ring-primary'
+                            : 'border-surface bg-danger-text text-white ring-2 ring-danger-text'
                             }`}
                           style={{ left: ghost.left, width: ghost.width, top: 3, bottom: 3 }}
                         >

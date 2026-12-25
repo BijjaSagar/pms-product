@@ -64,9 +64,9 @@ export function CancelledBookings() {
       <SummaryStrip
         label="Cancelled summary"
         items={[
-          { label: 'Cancelled', value: String(all.length), hint: 'bookings', tone: 'danger' },
-          { label: 'Booking value', value: formatCurrency(lost, currency), hint: 'that did not stay', tone: 'neutral' },
-          { label: 'Paid on them', value: formatCurrency(kept, currency), hint: 'received before cancelling', tone: 'info' },
+          { label: 'Cancelled', value: String(all.length), hint: 'Bookings', tone: 'danger' },
+          { label: 'Booking value', value: formatCurrency(lost, currency), hint: 'For stays that did not happen', tone: 'neutral' },
+          { label: 'Paid on them', value: formatCurrency(kept, currency), hint: 'Received before cancelling', tone: 'info' },
         ]}
       />
 

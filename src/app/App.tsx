@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { PageSkeleton } from '../shared/components/feedback/Skeleton';
+import { PageSkeleton, ShellSkeleton } from '../shared/components/feedback/Skeleton';
 import { ThemeProvider } from '../shared/theme/ThemeContext';
 import { Toaster } from '../shared/components/feedback/Toaster';
 import { AuthProvider, useAuth } from '../shared/features/auth/AuthContext';
@@ -7,6 +7,7 @@ import { PropertyPickerPage } from '../customer/features/property-picker/Propert
 import { useAuthPage } from '../shared/features/auth/authPage';
 import { AddressProvider } from '../shared/navigation/AddressProvider';
 import { useAddress } from '../shared/navigation/address';
+import { RailMark } from '../shared/components/layout/Rail';
 import { useServerTheme } from '../shared/theme/useServerTheme';
 import { HotelWorkspace } from '../customer/HotelWorkspace';
 import { PosProvider } from '../pos/PosProvider';
@@ -39,7 +40,10 @@ function AuthenticatedApp() {
   if (loading) {
     return (
       <main className="flex h-dvh items-center justify-center bg-page text-ink">
-        <p className="pms-helper">Connecting to Hotel PMX…</p>
+        <p className="flex items-center gap-3 text-body text-ink-secondary" role="status">
+          <RailMark />
+          Connecting to Hotel PMX…
+        </p>
       </main>
     );
   }
@@ -47,7 +51,7 @@ function AuthenticatedApp() {
   if (!me) {
     return (
       <>
-        <Suspense fallback={<PageSkeleton />}>
+        <Suspense fallback={<div className="min-h-dvh bg-page" />}>
           {authPage === 'forgot' ? (
             <ForgotPasswordPage onSignIn={() => setAuthPage('login')} />
           ) : authPage === 'register' ? (
@@ -66,7 +70,7 @@ function AuthenticatedApp() {
   if (me.user.mustChangePassword) {
     return (
       <>
-        <Suspense fallback={<PageSkeleton />}>
+        <Suspense fallback={<div className="min-h-dvh bg-page" />}>
           <ChangePasswordPage />
         </Suspense>
         <Toaster />
@@ -78,7 +82,7 @@ function AuthenticatedApp() {
   if (me.user.role === 'POS' && me.activePropertyId) {
     return (
       <PosProvider key={`${me.user.id}:${me.activePropertyId}`}>
-        <Suspense fallback={<PageSkeleton />}>
+        <Suspense fallback={<ShellSkeleton rail="w-26" />}>
           <PosShell />
         </Suspense>
       </PosProvider>
@@ -89,7 +93,7 @@ function AuthenticatedApp() {
   if (me.user.role !== 'STAFF' && me.user.role !== 'POS' && !me.activePropertyId) {
     return (
       <ErrorBoundary fallback={(reset) => <AppCrashFallback reset={reset} />}>
-        <Suspense fallback={<PageSkeleton />}>
+        <Suspense fallback={<ShellSkeleton />}>
           <ConsoleShell />
         </Suspense>
       </ErrorBoundary>
@@ -104,7 +108,7 @@ function AuthenticatedApp() {
   if (me.user.role === 'SUPER_ADMIN' || me.user.role === 'RM') {
     return (
       <InventoryProvider propertyId={me.activePropertyId}>
-        <Suspense fallback={<PageSkeleton />}>
+        <Suspense fallback={<ShellSkeleton />}>
           <PlatformPropertyShell
             propertyId={me.activePropertyId}
             platformSettings={me.user.role === 'SUPER_ADMIN'}

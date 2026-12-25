@@ -148,7 +148,7 @@ export function ReservationChangeDialog({
 
           {/* Proposed Booking State */}
           <div className="p-3 rounded-card border-2 border-primary/80 bg-primary/10 flex flex-col gap-2 text-label shadow-xs relative">
-            <div className="flex items-center justify-between text-[var(--color-primary)] font-semibold text-label ">
+            <div className="flex items-center justify-between text-primary font-semibold text-label ">
               <span>Proposed allocation</span>
               <Lucide.Sparkles size={16} />
             </div>
@@ -156,7 +156,7 @@ export function ReservationChangeDialog({
             <div>
               <span className="text-label text-ink-secondary">New room</span>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className={`text-body font-semibold ${isRoomChanged ? 'text-[var(--color-primary)]' : 'text-ink'}`}>
+                <span className={`text-body font-semibold ${isRoomChanged ? 'text-primary' : 'text-ink'}`}>
                   Room {proposedRoom.number}
                 </span>
                 <span className={`text-label font-semibold px-2 py-0.2 rounded border ${propTypeConfig.badgeBg}`}>
@@ -169,7 +169,7 @@ export function ReservationChangeDialog({
 
             <div>
               <span className="text-label text-ink-secondary">New stay dates</span>
-              <p className={`font-semibold mt-0.5 ${isDatesChanged ? 'text-[var(--color-primary)]' : 'text-ink'}`}>
+              <p className={`font-semibold mt-0.5 ${isDatesChanged ? 'text-primary' : 'text-ink'}`}>
                 {showRange(proposedCheckIn, proposedCheckOut)}
               </p>
               <span className="text-label text-ink-secondary font-medium">

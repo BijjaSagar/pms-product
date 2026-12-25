@@ -2,7 +2,7 @@ import { useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { BrandShell } from '../../../shared/components/brand/BrandShell';
 import { Button, TextField } from '../../../shared/components/ui/primitives';
-import { EYEBROW, HEADING } from '../../../shared/components/brand/brandStyles';
+import { HEADING } from '../../../shared/components/brand/brandStyles';
 import { roomListingApi } from '../../../shared/services/roomListingApi';
 import type { PropertyDetails } from '../../../shared/services/propertyApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
@@ -66,9 +66,8 @@ export function PropertiesPage({ properties, onOpen, onSignOut }: PropertiesPage
     <BrandShell>
       <div className="flex flex-none flex-wrap items-end justify-between gap-2">
         <div>
-          <p className={EYEBROW}>Your properties</p>
-          <h1 className={`mt-2 text-disp1 font-semibold leading-tight text-ink ${HEADING}`}>Choose a property</h1>
-          <p className="mt-1 text-body text-ink-secondary">Pick where you&apos;d like to work today.</p>
+          <h1 className={`text-disp1 font-semibold leading-tight text-ink ${HEADING}`}>Choose a property</h1>
+          <p className="mt-1 text-body text-ink-secondary">Pick where you&apos;d like to work today</p>
         </div>
         <Button variant="ghost" icon={<Lucide.LogOut size={16} />} onClick={onSignOut}>
           Sign out

@@ -255,7 +255,7 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
                       onClick={() => setSelectedBrushId(item.id)}
                       className={`inline-flex min-h-(--control-h) cursor-pointer items-center gap-2 rounded-control border px-3 text-body font-semibold transition-colors ${
                         selected
-                          ? 'border-[var(--color-primary)] bg-primary/5 text-ink shadow-xs'
+                          ? 'border-primary bg-primary/5 text-ink shadow-xs'
                           : 'border-border bg-surface text-ink-secondary hover:bg-subtle'
                       }`}
                     >
@@ -353,7 +353,7 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
                             }}
                             style={cellBg ? { background: cellBg } : undefined}
                             className={`tnum relative flex h-8 w-full cursor-pointer select-none flex-col items-center justify-center bg-surface text-label font-medium text-ink transition-opacity hover:opacity-90 ${
-                              iso === BUSINESS_DATE ? 'ring-2 ring-inset ring-[var(--color-primary)]' : ''
+                              iso === BUSINESS_DATE ? 'ring-2 ring-inset ring-primary' : ''
                             }`}
                           >
                             {isDirty && (

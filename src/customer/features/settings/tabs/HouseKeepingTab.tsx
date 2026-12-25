@@ -90,7 +90,7 @@ const toForm = (s: HousekeepingStatusDetails): StatusForm => ({
 });
 
 function Mark({ on }: { on: boolean }) {
-  return on ? <Lucide.Check size={16} className="text-success-text" aria-label="Yes" /> : <span className="text-ink-disabled" aria-label="No">—</span>;
+  return on ? <Lucide.Check size={16} className="text-success-text" aria-label="Yes" /> : <span className="text-ink-secondary" aria-label="No">—</span>;
 }
 
 function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: boolean }) {
@@ -194,7 +194,7 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
                     <span
                       className="block h-5 w-8 rounded border border-border"
                       style={{ background: status.color }}
-                      aria-label={`Color ${status.color}`}
+                      aria-label={`Colour ${status.color}`}
                     />
                   </TableCell>
                   <TableCell className="text-ink-secondary">{status.displayOrder}</TableCell>
@@ -244,12 +244,12 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
               <Field label="Name">
                 <TextField value={editing.name} maxLength={60} autoFocus onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
               </Field>
-              <Field label="Color">
+              <Field label="Colour">
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
                     value={editing.color}
-                    aria-label="Color"
+                    aria-label="Colour"
                     onChange={(e) => setEditing({ ...editing, color: e.target.value })}
                     className="h-9 w-14 cursor-pointer rounded border border-border bg-transparent p-0.5"
                   />
@@ -265,7 +265,7 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
                 </Field>
               </div>
               <div className="sm:col-span-2">
-                <Field label="Permissions required by users to update status of this HK status">
+                <Field label="Who may set a room to this status">
                   <SelectField
                     value={editing.permissionRequired}
                     onChange={(e) => setEditing({ ...editing, permissionRequired: e.target.value as HousekeepingPermissionKey })}
@@ -281,7 +281,7 @@ function Configuration({ propertyId, canEdit }: { propertyId: string; canEdit: b
             </div>
 
             <div>
-              <p className="pms-label mb-1">Mark as Default on following actions</p>
+              <p className="pms-label mb-1">Set by itself after</p>
               <div className="flex flex-wrap gap-x-2 gap-y-2">{DEFAULT_FLAGS.map(flagBox)}</div>
             </div>
 

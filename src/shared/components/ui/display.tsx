@@ -103,7 +103,7 @@ export function TableActionBtn({
 
 const AVATAR_PALETTES = [
   { bg: TONE_VARS.info.bg, text: TONE_VARS.info.text, border: TONE_VARS.info.border },
-  { bg: 'var(--color-muted-surface)', text: 'var(--color-primary)', border: 'color-mix(in srgb, var(--color-primary) 25%, var(--color-border))' },
+  { bg: 'var(--color-muted-surface)', text: 'var(--color-primary-text)', border: 'color-mix(in srgb, var(--color-primary) 25%, var(--color-border))' },
   { bg: TONE_VARS.danger.bg, text: TONE_VARS.danger.text, border: TONE_VARS.danger.border },
   { bg: TONE_VARS.success.bg, text: TONE_VARS.success.text, border: TONE_VARS.success.border },
   { bg: TONE_VARS.warning.bg, text: TONE_VARS.warning.text, border: TONE_VARS.warning.border },

@@ -20,7 +20,7 @@ export function PosHome({ go }: { go?: (view: PosView) => void }) {
   const stats: SummaryItem[] = [
     { label: 'Sales today', value: formatCurrency(total(kept)), hint: 'Refunds left out', tone: 'success' },
     { label: 'Bills', value: String(kept.length), hint: 'Settled today', tone: 'primary' },
-    { label: 'Open tables', value: String(tables.filter((table) => table.lines.length > 0).length), hint: `of ${tables.length} tables`, tone: 'info' },
+    { label: 'Open tables', value: String(tables.filter((table) => table.lines.length > 0).length), hint: `Of ${tables.length} tables`, tone: 'info' },
     { label: 'Kitchen tickets', value: String(tickets.length), hint: 'On the board', tone: 'warning' },
     { label: 'Approvals', value: String(approvals.filter((entry) => entry.status === 'waiting').length), hint: 'Waiting', tone: 'danger' },
   ];

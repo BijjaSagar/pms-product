@@ -319,13 +319,6 @@ export function Sidebar({
 
           return (
             <div key={section.title} className="relative flex items-center justify-center w-full">
-              {/* Active left indicator pill */}
-              {isSectionActive && (
-                <span
-                  className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full bg-primary"
-                />
-              )}
-
               <IconButton variant="plain"
                 type="button"
                 onClick={(e) => handleSectionClick(e, section)}

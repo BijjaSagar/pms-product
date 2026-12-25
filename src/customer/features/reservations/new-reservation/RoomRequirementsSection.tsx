@@ -55,7 +55,7 @@ export function RoomRequirementsSection({
   return (
     <Card className="flex flex-col gap-3">
       <CardTitle
-        title="2. Room requirements and allocation"
+        title="Room requirements and allocation"
         action={locked ? undefined : (
           <Button variant="secondary" aria-pressed={overridePrice} onClick={() => onOverridePriceChange(!overridePrice)} className={overridePrice ? '!border-warning-border !bg-warning-bg !text-warning-text' : ''} icon={<Lucide.Tag size={16} aria-hidden="true" />}>
             Override price

@@ -22,6 +22,9 @@ import { TodayGlance } from './TodayGlance';
 import type { GlanceItem } from './TodayGlance';
 import { useDismiss } from '../../shared/hooks/useDismiss';
 
+/** These pages carry the same action at the head of the page, so the top bar does not repeat it. */
+const BOOKS_ITSELF: ReadonlySet<ViewId> = new Set<ViewId>(['new-reservation', 'front-desk', 'reservations', 'room-calendar', 'holds']);
+
 /** A named group of results. The shortcuts shown before typing stand in columns. */
 function SearchGroup({ title, columns = false, children }: { title: string; columns?: boolean; children: ReactNode }) {
   return (
@@ -439,7 +442,7 @@ export function Header({
             <Button onClick={() => setSearchOpen(true)} aria-label="Search (Ctrl+F)" title="Search (Ctrl+F)" className="flex-none" icon={<Lucide.Search size={16} aria-hidden="true" />}>
               <span className="hidden md:inline">Search</span>
             </Button>
-            {canOpen('new-reservation') && currentView !== 'new-reservation' ? (
+            {canOpen('new-reservation') && !BOOKS_ITSELF.has(currentView) ? (
               <Button onClick={() => onGo({ view: 'new-reservation' })} aria-label="New booking" className="flex-none" icon={<Lucide.Plus size={16} aria-hidden="true" />}>
                 <span className="hidden md:inline">New booking</span>
               </Button>

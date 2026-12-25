@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { Button, IconButton } from '../../../../shared/components/ui/primitives';
-import { TableContainer, CardTitle } from '../../../../shared/components/ui/display';
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
+import { Card, TableContainer } from '../../../../shared/components/ui/display';
 import { requireActivePropertyId } from '../../../../shared/services/propertyAccess';
 import {
   rateManagementApi,
@@ -17,13 +18,13 @@ import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } f
 import { EmptyNote } from '../../../../shared/components/ui/ops';
 
 interface Props {
-  onOpenActivityLogs: () => void;
+  subtitle: string;
   onLogActivity: (title: string, detail: string, tone?: RateHistoryEvent['tone']) => void;
 }
 
 const PAGE_SIZE = 10;
 
-export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
+export function PackagesPanel({ subtitle, onLogActivity }: Props) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<RatePackage | null>(null);
   const [page, setPage] = useState(0);
@@ -75,15 +76,13 @@ export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
 
   return (
     <>
-      <CardTitle
+      <PageHeader
         title="Packages"
-        action={<>
-          <Button variant="secondary" type="button" onClick={() => toast('Select or create a package to configure mapping', { tone: 'info' })}>Packages mapping</Button>
-          <Button variant="secondary" type="button" onClick={onOpenActivityLogs}>Activity logs</Button>
-          <Button variant="primary" type="button" onClick={openAdd} icon={<Lucide.Plus size={16} />}>Add package</Button>
-        </>}
+        subtitle={subtitle}
+        action={<Button variant="primary" type="button" onClick={openAdd} icon={<Lucide.Plus size={16} />}>Add package</Button>}
       />
 
+      <Card>
       {packagesResource.error ? (
         <p role="alert" className="text-label text-danger-text">Could not load packages: {packagesResource.error}</p>
       ) : (
@@ -154,6 +153,8 @@ export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
           <Pagination page={safePage} totalPages={totalPages} onChange={setPage} summary={`Page ${safePage + 1} of ${totalPages}`} />
         </div>
       ) : null}
+
+      </Card>
 
       {dialogOpen && (
         <PackageFormDialog
