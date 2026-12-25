@@ -74,7 +74,7 @@ export function CellActionMenu({
       ref={ref}
       role="menu"
       aria-label={label}
-      className="fixed z-[100] flex w-36 flex-col rounded-xl border border-border bg-surface p-1 shadow-xl"
+      className="fixed z-[100] flex w-36 flex-col rounded-card border border-border bg-surface p-1 shadow-lg"
       style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
     >
       {ITEMS.filter((item) => actions.includes(item.action)).map(({ action, icon: Icon }) => (
@@ -83,7 +83,7 @@ export function CellActionMenu({
           type="button"
           role="menuitem"
           onClick={() => onSelect(action)}
-          className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-label font-semibold text-ink hover:bg-page focus-visible:bg-page focus-visible:outline-none"
+          className="flex w-full cursor-pointer items-center gap-2 rounded-control min-h-(--control-h) px-2 text-left text-body font-medium text-ink hover:bg-page focus-visible:bg-page focus-visible:outline-none"
         >
           <Icon size={14} aria-hidden="true" />
           {action}

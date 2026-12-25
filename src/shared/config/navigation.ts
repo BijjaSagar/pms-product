@@ -1,6 +1,11 @@
 export type ViewId =
   | 'dashboard'
+  | 'front-desk'
   | 'reservations'
+  | 'booking'
+  | 'holds'
+  | 'arrival-rooms'
+  | 'form-iii'
   | 'room-calendar'
   | 'new-reservation'
   | 'guests'
@@ -62,42 +67,46 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [{ id: 'dashboard', label: 'Dashboard', hint: 'Occupancy & revenue' }],
   },
   {
-    title: 'Front Office',
+    title: 'Front office',
     items: [
+      { id: 'front-desk', label: 'Front desk', hint: 'Arrivals, departures & next steps' },
       { id: 'reservations', label: 'Reservations', hint: 'Bookings & calendar' },
-      { id: 'guests', label: 'Guest Directory', hint: 'Profiles & loyalty' },
-      { id: 'cancelled-bookings', label: 'Cancelled Bookings', hint: 'Cancelled, with reasons' },
+      { id: 'holds', label: 'Holds & waitlist', hint: 'Holds, waitlist & quotes' },
+      { id: 'arrival-rooms', label: 'Rooms for arrivals', hint: 'Choose a room for each arrival' },
+      { id: 'form-iii', label: 'Form III', hint: 'Report guests from abroad' },
+      { id: 'guests', label: 'Guest directory', hint: 'Profiles & loyalty' },
+      { id: 'cancelled-bookings', label: 'Cancelled bookings', hint: 'Cancelled, with reasons' },
     ],
   },
   {
     title: 'Rooms',
     items: [
-      { id: 'room-overview', label: 'Room Overview', hint: 'Grid & timeline' },
+      { id: 'room-overview', label: 'Room overview', hint: 'Grid & timeline' },
     ],
   },
   {
     title: 'Housekeeping',
     items: [
-      { id: 'hk-tasks', label: 'Cleaning Jobs', hint: 'Rooms to clean' },
+      { id: 'hk-tasks', label: 'Cleaning jobs', hint: 'Rooms to clean' },
       { id: 'maintenance', label: 'Maintenance', hint: 'Repairs & rooms out of service' },
-      { id: 'lost-found', label: 'Lost & Found', hint: 'Items guests left behind' },
+      { id: 'lost-found', label: 'Lost & found', hint: 'Items guests left behind' },
     ],
   },
   {
-    title: 'Rates & Distribution',
+    title: 'Rates & distribution',
     items: [
-      { id: 'rate-management', label: 'Rate Management', hint: 'Rates, restrictions & seasonal' },
-      { id: 'channel-manager', label: 'Channel Manager', hint: 'OTAs & rate sync' },
+      { id: 'rate-management', label: 'Rate management', hint: 'Rates, restrictions & seasonal' },
+      { id: 'channel-manager', label: 'Channel manager', hint: 'OTAs & rate sync' },
     ],
   },
   {
     title: 'Finance',
     items: [
-      { id: 'folios', label: 'Folios & Billing', hint: 'Guest folios' },
+      { id: 'folios', label: 'Folios & billing', hint: 'Guest folios' },
       { id: 'payments', label: 'Payments', hint: 'Ledger & receipts' },
       { id: 'invoices', label: 'Invoices', hint: 'Bills & previews' },
-      { id: 'night-audit', label: 'Night Audit', hint: 'Day close & rollover' },
-      { id: 'petty-cash', label: 'Petty Cash', hint: 'Cash in, cash out & expenses' },
+      { id: 'night-audit', label: 'Night audit', hint: 'Day close & rollover' },
+      { id: 'petty-cash', label: 'Petty cash', hint: 'Cash in, cash out & expenses' },
     ],
   },
   {
@@ -107,8 +116,8 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'Point of Sale',
-    items: [{ id: 'pos-dashboard', label: 'POS Dashboard', hint: "Today's sales by outlet" }],
+    title: 'Point of sale',
+    items: [{ id: 'pos-dashboard', label: 'POS dashboard', hint: "Today's sales by outlet" }],
   },
   {
     title: 'Help',
@@ -117,7 +126,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Administration',
     items: [
-      { id: 'activity-log', label: 'Activity Log', hint: 'Who did what, and when' },
+      { id: 'activity-log', label: 'Activity log', hint: 'Who did what, and when' },
       { id: 'settings', label: 'Settings', hint: 'Property & appearance' },
     ],
   },
@@ -138,7 +147,12 @@ export function sectionOf(view: ViewId): string {
  */
 const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
   dashboard: 'dashboard.read',
+  'front-desk': 'reservation.read',
   reservations: 'reservation.read',
+  booking: 'reservation.read',
+  holds: 'reservation.read',
+  'arrival-rooms': 'reservation.read',
+  'form-iii': 'stay.check-in',
   'room-calendar': 'reservation.read',
   'new-reservation': 'reservation.create',
   'rate-management': 'rate.read',
@@ -163,13 +177,16 @@ const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
   settings: 'settings.read',
 };
 
+/** Screens that work only on a hotel kept on the server; a demonstration hotel does not show them. */
+export const SERVER_VIEWS: ReadonlySet<ViewId> = new Set<ViewId>(['front-desk', 'booking', 'holds', 'arrival-rooms', 'form-iii']);
+
 export function viewPermission(view: ViewId): string | undefined {
   return VIEW_PERMISSION[view];
 }
 
 /** Where a user lands in a property: the dashboard, or the first screen their department may open. */
-export function homeView(can: (permission: string) => boolean): NavItem {
-  return NAV_ITEMS.find((item) => canOpenView(item.id, can)) ?? NAV_ITEMS[0]!;
+export function homeView(canOpen: (view: ViewId) => boolean): NavItem {
+  return NAV_ITEMS.find((item) => canOpen(item.id)) ?? NAV_ITEMS[0]!;
 }
 
 /** Whether the shell shows a view to this user. */

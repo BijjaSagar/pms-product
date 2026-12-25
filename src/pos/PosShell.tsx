@@ -3,13 +3,14 @@ import * as Lucide from 'lucide-react';
 import { FullscreenToggle } from '../shared/components/layout/FullscreenToggle';
 import { AppCrashFallback, ErrorBoundary } from '../shared/components/feedback/ErrorBoundary';
 import { Toaster } from '../shared/components/feedback/Toaster';
+import { RailMark } from '../shared/components/layout/Rail';
 import { ProfileMenu } from '../shared/components/layout/ProfileMenu';
 import { PageTabs } from '../shared/components/ui/PageTabs';
 import { useAuth } from '../shared/features/auth/AuthContext';
 import { ActivityLogPage } from '../shared/features/activity-log/ActivityLogPage';
 import { ChangePasswordDialog } from '../shared/features/auth/ChangePasswordDialog';
 import { ThemeSwatcher } from '../shared/theme/ThemeSwatcher';
-import { todayIso } from '../shared/utils/date';
+import { showDate, todayIso } from '../shared/utils/date';
 import { usePos } from './posContext';
 import { PosHome } from './PosHome';
 import { posHome, posViews, type PosView } from './posAccess';
@@ -23,6 +24,7 @@ import { PosReportsPage } from './PosReports';
 import { PosSettingsPage } from './PosSettings';
 import { PosTeamPage } from './PosTeamPage';
 import { PosTerminal } from './PosTerminal';
+import { Button } from '../shared/components/ui/primitives';
 
 const ICONS: Record<PosView, Lucide.LucideIcon> = {
   home: Lucide.LayoutDashboard,
@@ -77,12 +79,12 @@ export function PosShell() {
   const page = {
     home: <PosHome go={go} />,
     terminal: (
-      <PosPage icon={Lucide.Armchair} title="Terminal" subtitle="Pick a table, take the order and send it to the kitchen">
+      <PosPage title="Terminal" subtitle="Pick a table, take the order and send it to the kitchen">
         <PosTerminal onOpen={(tableId) => go('terminal', tableId)} />
       </PosPage>
     ),
     kitchen: (
-      <PosPage icon={Lucide.ChefHat} title="Kitchen" subtitle="Tickets by station. The colour shows how long each has waited">
+      <PosPage title="Kitchen" subtitle="Tickets by station. The colour shows how long each has waited">
         <PosKitchenPage />
       </PosPage>
     ),
@@ -93,7 +95,7 @@ export function PosShell() {
     reports: <PosReportsPage />,
     activity: <ActivityLogPage propertyId={me?.activePropertyId ?? undefined} />,
     team: (
-      <PosPage icon={Lucide.Users} title="POS Team" subtitle="POS roles and the people in them">
+      <PosPage title="POS team" subtitle="POS roles and the people in them">
         <PosTeamPage />
       </PosPage>
     ),
@@ -102,43 +104,35 @@ export function PosShell() {
   return (
     <>
       <div className="flex h-dvh min-h-0 bg-page text-ink">
-        <aside className={`hidden w-[92px] flex-none flex-col items-center border-r border-border ${order ? '' : 'lg:flex'}`} style={{ background: 'var(--color-sidebar)' }}>
-          <div className="flex h-16 w-full flex-none items-center justify-center border-b border-border">
-            <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary font-brand text-disp2 font-bold text-primary-foreground shadow-sm">
-              T
-            </span>
+        <aside className={`pms-rail hidden w-26 flex-none flex-col items-center ${order ? '' : 'lg:flex'}`}>
+          <div className="flex h-(--bar-h) w-full flex-none items-center justify-center border-b border-border">
+            <RailMark />
           </div>
           <nav aria-label="Point of sale" className="no-scrollbar flex w-full flex-1 flex-col gap-1 overflow-y-auto px-2 py-2">
             {views.map((entry) => {
               const Icon = ICONS[entry.id];
               const selected = view === entry.id;
               return (
-                <button
+                <Button variant="bare"
                   key={entry.id}
-                  type="button"
                   aria-current={selected ? 'page' : undefined}
                   onClick={() => go(entry.id)}
-                  className={`flex min-h-[52px] w-full flex-none cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-center text-micro font-semibold leading-tight transition-colors ${
-                    selected ? 'border-primary bg-primary/10 text-primary' : 'border-transparent text-ink-secondary hover:bg-muted-surface'
-                  }`}
+                  className="pms-nav-item !min-h-14 flex-none flex-col justify-center !gap-1 !px-1 !text-center !text-label leading-tight"
                 >
-                  <Icon size={19} aria-hidden="true" />
+                  <Icon size={22} aria-hidden="true" />
                   {entry.label}
-                </button>
+                </Button>
               );
             })}
           </nav>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header
-            className="relative z-30 flex-none border-b border-border backdrop-blur-xl"
-            style={{ background: 'color-mix(in srgb, var(--color-surface) 88%, transparent)', boxShadow: 'var(--shadow-sm)' }}
-          >
-            <div className="flex h-16 items-center justify-between gap-3 px-3 sm:px-6 lg:px-8">
+          <header className="relative z-30 flex-none border-b border-hairline bg-surface">
+            <div className="flex h-(--bar-h) items-center justify-between gap-2 px-3 sm:px-4">
               <div className="min-w-0">
-                <p className="truncate text-title font-bold text-ink">{membership?.property.name}</p>
-                <p className="truncate text-label text-ink-secondary">Point of sale · Business day {todayIso()}</p>
+                <p className="truncate text-title font-semibold text-ink">{membership?.property.name}</p>
+                <p className="truncate text-label text-ink-secondary">Point of sale · Business day {showDate(todayIso())}</p>
               </div>
               <div className="flex flex-none items-center gap-2">
                 <FullscreenToggle />
@@ -168,12 +162,12 @@ export function PosShell() {
           </header>
 
           {views.length > 1 && !order && (
-            <div className="px-3 pt-3 lg:hidden">
+            <div className="px-3 pt-2 sm:px-4 lg:hidden">
               <PageTabs tabs={views.map((entry) => ({ id: entry.id, label: entry.label, icon: ICONS[entry.id] }))} active={view} onChange={(id) => go(id)} label="Point of sale" idPrefix="pos" panelId="pos-panel" />
             </div>
           )}
 
-          <main id="pos-panel" className={`min-h-0 flex-1 overflow-y-auto overflow-x-clip ${order ? '' : 'px-3 py-4 sm:px-6 lg:px-8'}`}>
+          <main id="pos-panel" className={`min-h-0 flex-1 overflow-y-auto overflow-x-clip ${order ? '' : 'p-3 sm:p-4'}`}>
             <ErrorBoundary resetKeys={[view]} fallback={(reset) => <AppCrashFallback reset={reset} />}>
               {order ? <PosOrder key={order.id} table={order} onBack={() => go('terminal')} onMoved={(tableId) => go('terminal', tableId)} onBill={(tableId) => go('bills', tableId)} /> : page}
             </ErrorBoundary>

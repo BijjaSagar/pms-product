@@ -13,6 +13,7 @@ import { CategoriesDialog } from './CategoriesDialog';
 import { EntriesPanel } from './EntriesPanel';
 import { EntryDialog } from './EntryDialog';
 import { KIND, money } from './pettyCashFormat';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
 
 const KINDS: EntryKind[] = ['CASH_IN', 'CASH_OUT', 'EXPENSE'];
 
@@ -39,7 +40,7 @@ export function PettyCash() {
     return (
       <Card>
         <p role="alert" className="text-label text-danger-text">Could not load petty cash: {summary.error}</p>
-        <Button variant="secondary" className="mt-3" onClick={summary.refresh}>Try again</Button>
+        <Button variant="secondary" className="mt-2" onClick={summary.refresh}>Try again</Button>
       </Card>
     );
   }
@@ -51,36 +52,25 @@ export function PettyCash() {
     setRevision((n) => n + 1);
   };
   const items: SummaryItem[] = [
-    { label: 'Cash in hand', value: money(data.balance, currency), hint: 'All entries so far', icon: Lucide.Wallet, tone: 'primary' },
-    { label: 'Cash in today', value: money(data.cashIn, currency), hint: 'Sales, staff, bank', icon: Lucide.ArrowDownToLine, tone: 'success' },
-    { label: 'Cash out today', value: money(data.cashOut, currency), hint: 'Handed to staff or bank', icon: Lucide.ArrowUpFromLine, tone: 'info' },
-    { label: 'Expenses today', value: money(data.expenses, currency), hint: data.byCategory[0] ? `Most: ${data.byCategory[0].name}` : 'None yet', icon: Lucide.ReceiptText, tone: 'warning' },
+    { label: 'Cash in hand', value: money(data.balance, currency), hint: 'All entries so far', tone: 'primary' },
+    { label: 'Cash in today', value: money(data.cashIn, currency), hint: 'Sales, staff, bank', tone: 'success' },
+    { label: 'Cash out today', value: money(data.cashOut, currency), hint: 'Handed to staff or bank', tone: 'info' },
+    { label: 'Expenses today', value: money(data.expenses, currency), hint: data.byCategory[0] ? `Most: ${data.byCategory[0].name}` : 'None yet', tone: 'warning' },
   ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="mt-0.5 flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-primary-foreground shadow-xs shadow-primary/20">
-            <Lucide.Wallet size={20} strokeWidth={2.4} aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h1 className="text-disp3 font-bold leading-tight tracking-tight text-ink">Petty Cash</h1>
-            <p className="mt-0.5 text-label text-ink-secondary">Cash in, cash out and expenses of this property.</p>
-          </div>
-        </div>
-        {canRecord ? (
-          <div className="flex flex-wrap gap-2">
-            {KINDS.map((kind) => (
-              <Button key={kind} variant={kind === 'EXPENSE' ? 'primary' : 'secondary'} onClick={() => setAdding(kind)} icon={<Lucide.Plus size={14} />}>
-                {KIND[kind].add}
-              </Button>
-            ))}
-          </div>
-        ) : null}
-      </header>
+    <div className="pms-page">
+      <PageHeader
+        title="Petty cash"
+        subtitle="Cash in, cash out and expenses of this property"
+        action={canRecord ? KINDS.map((kind) => (
+          <Button key={kind} variant={kind === 'EXPENSE' ? 'primary' : 'secondary'} onClick={() => setAdding(kind)} icon={<Lucide.Plus size={16} />}>
+            {KIND[kind].add}
+          </Button>
+        )) : null}
+      />
 
-      <SummaryStrip items={items} label="Petty cash today" columns="md:grid-cols-4" />
+      <SummaryStrip items={items} label="Petty cash today" />
 
       <EntriesPanel
         propertyId={propertyId}
@@ -89,7 +79,7 @@ export function PettyCash() {
         revision={revision}
         canVoid={canManage}
         action={canManage ? (
-          <Button variant="secondary" onClick={() => setEditingCategories(true)} icon={<Lucide.Tags size={14} />}>Categories</Button>
+          <Button variant="secondary" onClick={() => setEditingCategories(true)} icon={<Lucide.Tags size={16} />}>Categories</Button>
         ) : null}
         onChanged={summary.refresh}
       />

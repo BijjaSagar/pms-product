@@ -4,7 +4,7 @@ import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { CredentialsDialog } from '../../../shared/components/ui/CredentialsDialog';
 import type { Credentials } from '../../../shared/components/ui/CredentialsDialog';
 import { Field, Switch } from '../../../shared/components/ui/controls';
-import { Avatar, Badge, Card, CardTitle, TableContainer } from '../../../shared/components/ui/display';
+import { Avatar, Badge, Card, TableContainer } from '../../../shared/components/ui/display';
 import { Modal } from '../../../shared/components/ui/overlays';
 import { Button, IconButton, SelectField, TextField } from '../../../shared/components/ui/primitives';
 import type { UserRoleKey } from '../../../shared/services/authApi';
@@ -16,6 +16,9 @@ import type { AssignableRole, NewUserInput, UserRow } from '../../../shared/serv
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { toast } from '../../../shared/utils/toast';
 import { ManagerSelect, NO_MANAGER } from '../owners/ManagerSelect';
+import { OpsEmpty } from '../../../shared/components/ui/ops';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DEFAULT_LIMIT = '10';
@@ -25,8 +28,8 @@ const NEW_COMPANY = '__new__';
 
 const ROLE_FILTERS: ReadonlyArray<{ value: UserRoleKey | typeof ALL_ROLES; label: string }> = [
   { value: ALL_ROLES, label: 'All roles' },
-  { value: 'SUPER_ADMIN', label: 'Super Super Admin' },
-  { value: 'RM', label: 'Relationship Managers' },
+  { value: 'SUPER_ADMIN', label: 'Super super admin' },
+  { value: 'RM', label: 'Relationship managers' },
   { value: 'OWNER', label: 'Owners' },
   { value: 'SUPPORT', label: 'Support' },
   { value: 'STAFF', label: 'Property staff' },
@@ -35,7 +38,7 @@ const ROLE_FILTERS: ReadonlyArray<{ value: UserRoleKey | typeof ALL_ROLES; label
 
 /** Where a role's people are looked after, for the roles this screen does not change itself. */
 const MANAGED_IN: Partial<Record<UserRoleKey, string>> = {
-  STAFF: "Managed in the property's team",
+  STAFF: 'In the property’s team',
   SUPER_ADMIN: 'Platform owner',
   SUPPORT: 'Works the support tickets',
 };
@@ -108,24 +111,24 @@ function UserDialog({ user, onClose, onSaved }: { user: UserRow | null; onClose:
       open
       onClose={onClose}
       title={user ? `Edit ${user.name}` : 'Add a user'}
-      subtitle={user ? undefined : 'They sign in with the email and a temporary password you hand over.'}
+      subtitle={user ? undefined : 'They sign in with the email and a temporary password you hand over'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Check size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : undefined}>
             {saving ? 'Saving…' : user ? 'Save changes' : 'Add user'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 py-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-2 gap-y-2 py-2 sm:grid-cols-2">
         <Field label="Full name" required error={attempted ? errors.name : undefined}>
           <TextField autoFocus value={name} maxLength={150} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </Field>
         {user ? (
-          <Field label="Email address" hint="The sign-in email cannot be changed.">
+          <Field label="Email address" hint="The sign-in email cannot be changed">
             <TextField value={user.email} disabled readOnly />
           </Field>
         ) : (
@@ -133,7 +136,7 @@ function UserDialog({ user, onClose, onSaved }: { user: UserRow | null; onClose:
             <TextField type="email" value={email} maxLength={254} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
           </Field>
         )}
-        <Field label="Role" required hint={user ? 'A role is set when the user is created.' : 'What this person is responsible for.'}>
+        <Field label="Role" required hint={user ? 'A role is set when the user is created' : 'What this person is responsible for'}>
           {user ? (
             <TextField value={user.roleLabel} disabled readOnly />
           ) : (
@@ -151,7 +154,7 @@ function UserDialog({ user, onClose, onSaved }: { user: UserRow | null; onClose:
             label="Owners they may look after"
             required
             error={attempted ? errors.limit : undefined}
-            hint={user ? `They look after ${user.ownerCount ?? 0} now; the limit cannot go below that.` : 'Ten is the usual number.'}
+            hint={user ? `They look after ${user.ownerCount ?? 0} now; the limit cannot go below that` : 'Ten is the usual number'}
           >
             <TextField inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value)} autoComplete="off" />
           </Field>
@@ -159,17 +162,17 @@ function UserDialog({ user, onClose, onSaved }: { user: UserRow | null; onClose:
 
         {isOwner && user ? (
           <>
-            <Field label="Owner company" hint="Other users of this company are changed from their own rows.">
+            <Field label="Owner company" hint="Other users of this company are changed from their own rows">
               <TextField value={user.scopeName ?? ''} disabled readOnly />
             </Field>
             <div className="sm:col-span-2">
-              <ManagerSelect value={rmId} onChange={setRmId} hint="Applies to the whole company, not only this person." />
+              <ManagerSelect value={rmId} onChange={setRmId} hint="Applies to the whole company, not only this person" />
             </div>
           </>
         ) : null}
         {isOwner && !user ? (
           <>
-            <Field label="Owner company" required hint="Start a new company, or add this person to one that exists.">
+            <Field label="Owner company" required hint="Start a new company, or add this person to one that exists">
               <SelectField value={company} onChange={(e) => setCompany(e.target.value)} disabled={!companies.data}>
                 <option value={NEW_COMPANY}>New company…</option>
                 {(companies.data ?? []).map((c) => (
@@ -194,7 +197,7 @@ function UserDialog({ user, onClose, onSaved }: { user: UserRow | null; onClose:
           </>
         ) : null}
         {error ? (
-          <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text sm:col-span-2">
+          <p role="alert" className="pms-notice pms-notice-danger sm:col-span-2">
             {error}
           </p>
         ) : null}
@@ -248,20 +251,17 @@ export function UsersPage() {
   };
 
   return (
-    <Card>
-      <CardTitle
+    <div className="pms-page">
+      <PageHeader
         title="Users"
-        subtitle="Everyone who can sign in, and the role each holds. Give someone the Relationship Manager role to let them look after owners, or the Owner role to let them run a company's properties."
-        icon={Lucide.Users}
+        subtitle="Everyone who can sign in, and the role each holds"
         action={
-          <Button variant="primary" onClick={() => setDialog({ kind: 'edit', user: null })} icon={<Lucide.Plus size={14} />}>
+          <Button variant="primary" onClick={() => setDialog({ kind: 'edit', user: null })} icon={<Lucide.Plus size={16} />}>
             Add user
           </Button>
         }
       />
-
-      <div className="mt-3 max-w-[260px]">
-        <Field label="Show">
+      <div className="w-full sm:w-64">
           <SelectField value={role} onChange={(e) => setRole(e.target.value as UserRoleKey | typeof ALL_ROLES)} aria-label="Filter users by role">
             {ROLE_FILTERS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -269,100 +269,87 @@ export function UsersPage() {
               </option>
             ))}
           </SelectField>
-        </Field>
       </div>
-
+      <Card>
       {!list && users.loading ? (
         <CardSkeleton lines={4} label="Loading users" />
       ) : users.error && !list ? (
-        <p role="alert" className="py-6 text-center text-label text-danger-text">
+        <p role="alert" className="py-2 text-center text-label text-danger-text">
           Could not load the users: {users.error}
         </p>
       ) : list && list.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-12 text-center">
-          <Lucide.Users size={28} className="text-ink-muted" aria-hidden="true" />
-          <p className="text-body font-semibold text-ink">{role === 'RM' ? 'No relationship managers yet' : role === 'OWNER' ? 'No owners yet' : 'No users with this role'}</p>
-          <p className="text-label text-ink-secondary">
-            {role === 'RM'
-              ? 'You can look after owners directly, or add a user with the Relationship Manager role to share the work.'
-              : role === 'OWNER'
-                ? 'Add a user with the Owner role to start a company. They add their own properties.'
-                : 'Choose another role, or add a user.'}
-          </p>
-        </div>
+        <OpsEmpty icon={Lucide.Users} title={role === 'RM' ? 'No relationship managers yet' : role === 'OWNER' ? 'No owners yet' : 'No users with this role'} hint={role === 'RM' ? 'You can look after owners directly, or add a user with the Relationship Manager role to share the work' : role === 'OWNER' ? 'Add a user with the Owner role to start a company. They add their own properties.' : 'Choose another role, or add a user'} />
       ) : list ? (
-        <div className={`mt-3 ${users.loading ? 'opacity-60' : ''}`} aria-busy={users.loading}>
-          <TableContainer>
-            <table className="pms-table w-full text-left">
-              <thead>
-                <tr>
-                  <th>USER</th>
-                  <th>ROLE</th>
-                  <th>BELONGS TO</th>
-                  <th>RELATIONSHIP</th>
-                  <th>ACTIVE</th>
-                  <th className="text-right">ACTION</th>
-                </tr>
-              </thead>
-              <tbody>
+        <TableContainer busy={users.loading}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>User</TableHeaderCell>
+                  <TableHeaderCell>Role</TableHeaderCell>
+                  <TableHeaderCell>Belongs to</TableHeaderCell>
+                  <TableHeaderCell>Relationship</TableHeaderCell>
+                  <TableHeaderCell>Active</TableHeaderCell>
+                  <TableHeaderCell className="text-right">Action</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {list.map((user) => {
                   const changeable = user.role === 'RM' || user.role === 'OWNER' || user.role === 'SUPPORT';
                   return (
-                    <tr key={user.id}>
-                      <td>
-                        <span className="flex items-center gap-3">
-                          <Avatar name={user.name} size={32} />
-                          <span className="min-w-0">
-                            <span className="flex items-center gap-2 text-label font-semibold text-ink">
+                    <TableRow key={user.id}>
+                      <TableCell>
+                        <span className="flex items-center gap-2">
+                          <Avatar name={user.name} size={24} />
+                          <span className="pms-pair">
+                            <span className="flex items-center gap-2 text-body font-medium text-ink">
                               {user.name}
                               {user.mustChangePassword ? (
-                                <Badge tone="warning" size="sm">
+                                <Badge tone="warning">
                                   Password pending
                                 </Badge>
                               ) : null}
                             </span>
-                            <span className="block truncate text-micro text-ink-secondary">{user.email}</span>
+                            <span className="truncate text-label text-ink-secondary">{user.email}</span>
                           </span>
                         </span>
-                      </td>
-                      <td>
-                        <Badge tone={roleTone(user.role)} size="sm">
+                      </TableCell>
+                      <TableCell>
+                        <Badge tone={roleTone(user.role)}>
                           {user.roleLabel}
                         </Badge>
-                        {user.department ? <span className="mt-0.5 block text-micro text-ink-secondary">{user.department}</span> : null}
-                      </td>
-                      <td className="text-label text-ink-secondary">{user.scopeName ?? '—'}</td>
-                      <td className="tnum text-label text-ink-secondary">{relationship(user)}</td>
-                      <td>
+                        {user.department ? <span className="ml-2 text-label text-ink-secondary">{user.department}</span> : null}
+                      </TableCell>
+                      <TableCell className="text-ink-secondary">{user.scopeName ?? '—'}</TableCell>
+                      <TableCell className="tnum text-ink-secondary">{relationship(user)}</TableCell>
+                      <TableCell>
                         {changeable ? (
                           <Switch label={`${user.name} can sign in`} checked={user.isActive} disabled={busy === user.id} onChange={(next) => void toggle(user, next)} />
                         ) : (
-                          <Badge tone={user.isActive ? 'success' : 'neutral'} size="sm">
+                          <Badge tone={user.isActive ? 'success' : 'neutral'}>
                             {user.isActive ? 'Active' : 'Off'}
                           </Badge>
                         )}
-                      </td>
-                      <td className="text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         {changeable ? (
-                          <span className="inline-flex items-center justify-end gap-1.5">
+                          <span className="inline-flex items-center justify-end gap-2">
                             <IconButton title={`Edit ${user.name}`} aria-label={`Edit ${user.name}`} onClick={() => setDialog({ kind: 'edit', user })}>
-                              <Lucide.Pencil size={14} />
+                              <Lucide.Pencil size={16} />
                             </IconButton>
                             <IconButton title={`Reset the password of ${user.name}`} aria-label={`Reset the password of ${user.name}`} disabled={busy === user.id} onClick={() => void reset(user)}>
-                              <Lucide.KeyRound size={14} />
+                              <Lucide.KeyRound size={16} />
                             </IconButton>
                           </span>
                         ) : (
-                          <span className="text-micro text-ink-muted">{MANAGED_IN[user.role]}</span>
+                          <span className="text-label text-ink-secondary">{MANAGED_IN[user.role]}</span>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableContainer>
-        </div>
       ) : null}
 
       {dialog.kind === 'edit' ? (
@@ -377,6 +364,7 @@ export function UsersPage() {
         />
       ) : null}
       <CredentialsDialog credentials={credentials} onClose={() => setCredentials(null)} />
-    </Card>
+      </Card>
+    </div>
   );
 }

@@ -29,15 +29,15 @@ export function CategoriesDialog({ propertyId, categories, onChanged, onClose }:
   };
 
   return (
-    <Modal open onClose={onClose} title="Expense categories" subtitle="What expenses are filed under. Switched-off ones stay on old expenses.">
-      <ul className="flex flex-col">
+    <Modal open onClose={onClose} title="Expense categories" subtitle="What expenses are filed under. Switched-off ones stay on old expenses">
+      <ul className="pms-rows mb-2">
         {categories.map((c) => (
-          <li key={c.id} className="flex items-center justify-between gap-2 border-b border-border py-2 last:border-b-0">
-            <span className={`min-w-0 truncate text-label font-medium ${c.isActive ? 'text-ink' : 'text-ink-muted line-through'}`}>{c.name}</span>
-            <span className="flex flex-none gap-3">
-              <Button variant="link" disabled={busy} onClick={() => setRenaming(c)}>Rename</Button>
+          <li key={c.id} className="flex items-center justify-between gap-2">
+            <span className={`min-w-0 truncate text-label font-medium ${c.isActive ? 'text-ink' : 'text-ink-secondary line-through'}`}>{c.name}</span>
+            <span className="flex flex-none gap-2">
+              <Button variant="secondary" disabled={busy} onClick={() => setRenaming(c)}>Rename</Button>
               <Button
-                variant="link"
+                variant="secondary"
                 disabled={busy}
                 onClick={() => void run(c.isActive ? `${c.name} switched off` : `${c.name} switched on`, () => pettyCashApi.updateCategory(propertyId, c.id, { isActive: !c.isActive }))}
               >
@@ -48,7 +48,7 @@ export function CategoriesDialog({ propertyId, categories, onChanged, onClose }:
         ))}
       </ul>
       <form
-        className="mt-3 flex gap-2"
+        className="mt-2 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           const value = name.trim();
@@ -56,7 +56,7 @@ export function CategoriesDialog({ propertyId, categories, onChanged, onClose }:
         }}
       >
         <TextField value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="New category" aria-label="New category" className="flex-1" />
-        <Button variant="secondary" type="submit" disabled={busy || !name.trim()} icon={<Lucide.Plus size={14} />}>Add</Button>
+        <Button variant="secondary" type="submit" disabled={busy || !name.trim()} icon={<Lucide.Plus size={16} />}>Add</Button>
       </form>
       <PromptDialog
         open={renaming !== null}

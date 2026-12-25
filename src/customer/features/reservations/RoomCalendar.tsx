@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Lucide from 'lucide-react';
+import { RoomTag } from '../../../shared/components/ui/RoomTag';
 import { toast } from '../../../shared/utils/toast';
 import type { NavTarget } from '../../../shared/config/navigation';
 import { IconButton } from '../../../shared/components/ui/primitives';
@@ -22,26 +23,31 @@ import { stayOverlapsRange } from './reservationDateRange';
 import { CellActionMenu, type CellAction } from './room-calendar/CellActionMenu';
 import { CellNoteModal, type CellHoldKind } from './room-calendar/CellNoteModal';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
+import { isServerProperty } from '../../../shared/services/serverProperty';
+import { requireActivePropertyId } from '../../../shared/services/propertyAccess';
 import { StayStepDialog } from './StayStepControls';
+import { AllowWithReasonDialog } from './StayStepParts';
+import { needsReason, withoutHint } from './stayStep';
 import { stayStepOf, type StayStep } from './stayStep';
-import { CancelReservationModal } from './room-calendar/CancelReservationModal';
+import { CloseBookingDialog } from './CloseBookingDialog';
 import { DistributionStatusPopover } from './room-calendar/DistributionStatusPopover';
 import { DayLogButton } from './day-log/DayLogButton';
 import { DayNoteModal } from './day-log/DayNoteModal';
 import { DayEnquiriesModal } from './day-log/DayEnquiriesModal';
 import { dayLogApi, type DayLogSummaryRow } from '../../../shared/services/dayLogApi';
 import { holidayApi } from '../../../shared/services/holidayApi';
-import { todayIso } from '../../../shared/utils/date';
-import { reservationApi, type CancellationCharge, type ReservationRow } from '../../../shared/services/reservationApi';
+import { showRange, todayIso } from '../../../shared/utils/date';
+import { reservationApi, type ReservationRow } from '../../../shared/services/reservationApi';
 import { roomHoldApi, type RoomHoldRow } from '../../../shared/services/roomHoldApi';
+import { Badge } from '../../../shared/components/ui/display';
 
 // ================= ROOM CALENDAR: 10-DAY VIEW =================
 const DAYS_IN_VIEW = 10;
 const PAGE_SIZE = 200; // the most the data layer returns at once
-const ROOM_COL_WIDTH = 108; // sticky room column
+const ROOM_COL_WIDTH = 92; // sticky room column
 const MIN_DAY_WIDTH = 84; // below this width the view scrolls sideways instead of shrinking
-const AVAIL_ROW_HEIGHT = 32;
-const ROW_HEIGHT = 56; // drag maths uses this to map vertical movement to rooms
+const AVAIL_ROW_HEIGHT = 24;
+const ROW_HEIGHT = 36; // drag maths uses this to map vertical movement to rooms
 const BAR_INSET = 3; // gap between a booking bar and the day lines it spans
 
 type DragType = 'move' | 'resize-start' | 'resize-end';
@@ -115,6 +121,17 @@ function barGeometry(
   };
 }
 
+/** Where a stay ends on the calendar: a guest who has not left yet still has the room today. */
+function shownCheckOut(res: CalendarReservation): string {
+  if (res.status !== 'Checked-in') return res.checkOutDate;
+  const today = todayIso();
+  return res.checkOutDate <= today ? addDaysToIso(today, 1) : res.checkOutDate;
+}
+
+const isOverdue = (res: CalendarReservation) => res.status === 'Checked-in' && res.checkOutDate < todayIso();
+/** How much of today's cell a leaving guest takes, so the next arrival fits beside them. */
+const LEAVING_SHARE = 0.45;
+
 /** A room is held on a night when a live booking covers it; cancelled and no-show bookings leave it free. */
 function isRoomBookedOn(room: CalendarRoom, dateStr: string, reservations: CalendarReservation[]): boolean {
   return reservations.some(
@@ -122,8 +139,10 @@ function isRoomBookedOn(room: CalendarRoom, dateStr: string, reservations: Calen
       (res.roomId === room.id || res.roomNumber === room.number) &&
       res.status !== 'Cancelled' &&
       res.status !== 'No-show' &&
+      // A guest who left early does not keep the room any more.
+      !(res.status === 'Checked-out' && dateStr >= todayIso()) &&
       res.checkInDate <= dateStr &&
-      dateStr < res.checkOutDate
+      dateStr < (isOverdue(res) ? shownCheckOut(res) : res.checkOutDate)
   );
 }
 
@@ -143,16 +162,16 @@ function nightlyAvailability(roomList: CalendarRoom[], days: string[], reservati
 
 function AvailabilityPill({ free, total }: { free: number; total: number }) {
   if (free === 0) {
-    return <span className="rounded-full bg-danger-bg px-2 py-0.5 text-micro font-bold text-danger-text">All Sold</span>;
+    return <Badge tone="danger">All sold</Badge>;
   }
   return (
-    <span className="tnum rounded-full bg-neutral-bg px-2 py-0.5 text-micro font-bold text-ink" title={`${free} of ${total} rooms free`}>
-      {free} AVL
+    <span className="tnum rounded-control bg-neutral-bg px-2 py-0.5 text-label font-semibold text-ink" title={`${free} of ${total} rooms free`}>
+      {free} free
     </span>
   );
 }
 
-/** AVL pill with a small tick beside it that opens the distribution status for that category and night. */
+/** availability pill with a small tick beside it that opens the distribution status for that category and night. */
 function AvailabilityWithStatus({ free, total, label, onOpen }: { free: number; total: number; label: string; onOpen: (anchor: DOMRect) => void }) {
   return (
     <div className="flex items-center gap-1">
@@ -162,9 +181,9 @@ function AvailabilityWithStatus({ free, total, label, onOpen }: { free: number; 
         onClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())}
         title="Distribution status"
         aria-label={`Distribution status for ${label}`}
-        className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--color-success-text)] text-white hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+        className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-success-text hover:bg-success-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
       >
-        <Lucide.Check size={10} strokeWidth={3} aria-hidden="true" />
+        <Lucide.Check size={14} aria-hidden="true" />
       </button>
     </div>
   );
@@ -197,6 +216,7 @@ function ReservationBar({
   startedBefore,
   endsAfter,
   isDragging,
+  overdue,
   onPointerDown,
   onOpen,
 }: {
@@ -206,12 +226,18 @@ function ReservationBar({
   startedBefore: boolean;
   endsAfter: boolean;
   isDragging: boolean;
+  /** Should have left already, but is still in the room. */
+  overdue: boolean;
   onPointerDown: (e: React.PointerEvent, dragType: DragType) => void;
   onOpen: (anchor: DOMRect) => void;
 }) {
-  const tone = RESERVATION_BAR_TONES[res.status];
+  const tone = overdue
+    ? { background: 'var(--color-danger-bg)', color: 'var(--color-danger-text)', border: 'var(--color-danger-border)', accent: 'var(--color-danger-text)' }
+    : RESERVATION_BAR_TONES[res.status];
   const inactive = res.status === 'Cancelled' || res.status === 'No-show';
   const adjustable = res.status !== 'Cancelled';
+  // A guest who is about to leave, or should have, has a short bar: the name matters most there.
+  const compact = overdue || width < 80;
 
   return (
     <div
@@ -225,32 +251,36 @@ function ReservationBar({
           onOpen(e.currentTarget.getBoundingClientRect());
         }
       }}
-      aria-label={`${res.guestName}, ${res.status}, ${res.checkInDate} to ${res.checkOutDate}. Select to view, edit or cancel.`}
-      title={`${res.guestName} (${res.id}) · ${res.checkInDate} to ${res.checkOutDate} (${res.nights}n) · ₹${res.totalAmount.toLocaleString('en-IN')}`}
+      aria-label={`${res.guestName}, ${overdue ? 'should have left, ' : ''}${res.status}, ${showRange(res.checkInDate, res.checkOutDate)}. Select to view, edit or cancel.`}
+      title={`${overdue ? 'Should have left · ' : ''}${res.guestName} (${res.id}) · ${showRange(res.checkInDate, res.checkOutDate)} (${res.nights}n) · ₹${res.totalAmount.toLocaleString('en-IN')}`}
       style={{
         left,
         width,
-        top: 6,
-        bottom: 6,
+        top: 3,
+        bottom: 3,
         background: tone.background,
         color: tone.color,
         borderColor: tone.border,
         borderLeft: `3px solid ${tone.accent}`,
       }}
-      className={`group absolute z-10 flex select-none items-center gap-1.5 overflow-hidden border px-2 text-label font-semibold shadow-xs transition-[filter,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${startedBefore ? 'rounded-l-none' : 'rounded-l-lg'} ${endsAfter ? 'rounded-r-none' : 'rounded-r-lg'} ${res.status === 'Cancelled' ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'} ${isDragging ? 'opacity-30' : 'hover:brightness-[0.98]'} ${inactive ? 'opacity-75' : ''}`}
+      className={`group absolute z-10 flex select-none items-center gap-2 overflow-hidden border px-2 text-label font-medium shadow-xs transition-[filter,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${startedBefore ? 'rounded-l-none' : 'rounded-l-lg'} ${endsAfter ? 'rounded-r-none' : 'rounded-r-lg'} ${res.status === 'Cancelled' ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'} ${isDragging ? 'opacity-30' : 'hover:brightness-[0.98]'} ${inactive ? 'opacity-75' : ''}`}
     >
       {!startedBefore && adjustable && (
         <ResizeHandle side="start" onPointerDown={(e) => onPointerDown(e, 'resize-start')} />
       )}
-      {startedBefore && <span className="font-mono text-micro opacity-75" aria-hidden="true">‹</span>}
+      {startedBefore && !compact && <span className="font-mono text-label opacity-75" aria-hidden="true">‹</span>}
       <span className={`min-w-0 truncate ${inactive ? 'line-through' : ''}`}>{res.guestName}</span>
-      <span className="shrink-0 rounded border px-1 text-micro font-semibold" style={{ borderColor: tone.border }}>
-        {res.nights}n
-      </span>
-      <span className="ml-auto shrink-0 pl-1" aria-hidden="true">
-        <StatusGlyph status={res.status} />
-      </span>
-      {endsAfter && <span className="font-mono text-micro opacity-75" aria-hidden="true">›</span>}
+      {!compact && (
+        <span className="shrink-0 rounded border px-1 text-label font-medium" style={{ borderColor: tone.border }}>
+          {res.nights}n
+        </span>
+      )}
+      {(!compact || overdue) && (
+        <span className="ml-auto shrink-0 pl-1" aria-hidden="true">
+          {overdue ? <Lucide.AlarmClock size={12} /> : <StatusGlyph status={res.status} />}
+        </span>
+      )}
+      {endsAfter && <span className="font-mono text-label opacity-75" aria-hidden="true">›</span>}
       {!endsAfter && adjustable && (
         <ResizeHandle side="end" onPointerDown={(e) => onPointerDown(e, 'resize-end')} />
       )}
@@ -321,6 +351,16 @@ export function RoomCalendar({
         rows.push(...result.data);
         if (!result.hasMore) break;
       }
+      // Guests who should have left before the first day shown but are still in their rooms.
+      const today = todayIso();
+      if (today >= firstDay && today < horizonEnd) {
+        const known = new Set(rows.map((row) => row.id));
+        for (let page = 1; ; page += 1) {
+          const result = await reservationApi.list('', undefined, page, PAGE_SIZE, { checkOutTo: firstDay, status: 'CHECKED_IN' });
+          rows.push(...result.data.filter((row) => !known.has(row.id)));
+          if (!result.hasMore) break;
+        }
+      }
       if (active) setReservations(toCalendarReservations(rows, rooms));
     };
     load().catch(() => toast.error('Could not load reservations'));
@@ -389,7 +429,7 @@ export function RoomCalendar({
     };
   }, [days, dayLogVersion]);
 
-  // Distribution status popover opened from a category's AVL tick
+  // Distribution status popover opened from a category's availability tick
   const [distribution, setDistribution] = useState<{ roomType: string; date: string; free: number; anchor: DOMRect } | null>(null);
 
   // Change confirmation after a drag
@@ -416,7 +456,7 @@ export function RoomCalendar({
   const canvasWidth = DAYS_IN_VIEW * dayWidth;
   const gridWidth = ROOM_COL_WIDTH + canvasWidth;
 
-  // Categories start expanded; collapsing one hides its room rows but keeps its AVL line
+  // Categories start expanded; collapsing one hides its room rows but keeps its availability line
   const [collapsedTypes, setCollapsedTypes] = useState<Set<CalendarRoom['type']>>(() => new Set());
   const toggleType = (type: CalendarRoom['type']) =>
     setCollapsedTypes((prev) => {
@@ -459,7 +499,7 @@ export function RoomCalendar({
 
   const availability = useMemo(() => nightlyAvailability(rooms, days, reservations, holds), [days, rooms, reservations, holds]);
 
-  // Each category's AVL counts all of its rooms, like the Total line counts all rooms
+  // Each category's availability counts all of its rooms, like the Total line counts all rooms
   const categoryAvailability = useMemo(
     () =>
       new Map(
@@ -525,7 +565,7 @@ export function RoomCalendar({
       view: 'new-reservation',
       draft: { roomId: room.id, roomNumber: room.number, roomType: room.type, checkIn, checkOut },
     });
-    toast.success('New reservation started', { detail: `Room ${room.number} · ${checkIn} → ${checkOut}` });
+    toast.success('New reservation started', { detail: `Room ${room.number} · ${showRange(checkIn, checkOut)}` });
   };
 
   // The calendar reloads after every change, refused ones too, so it shows what the data layer holds.
@@ -562,14 +602,14 @@ export function RoomCalendar({
   // Clicking a booking offers Edit and Cancel, for the statuses that allow them
   const [bookingAction, setBookingAction] = useState<{ res: CalendarReservation; anchor: DOMRect; step: 'menu' | 'cancel' | StayStep } | null>(null);
   const { can } = useAuth();
-  const [isCancelling, setIsCancelling] = useState(false);
   const openReservation = useCallback((res: CalendarReservation, anchor: DOMRect) => {
     setBookingAction({ res, anchor, step: 'menu' });
   }, []);
 
   const viewReservation = (res: CalendarReservation) => {
     setBookingAction(null);
-    if (go) go({ view: 'new-reservation', focusId: res.recordId ?? res.id, mode: 'view' });
+    const focusId = res.recordId ?? res.id;
+    if (go) go(isServerProperty(requireActivePropertyId()) ? { view: 'booking', focusId } : { view: 'new-reservation', focusId, mode: 'view' });
     else toast.info('View reservation', { detail: 'Open Reservations to view this booking.' });
   };
 
@@ -577,22 +617,6 @@ export function RoomCalendar({
     setBookingAction(null);
     if (go) go({ view: 'new-reservation', focusId: res.recordId ?? res.id });
     else toast.info('Edit reservation', { detail: 'Open Reservations to edit this booking.' });
-  };
-
-  // The calendar reloads after a cancellation, refused ones too, so it shows what the data layer holds.
-  const cancelReservation = async (res: CalendarReservation, reason: string, charge: CancellationCharge) => {
-    setIsCancelling(true);
-    try {
-      await reservationApi.cancel(res.recordId ?? res.id, reason, undefined, charge);
-      toast.success('Booking cancelled', { detail: `${res.guestName} · Room ${res.roomNumber} is free again.` });
-      setBookingAction(null);
-      onReservationUpdated?.();
-    } catch (error) {
-      toast.error('Booking not cancelled', { detail: error instanceof Error ? error.message : 'The change was refused.' });
-    } finally {
-      setIsCancelling(false);
-      setReservationsVersion((v) => v + 1);
-    }
   };
 
   // ================= DRAG & DROP =================
@@ -732,7 +756,7 @@ export function RoomCalendar({
         });
 
         if (!valResult.isValid) {
-          toast.error('Cannot Reallocate', { detail: valResult.reason });
+          toast.error('Cannot reallocate', { detail: valResult.reason });
           setDragState(null);
           return;
         }
@@ -776,6 +800,9 @@ export function RoomCalendar({
     };
   }, [dragState, reservations, holds, visibleRooms, rooms, dayWidth, openReservation]);
 
+  /** A move only a manager may make, waiting for the reason. */
+  const [askReason, setAskReason] = useState<{ problem: string; save: (reason?: string) => Promise<void>; savedSome: () => boolean } | null>(null);
+
   // Save the confirmed change, then reload so the calendar shows what the data layer holds
   const handleConfirmChange = async () => {
     if (!pendingChange) return;
@@ -786,22 +813,23 @@ export function RoomCalendar({
     const datesChanged = originalCheckIn !== proposedCheckIn || originalCheckOut !== proposedCheckOut;
     const { roomLineId } = reservation;
     if (roomChanged && !roomLineId) {
-      toast.error('Cannot Reallocate', { detail: 'This booking has no room line to move.' });
+      toast.error('Cannot reallocate', { detail: 'This booking has no room line to move.' });
       setPendingChange(null);
       return;
     }
 
     let version = reservation.version;
-    const saveDates = async () => {
+    const saveDates = async (overrideReason?: string) => {
       const saved = await reservationApi.update(recordId, {
         checkInDate: proposedCheckIn,
         checkOutDate: proposedCheckOut,
         version,
+        ...(overrideReason ? { overrideReason } : {}),
       });
       version = saved.version;
     };
-    const saveRoom = async () => {
-      const saved = await reservationApi.assignRoom(recordId, proposedRoom.number, roomLineId!, version);
+    const saveRoom = async (overrideReason?: string) => {
+      const saved = await reservationApi.assignRoom(recordId, proposedRoom.number, roomLineId!, version, overrideReason);
       version = saved.version;
     };
     const steps = [...(datesChanged ? [saveDates] : []), ...(roomChanged ? [saveRoom] : [])];
@@ -816,25 +844,33 @@ export function RoomCalendar({
     );
     if (currentRoomTaken) steps.reverse();
 
-    setIsSavingChange(true);
     let saved = 0;
-    try {
-      for (const step of steps) {
-        await step();
-        saved += 1;
+    const save = async (overrideReason?: string) => {
+      setIsSavingChange(true);
+      try {
+        // A second try, with the reason, goes on from the save that was refused.
+        while (saved < steps.length) {
+          await steps[saved]!(overrideReason);
+          saved += 1;
+        }
+        toast.success('Reservation updated', {
+          detail: `${reservation.guestName}: Room ${proposedRoom.number} (${showRange(proposedCheckIn, proposedCheckOut)}).`,
+        });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'The change was refused.';
+        if (!overrideReason && needsReason(reason)) {
+          setAskReason({ problem: withoutHint(reason), save, savedSome: () => saved > 0 });
+          return;
+        }
+        toast.error(saved ? 'Only part of the change was saved' : 'Change not saved', { detail: reason });
+      } finally {
+        setIsSavingChange(false);
+        setPendingChange(null);
+        setReservationsVersion((v) => v + 1);
+        if (saved) onReservationUpdated?.();
       }
-      toast.success('Reservation updated', {
-        detail: `${reservation.guestName}: Room ${proposedRoom.number} (${proposedCheckIn} → ${proposedCheckOut}).`,
-      });
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : 'The change was refused.';
-      toast.error(saved ? 'Only part of the change was saved' : 'Change not saved', { detail: reason });
-    } finally {
-      setIsSavingChange(false);
-      setPendingChange(null);
-      setReservationsVersion((v) => v + 1);
-      if (saved) onReservationUpdated?.();
-    }
+    };
+    await save();
   };
 
   const ghost = dragState?.isDragging
@@ -842,10 +878,10 @@ export function RoomCalendar({
     : null;
 
   return (
-    <div className="flex w-full flex-col gap-4 font-sans text-ink select-none">
-      <section className="pms-card overflow-hidden" aria-label="Room reservation timeline">
+    <div className="pms-fill flex w-full flex-col gap-2 font-sans text-ink select-none">
+      <section className="pms-card flex-1 overflow-hidden" aria-label="Room reservation timeline">
         {/* Toolbar: the visible month, with the window navigation arrows at the left and right extremes */}
-        <div className="flex items-center justify-between border-b border-divider px-3 py-2 sm:px-4">
+        <div className="flex items-center justify-between border-b border-hairline px-2 py-2 sm:px-3">
           <IconButton
             variant="ghost"
             type="button"
@@ -870,13 +906,13 @@ export function RoomCalendar({
         </div>
 
         {/* The only scroller. Vertical scrolling stays inside the card; the header sticks to its top. */}
-        <div ref={gridContainerRef} className="relative max-h-[72vh] overflow-auto">
+        <div ref={gridContainerRef} className="relative max-h-[max(20rem,calc(100dvh-var(--bar-h)-8.5rem))] overflow-auto">
           <div className="relative min-w-max" style={{ width: `${gridWidth}px` }}>
             {/* Dates and the per-day availability row share one sticky block, so they stay visible while scrolling */}
             <div className="sticky top-0 z-30 bg-surface">
               <div className="flex border-b border-border bg-surface" style={{ height: `${AVAIL_ROW_HEIGHT}px` }}>
                 <div
-                  className="sticky left-0 z-40 flex shrink-0 items-center border-r border-border bg-page px-3 text-micro font-bold uppercase tracking-wider text-ink-secondary"
+                  className="sticky left-0 z-40 flex shrink-0 items-center border-r border-border bg-page px-2 text-label font-semibold text-ink-secondary"
                   style={{ width: `${ROOM_COL_WIDTH}px` }}
                 >
                   <span className="truncate">Holidays</span>
@@ -892,7 +928,7 @@ export function RoomCalendar({
                     >
                       {events.length > 0 && (
                         <span
-                          className="max-w-full truncate rounded-full bg-warning-bg px-2 py-0.5 text-micro font-semibold text-warning-text"
+                          className="max-w-full truncate rounded-control bg-warning-bg px-2 py-0.5 text-label font-medium text-warning-text"
                           title={label}
                         >
                           {label}
@@ -904,7 +940,7 @@ export function RoomCalendar({
               </div>
               <div className="flex border-b border-border bg-surface">
                 <div
-                  className="sticky left-0 z-40 flex shrink-0 items-end border-r border-border bg-page px-3 pb-2 text-micro font-bold uppercase tracking-wider text-ink-secondary"
+                  className="sticky left-0 z-40 flex shrink-0 items-end border-r border-border bg-page px-2 pb-2 text-label font-semibold text-ink-secondary"
                   style={{ width: `${ROOM_COL_WIDTH}px` }}
                 >
                   Room
@@ -918,19 +954,19 @@ export function RoomCalendar({
                   return (
                     <div
                       key={dateStr}
-                      className="flex shrink-0 flex-col items-center gap-1.5 border-r border-border px-1 py-2.5"
+                      className="flex shrink-0 flex-col items-center gap-0.5 border-r border-border px-1 py-1"
                       style={{
                         width: `${dayWidth}px`,
                         background: isToday
                           ? 'color-mix(in srgb, var(--color-primary) 9%, var(--color-surface))'
                           : isWeekend
-                            ? 'color-mix(in srgb, var(--color-muted-surface) 60%, var(--color-surface))'
+                            ? 'var(--color-subtle)'
                             : 'var(--color-surface)',
                         boxShadow: isToday ? 'inset 0 -2px 0 var(--color-primary)' : undefined,
                       }}
                     >
                       <span
-                        className={`text-micro font-semibold uppercase leading-none tracking-wider ${isToday ? 'text-[var(--color-primary)]' : 'text-ink-secondary'}`}
+                        className={`text-label font-medium leading-none ${isToday ? 'text-[var(--color-primary)]' : 'text-ink-secondary'}`}
                       >
                         {info.weekday}
                       </span>
@@ -943,7 +979,7 @@ export function RoomCalendar({
                           onClick={() => setOpenLog({ date: dateStr, kind: 'note' })}
                         />
                         <span
-                          className={`tnum flex h-7 w-7 items-center justify-center rounded-full text-body font-bold leading-none ${isToday ? 'bg-[var(--color-primary)] text-white' : 'text-ink'}`}
+                          className={`tnum flex h-6 w-6 items-center justify-center rounded-full text-body font-semibold leading-none ${isToday ? 'bg-[var(--color-primary)] text-white' : 'text-ink'}`}
                         >
                           {info.dayNum}
                         </span>
@@ -961,7 +997,7 @@ export function RoomCalendar({
               </div>
               <div className="flex border-b border-border bg-surface" style={{ height: `${AVAIL_ROW_HEIGHT}px` }}>
                 <div
-                  className="sticky left-0 z-40 flex shrink-0 items-center border-r border-border bg-page px-3 text-micro font-bold uppercase tracking-wider text-ink-secondary"
+                  className="sticky left-0 z-40 flex shrink-0 items-center border-r border-border bg-page px-2 text-label font-semibold text-ink-secondary"
                   style={{ width: `${ROOM_COL_WIDTH}px` }}
                 >
                   Total
@@ -980,11 +1016,9 @@ export function RoomCalendar({
 
             {/* Rooms */}
             {filteredRooms.length === 0 ? (
-              <div className="flex min-h-52 flex-col items-center justify-center gap-2 px-6 text-center" role="status">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-muted-surface)] text-[var(--color-ink-secondary)]">
-                  <Lucide.SearchX size={18} />
-                </span>
-                <span className="text-body font-semibold text-ink">No rooms match these filters</span>
+              <div className="flex min-h-14 flex-wrap items-center justify-center gap-2 px-3 text-center" role="status">
+                <Lucide.SearchX size={20} className="flex-none text-ink-secondary" aria-hidden="true" />
+                <span className="text-body font-medium text-ink">No rooms match these filters</span>
                 <span className="text-label text-ink-secondary">Try a different room type, floor, or search.</span>
               </div>
             ) : (
@@ -1016,7 +1050,7 @@ export function RoomCalendar({
                           onClick={() => toggleType(room.type)}
                           aria-expanded={!isCollapsed}
                           title={`${isCollapsed ? 'Expand' : 'Collapse'} ${room.type} rooms`}
-                          className="flex h-full w-full items-center gap-1 px-2 text-left text-micro font-bold uppercase tracking-wider text-ink hover:bg-page/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                          className="flex h-full w-full items-center gap-1 px-2 text-left text-label font-semibold text-ink hover:bg-page/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                         >
                           {isCollapsed ? <Lucide.ChevronRight size={12} aria-hidden="true" /> : <Lucide.ChevronDown size={12} aria-hidden="true" />}
                           <span className="min-w-0 truncate">{room.type}</span>
@@ -1051,7 +1085,7 @@ export function RoomCalendar({
                     style={{ height: `${ROW_HEIGHT}px` }}
                   >
                     <div
-                      className="sticky left-0 z-20 flex shrink-0 items-center border-r border-border px-3 shadow-xs"
+                      className="sticky left-0 z-20 flex shrink-0 items-center border-r border-border px-2"
                       style={{
                         width: `${ROOM_COL_WIDTH}px`,
                         background: isTargetRow
@@ -1061,9 +1095,9 @@ export function RoomCalendar({
                             : 'var(--color-surface)',
                       }}
                     >
-                      <span className="text-label font-black tracking-tight text-ink">Room {room.number}</span>
+                      <RoomTag>{room.number}</RoomTag>
                       {!room.bookable && (
-                        <span className="ml-2 text-micro font-semibold text-ink-muted">
+                        <span className="ml-2 text-label font-medium text-ink-secondary">
                           {room.type === UNASSIGNED_TYPE_NAME ? 'Not linked' : 'Not bookable'}
                         </span>
                       )}
@@ -1110,17 +1144,17 @@ export function RoomCalendar({
                             style={{
                               width: `${dayWidth}px`,
                               background: isOOO
-                                ? 'repeating-linear-gradient(45deg, var(--color-muted-surface), var(--color-muted-surface) 8px, var(--color-surface) 8px, var(--color-surface) 16px)'
+                                ? 'repeating-linear-gradient(45deg, var(--color-subtle), var(--color-subtle) 8px, var(--color-surface) 8px, var(--color-surface) 16px)'
                                 : isToday
                                   ? 'color-mix(in srgb, var(--color-primary) 5%, var(--color-surface))'
                                   : info.isWeekend
-                                    ? 'color-mix(in srgb, var(--color-muted-surface) 45%, var(--color-surface))'
+                                    ? 'color-mix(in srgb, var(--color-ink) 2.5%, var(--color-surface))'
                                     : 'var(--color-surface)',
                             }}
                           >
                             {mark && (
                               <span
-                                className={`pointer-events-none max-w-full truncate rounded-md px-1.5 py-0.5 text-micro font-bold ${mark.kind === 'HOLD' ? 'bg-warning-bg text-warning-text' : 'bg-danger-bg text-danger-text'}`}
+                                className={`pointer-events-none max-w-full truncate rounded-control px-2 py-0.5 text-label font-semibold ${mark.kind === 'HOLD' ? 'bg-warning-bg text-warning-text' : 'bg-danger-bg text-danger-text'}`}
                               >
                                 {markLabel}
                               </span>
@@ -1135,14 +1169,22 @@ export function RoomCalendar({
                       })}
 
                       {roomReservations.map((res) => {
-                        const geometry = barGeometry(res.checkInDate, res.checkOutDate, firstDay, horizonEnd, dayWidth);
+                        const checkOut = shownCheckOut(res);
+                        const geometry = barGeometry(res.checkInDate, checkOut, firstDay, horizonEnd, dayWidth);
                         if (!geometry) return null;
+                        const stillHere = checkOut !== res.checkOutDate;
+                        const arrival = roomReservations.some((other) => other !== res && other.checkInDate === today && ['Confirmed', 'Pending', 'Tentative'].includes(other.status));
+                        const leaving = res.checkInDate === today && res.status !== 'Checked-in' && res.status !== 'Cancelled' && res.status !== 'No-show'
+                          && roomReservations.some((other) => other !== res && shownCheckOut(other) !== other.checkOutDate);
+                        const shift = leaving ? dayWidth * LEAVING_SHARE : 0;
+                        const trim = stillHere && (!isOverdue(res) || arrival) ? dayWidth * (1 - LEAVING_SHARE) : 0;
                         return (
                           <ReservationBar
                             key={res.id}
                             res={res}
-                            left={geometry.left}
-                            width={geometry.width}
+                            left={geometry.left + shift}
+                            width={Math.max(32, geometry.width - shift - trim)}
+                            overdue={isOverdue(res)}
                             startedBefore={geometry.startedBefore}
                             endsAfter={geometry.endsAfter}
                             isDragging={Boolean(dragState?.isDragging && dragState?.reservationId === res.id)}
@@ -1155,16 +1197,16 @@ export function RoomCalendar({
                       {/* Ghost preview while a booking is being moved or resized */}
                       {isTargetRow && dragState && ghost && (
                         <div
-                          className={`pointer-events-none absolute z-20 flex items-center justify-between rounded-xl border-2 border-dashed px-2.5 py-0.5 text-label font-bold shadow-xl ${dragState.isValid
+                          className={`pointer-events-none absolute z-20 flex items-center justify-between rounded-card border-2 border-dashed px-2 py-0.5 text-label font-semibold shadow-lg ${dragState.isValid
                             ? 'border-surface bg-[var(--color-primary)]/90 text-white ring-2 ring-[var(--color-primary)]'
                             : 'border-surface bg-danger-text/90 text-white ring-2 ring-danger-text'
                             }`}
-                          style={{ left: ghost.left, width: ghost.width, top: 6, bottom: 6 }}
+                          style={{ left: ghost.left, width: ghost.width, top: 3, bottom: 3 }}
                         >
                           <span className="truncate">
-                            {dragState.isValid ? 'Move:' : 'Conflict:'} {dragState.proposedCheckIn} → {dragState.proposedCheckOut}
+                            {dragState.isValid ? 'Move:' : 'Conflict:'} {showRange(dragState.proposedCheckIn, dragState.proposedCheckOut)}
                           </span>
-                          <span className="shrink-0 text-micro">
+                          <span className="shrink-0 text-label">
                             {dragState.isValid ? 'Drop to confirm' : (dragState.invalidReason ?? '').slice(0, 24)}
                           </span>
                         </div>
@@ -1257,8 +1299,6 @@ export function RoomCalendar({
             code: bookingAction.res.bookingCode,
             guest: bookingAction.res.guestName,
             status: bookingAction.res.status,
-            checkInIso: bookingAction.res.checkInDate,
-            balance: bookingAction.res.bookingTotal - bookingAction.res.amountPaid,
             currencyCode: bookingAction.res.currencyCode,
           }}
           onDone={() => {
@@ -1269,13 +1309,18 @@ export function RoomCalendar({
         />
       )}
       {bookingAction?.step === 'cancel' && (
-        <CancelReservationModal
-          key={bookingAction.res.id}
-          subtitle={`${bookingAction.res.guestName} · Room ${bookingAction.res.roomNumber} · ${bookingAction.res.checkInDate} → ${bookingAction.res.checkOutDate}`}
-          paid={bookingAction.res.amountPaid}
-          currencyCode={bookingAction.res.currencyCode}
-          saving={isCancelling}
-          onConfirm={(reason, charge) => void cancelReservation(bookingAction.res, reason, charge)}
+        <CloseBookingDialog
+          kind="cancel"
+          booking={{
+            recordId: bookingAction.res.recordId ?? bookingAction.res.id,
+            code: bookingAction.res.bookingCode,
+            guest: `${bookingAction.res.guestName} · Room ${bookingAction.res.roomNumber}`,
+            currencyCode: bookingAction.res.currencyCode,
+          }}
+          onDone={() => {
+            onReservationUpdated?.();
+            setReservationsVersion((v) => v + 1);
+          }}
           onClose={() => setBookingAction(null)}
         />
       )}
@@ -1286,6 +1331,19 @@ export function RoomCalendar({
         onCancel={() => setPendingChange(null)}
         isSaving={isSavingChange}
       />
+      {askReason ? (
+        <AllowWithReasonDialog
+          problem={askReason.problem}
+          onClose={() => {
+            if (askReason.savedSome()) toast.info('Only part of the change was saved');
+            setAskReason(null);
+          }}
+          onAllow={(reason) => {
+            setAskReason(null);
+            void askReason.save(reason);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

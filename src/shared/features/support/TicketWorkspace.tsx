@@ -3,10 +3,10 @@ import * as Lucide from 'lucide-react';
 import { CardSkeleton } from '../../components/feedback/Skeleton';
 import { Field } from '../../components/ui/controls';
 import { Badge } from '../../components/ui/display';
-import { OpsEmpty, OpsError, OpsHeader, FilterChips } from '../../components/ui/ops';
+import { EmptyNote, OpsEmpty, OpsError, FilterChips } from '../../components/ui/ops';
 import type { ChipOption } from '../../components/ui/ops';
 import { Modal } from '../../components/ui/overlays';
-import { Button, SelectField, TextArea, TextField } from '../../components/ui/primitives';
+import { Button, Checkbox, SelectField, TextArea, TextField } from '../../components/ui/primitives';
 import { displayError } from '../../services/errors';
 import { ticketApi } from '../../services/ticketApi';
 import type { NewTicketInput, Ticket, TicketDetail, TicketSeverity, TicketStatus } from '../../services/ticketApi';
@@ -14,6 +14,8 @@ import { useApiResource } from '../../services/useApiResource';
 import type { BadgeTone } from '../../utils/status';
 import { toast } from '../../utils/toast';
 import { useAuth } from '../auth/AuthContext';
+import { PageHeader } from '../../components/layout/PageHeader';
+import { showDay, showTime } from '../../utils/date';
 
 /** `desk`: the people who work tickets (the support desk, managers, and the platform owner watching). `raiser`: owners and staff. */
 export type TicketMode = 'desk' | 'raiser';
@@ -32,7 +34,7 @@ const STATUS_TONE: Record<TicketStatus, BadgeTone> = { OPEN: 'info', ASSIGNED: '
 const STATUS_LABEL: Record<TicketStatus, string> = { OPEN: 'Open', ASSIGNED: 'Assigned', ESCALATED: 'Escalated', RESOLVED: 'Resolved', CLOSED: 'Closed' };
 
 const label = (value: string, options: ReadonlyArray<{ value: string; label: string }>) => options.find((o) => o.value === value)?.label ?? value;
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const when = (iso: string) => `${showDay(iso)}, ${showTime(iso)}`;
 const isWaiting = (t: Ticket) => t.status === 'OPEN' || t.status === 'ESCALATED';
 
 /** The ticket tabs, with what each holds. */
@@ -99,17 +101,17 @@ function RaiseDialog({ onClose, onRaised }: { onClose: () => void; onRaised: (ti
       open
       onClose={onClose}
       title="Raise a ticket"
-      subtitle="Tell the support team what you need. Do not include guest details or passwords."
+      subtitle="Tell the support team what you need. Do not include guest details or passwords"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Send size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : undefined}>
             {saving ? 'Sending…' : 'Send ticket'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 py-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-2 gap-y-2 py-2 sm:grid-cols-2">
         <Field label="Subject" required error={attempted ? errors.subject : undefined} className="sm:col-span-2">
           <TextField autoFocus value={subject} maxLength={150} onChange={(e) => setSubject(e.target.value)} autoComplete="off" />
         </Field>
@@ -119,7 +121,7 @@ function RaiseDialog({ onClose, onRaised }: { onClose: () => void; onRaised: (ti
           </SelectField>
         </Field>
         {isOwner && properties.length > 0 ? (
-          <Field label="Property" hint="Leave it on the whole company if it is not about one hotel.">
+          <Field label="Property" hint="Leave it on the whole company if it is not about one hotel">
             <SelectField value={propertyId} onChange={(e) => setPropertyId(e.target.value)}>
               <option value="">Whole company</option>
               {properties.map((m) => <option key={m.propertyId} value={m.propertyId}>{m.property.name}</option>)}
@@ -130,7 +132,7 @@ function RaiseDialog({ onClose, onRaised }: { onClose: () => void; onRaised: (ti
           <TextArea rows={5} value={description} maxLength={4000} onChange={(e) => setDescription(e.target.value)} />
         </Field>
         {error ? (
-          <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text sm:col-span-2">{error}</p>
+          <p role="alert" className="pms-notice pms-notice-danger sm:col-span-2">{error}</p>
         ) : null}
       </div>
     </Modal>
@@ -165,11 +167,11 @@ function ResolveDialog({ ticket, onClose, onDone }: { ticket: Ticket; onClose: (
       open
       onClose={onClose}
       title={`Resolve #${ticket.number}`}
-      subtitle="This note is sent to the person who raised the ticket."
+      subtitle="This note is sent to the person who raised the ticket"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.CheckCheck size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : undefined}>
             {saving ? 'Saving…' : 'Resolve ticket'}
           </Button>
         </>
@@ -179,7 +181,7 @@ function ResolveDialog({ ticket, onClose, onDone }: { ticket: Ticket; onClose: (
         <Field label="Answer for the raiser" required error={attempted && invalid ? 'Write the answer the raiser will read.' : undefined}>
           <TextArea autoFocus rows={5} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
         </Field>
-        {error ? <p role="alert" className="mt-3 rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text">{error}</p> : null}
+        {error ? <p role="alert" className="pms-notice pms-notice-danger mt-2">{error}</p> : null}
       </div>
     </Modal>
   );
@@ -242,34 +244,34 @@ function TicketPanel({ id, mode, canAct, onChanged, onBack }: { id: string; mode
   };
 
   return (
-    <section aria-label={`Ticket #${ticket.number}`} className="pms-card flex min-w-0 flex-col gap-4 p-4 lg:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section aria-label={`Ticket #${ticket.number}`} className="pms-card pms-pad flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <button type="button" onClick={onBack} className="mb-1 inline-flex cursor-pointer items-center gap-1 text-label font-semibold text-ink-secondary hover:text-ink lg:hidden">
-            <Lucide.ArrowLeft size={14} aria-hidden="true" /> All tickets
-          </button>
-          <p className="tnum text-label font-semibold text-ink-secondary">#{ticket.number}</p>
-          <h2 className="break-words text-title font-bold leading-snug text-ink">{ticket.subject}</h2>
+          <Button variant="secondary" onClick={onBack} className="mb-2 lg:!hidden" icon={<Lucide.ArrowLeft size={16} aria-hidden="true" />}>
+            All tickets
+          </Button>
+          <p className="tnum text-label font-medium text-ink-secondary">#{ticket.number}</p>
+          <h2 className="break-words text-title font-semibold leading-snug text-ink">{ticket.subject}</h2>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          <Badge tone={SEVERITY_TONE[ticket.severity]} size="sm">{label(ticket.severity, SEVERITIES)}</Badge>
-          <Badge tone={STATUS_TONE[ticket.status]} size="sm">{STATUS_LABEL[ticket.status]}</Badge>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone={SEVERITY_TONE[ticket.severity]}>{label(ticket.severity, SEVERITIES)}</Badge>
+          <Badge tone={STATUS_TONE[ticket.status]}>{STATUS_LABEL[ticket.status]}</Badge>
         </div>
       </div>
 
-      <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-label sm:grid-cols-2">
-        <div className="flex gap-1.5"><dt className="text-ink-secondary">Owner</dt><dd className="min-w-0 break-words font-semibold text-ink">{ticket.ownerName}</dd></div>
-        <div className="flex gap-1.5"><dt className="text-ink-secondary">Property</dt><dd className="min-w-0 break-words font-semibold text-ink">{ticket.propertyName ?? 'Whole company'}</dd></div>
-        <div className="flex gap-1.5"><dt className="text-ink-secondary">Raised by</dt><dd className="min-w-0 break-words font-semibold text-ink">{ticket.raisedBy.name}</dd></div>
-        <div className="flex gap-1.5"><dt className="text-ink-secondary">Handled by</dt><dd className="min-w-0 break-words font-semibold text-ink">{ticket.assignee?.name ?? 'Nobody yet'}</dd></div>
+      <dl className="grid grid-cols-1 gap-x-2 gap-y-1 text-label sm:grid-cols-2">
+        <div className="flex gap-2"><dt className="text-ink-secondary">Owner</dt><dd className="min-w-0 break-words font-medium text-ink">{ticket.ownerName}</dd></div>
+        <div className="flex gap-2"><dt className="text-ink-secondary">Property</dt><dd className="min-w-0 break-words font-medium text-ink">{ticket.propertyName ?? 'Whole company'}</dd></div>
+        <div className="flex gap-2"><dt className="text-ink-secondary">Raised by</dt><dd className="min-w-0 break-words font-medium text-ink">{ticket.raisedBy.name}</dd></div>
+        <div className="flex gap-2"><dt className="text-ink-secondary">Handled by</dt><dd className="min-w-0 break-words font-medium text-ink">{ticket.assignee?.name ?? 'Nobody yet'}</dd></div>
       </dl>
 
-      <p className="whitespace-pre-wrap break-words rounded-xl bg-soft p-3 text-body text-ink">{ticket.description}</p>
+      <p className="whitespace-pre-wrap break-words rounded-control bg-subtle p-2 text-body text-ink">{ticket.description}</p>
 
       <ol className="flex flex-col gap-1 text-label" aria-label="Steps so far">
         {steps.filter((s) => s.at).map((s) => (
           <li key={s.text} className="flex gap-2 text-ink-secondary">
-            <Lucide.Check size={14} className="mt-0.5 flex-none text-success-text" aria-hidden="true" />
+            <Lucide.Check size={16} className="mt-0.5 flex-none text-success-text" aria-hidden="true" />
             <span className="min-w-0 flex-1">{s.text}</span>
             <span className="tnum flex-none">{when(s.at!)}</span>
           </li>
@@ -278,35 +280,35 @@ function TicketPanel({ id, mode, canAct, onChanged, onBack }: { id: string; mode
 
       {mode === 'desk' && canAct && working ? (
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" disabled={busy || ticket.assignee?.id === me?.user.id} icon={<Lucide.UserCheck size={14} />} onClick={() => void run(() => ticketApi.assign(ticket.id, ticket.version), 'Assigned to you')}>
+          <Button variant="primary" disabled={busy || ticket.assignee?.id === me?.user.id} icon={<Lucide.UserCheck size={16} />} onClick={() => void run(() => ticketApi.assign(ticket.id, ticket.version), 'Assigned to you')}>
             Assign to me
           </Button>
           {ticket.status !== 'ESCALATED' ? (
-            <Button variant="secondary" disabled={busy} icon={<Lucide.ArrowUpCircle size={14} />} onClick={() => void run(() => ticketApi.escalate(ticket.id, ticket.version), 'Escalated to the support desk')}>
+            <Button variant="secondary" disabled={busy} icon={<Lucide.ArrowUpCircle size={16} />} onClick={() => void run(() => ticketApi.escalate(ticket.id, ticket.version), 'Escalated to the support desk')}>
               Escalate
             </Button>
           ) : null}
-          <Button variant="secondary" disabled={busy} icon={<Lucide.CheckCheck size={14} />} onClick={() => setResolving(true)}>Resolve</Button>
+          <Button variant="secondary" disabled={busy} icon={<Lucide.CheckCheck size={16} />} onClick={() => setResolving(true)}>Resolve</Button>
         </div>
       ) : null}
       {mode === 'raiser' && ticket.status === 'RESOLVED' ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-success-border bg-success-bg p-3">
+        <div className="pms-notice pms-notice-success flex flex-wrap items-center gap-2">
           <p className="min-w-0 flex-1 text-label text-success-text">The support team has answered. If that solves it, close the ticket; if not, raise a new one.</p>
-          <Button variant="primary" disabled={busy} icon={<Lucide.CheckCheck size={14} />} onClick={() => void run(() => ticketApi.close(ticket.id, ticket.version), `Ticket #${ticket.number} closed`)}>
+          <Button variant="primary" disabled={busy} icon={<Lucide.CheckCheck size={16} />} onClick={() => void run(() => ticketApi.close(ticket.id, ticket.version), `Ticket #${ticket.number} closed`)}>
             Confirm and close
           </Button>
         </div>
       ) : null}
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-label font-bold uppercase tracking-wide text-ink-secondary">Conversation</h3>
+        <h3 className="text-body font-semibold text-ink-secondary">Conversation</h3>
         {ticket.comments.length === 0 ? <p className="text-label text-ink-secondary">No messages yet.</p> : null}
         <ul className="flex flex-col gap-2">
           {ticket.comments.map((c) => (
-            <li key={c.id} className={`rounded-xl border p-3 ${c.internal ? 'border-warning-border bg-warning-bg' : 'border-border bg-surface'}`}>
+            <li key={c.id} className={`rounded-control border p-2 ${c.internal ? 'border-warning-border bg-warning-bg' : 'border-border bg-surface'}`}>
               <p className="flex flex-wrap items-center gap-x-2 text-label text-ink-secondary">
-                <span className="font-semibold text-ink">{c.authorName}</span>
-                {c.internal ? <span className="font-semibold text-warning-text">Internal note</span> : null}
+                <span className="font-medium text-ink">{c.authorName}</span>
+                {c.internal ? <span className="font-medium text-warning-text">Internal note</span> : null}
                 <span className="tnum">{when(c.createdAt)}</span>
               </p>
               <p className="mt-1 whitespace-pre-wrap break-words text-body text-ink">{c.body}</p>
@@ -316,20 +318,17 @@ function TicketPanel({ id, mode, canAct, onChanged, onBack }: { id: string; mode
       </div>
 
       {ticket.status !== 'CLOSED' && (mode === 'raiser' || canAct) ? (
-        <div className="flex flex-col gap-2 border-t border-border pt-3">
+        <div className="flex flex-col gap-2 border-t border-border pt-2">
           <TextArea rows={3} value={message} maxLength={2000} onChange={(e) => setMessage(e.target.value)} aria-label="Write a message" placeholder="Write a message…" />
           <div className="flex flex-wrap items-center justify-between gap-2">
             {mode === 'desk' ? (
-              <label className="inline-flex cursor-pointer items-center gap-2 text-label text-ink-secondary">
-                <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />
-                Internal note (the raiser will not see it)
-              </label>
+              <Checkbox label="Internal note (the raiser will not see it)" checked={internal} onChange={(e) => setInternal(e.target.checked)} />
             ) : <span />}
-            <Button variant="primary" disabled={busy || message.trim().length === 0} icon={<Lucide.Send size={14} />} onClick={() => void send()}>Send</Button>
+            <Button variant="primary" disabled={busy || message.trim().length === 0} icon={<Lucide.Send size={16} />} onClick={() => void send()}>Send</Button>
           </div>
         </div>
       ) : null}
-      {mode === 'desk' ? <p className="text-micro text-ink-secondary">Tickets show the property and owner names only. No reservation or guest data is shown here.</p> : null}
+      {mode === 'desk' ? <p className="text-label text-ink-secondary">Tickets show the property and owner names only. No reservation or guest data is shown here.</p> : null}
 
       {resolving ? <ResolveDialog ticket={ticket} onClose={() => setResolving(false)} onDone={() => { setResolving(false); refresh(); }} /> : null}
     </section>
@@ -359,12 +358,15 @@ export function TicketWorkspace({ mode, onChanged }: { mode: TicketMode; /** Cal
     onChanged?.();
   };
 
+  /** Nothing to list and nothing open: one message, not an empty list beside an empty ticket. */
+  const nothing = !tickets.initialLoading && visible.length === 0 && !selected;
+
   return (
     <div className="pms-page">
-      <OpsHeader
-        title={mode === 'desk' ? 'Support tickets' : 'Support'}
+      <PageHeader
+        title={mode === 'desk' ? 'Tickets' : 'Support'}
         subtitle={mode === 'desk' ? 'Requests from owners and their teams' : 'Ask the support team for help, and follow your tickets'}
-        action={mode === 'raiser' ? <Button variant="primary" icon={<Lucide.Plus size={14} />} onClick={() => setRaising(true)}>Raise a ticket</Button> : undefined}
+        action={mode === 'raiser' ? <Button variant="primary" icon={<Lucide.Plus size={16} />} onClick={() => setRaising(true)}>Raise a ticket</Button> : undefined}
       />
       {tickets.error && !tickets.data ? <OpsError message={tickets.error} onRetry={tickets.refresh} /> : null}
       {mode === 'desk' ? (
@@ -373,30 +375,32 @@ export function TicketWorkspace({ mode, onChanged }: { mode: TicketMode; /** Cal
         <FilterChips label="Your tickets" options={chips as ChipOption<RaiserTab>[]} value={raiserTab} onChange={(tab) => { setRaiserTab(tab); setSelected(null); }} />
       )}
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
+      {nothing ? (
+        <OpsEmpty icon={Lucide.LifeBuoy} title={all.length === 0 ? 'No tickets yet' : 'Nothing here'} hint={mode === 'raiser' && all.length === 0 ? 'Raise a ticket when you need help from the support team' : 'Tickets that match this tab will appear here'} />
+      ) : (
+      <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
         <div className={selected ? 'hidden min-w-0 lg:block' : 'min-w-0'}>
           {tickets.initialLoading ? <CardSkeleton /> : visible.length === 0 ? (
-            <OpsEmpty icon={Lucide.LifeBuoy} title={all.length === 0 ? 'No tickets yet' : 'Nothing here'} hint={mode === 'raiser' && all.length === 0 ? 'Raise a ticket when you need help from the support team.' : 'Tickets that match this tab will appear here.'} />
+            <EmptyNote>Nothing else here</EmptyNote>
           ) : (
             <ul aria-label="Tickets" className="flex flex-col gap-2">
               {visible.map((t) => (
                 <li key={t.id}>
-                  <button
-                    type="button"
+                  <Button variant="bare"
                     aria-pressed={selected === t.id}
                     onClick={() => setSelected(t.id)}
-                    className={`pms-card flex w-full min-w-0 cursor-pointer flex-col gap-1 p-3 text-left transition-colors hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${selected === t.id ? 'ring-2 ring-[var(--color-primary)]' : ''}`}
+                    className={`pms-card pms-pad flex w-full min-w-0 cursor-pointer flex-col gap-1 text-left transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${selected === t.id ? 'ring-2 ring-[var(--color-primary)]' : ''}`}
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span className="tnum text-label font-semibold text-ink-secondary">#{t.number}</span>
-                      <span className="flex gap-1.5">
-                        <Badge tone={SEVERITY_TONE[t.severity]} size="sm">{label(t.severity, SEVERITIES)}</Badge>
-                        <Badge tone={STATUS_TONE[t.status]} size="sm">{STATUS_LABEL[t.status]}</Badge>
+                      <span className="tnum text-label font-medium text-ink-secondary">#{t.number}</span>
+                      <span className="flex gap-2">
+                        <Badge tone={SEVERITY_TONE[t.severity]}>{label(t.severity, SEVERITIES)}</Badge>
+                        <Badge tone={STATUS_TONE[t.status]}>{STATUS_LABEL[t.status]}</Badge>
                       </span>
                     </span>
-                    <span className="break-words text-body font-semibold text-ink">{t.subject}</span>
+                    <span className="break-words text-body font-medium text-ink">{t.subject}</span>
                     <span className="break-words text-label text-ink-secondary">{mode === 'desk' ? `${t.ownerName}${t.propertyName ? ` · ${t.propertyName}` : ''}` : (t.propertyName ?? 'Whole company')} · {when(t.updatedAt)}</span>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -406,10 +410,11 @@ export function TicketWorkspace({ mode, onChanged }: { mode: TicketMode; /** Cal
           {selected ? (
             <TicketPanel key={selected} id={selected} mode={mode} canAct={canAct} onChanged={reload} onBack={() => setSelected(null)} />
           ) : (
-            <OpsEmpty icon={Lucide.MessagesSquare} title="Choose a ticket" hint="Its details and conversation open here." />
+            <OpsEmpty icon={Lucide.MessagesSquare} title="Choose a ticket" hint="Its details and conversation open here" />
           )}
         </div>
       </div>
+      )}
 
       {raising ? <RaiseDialog onClose={() => setRaising(false)} onRaised={(t) => { setRaising(false); setRaiserTab('open'); setSelected(t.id); reload(); }} /> : null}
     </div>

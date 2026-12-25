@@ -8,7 +8,8 @@ import { Field } from '../../../../shared/components/ui/controls';
 import { Card, CardTitle } from '../../../../shared/components/ui/display';
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
 import { ReadOnlyNotice, ToggleRow } from '../components/SettingsKit';
-import { SettingsHeader, UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
+import { UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
 
 // The editor is large, so it is only fetched once someone opens this tab.
 const RichTextEditor = lazy(() => import('../components/RichTextEditor').then((m) => ({ default: m.RichTextEditor })));
@@ -49,23 +50,23 @@ const BLOCKS: TermsBlock[] = [
     textKey: 'inclusions',
     title: 'Inclusions',
     icon: Lucide.Gift,
-    switchLabel: 'Add Standard/Common complimentary inclusions.',
+    switchLabel: 'Add the standard complimentary inclusions',
     editorLabel: 'Define the inclusions:',
   },
   {
     enabledKey: 'includeBookingTerms',
     textKey: 'bookingTerms',
-    title: 'Booking Terms & Conditions',
+    title: 'Booking terms & conditions',
     icon: Lucide.ScrollText,
-    switchLabel: 'Add Standard/Common Terms & Conditions while booking a room at your property.',
+    switchLabel: 'Add the standard terms and conditions shown when a room is booked',
     editorLabel: 'Define Standard/Common Terms & Conditions:',
   },
   {
     enabledKey: 'includeCheckInTerms',
     textKey: 'checkInTerms',
-    title: 'Check-in Terms & Conditions',
+    title: 'Check-in terms & conditions',
     icon: Lucide.KeyRound,
-    switchLabel: 'Add Standard/Common Terms & Conditions to show while check in at your property.',
+    switchLabel: 'Add the standard terms and conditions shown at check-in',
     editorLabel: 'Define Standard/Common Check-in Terms & Conditions:',
   },
 ];
@@ -134,18 +135,18 @@ function TermsForm({
 
   return (
     <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
-      <div className="flex flex-col gap-5">
-        <SettingsHeader title="Terms and Inclusions" description="Standard text shown to guests when they book and when they check in" />
+      <div className="pms-page">
+        <PageHeader title="Terms and inclusions" subtitle="Standard text shown to guests when they book and when they check in" />
         {!canEdit ? <ReadOnlyNotice what="these terms" /> : null}
 
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           {BLOCKS.map((block, index) => {
             const enabled = form[block.enabledKey];
             const text = form[block.textKey];
             return (
               <Card key={block.enabledKey} className={`min-w-0 ${index === 0 ? 'xl:col-span-2' : ''}`}>
-                <CardTitle icon={block.icon} title={block.title} />
-                <div className="flex min-w-0 flex-col gap-3">
+                <CardTitle title={block.title} />
+                <div className="flex min-w-0 flex-col gap-2">
                   <ToggleRow
                     label={block.switchLabel}
                     checked={enabled}
@@ -157,7 +158,7 @@ function TermsForm({
                       hint={`${text.length.toLocaleString('en-US')} / ${MAX_LENGTH.toLocaleString('en-US')} characters, formatting included`}
                       error={text.length > MAX_LENGTH ? 'This is over the limit. Shorten the text to save.' : undefined}
                     >
-                      <Suspense fallback={<div className="h-[280px] animate-pulse rounded-xl bg-muted-surface" aria-label="Loading editor" />}>
+                      <Suspense fallback={<div className="h-[280px] animate-pulse rounded-control bg-subtle" aria-label="Loading editor" />}>
                         <RichTextEditor
                           label={block.editorLabel.replace(/:$/, '')}
                           value={text}

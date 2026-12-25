@@ -1,8 +1,8 @@
-import { useState, type ChangeEvent } from "react";
+import { useState } from "react";
 import { LocationFields } from "../../../../shared/components/brand/LocationFields";
 import { Field } from "../../../../shared/components/ui/controls";
 import { Modal } from "../../../../shared/components/ui/overlays";
-import { Button } from "../../../../shared/components/ui/primitives";
+import { Button, SelectField, TextField } from "../../../../shared/components/ui/primitives";
 import { guestApi } from "../../../../shared/services/guestApi";
 import { guestFromApi } from "../../../../shared/services/adapters";
 import { displayError } from "../../../../shared/services/errors";
@@ -38,7 +38,7 @@ const EMPTY_FORM: GuestForm = {
   country: "",
 };
 
-/** Adds a Guest to the directory and hands the saved record back to the reservation. */
+/** Adds a guest to the directory and hands the saved record back to the reservation. */
 export function AddGuestModal({
   onClose,
   onCreated,
@@ -56,7 +56,7 @@ export function AddGuestModal({
   );
   const [saving, setSaving] = useState(false);
 
-  const setField = (key: keyof GuestForm) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+  const setField = (key: keyof GuestForm) => (e: { target: { value: string } }) =>
     setForm((previous) => ({ ...previous, [key]: e.target.value }));
 
   const save = async () => {
@@ -95,7 +95,7 @@ export function AddGuestModal({
       toast.success("Guest added", { detail: `${name} was saved to the Guest directory.` });
       onCreated(guestFromApi(created));
     } catch (error) {
-      toast.error("Could not add Guest", { detail: displayError(error) });
+      toast.error("Could not add guest", { detail: displayError(error) });
     } finally {
       setSaving(false);
     }
@@ -105,7 +105,7 @@ export function AddGuestModal({
     <Modal
       open
       onClose={onClose}
-      title="Add more Guest"
+      title="Add a guest"
       subtitle="Saved to the Guest directory and selected for this reservation"
       wide
       footer={
@@ -114,42 +114,42 @@ export function AddGuestModal({
             Cancel
           </Button>
           <Button variant="primary" type="button" onClick={() => void save()} disabled={saving}>
-            {saving ? "Saving…" : "Save Guest"}
+            {saving ? "Saving…" : "Save guest"}
           </Button>
         </div>
       }
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Field label="Name *">
-            <input value={form.name} onChange={setField("name")} placeholder="Jordan Miles" className={inputClass("text-body")} />
+          <Field label="Name" required>
+            <TextField value={form.name} onChange={setField("name")} placeholder="Jordan Miles" className={inputClass("text-body")} />
           </Field>
         </div>
         <Field label="Email">
-          <input value={form.email} onChange={setField("email")} placeholder="jordan@mail.com" inputMode="email" className={inputClass("text-body")} />
+          <TextField value={form.email} onChange={setField("email")} placeholder="jordan@mail.com" inputMode="email" className={inputClass("text-body")} />
         </Field>
-        <Field label="Mobile *">
-          <input value={form.mobile} onChange={setField("mobile")} placeholder="+91 88829 51951" inputMode="tel" className={inputClass("text-body")} />
+        <Field label="Mobile" required>
+          <TextField value={form.mobile} onChange={setField("mobile")} placeholder="+91 88829 51951" inputMode="tel" className={inputClass("text-body")} />
         </Field>
         <Field label="Nationality">
-          <input value={form.nationality} onChange={setField("nationality")} placeholder="Indian" className={inputClass("text-body")} />
+          <TextField value={form.nationality} onChange={setField("nationality")} placeholder="Indian" className={inputClass("text-body")} />
         </Field>
-        <Field label="Date of Birth">
-          <input type="date" value={form.dateOfBirth} onChange={setField("dateOfBirth")} className={inputClass("text-body")} />
+        <Field label="Date of birth">
+          <TextField type="date" value={form.dateOfBirth} onChange={setField("dateOfBirth")} className={inputClass("text-body")} />
         </Field>
         <Field label="Gender">
-          <select value={form.gender} onChange={setField("gender")} className={inputClass("text-body")}>
+          <SelectField value={form.gender} onChange={setField("gender")} className={inputClass("text-body")}>
             <option value="">Select gender</option>
             {GENDER_OPTIONS.map((option) => (
               <option key={option} value={option}>
                 {option}
               </option>
             ))}
-          </select>
+          </SelectField>
         </Field>
         <div className="sm:col-span-2">
           <Field label="Address">
-            <input value={form.address} onChange={setField("address")} placeholder="Street and house number" className={inputClass("text-body")} />
+            <TextField value={form.address} onChange={setField("address")} placeholder="Street and house number" className={inputClass("text-body")} />
           </Field>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-3">

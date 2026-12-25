@@ -1,14 +1,16 @@
 import { useState } from 'react';
+import { RadioChoices } from '../../../../shared/components/ui/controls';
 import * as Lucide from 'lucide-react';
 import type { RoomDetails } from '../../../../shared/services/roomListingApi';
 import { toast } from '../../../../shared/utils/toast';
-import { Button, IconButton, TextField, NumberInput } from '../../../../shared/components/ui/primitives';
+import { Button, IconButton, NumberInput, TextField } from '../../../../shared/components/ui/primitives';
 import { Modal } from '../../../../shared/components/ui/overlays';
 import { CardSkeleton } from '../../../../shared/components/feedback/Skeleton';
 import { Badge, Card, CardTitle } from '../../../../shared/components/ui/display';
 import type { FloorPlan } from './types';
 import { MAX_FLOORS, MAX_ROOMS_PER_FLOOR, boxKey, parseCount, roomNumber } from '../../../../shared/utils/floorPlan';
 import { bedSummary } from '../components/bedSummary';
+import { EmptyNote, OpsEmpty } from '../../../../shared/components/ui/ops';
 
 interface FloorsSectionProps {
   /** The property's room offerings that a box on the sitemap can be assigned to. */
@@ -54,14 +56,14 @@ function Stepper({
   onChange: (next: number) => void;
 }) {
   return (
-    <div className="flex items-center gap-1.5" role="group" aria-label={label}>
+    <div className="flex items-center gap-2" role="group" aria-label={label}>
       <IconButton
         title={`Fewer: ${label}`}
         aria-label={`Fewer: ${label}`}
         onClick={() => onChange(clamp(value - 1, min, max))}
         disabled={disabled || value <= min}
       >
-        <Lucide.Minus size={14} />
+        <Lucide.Minus size={16} />
       </IconButton>
       <NumberInput
         whole
@@ -81,7 +83,7 @@ function Stepper({
         onClick={() => onChange(clamp(value + 1, min, max))}
         disabled={disabled || value >= max}
       >
-        <Lucide.Plus size={14} />
+        <Lucide.Plus size={16} />
       </IconButton>
     </div>
   );
@@ -172,23 +174,22 @@ export function FloorsSection({
     <>
       <Card>
         <CardTitle
-          title="Floor Management"
+          title="Floor management"
           subtitle="Set the floors, then the rooms on each, and link every room to an offering"
-          icon={Lucide.Layers}
           action={
             <Button
               variant="primary"
               onClick={onSave}
               disabled={!canSave || !dirty || saving || floorCount === 0 || overTotal}
-              icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Save size={14} />}
+              icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Save size={16} />}
             >
-              {saving ? 'Saving…' : dirty ? 'Save Floor Plan' : 'Saved'}
+              {saving ? 'Saving…' : dirty ? 'Save floor plan' : 'Saved'}
             </Button>
           }
         />
 
         {overTotal && (
-          <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-warning-border bg-warning-bg p-3 text-label text-warning-text">
+          <div role="alert" className="pms-notice pms-notice-warning mb-2 flex items-start gap-2">
             <Lucide.AlertTriangle size={16} className="mt-px flex-none" aria-hidden="true" />
             <span>
               The plan draws {drawn.length} rooms but the property has {totalRooms}. Remove {drawn.length - (totalRooms ?? 0)} to save.
@@ -197,15 +198,15 @@ export function FloorsSection({
         )}
 
         {loadError && (
-          <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text">
+          <div role="alert" className="pms-notice pms-notice-danger mb-2 flex items-start gap-2">
             <Lucide.AlertCircle size={16} className="mt-px flex-none" aria-hidden="true" />
             <span>Could not load the floor plan: {loadError}</span>
           </div>
         )}
 
         {/* Controls: how many floors, and a quick way to give every floor the same number of rooms. */}
-        <div className="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted-surface/60 p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-[auto_auto_minmax(0,1fr)] xl:items-end xl:gap-6">
-          <div className="flex flex-col gap-1.5">
+        <div className="pms-panel pms-panel-sunken mb-2 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[auto_auto_minmax(0,1fr)] xl:items-end xl:gap-2">
+          <div className="flex flex-col gap-2">
             <span className="pms-label">Number of floors</span>
             <Stepper
               label="Number of floors"
@@ -218,9 +219,9 @@ export function FloorsSection({
             <span className="pms-helper">1 to {MAX_FLOORS}</span>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <span className="pms-label">Same rooms on every floor</span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <TextField
                 type="number"
                 inputMode="numeric"
@@ -245,34 +246,31 @@ export function FloorsSection({
               'Set the number of floors to draw the building.'
             ) : (
               <>
-                <span className="font-semibold text-ink">{drawn.length}</span>
+                <span className="font-medium text-ink">{drawn.length}</span>
                 {totalRooms ? ` of ${totalRooms}` : ''} rooms drawn on {floorCount} floor{floorCount === 1 ? '' : 's'} ·{' '}
-                <span className="font-semibold text-ink">{assignedCount}</span> linked to an offering
+                <span className="font-medium text-ink">{assignedCount}</span> linked to an offering
               </>
             )}
           </p>
         </div>
 
         {floorCount === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-12 text-center">
-            <Lucide.Building2 size={30} className="text-ink-muted" aria-hidden="true" />
-            <p className="max-w-xs text-label text-ink-muted">The building appears here once you set the number of floors.</p>
-          </div>
+          <OpsEmpty icon={Lucide.Building2} title="The building appears here once you set the number of floors." />
         ) : (
           <>
-            <ol className="flex flex-col gap-2.5" aria-label="Building floors, top floor first">
+            <ol className="flex flex-col gap-2" aria-label="Building floors, top floor first">
               {floors.map((floor) => {
                 const count = roomsOn(floor);
                 const linked = Array.from({ length: count }, (_, i) => i + 1).filter((i) => roomFor(floor, i)).length;
                 return (
-                  <li key={floor} className="overflow-hidden rounded-xl border border-border bg-surface">
-                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-divider bg-muted-surface/50 px-3 py-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-8 min-w-8 items-center justify-center rounded-lg bg-primary px-1.5 text-body font-bold text-primary-foreground tnum">
+                  <li key={floor} className="pms-panel overflow-hidden !p-0">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-b border-hairline bg-subtle px-2 py-2">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-8 min-w-8 items-center justify-center rounded-control bg-primary px-2 text-body font-semibold text-primary-foreground tnum">
                           {floor}
                         </span>
                         <div>
-                          <p className="text-body font-semibold leading-tight text-ink">Floor {floor}</p>
+                          <p className="text-body font-medium leading-tight text-ink">Floor {floor}</p>
                           <p className="text-label text-ink-secondary">
                             {count === 0 ? 'No rooms yet' : `${linked} of ${count} linked`}
                           </p>
@@ -289,10 +287,10 @@ export function FloorsSection({
                     </div>
 
                     {count === 0 ? (
-                      <p className="px-3 py-4 text-center text-label text-ink-muted">Add rooms to this floor to draw them.</p>
+                      <EmptyNote>Add rooms to this floor to draw them</EmptyNote>
                     ) : (
                       <ul
-                        className="grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-2 p-3"
+                        className="grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-3 p-2"
                         aria-label={`Rooms on floor ${floor}`}
                       >
                         {Array.from({ length: count }, (_, i) => {
@@ -301,23 +299,22 @@ export function FloorsSection({
                           const number = roomNumber(floor, index);
                           return (
                             <li key={index}>
-                              <button
-                                type="button"
+                              <Button variant="bare"
                                 onClick={() => openBox({ floor, index })}
                                 disabled={!canSave}
                                 title={room ? `${number} · ${room.name}` : `Link a room to ${number}`}
                                 aria-label={room ? `Room ${number}, ${room.name}. Change` : `Room ${number}, not linked. Link a room`}
-                                className={`flex h-full min-h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border px-1.5 py-1.5 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${
+                                className={`flex h-full min-h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-control border px-2 py-2 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${
                                   room
                                     ? 'border-primary/30 bg-primary/5 text-ink hover:bg-primary/10'
                                     : 'border-dashed border-border bg-surface text-ink-secondary hover:border-primary/40 hover:bg-hover-surface'
                                 }`}
                               >
-                                <span className="text-body font-bold tnum">{number}</span>
-                                <span className={`w-full truncate text-micro ${room ? 'text-ink-secondary' : 'text-ink-muted'}`}>
+                                <span className="text-body font-semibold tnum">{number}</span>
+                                <span className={`w-full truncate text-label ${room ? 'text-ink-secondary' : 'text-ink-secondary'}`}>
                                   {room ? room.name : 'Choose category'}
                                 </span>
-                              </button>
+                              </Button>
                             </li>
                           );
                         })}
@@ -328,12 +325,12 @@ export function FloorsSection({
               })}
             </ol>
 
-            <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-ink-muted">
-              <span className="inline-flex items-center gap-1.5">
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-ink-secondary">
+              <span className="inline-flex items-center gap-2">
                 <span className="h-3 w-3 rounded border border-primary/30 bg-primary/5" aria-hidden="true" />
                 Linked to an offering
               </span>
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-2">
                 <span className="h-3 w-3 rounded border border-dashed border-border" aria-hidden="true" />
                 Not linked yet
               </span>
@@ -342,7 +339,7 @@ export function FloorsSection({
           </>
         )}
 
-        {loading && <div className="mt-3"><CardSkeleton lines={3} label="Loading rooms" /></div>}
+        {loading && <div className="mt-2"><CardSkeleton lines={3} label="Loading rooms" /></div>}
       </Card>
 
       <Modal
@@ -355,59 +352,33 @@ export function FloorsSection({
             <Button variant="secondary" onClick={() => setPicked(null)}>
               Cancel
             </Button>
-            <Button variant="primary" onClick={handleAssign} icon={<Lucide.Check size={14} />}>
+            <Button variant="primary" onClick={handleAssign}>
               {pickedRoomId ? 'Link room' : 'Clear link'}
             </Button>
           </div>
         }
       >
         {picked && (
-          <div className="flex flex-col gap-2 py-2" role="radiogroup" aria-label="Room offering">
-            <label
-              className={`flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus ${
-                pickedRoomId === '' ? 'border-primary bg-primary/5' : 'border-border bg-surface hover:bg-hover-surface'
-              }`}
-            >
-              <input
-                type="radio"
-                name="room-offering"
-                checked={pickedRoomId === ''}
-                onChange={() => setPickedRoomId('')}
-                className="h-4 w-4 flex-none accent-[var(--color-primary)]"
-              />
-              <span className="min-w-0">
-                <span className="block text-body font-semibold text-ink">Not linked</span>
-                <span className="block text-label text-ink-secondary">Leave this room without an offering</span>
-              </span>
-            </label>
-
-            {options.map((r) => {
-              const selected = pickedRoomId === r.id;
-              return (
-                <label
-                  key={r.id}
-                  className={`flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus ${
-                    selected ? 'border-primary bg-primary/5' : 'border-border bg-surface hover:bg-hover-surface'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="room-offering"
-                    checked={selected}
-                    onChange={() => setPickedRoomId(r.id)}
-                    className="h-4 w-4 flex-none accent-[var(--color-primary)]"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body font-semibold text-ink">{r.name}</span>
-                    <span className="block truncate text-label text-ink-secondary">{bedSummary(r)}</span>
-                  </span>
-                  <Badge tone="neutral" size="sm">{assignedTo(r.id)} {assignedTo(r.id) === 1 ? 'room' : 'rooms'}</Badge>
-                </label>
-              );
-            })}
+          <div className="flex flex-col gap-2 py-2">
+            <RadioChoices
+              cards
+              hideLabel
+              label="Room offering"
+              value={pickedRoomId}
+              onChange={setPickedRoomId}
+              options={[
+                { value: '', title: 'Not linked', text: 'Leave this room without an offering' },
+                ...options.map((r) => ({
+                  value: r.id,
+                  title: r.name,
+                  text: bedSummary(r),
+                  end: <Badge tone="neutral">{assignedTo(r.id)} {assignedTo(r.id) === 1 ? 'room' : 'rooms'}</Badge>,
+                })),
+              ]}
+            />
 
             {rooms.length === 0 ? (
-              <p className="rounded-xl bg-muted-surface px-3 py-2.5 text-label text-ink-secondary">
+              <p className="rounded-control bg-subtle px-2 py-2 text-label text-ink-secondary">
                 This property has no room offerings yet, so there is nothing to link.
               </p>
             ) : null}

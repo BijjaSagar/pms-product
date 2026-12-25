@@ -18,7 +18,6 @@ import { RoomSetup2Tab } from './tabs/RoomSetup2Tab';
 import { StaffTab } from './tabs/StaffTab';
 import { ComingSoon, NoPropertyState, NotStoredNote } from './components/SettingsKit';
 import { SectionNav } from '../../../shared/components/ui/SectionNav';
-import { SettingsBreadcrumb } from '../../../shared/components/layout/SettingsLayout';
 import { settingsNavGroups } from './settingsNav';
 import type { SettingsTab } from './settingsNav';
 import { TaxCategoryTab } from './tabs/TaxCategoryTab';
@@ -114,11 +113,10 @@ export function Settings({
 
   return (
     <div className="pms-page pms-animate-fade-in">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-5">
+      <div className="pms-side">
         {embedded ? null : <SectionNav label="Settings" searchLabel="Find a setting" groups={navGroups} active={activeTab} onSelect={setActiveTab} />}
 
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <SettingsBreadcrumb group={activeGroup?.title} item={activeItem?.label} />
+        <div>
           {UNSAVED_TABS.includes(activeTab) && activePropertyId && isServerProperty(activePropertyId) && <NotStoredNote />}
           {renderScreen()}
         </div>

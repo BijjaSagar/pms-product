@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom';
 import * as Lucide from 'lucide-react';
 import type { ProposedReservationChange } from './types';
 import { roomTypeStyle } from './calendarData';
+import { RoomTag } from '../../../../shared/components/ui/RoomTag';
 import { lockAppScroll } from '../../../../shared/lib/scrollLock';
 import { Button, IconButton } from '../../../../shared/components/ui/primitives';
+import { showRange } from '../../../../shared/utils/date';
 
 interface Props {
   change: ProposedReservationChange | null;
@@ -64,28 +66,26 @@ export function ReservationChangeDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-ink/65 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-ink/65 backdrop-blur-sm overflow-y-auto"
       role="dialog"
       aria-modal="true"
       onClick={() => !isSaving && onCancel()}
     >
       <div
-        className="bg-surface rounded-3xl border border-border/90 shadow-2xl max-w-lg w-full p-6 sm:p-7 flex flex-col gap-5 text-ink font-sans my-auto relative z-10"
+        className="bg-surface rounded-modal border border-hairline shadow-lg max-w-lg w-full p-4 sm:p-4 flex flex-col gap-2 text-ink font-sans my-auto relative z-10"
         onClick={(e) => e.stopPropagation()}
       >
         
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-divider pb-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-[var(--color-primary)] border border-primary/30">
-              <Lucide.CalendarClock size={22} />
-            </div>
+        <div className="flex items-start justify-between gap-2 border-b border-hairline pb-2">
+          <div className="flex items-center gap-2">
+            <Lucide.CalendarClock size={20} className="flex-none text-ink-secondary" aria-hidden="true" />
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-title font-bold text-ink tracking-tight">
-                  Confirm Reservation Adjustment
+                <h3 className="text-body font-semibold text-ink ">
+                  Confirm reservation adjustment
                 </h3>
-                <span className="text-micro font-bold px-2 py-0.5 rounded-full bg-muted-surface text-ink">
+                <span className="text-label font-semibold px-2 py-0.5 rounded-control bg-subtle text-ink">
                   {type === 'move-room' ? 'Room Transfer' : type === 'move-date' ? 'Date Reschedule' : 'Room & Date Change'}
                 </span>
               </div>
@@ -102,25 +102,25 @@ export function ReservationChangeDialog({
             disabled={isSaving}
             className="transition-colors cursor-pointer"
           >
-            <Lucide.X size={18} />
+            <Lucide.X size={16} />
           </IconButton>
         </div>
 
         {/* Before & After Comparison Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           
           {/* Current Booking State */}
-          <div className="p-4 rounded-2xl border border-border bg-page/60 flex flex-col gap-2.5 text-label">
-            <div className="flex items-center justify-between text-ink-muted font-bold text-micro uppercase tracking-wider">
-              <span>Original Allocation</span>
-              <Lucide.History size={13} />
+          <div className="pms-panel pms-panel-sunken flex flex-col gap-2 text-label">
+            <div className="flex items-center justify-between text-ink-secondary font-semibold text-label ">
+              <span>Original allocation</span>
+              <Lucide.History size={16} />
             </div>
 
             <div>
-              <span className="text-label text-ink-secondary">Assigned Room</span>
+              <span className="text-label text-ink-secondary">Assigned room</span>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-body font-extrabold text-ink">Room {originalRoom.number}</span>
-                <span className={`text-micro font-bold px-2 py-0.2 rounded border ${origTypeConfig.badgeBg}`}>
+                <RoomTag>{originalRoom.number}</RoomTag>
+                <span className={`text-label font-semibold px-2 py-0.2 rounded border ${origTypeConfig.badgeBg}`}>
                   {originalRoom.type}
                 </span>
               </div>
@@ -129,37 +129,37 @@ export function ReservationChangeDialog({
             <div className="h-[1px] bg-border/70" />
 
             <div>
-              <span className="text-label text-ink-secondary">Stay Duration</span>
-              <p className="font-bold text-ink mt-0.5">
-                {originalCheckIn} → {originalCheckOut}
+              <span className="text-label text-ink-secondary">Stay duration</span>
+              <p className="font-semibold text-ink mt-0.5">
+                {showRange(originalCheckIn, originalCheckOut)}
               </p>
-              <span className="text-micro text-ink-secondary">({originalNights} {originalNights === 1 ? 'night' : 'nights'})</span>
+              <span className="text-label text-ink-secondary">({originalNights} {originalNights === 1 ? 'night' : 'nights'})</span>
             </div>
 
             <div className="h-[1px] bg-border/70" />
 
             <div>
-              <span className="text-label text-ink-secondary">Room Charges</span>
-              <p className="text-body font-bold font-mono text-ink mt-0.5">
+              <span className="text-label text-ink-secondary">Room charges</span>
+              <p className="text-body font-semibold font-mono text-ink mt-0.5">
                 ₹{originalTotal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
           </div>
 
           {/* Proposed Booking State */}
-          <div className="p-4 rounded-2xl border-2 border-primary/80 bg-primary/10 flex flex-col gap-2.5 text-label shadow-xs relative">
-            <div className="flex items-center justify-between text-[var(--color-primary)] font-bold text-micro uppercase tracking-wider">
-              <span>Proposed Allocation</span>
-              <Lucide.Sparkles size={13} />
+          <div className="p-3 rounded-card border-2 border-primary/80 bg-primary/10 flex flex-col gap-2 text-label shadow-xs relative">
+            <div className="flex items-center justify-between text-[var(--color-primary)] font-semibold text-label ">
+              <span>Proposed allocation</span>
+              <Lucide.Sparkles size={16} />
             </div>
 
             <div>
-              <span className="text-label text-ink-secondary">New Room</span>
+              <span className="text-label text-ink-secondary">New room</span>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className={`text-body font-black ${isRoomChanged ? 'text-[var(--color-primary)]' : 'text-ink'}`}>
+                <span className={`text-body font-semibold ${isRoomChanged ? 'text-[var(--color-primary)]' : 'text-ink'}`}>
                   Room {proposedRoom.number}
                 </span>
-                <span className={`text-micro font-bold px-2 py-0.2 rounded border ${propTypeConfig.badgeBg}`}>
+                <span className={`text-label font-semibold px-2 py-0.2 rounded border ${propTypeConfig.badgeBg}`}>
                   {proposedRoom.type}
                 </span>
               </div>
@@ -168,11 +168,11 @@ export function ReservationChangeDialog({
             <div className="h-[1px] bg-primary/10" />
 
             <div>
-              <span className="text-label text-ink-secondary">New Stay Dates</span>
-              <p className={`font-bold mt-0.5 ${isDatesChanged ? 'text-[var(--color-primary)]' : 'text-ink'}`}>
-                {proposedCheckIn} → {proposedCheckOut}
+              <span className="text-label text-ink-secondary">New stay dates</span>
+              <p className={`font-semibold mt-0.5 ${isDatesChanged ? 'text-[var(--color-primary)]' : 'text-ink'}`}>
+                {showRange(proposedCheckIn, proposedCheckOut)}
               </p>
-              <span className="text-micro text-ink-secondary font-semibold">
+              <span className="text-label text-ink-secondary font-medium">
                 ({proposedNights} {proposedNights === 1 ? 'night' : 'nights'})
               </span>
             </div>
@@ -181,10 +181,10 @@ export function ReservationChangeDialog({
 
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-label text-ink-secondary">New Room Charges</span>
+                <span className="text-label text-ink-secondary">New room charges</span>
                 {priceDifference !== 0 && (
                   <span
-                    className={`text-micro font-bold px-1.5 py-0.2 rounded ${
+                    className={`text-label font-semibold px-2 py-0.2 rounded ${
                       priceDifference > 0
                         ? 'bg-warning-bg text-warning-text'
                         : 'bg-success-bg text-success-text'
@@ -194,7 +194,7 @@ export function ReservationChangeDialog({
                   </span>
                 )}
               </div>
-              <p className="text-body font-black font-mono text-ink mt-0.5">
+              <p className="text-body font-semibold font-mono text-ink mt-0.5">
                 ₹{proposedTotal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
@@ -203,12 +203,12 @@ export function ReservationChangeDialog({
         </div>
 
         {/* Pricing Delta Summary Pill */}
-        <div className="p-3.5 rounded-2xl bg-page border border-border/80 flex items-center justify-between text-label">
+        <div className="pms-panel pms-panel-sunken flex items-center justify-between text-label">
           <div className="flex items-center gap-2">
-            <Lucide.Receipt size={16} className="text-ink-muted" />
+            <Lucide.Receipt size={16} className="text-ink-secondary" />
             <span className="text-ink-secondary font-medium">Change in room charges (before tax):</span>
           </div>
-          <span className="font-extrabold font-mono text-ink">
+          <span className="font-semibold font-mono text-ink">
             {priceDifference === 0
               ? 'No Price Change (₹0.00)'
               : priceDifference > 0
@@ -218,31 +218,31 @@ export function ReservationChangeDialog({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-divider">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-hairline">
           <Button variant="secondary"
             type="button"
             onClick={onCancel}
             disabled={isSaving}
             className="transition-colors cursor-pointer"
           >
-            Cancel & Revert
+            Cancel & revert
           </Button>
           
           <Button variant="primary"
             type="button"
             onClick={() => onConfirm()}
             disabled={isSaving}
-            className="flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
           >
             {isSaving ? (
               <>
-                <Lucide.Loader2 size={15} className="animate-spin" />
-                <span>Saving Allocation...</span>
+                <Lucide.Loader2 size={16} className="animate-spin" />
+                <span>Saving…</span>
               </>
             ) : (
               <>
-                <Lucide.CheckCircle2 size={15} />
-                <span>Confirm Change</span>
+                <Lucide.CheckCircle2 size={16} />
+                <span>Confirm change</span>
               </>
             )}
           </Button>

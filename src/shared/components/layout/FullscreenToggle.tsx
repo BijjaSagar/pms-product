@@ -35,7 +35,7 @@ export function FullscreenToggle() {
       aria-label={label}
       aria-pressed={active}
       title={label}
-      className={`border transition-colors ${active ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-surface text-ink'}`}
+      className={`max-sm:!hidden border transition-colors ${active ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-surface text-ink'}`}
     >
       {active ? <Lucide.Minimize2 size={16} /> : <Lucide.Maximize2 size={16} />}
     </IconButton>

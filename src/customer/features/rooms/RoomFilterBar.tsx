@@ -17,14 +17,13 @@ export function RoomFilterBar({
   return (
     <FilterToolbar ariaLabel="Room filters" onClear={onClear} clearDisabled={countActiveRoomFilters(filters) === 0}>
       <div className="relative col-span-2 min-w-0 sm:w-56 xl:w-64">
-        <Lucide.Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-        <TextField
+        <TextField icon={<Lucide.Search size={16} aria-hidden="true" />}
           type="search"
           value={filters.q}
           onChange={(e) => onChange({ q: e.target.value })}
           placeholder="Room or category"
           aria-label="Search rooms"
-          className="pl-9"
+          
         />
       </div>
 

@@ -2,6 +2,7 @@ import { store } from '../mocks/store';
 import { request } from './http';
 import { requireActivePropertyId } from './propertyAccess';
 import { isServerProperty } from './serverProperty';
+import { showDateTime } from '../utils/date';
 
 export interface AuditEventRow {
   id: string; action: string; resourceType: string; resourceId: string | null; outcome: string;
@@ -28,7 +29,7 @@ interface ServerActivity {
 
 /** "27 Nov 2026, 10:05", on the clock of the person reading it. */
 const shownAt = (iso: string) =>
-  new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  showDateTime(iso);
 
 export const auditApi = {
   list: async (limit = 20) => store.auditEvents(limit),

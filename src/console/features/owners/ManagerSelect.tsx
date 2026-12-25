@@ -9,7 +9,7 @@ export const NO_MANAGER = '';
 export function ManagerSelect({ value, onChange, disabled, hint }: { value: string; onChange: (id: string) => void; disabled?: boolean; hint?: string }) {
   const managers = useApiResource(() => userApi.list('RM'), []);
   return (
-    <Field label="Relationship manager" hint={hint ?? 'Leave empty to look after this owner directly from the platform.'}>
+    <Field label="Relationship manager" hint={hint ?? 'Leave empty to look after this owner directly from the platform'}>
       <SelectField value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled || !managers.data}>
         <option value={NO_MANAGER}>No manager</option>
         {(managers.data ?? []).map((m) => (

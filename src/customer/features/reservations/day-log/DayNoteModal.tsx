@@ -51,12 +51,19 @@ export function DayNoteModal({
   };
 
   return (
-    <Modal open onClose={onClose} title={`Note · ${heading}`} subtitle="What the front desk should know about this day">
-      <div className="flex flex-col gap-3">
+    <Modal open onClose={onClose} title={`Note · ${heading}`} subtitle="What the front desk should know about this day"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" onClick={saveNote} disabled={!isLoaded || isSaving}>Save note</Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <FieldLabel htmlFor="day-note">Note for the day</FieldLabel>
           <span
-            className={`rounded-full px-2 py-0.5 text-micro font-bold ${note.trim() ? 'bg-warning-bg text-warning-text' : 'bg-muted-surface text-ink-secondary'}`}
+            className={`rounded-control px-2 py-0.5 text-label font-semibold ${note.trim() ? 'bg-warning-bg text-warning-text' : 'bg-subtle text-ink-secondary'}`}
           >
             {note.trim() ? 'Has note' : 'No note'}
           </span>
@@ -67,13 +74,8 @@ export function DayNoteModal({
           value={note}
           disabled={!isLoaded}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Write what the front desk should know about this day"
+          placeholder="e.g. Wedding in the hall, guests arrive from 10 AM"
         />
-        <div className="flex justify-end">
-          <Button variant="primary" onClick={saveNote} disabled={!isLoaded || isSaving}>
-            Save note
-          </Button>
-        </div>
       </div>
     </Modal>
   );

@@ -83,7 +83,6 @@ export interface ToneVars {
   bg: string;
   border: string;
   foreground: string;
-  gradient: string;
 }
 
 const TONE_VAR_NAMES: Record<Tone, string> = {
@@ -101,7 +100,6 @@ export const TONE_VARS: Record<Tone, ToneVars> = TONES.reduce((acc, tone) => {
     bg: `var(--color-${name}-bg)`,
     border: `var(--color-${name}-border)`,
     foreground: `var(--color-${name}-foreground)`,
-    gradient: `linear-gradient(135deg, var(--color-${name}-text) 0%, var(--color-${name}-border) 100%)`,
   };
   return acc;
 }, {} as Record<Tone, ToneVars>);

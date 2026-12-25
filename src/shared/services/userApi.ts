@@ -35,7 +35,7 @@ export type AssignableRole = Extract<UserRoleKey, 'RM' | 'OWNER' | 'SUPPORT'>;
 
 /** Roles the Super Super Admin can give a user here. Property staff are added by the property's own team. */
 export const ASSIGNABLE_ROLES: ReadonlyArray<{ role: AssignableRole; label: string }> = [
-  { role: 'RM', label: 'Relationship Manager' },
+  { role: 'RM', label: 'Relationship manager' },
   { role: 'OWNER', label: 'Owner' },
   { role: 'SUPPORT', label: 'Support' },
 ];

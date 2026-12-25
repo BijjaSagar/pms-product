@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Button, IconButton } from '../../../../shared/components/ui/primitives';
 import * as Lucide from 'lucide-react';
 import { BOOKING_ENGINE_SOURCES } from '../../../../shared/mocks/channelManager';
 import { displayError } from '../../../../shared/services/errors';
 import { otaChannelApi } from '../../../../shared/services/otaChannelApi';
 import { useApiResource } from '../../../../shared/services/useApiResource';
 import { ChannelLogo } from '../../../../shared/components/ui/ChannelLogo';
+import { showDate } from '../../../../shared/utils/date';
 
 const GAP = 10; // room for the arrow between the tick and the card
 const MARGIN = 8;
@@ -22,15 +24,15 @@ function StatusRow({ name, count, visible, heading = false, indent = false, icon
   icon?: ReactNode;
 }) {
   return (
-    <li className={`grid grid-cols-[minmax(0,1fr)_2.5rem_2.5rem] items-center gap-2 py-2 pr-3 text-label ${indent ? 'pl-9' : 'pl-3'} ${heading ? 'border-b border-border font-bold text-ink-secondary' : 'font-semibold text-ink'}`}>
-      <span className="flex min-w-0 items-center gap-2.5">
+    <li className={`grid grid-cols-[minmax(0,1fr)_2.5rem_2.5rem] items-center gap-3 py-2 pr-3 text-label ${indent ? 'pl-9' : 'pl-3'} ${heading ? 'border-b border-border font-semibold text-ink-secondary' : 'font-medium text-ink'}`}>
+      <span className="flex min-w-0 items-center gap-2">
         {icon}
         <span className="truncate">{name}</span>
       </span>
       <span className="tnum text-center">{count}</span>
       <span className="flex justify-center text-ink-secondary">
-        {visible === true && <Lucide.Eye size={15} aria-label="Visible" />}
-        {visible === false && <Lucide.EyeOff size={15} aria-label="Not visible" />}
+        {visible === true && <Lucide.Eye size={16} aria-label="Visible" />}
+        {visible === false && <Lucide.EyeOff size={16} aria-label="Not visible" />}
       </span>
     </li>
   );
@@ -55,7 +57,7 @@ export function DistributionStatusPopover({
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; arrowLeft: number; above: boolean } | null>(null);
   const online = free > 0;
-  const displayDate = date.split('-').reverse().join('-');
+  const displayDate = showDate(date);
   const otas = useApiResource(async () => {
     try {
       return await otaChannelApi.distribution();
@@ -106,7 +108,7 @@ export function DistributionStatusPopover({
     <div
       ref={ref}
       role="dialog"
-      aria-label="Distribution Status"
+      aria-label="Distribution status"
       className="fixed z-[100] w-[min(18.9rem,calc(100vw-1rem))] text-ink"
       style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
     >
@@ -123,22 +125,17 @@ export function DistributionStatusPopover({
         />
       )}
 
-      <div className="relative flex max-h-[80vh] flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-xl">
-        <div className="flex items-center justify-between gap-3 bg-ink px-3 py-2 text-surface">
-          <h2 className="text-title font-semibold">Distribution Status</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="rounded p-1 opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-          >
-            <Lucide.X size={14} aria-hidden="true" />
-          </button>
+      <div className="relative flex max-h-[80vh] flex-col overflow-hidden rounded-control border border-border bg-surface shadow-xl">
+        <div className="flex items-center justify-between gap-2 bg-ink px-2 py-2 text-surface">
+          <h2 className="text-title font-medium">Distribution status</h2>
+          <IconButton variant="plain" title="Close" onClick={onClose} className="!text-surface hover:!bg-surface/15">
+            <Lucide.X size={16} aria-hidden="true" />
+          </IconButton>
         </div>
 
-        <div className="border-b border-border px-3 pb-2 pt-3">
-          <h3 className="truncate text-title font-bold text-ink">{roomType}-{displayDate}</h3>
-          <p className="mt-0.5 flex items-center gap-1.5 text-label italic text-ink-muted">
+        <div className="border-b border-border px-2 pb-2 pt-2">
+          <h3 className="truncate text-body font-semibold text-ink">{roomType} · {displayDate}</h3>
+          <p className="mt-0.5 flex items-center gap-2 text-label italic text-ink-secondary">
             <span className={`h-2.5 w-2.5 flex-none rounded-full ${online ? 'bg-success-text' : 'bg-danger-text'}`} aria-hidden="true" />
             {online ? 'Full online exposure' : 'No online exposure'}
           </p>
@@ -166,27 +163,19 @@ export function DistributionStatusPopover({
               />
             ))}
           </ul>
-          {otas.loading && <p className="px-3 py-2 text-label text-ink-muted" role="status">Loading OTA channels…</p>}
-          {otas.error && <p className="px-3 py-2 text-label text-danger-text" role="alert">{otas.error}</p>}
-          {otas.data?.length === 0 && <p className="px-3 py-2 text-label text-ink-muted">No OTA channels are switched on in the platform's OTA list.</p>}
-          {otas.data && otas.data.length > 0 && onOtas === 0 && <p className="px-3 py-2 text-label text-ink-muted">None of these OTAs is enabled for this property yet.</p>}
+          {otas.loading && <p className="px-2 py-2 text-label text-ink-secondary" role="status">Loading OTA channels…</p>}
+          {otas.error && <p className="px-2 py-2 text-label text-danger-text" role="alert">{otas.error}</p>}
+          {otas.data?.length === 0 && <p className="px-2 py-2 text-label text-ink-secondary">No OTA channels are switched on in the platform's OTA list.</p>}
+          {otas.data && otas.data.length > 0 && onOtas === 0 && <p className="px-2 py-2 text-label text-ink-secondary">None of these OTAs is enabled for this property yet.</p>}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-border px-1.5 py-2">
-          <button
-            type="button"
-            onClick={onManageOta}
-            className="rounded px-2 py-1 text-label font-semibold uppercase text-ink-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-          >
+        <div className="flex items-center justify-between gap-2 border-t border-border px-2 py-2">
+          <Button variant="secondary" onClick={onManageOta}>
             Manage OTA
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded px-2 py-1 text-label font-semibold uppercase text-ink-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-          >
+          </Button>
+          <Button variant="secondary" onClick={onClose}>
             Close
-          </button>
+          </Button>
         </div>
       </div>
     </div>,

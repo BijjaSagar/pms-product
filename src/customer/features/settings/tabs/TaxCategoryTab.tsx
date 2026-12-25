@@ -10,7 +10,9 @@ import { ConfirmDialog, Modal } from '../../../../shared/components/ui/overlays'
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
 import { Card, TableActionBtn, TableContainer } from '../../../../shared/components/ui/display';
 import { ReadOnlyNotice } from '../components/SettingsKit';
-import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../../shared/components/ui/table';
+import { EmptyNote } from '../../../../shared/components/ui/ops';
 
 /** Add or edit one category; the form is remounted for each category, so it always starts from its values. */
 function CategoryForm({
@@ -45,20 +47,20 @@ function CategoryForm({
     <Modal
       open
       onClose={onClose}
-      title={category ? 'Edit Tax Category' : 'Add Tax Category'}
+      title={category ? 'Edit tax category' : 'Add tax category'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button variant="primary" disabled={saving || !trimmed || duplicate} onClick={() => void submit()}>
-            {category ? 'Save Changes' : 'Add Category'}
+            {category ? 'Save changes' : 'Add category'}
           </Button>
         </>
       }
     >
       <form
-        className="flex flex-col gap-3.5"
+        className="flex flex-col gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -118,14 +120,14 @@ export function TaxCategoryTab({ canManage }: { canManage: boolean }) {
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <SettingsHeader
-        title="Tax Category"
-        description="Group charges so the right tax can be applied to them"
+    <div className="pms-page">
+      <PageHeader
+        title="Tax category"
+        subtitle="Group charges so the right tax can be applied to them"
         action={
           canManage ? (
-            <Button variant="primary" icon={<Lucide.Plus size={15} strokeWidth={2.4} />} onClick={() => setEditing(null)}>
-              Add Category
+            <Button variant="primary" icon={<Lucide.Plus size={16} />} onClick={() => setEditing(null)}>
+              Add category
             </Button>
           ) : null
         }
@@ -137,36 +139,34 @@ export function TaxCategoryTab({ canManage }: { canManage: boolean }) {
       ) : (
         <Card>
           <TableContainer>
-            <table className="pms-table">
-              <thead>
-                <tr>
-                  <th className="text-label font-semibold">NAME</th>
-                  <th className="text-label font-semibold">DESCRIPTION</th>
-                  {canManage ? <th className="w-28 text-right text-label font-semibold">ACTIONS</th> : null}
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>Name</TableHeaderCell>
+                  <TableHeaderCell>Description</TableHeaderCell>
+                  {canManage ? <TableHeaderCell className="w-28 text-right">Actions</TableHeaderCell> : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td className="align-top text-label font-semibold text-ink">{row.name}</td>
-                    <td className="break-words align-top text-label text-ink-secondary">{row.description || '—'}</td>
+                  <TableRow key={row.id}>
+                    <TableCell className="font-medium text-ink">{row.name}</TableCell>
+                    <TableCell className="break-words text-ink-secondary">{row.description || '—'}</TableCell>
                     {canManage ? (
-                      <td className="align-top text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-2">
                           <TableActionBtn icon={Lucide.Pencil} title={`Edit ${row.name}`} onClick={() => setEditing(row)} />
                           <TableActionBtn icon={Lucide.Trash2} variant="danger" title={`Delete ${row.name}`} onClick={() => setDeleting(row)} />
                         </div>
-                      </td>
+                      </TableCell>
                     ) : null}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableContainer>
           {rows.length === 0 ? (
-            <p className="py-8 text-center text-label text-ink-secondary">
-              No tax categories yet.{canManage ? ' Use Add Category to create the first one.' : ''}
-            </p>
+            <EmptyNote>{canManage ? 'No tax categories yet. Use Add category to create the first one' : 'No tax categories yet'}</EmptyNote>
           ) : null}
         </Card>
       )}

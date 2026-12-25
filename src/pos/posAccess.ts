@@ -2,16 +2,16 @@ export type PosView = 'home' | 'terminal' | 'kitchen' | 'menu' | 'bills' | 'shif
 
 /** Who sees each entry: holding any one of the permissions is enough, and an entry that needs none is everyone's. */
 export const POS_VIEWS: { id: PosView; label: string; needs: string[] }[] = [
-  { id: 'home', label: 'POS Home', needs: ['pos.read'] },
+  { id: 'home', label: 'POS home', needs: ['pos.read'] },
   { id: 'terminal', label: 'Terminal', needs: ['pos.manage', 'pos.settle'] },
   { id: 'kitchen', label: 'Kitchen', needs: ['kitchen.read'] },
   { id: 'menu', label: 'Menu', needs: ['pos.menu'] },
-  { id: 'bills', label: 'Bills and Shift', needs: ['pos.settle', 'pos.shift'] },
-  { id: 'shifts', label: 'Approvals and Day Close', needs: ['pos.approve'] },
-  { id: 'reports', label: 'POS Reports', needs: ['report.read.operations'] },
-  { id: 'team', label: 'POS Team', needs: ['pos.admin'] },
-  { id: 'settings', label: 'POS Settings', needs: ['pos.setup', 'pos.menu'] },
-  { id: 'activity', label: 'Activity Log', needs: [] },
+  { id: 'bills', label: 'Bills and shift', needs: ['pos.settle', 'pos.shift'] },
+  { id: 'shifts', label: 'Approvals and day close', needs: ['pos.approve'] },
+  { id: 'reports', label: 'POS reports', needs: ['report.read.operations'] },
+  { id: 'team', label: 'POS team', needs: ['pos.admin'] },
+  { id: 'settings', label: 'POS settings', needs: ['pos.setup', 'pos.menu'] },
+  { id: 'activity', label: 'Activity log', needs: [] },
 ];
 
 export const posViews = (can: (permission: string) => boolean) => POS_VIEWS.filter((view) => view.needs.length === 0 || view.needs.some(can));

@@ -11,7 +11,8 @@ import { toast } from '../shared/utils/toast';
 import { ApprovalDialog } from './PosApprovalDialog';
 import { usePos } from './posContext';
 import { DISCOUNT_LIMIT, billOf, placeOf, saleTotal, type Named, type PayMethod, type Payment, type PosTable, type Sale, type Shift } from './posData';
-import { Empty, PosPage } from './PosPage';
+import { PosPage } from './PosPage';
+import { EmptyNote, OpsEmpty } from '../shared/components/ui/ops';
 
 const METHODS: PayMethod[] = ['Cash', 'Card', 'UPI'];
 const KINDS: { id: CashKind; label: string }[] = [
@@ -62,15 +63,15 @@ function ShiftPanel({ outlet }: { outlet: Named }) {
   const ready = amount !== '' && Number(amount) >= 0;
 
   const line = (label: string, value: number, strong = false) => (
-    <p className={`flex justify-between ${strong ? 'font-bold text-ink' : 'text-ink-secondary'}`}>
+    <p className={`flex justify-between ${strong ? 'font-semibold text-ink' : 'text-ink-secondary'}`}>
       <span>{label}</span>
       <span className="tnum">{formatCurrency(value)}</span>
     </p>
   );
 
   return (
-    <div className="flex flex-col gap-2 border-t border-divider pt-3 first:border-t-0 first:pt-0">
-      <p className="font-bold text-ink">{outlet.name}</p>
+    <div className="flex flex-col gap-2 border-t border-hairline pt-2 first:border-t-0 first:pt-0">
+      <p className="font-semibold text-ink">{outlet.name}</p>
       {shift ? (
         <>
           <p className="text-ink">
@@ -100,16 +101,22 @@ function ShiftPanel({ outlet }: { outlet: Named }) {
       {can('pos.shift') && (
         <>
           {shift && (
-            <div className="flex flex-wrap items-end gap-2">
-              <SelectField aria-label="Kind of cash entry" value={kind} onChange={(e) => setKind(e.target.value as CashKind)}>
-                {KINDS.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label}
-                  </option>
-                ))}
-              </SelectField>
-              <TextField type="number" min={0} aria-label="Cash amount" placeholder="Amount" value={moved} onChange={(e) => setMoved(e.target.value)} />
-              <TextField aria-label="Reason" placeholder="Reason" maxLength={100} value={reason} onChange={(e) => setReason(e.target.value)} />
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+              <Field label="Cash entry">
+                <SelectField value={kind} onChange={(e) => setKind(e.target.value as CashKind)}>
+                  {KINDS.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </SelectField>
+              </Field>
+              <Field label="Amount" className="col-span-2">
+                <TextField type="number" min={0} value={moved} onChange={(e) => setMoved(e.target.value)} />
+              </Field>
+              <Field label="Reason" className="col-span-2">
+                <TextField maxLength={100} value={reason} onChange={(e) => setReason(e.target.value)} />
+              </Field>
               <Button
                 variant="secondary"
                 disabled={!(Number(moved) > 0) || !reason.trim()}
@@ -154,8 +161,8 @@ function ShiftCard() {
   const { outlets } = usePos();
   return (
     <Card>
-      <CardTitle title="Shift" icon={Lucide.Clock} />
-      <div className="mt-3 flex flex-col gap-3 text-label">
+      <CardTitle title="Shift" />
+      <div className="flex flex-col gap-2 text-label">
         {outlets.map((outlet) => (
           <ShiftPanel key={outlet.id} outlet={outlet} />
         ))}
@@ -231,7 +238,7 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
   };
 
   const row = (label: string, value: number, strong = false) => (
-    <p className={`flex justify-between ${strong ? 'text-title font-bold text-ink' : 'text-ink-secondary'}`}>
+    <p className={`flex justify-between ${strong ? 'text-title font-semibold text-ink' : 'text-ink-secondary'}`}>
       <span>{label}</span>
       <span className="tnum">{formatCurrency(value)}</span>
     </p>
@@ -239,10 +246,10 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
 
   return (
     <Card>
-      <CardTitle title={`Bill for ${placeOf(table)}`} icon={Lucide.ReceiptText} />
-      <ul className="mt-3 divide-y divide-divider text-label">
+      <CardTitle title={`Bill for ${placeOf(table)}`} />
+      <ul className="divide-y divide-hairline text-label">
         {table.lines.map((line) => (
-          <li key={line.key} className="flex justify-between py-1.5 text-ink">
+          <li key={line.key} className="flex justify-between py-2 text-ink">
             <span>
               {line.qty} × {line.name}
             </span>
@@ -250,7 +257,7 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
           </li>
         ))}
       </ul>
-      <div className="mt-2 flex flex-col gap-1 border-t border-border pt-2 text-label">
+      <div className="mt-1 flex flex-col gap-1 border-t border-border pt-2 text-label">
         {row('Subtotal', bill.subtotal)}
         {table.discount > 0 && row(`Discount ${table.discount}%${table.discountReason ? ` (${table.discountReason})` : ''}`, -bill.discount)}
         {bill.taxes.filter((tax) => tax.tax > 0).map((tax) => (
@@ -259,7 +266,7 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
         {row('Total', bill.total, true)}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-end gap-2">
+      <div className="mt-2 flex flex-wrap items-end gap-2">
         <Field label="Discount %" hint={`Above ${DISCOUNT_LIMIT}% needs a manager`}>
           <TextField type="number" min={0} max={100} value={discount} onChange={(e) => setDiscount(e.target.value)} />
         </Field>
@@ -271,15 +278,15 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
         </Button>
       </div>
 
-      <div className="mt-3 flex flex-col gap-2 border-t border-divider pt-3 text-label">
-        <p className="font-bold text-ink">Payment (add more than one to split)</p>
+      <div className="mt-2 flex flex-col gap-2 border-t border-hairline pt-2 text-label">
+        <p className="font-semibold text-ink">Payment (add more than one to split)</p>
         {payments.map((payment, index) => (
           <p key={index} className="flex items-center justify-between gap-2 text-ink">
             <span>{payment.room ?? payment.method}</span>
             <span className="flex items-center gap-2">
               <span className="tnum">{formatCurrency(payment.amount)}</span>
               <IconButton title="Remove this payment" aria-label="Remove this payment" onClick={() => setPayments((all) => all.filter((_, at) => at !== index))}>
-                <Lucide.X size={14} />
+                <Lucide.X size={16} />
               </IconButton>
             </span>
           </p>
@@ -332,7 +339,7 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
               if (sale) onPaid(sale);
             });
           }}
-          icon={<Lucide.Check size={14} />}
+          icon={<Lucide.Check size={16} />}
         >
           Settle the bill
         </Button>
@@ -376,7 +383,7 @@ function Receipt({ sale, onClose }: { sale: Sale; onClose: () => void }) {
           <Button variant="secondary" onClick={onClose}>
             Close
           </Button>
-          <Button variant="primary" icon={<Lucide.Printer size={14} />} onClick={() => window.print()}>
+          <Button variant="primary" onClick={() => window.print()}>
             Print
           </Button>
         </>
@@ -392,16 +399,16 @@ function Receipt({ sale, onClose }: { sale: Sale; onClose: () => void }) {
           </p>
         ))}
         {sale.discount > 0 && (
-          <p className="flex justify-between border-t border-divider pt-2">
+          <p className="flex justify-between border-t border-hairline pt-2">
             <span>Discount {sale.discount}%</span>
             <span className="tnum">{formatCurrency(-bill.discount)}</span>
           </p>
         )}
-        <p className="flex justify-between border-t border-divider pt-2">
+        <p className="flex justify-between border-t border-hairline pt-2">
           <span>Tax</span>
           <span className="tnum">{formatCurrency(bill.tax)}</span>
         </p>
-        <p className="flex justify-between text-title font-bold">
+        <p className="flex justify-between text-title font-semibold">
           <span>Total</span>
           <span className="tnum">{formatCurrency(bill.total)}</span>
         </p>
@@ -411,7 +418,7 @@ function Receipt({ sale, onClose }: { sale: Sale; onClose: () => void }) {
             <span className="tnum">{formatCurrency(payment.amount)}</span>
           </p>
         ))}
-        <div className="mt-3 flex items-end gap-2">
+        <div className="mt-2 flex items-end gap-2">
           <Field label="Send to phone or email">
             <TextField value={phone} onChange={(e) => setPhone(e.target.value)} />
           </Field>
@@ -436,48 +443,46 @@ export function PosBillingPage({ focusId }: { focusId?: string }) {
   const table = open.find((entry) => entry.id === tableId);
 
   return (
-    <PosPage icon={Lucide.ReceiptIndianRupee} title="Billing & Shift" subtitle="Make the bill, take payment, and open or close your shift">
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-        <div className="flex flex-col gap-4 lg:col-span-5">
+    <PosPage title="Bills and shift" subtitle="Make the bill, take payment, and open or close your shift">
+      <div className="pms-fill grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <div className="flex flex-col gap-3 lg:col-span-5">
           <ShiftCard />
           <Card>
-            <CardTitle title="Open tables" icon={Lucide.Armchair} />
+            <CardTitle title="Open tables" />
             {open.length === 0 ? (
-              <div className="mt-3">
-                <Empty icon={Lucide.Armchair} title="Nothing to bill" hint="A table shows here once it has an order." />
-              </div>
+              <OpsEmpty icon={Lucide.Armchair} title="Nothing to bill" hint="A table shows here once it has an order" />
             ) : (
-              <ul className="mt-3 flex flex-col gap-2">
+              <ul className="flex flex-col gap-2">
                 {open.map((entry) => (
                   <li key={entry.id}>
-                    <button
-                      type="button"
+                    <Button variant="bare"
                       aria-pressed={entry.id === tableId}
                       onClick={() => setTableId(entry.id)}
-                      className={`flex w-full cursor-pointer items-center justify-between rounded-xl border p-3 text-label ${entry.id === tableId ? 'border-primary bg-primary/10' : 'border-border bg-surface'}`}
+                      className={`flex w-full items-center justify-between pms-choice ${entry.id === tableId ? 'is-on' : ''}`}
                     >
-                      <span className="font-bold text-ink">{placeOf(entry)}</span>
-                      {entry.billAsked && <Badge size="sm" tone="warning">Bill asked</Badge>}
-                      <span className="tnum font-bold text-ink">{formatCurrency(billOf(entry.lines, entry.discount).total)}</span>
-                    </button>
+                      <span className="font-semibold text-ink">{placeOf(entry)}</span>
+                      {entry.billAsked && <Badge tone="warning">Bill asked</Badge>}
+                      <span className="tnum font-semibold text-ink">{formatCurrency(billOf(entry.lines, entry.discount).total)}</span>
+                    </Button>
                   </li>
                 ))}
               </ul>
             )}
           </Card>
         </div>
-        <div className="flex flex-col gap-4 lg:col-span-7">
+        <div className="flex flex-col gap-2 lg:col-span-7">
           {table ? (
             <BillSheet key={table.id} table={table} onPaid={setReceipt} />
           ) : (
-            <Empty icon={Lucide.ReceiptText} title="Pick a table" hint="Its bill opens here." />
+            <OpsEmpty icon={Lucide.ReceiptText} title="Pick a table" hint="Its bill opens here" />
           )}
           <Card>
-            <CardTitle title="Settled bills" icon={Lucide.History} />
-            <ul className="mt-3 divide-y divide-divider">
+            <CardTitle title="Settled bills" />
+            {sales.length === 0 ? <EmptyNote>No bill is settled yet today</EmptyNote> : null}
+            <ul className="pms-rows">
               {[...sales].reverse().slice(0, 8).map((sale) => (
-                <li key={sale.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-label">
-                  <span className="flex-1 font-semibold text-ink">
+                <li key={sale.id} className="flex flex-wrap items-center justify-between gap-2 text-label">
+                  <span className="flex-1 font-medium text-ink">
                     #{sale.number} · {sale.table}
                   </span>
                   <span className="tnum text-ink">{formatCurrency(saleTotal(sale))}</span>
@@ -487,7 +492,7 @@ export function PosBillingPage({ focusId }: { focusId?: string }) {
                       View
                     </Button>
                     {sale.refunded ? (
-                      <Badge size="sm" tone="neutral">
+                      <Badge tone="neutral">
                         Refunded
                       </Badge>
                     ) : (

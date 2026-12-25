@@ -6,10 +6,11 @@ import { displayError } from '../../../../shared/services/errors';
 import { toast } from '../../../../shared/utils/toast';
 import { SelectField, TextField } from '../../../../shared/components/ui/primitives';
 import { Field } from '../../../../shared/components/ui/controls';
-import { Badge } from '../../../../shared/components/ui/display';
+import { Badge, Card } from '../../../../shared/components/ui/display';
 import { PropertyLogoCard } from '../components/PropertyLogoCard';
 import { FormSection, ReadOnlyNotice, ToggleRow } from '../components/SettingsKit';
-import { SettingsHeader, UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
+import { UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
 
 interface PropertyForm {
   name: string;
@@ -54,10 +55,10 @@ interface Option {
 
 const CURRENCY_OPTIONS: Option[] = [
   { value: 'INR', label: 'INR - Indian Rupee (₹)' },
-  { value: 'USD', label: 'USD - US Dollar ($)' },
-  { value: 'EUR', label: 'EUR - Euro (€)' },
-  { value: 'GBP', label: 'GBP - British Pound (£)' },
-  { value: 'AED', label: 'AED - UAE Dirham' },
+  { value: 'USD', label: 'USD - US dollar ($)' },
+  { value: 'EUR', label: 'EUR - euro (€)' },
+  { value: 'GBP', label: 'GBP - british pound (£)' },
+  { value: 'AED', label: 'AED - UAE dirham' },
 ];
 
 const SEGMENT_OPTIONS: Option[] = ['Budget', 'Economy', 'Midscale', 'Upscale', 'Luxury', 'Resort'].map((v) => ({
@@ -262,80 +263,78 @@ export function PropertyDetailsTab({
   return (
     // A disabled fieldset disables every input, select and checkbox inside it.
     <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
-      <div className="flex flex-col gap-5">
-        <SettingsHeader title="Property Details" description="Identity, address, billing and listing details" />
+      <div className="pms-page">
+        <PageHeader title="Property details" subtitle="Identity, address, billing and listing details" />
         {!canEdit ? <ReadOnlyNotice what="property details" /> : null}
 
         {/* Who this property is, as the form currently reads. */}
-        <div className="pms-card flex min-w-0 flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <div className="flex min-w-0 flex-1 items-center gap-3.5">
-            <div className="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-primary-foreground shadow-xs shadow-primary/20">
-              <Lucide.Building2 size={22} aria-hidden="true" />
-            </div>
+        <Card className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <Lucide.Building2 size={20} className="flex-none text-ink-secondary" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="truncate text-disp2 font-bold leading-tight text-ink">{form.name.trim() || 'Unnamed property'}</p>
+              <p className="truncate text-disp2 font-semibold leading-tight text-ink">{form.name.trim() || 'Unnamed property'}</p>
               <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-label text-ink-secondary">
-                {form.code.trim() ? <Badge tone="neutral" size="sm">{form.code.trim()}</Badge> : null}
+                {form.code.trim() ? <Badge tone="neutral">{form.code.trim()}</Badge> : null}
                 <span className="min-w-0 truncate">{[form.city.trim(), form.country.trim()].filter(Boolean).join(', ') || 'No location yet'}</span>
               </p>
             </div>
           </div>
-          <div className="flex flex-none flex-wrap items-center gap-1.5">
-            {form.propertyType ? <Badge tone="warning" size="sm">{form.propertyType}</Badge> : null}
-            {form.propertySegment ? <Badge tone="info" size="sm">{form.propertySegment}</Badge> : null}
-            <Badge tone="neutral" size="sm">{form.defaultCurrency}</Badge>
+          <div className="flex flex-none flex-wrap items-center gap-2">
+            {form.propertyType ? <Badge tone="warning">{form.propertyType}</Badge> : null}
+            {form.propertySegment ? <Badge tone="info">{form.propertySegment}</Badge> : null}
+            <Badge tone="neutral">{form.defaultCurrency}</Badge>
           </div>
-        </div>
+        </Card>
 
         {/* Two balanced columns from 1280px; a single column below */}
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
-          <div className="flex min-w-0 flex-col gap-5">
+        <div className="pms-fill grid grid-cols-1 gap-3 xl:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-3">
             <PropertyLogoCard propertyId={property.id} initial={propertyLogoApi.status(property)} canEdit={canEdit} />
 
-            <FormSection icon={Lucide.Building2} title="Basic Information" subtitle="Core details about your property">
+            <FormSection title="Basic information" subtitle="Core details about your property">
               {text('name', 'Name', { required: true, wide: true })}
-              {text('propertyGroup', 'Property Group')}
+              {text('propertyGroup', 'Property group')}
               {text('code', 'Abbreviation', { required: true, upper: true })}
-              {select('propertySegment', 'Property Segment', SEGMENT_OPTIONS, { empty: 'Select segment' })}
-              {select('propertyType', 'Property Type', PROPERTY_TYPE_OPTIONS, { empty: 'Select type' })}
+              {select('propertySegment', 'Property segment', SEGMENT_OPTIONS, { empty: 'Select segment' })}
+              {select('propertyType', 'Property type', PROPERTY_TYPE_OPTIONS, { empty: 'Select type' })}
             </FormSection>
 
-            <FormSection icon={Lucide.MapPin} title="Address & Location" subtitle="Where guests find you">
-              {text('addressLine1', 'Address Line 1', { wide: true })}
-              {text('addressLine2', 'Address Line 2', { wide: true })}
+            <FormSection title="Address & location" subtitle="Where guests find you">
+              {text('addressLine1', 'Address line 1', { wide: true })}
+              {text('addressLine2', 'Address line 2', { wide: true })}
               {text('city', 'City', { required: true })}
-              {text('state', 'State / Province')}
+              {text('state', 'State or province')}
               {text('country', 'Country', { required: true })}
-              {text('postalCode', 'Postal Code')}
-              {text('locationMapUrl', 'Location Map URL', { wide: true, placeholder: 'https://maps.google.com/...' })}
+              {text('postalCode', 'Postal code')}
+              {text('locationMapUrl', 'Location map link', { wide: true, placeholder: 'https://maps.google.com/...' })}
               {text('latitude', 'Latitude', { type: 'number', placeholder: '18.9441' })}
               {text('longitude', 'Longitude', { type: 'number', placeholder: '72.8236' })}
-              {text('corporateAddress', 'Corporate Address', { wide: true })}
+              {text('corporateAddress', 'Corporate address', { wide: true })}
             </FormSection>
           </div>
-          <div className="flex min-w-0 flex-col gap-5">
-            <FormSection icon={Lucide.Phone} title="Contact" subtitle="Phone numbers for guests">
-              {text('primaryPhone', 'Primary Phone Number')}
-              {text('secondaryPhone', 'Secondary Phone Number')}
+          <div className="flex min-w-0 flex-col gap-3">
+            <FormSection title="Contact" subtitle="Phone numbers for guests">
+              {text('primaryPhone', 'Primary phone number')}
+              {text('secondaryPhone', 'Secondary phone number')}
               {text('website', 'Website', { wide: true, type: 'url', placeholder: 'https://www.example.com/' })}
             </FormSection>
 
-            <FormSection icon={Lucide.Receipt} title="Billing & Operations" subtitle="Currency, tax and booking behaviour">
+            <FormSection title="Billing & operations" subtitle="Currency, tax and booking behaviour">
               {select('defaultCurrency', 'Currency', CURRENCY_OPTIONS, { required: true })}
-              {text('checkoutToleranceValue', 'Checkout Tolerance (minutes)', { type: 'number' })}
-              {select('taxType', 'Tax Type', TAX_TYPE_OPTIONS, { empty: 'Select tax type' })}
+              {text('checkoutToleranceValue', 'Checkout tolerance (minutes)', { type: 'number' })}
+              {select('taxType', 'Tax type', TAX_TYPE_OPTIONS, { empty: 'Select tax type' })}
               {text('gstn', 'GSTN', { upper: true })}
               {flag('ignoreDecimalInBillSettlement', 'Ignore decimal places in bill settlement', 'Bills are settled in whole amounts')}
               {flag('autoConfirmBookings', 'Auto confirm bookings', 'New bookings are confirmed without a manual step')}
             </FormSection>
 
-            <FormSection icon={Lucide.Globe} title="Marketing & Listings" subtitle="Tracking tags and OTA listing names">
-              {text('googleAnalyticsTag', 'Google Analytics Tag')}
-              {text('metaPixel', 'Meta Pixel')}
-              {text('tripAdvisorListingName', 'Trip Advisor Listing Name')}
-              {text('tripAdvisorPropertyId', 'Trip Advisor Property Id')}
-              {text('googleListingName', 'Google Listing Name')}
-              {text('trivagoListingName', 'Trivago Listing Name')}
+            <FormSection title="Marketing & listings" subtitle="Tracking tags and OTA listing names">
+              {text('googleAnalyticsTag', 'Google Analytics tag')}
+              {text('metaPixel', 'Meta pixel')}
+              {text('tripAdvisorListingName', 'Tripadvisor listing name')}
+              {text('tripAdvisorPropertyId', 'Tripadvisor property id')}
+              {text('googleListingName', 'Google listing name')}
+              {text('trivagoListingName', 'Trivago listing name')}
             </FormSection>
           </div>
         </div>

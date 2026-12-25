@@ -28,11 +28,11 @@ export function PropertyPickerPage() {
   if (list.error) {
     return (
       <BrandShell>
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-danger-border bg-danger-bg px-4 py-3 text-[14px] text-danger-text">
+        <div role="alert" className="pms-notice pms-notice-danger flex flex-wrap items-center gap-2">
           <Lucide.AlertCircle size={16} aria-hidden="true" /> {list.error}
-          <button type="button" className="font-semibold underline" onClick={list.refresh}>
+          <Button variant="secondary" onClick={list.refresh}>
             Try again
-          </button>
+          </Button>
         </div>
       </BrandShell>
     );
@@ -41,7 +41,7 @@ export function PropertyPickerPage() {
   if (!list.data) {
     return (
       <BrandShell>
-        <p className="text-[14px] text-ink-secondary" role="status">Loading your properties…</p>
+        <p className="text-body text-ink-secondary" role="status">Loading your properties…</p>
       </BrandShell>
     );
   }
@@ -51,11 +51,11 @@ export function PropertyPickerPage() {
   if (properties.length === 0) {
     return (
       <BrandShell>
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-[15px] text-ink-secondary" role="status">
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-body text-ink-secondary" role="status">
             None of your properties is active right now. Contact an administrator.
           </p>
-          <Button variant="ghost" icon={<Lucide.LogOut size={14} />} onClick={() => void logout()}>
+          <Button variant="ghost" icon={<Lucide.LogOut size={16} />} onClick={() => void logout()}>
             Sign out
           </Button>
         </div>

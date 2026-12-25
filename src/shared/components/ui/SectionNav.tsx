@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import * as Lucide from 'lucide-react';
-import { TextField } from './primitives';
+import { Button, TextField } from './primitives';
 
 interface NavItem<T extends string> {
   id: T;
@@ -24,7 +24,7 @@ export function SectionNav<T extends string>({
   onSelect,
   label,
   searchLabel,
-  className = 'lg:w-[272px]',
+  className = 'lg:w-56',
 }: {
   groups: NavGroup<T>[];
   active: T;
@@ -51,65 +51,59 @@ export function SectionNav<T extends string>({
   };
 
   return (
-    <aside className={`pms-card w-full flex-none p-2 lg:sticky lg:top-2 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto lg:p-3 ${className}`}>
-      <button
-        type="button"
+    <aside className={`pms-card w-full flex-none ${className}`}>
+      <div className="p-2 lg:sticky lg:top-0 lg:max-h-[calc(100dvh-var(--bar-h)-4.5rem)] lg:overflow-y-auto">
+      <Button variant="bare"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={listId}
-        className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left lg:hidden"
+        className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-left lg:hidden"
       >
-        {CurrentIcon ? <CurrentIcon size={17} className="flex-none text-primary" aria-hidden="true" /> : null}
+        {CurrentIcon ? <CurrentIcon size={16} className="flex-none text-primary" aria-hidden="true" /> : null}
         <span className="min-w-0 flex-1">
-          <span className="block text-micro font-bold uppercase tracking-[0.12em] text-ink-muted">{label} section</span>
-          <span className="block truncate text-body font-semibold text-ink">{current?.label}</span>
+          <span className="block text-label text-ink-secondary">{label} section</span>
+          <span className="block truncate text-body font-medium text-ink">{current?.label}</span>
         </span>
         <Lucide.ChevronDown
-          size={17}
+          size={16}
           aria-hidden="true"
-          className={`flex-none text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`flex-none text-ink-secondary transition-transform ${open ? 'rotate-180' : ''}`}
         />
-      </button>
+      </Button>
 
       <div id={listId} className={`${open ? 'block' : 'hidden'} lg:block`}>
         {searchLabel ? (
-          <div className="px-1 pb-3 pt-2 lg:pt-0">
+          <div className="px-1 pb-2 pt-2 lg:pt-0">
             <div className="relative">
-              <Lucide.Search
-                size={14}
-                aria-hidden="true"
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
-              />
-              <TextField
+              <TextField icon={<Lucide.Search size={16} aria-hidden="true" />}
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={searchLabel}
                 aria-label={searchLabel}
-                className="!pl-8"
+                
               />
             </div>
           </div>
         ) : null}
 
-        <nav aria-label={label} className="flex flex-col gap-4">
+        <nav aria-label={label} className="flex flex-col gap-3">
           {visible.map((group) => (
             <div key={group.title}>
-              <p className="px-3 pb-1.5 text-micro font-bold uppercase tracking-[0.14em] text-ink-muted">{group.title}</p>
+              <p className="px-2 pb-1 text-label font-medium text-ink-secondary">{group.title}</p>
               <ul className="flex flex-col gap-0.5">
                 {group.items.map((item) => {
                   const isActive = item.id === active;
                   const Icon = item.icon;
                   return (
                     <li key={item.id}>
-                      <button
-                        type="button"
+                      <Button variant="bare"
                         onClick={() => choose(item.id)}
                         aria-current={isActive ? 'page' : undefined}
-                        className={`relative flex min-h-[40px] w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-body transition-colors ${
+                        className={`relative flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-left text-body transition-colors ${
                           isActive
-                            ? 'bg-primary/10 font-semibold text-primary'
-                            : 'font-medium text-ink-secondary hover:bg-muted-surface hover:text-ink'
+                            ? 'bg-primary/10 font-medium text-primary'
+                            : 'font-medium text-ink-secondary hover:bg-subtle hover:text-ink'
                         }`}
                       >
                         {isActive ? (
@@ -117,12 +111,12 @@ export function SectionNav<T extends string>({
                         ) : null}
                         <Icon
                           size={16}
-                          strokeWidth={isActive ? 2.3 : 1.9}
+                         
                           aria-hidden="true"
-                          className={`flex-none ${isActive ? 'text-primary' : 'text-ink-muted'}`}
+                          className={`flex-none ${isActive ? 'text-primary' : 'text-ink-secondary'}`}
                         />
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                      </button>
+                      </Button>
                     </li>
                   );
                 })}
@@ -130,9 +124,10 @@ export function SectionNav<T extends string>({
             </div>
           ))}
           {visible.length === 0 ? (
-            <p className="px-3 py-4 text-center text-label text-ink-muted">Nothing matches “{query.trim()}”.</p>
+            <p className="px-2 py-2 text-center text-label text-ink-secondary">Nothing matches “{query.trim()}”</p>
           ) : null}
         </nav>
+      </div>
       </div>
     </aside>
   );

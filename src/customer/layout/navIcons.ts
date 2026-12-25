@@ -3,7 +3,12 @@ import type { ViewId } from '../../shared/config/navigation';
 
 export const NAV_ICONS: Record<ViewId, Lucide.LucideIcon> = {
   dashboard: Lucide.LayoutDashboard,
+  'front-desk': Lucide.ConciergeBell,
   reservations: Lucide.CalendarDays,
+  booking: Lucide.CalendarCheck,
+  holds: Lucide.Hourglass,
+  'arrival-rooms': Lucide.KeyRound,
+  'form-iii': Lucide.Plane,
   'room-calendar': Lucide.CalendarRange,
   'new-reservation': Lucide.CalendarPlus,
   'rate-management': Lucide.SlidersHorizontal,
@@ -32,13 +37,13 @@ export const NAV_ICONS: Record<ViewId, Lucide.LucideIcon> = {
 
 export const SECTION_ICONS: Record<string, Lucide.LucideIcon> = {
   Overview: Lucide.LayoutDashboard,
-  'Front Office': Lucide.CalendarDays,
+  'Front office': Lucide.CalendarDays,
   Rooms: Lucide.BedDouble,
   Housekeeping: Lucide.SprayCan,
-  'Rates & Distribution': Lucide.SlidersHorizontal,
+  'Rates & distribution': Lucide.SlidersHorizontal,
   Finance: Lucide.ReceiptText,
   Analytics: Lucide.BarChart3,
-  'Point of Sale': Lucide.Store,
+  'Point of sale': Lucide.Store,
   Help: Lucide.LifeBuoy,
   Administration: Lucide.ShieldCheck,
 };

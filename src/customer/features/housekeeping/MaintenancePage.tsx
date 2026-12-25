@@ -3,7 +3,7 @@ import * as Lucide from 'lucide-react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { Drawer } from '../../../shared/components/ui/overlays';
 import { Badge } from '../../../shared/components/ui/display';
-import { CardGrid, FilterChips, Meta, OpsEmpty, OpsError, OpsHeader, WorkCard, type ChipOption } from '../../../shared/components/ui/ops';
+import { CardGrid, FilterChips, Meta, OpsEmpty, OpsError, WorkCard, type ChipOption } from '../../../shared/components/ui/ops';
 import { SummaryStrip } from '../../../shared/components/ui/SummaryStrip';
 import { Button, Checkbox, SelectField, TextArea, TextField } from '../../../shared/components/ui/primitives';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
@@ -14,6 +14,8 @@ import { roomStatusApi, type RoomStatusRow } from '../../../shared/services/room
 import { isServerProperty } from '../../../shared/services/serverProperty';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { toast } from '../../../shared/utils/toast';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { Field } from '../../../shared/components/ui/controls';
 
 const REFRESH_MS = 30_000;
 
@@ -68,8 +70,8 @@ export function Maintenance() {
   if (!onServer) {
     return (
       <div className="pms-page pms-animate-fade-in">
-        <OpsHeader title="Maintenance" subtitle="Repairs and faults" />
-        <OpsEmpty icon={Lucide.Wrench} title="Maintenance is not available for this property" hint="Repairs are kept on the server, and this is a demonstration property." />
+        <PageHeader title="Maintenance" subtitle="Repairs and faults" />
+        <OpsEmpty icon={Lucide.Wrench} title="Maintenance is not available for this property" hint="Repairs are kept on the server, and this is a demonstration property" />
       </div>
     );
   }
@@ -100,7 +102,7 @@ export function Maintenance() {
 
   return (
     <div className="pms-page pms-animate-fade-in">
-      <OpsHeader
+      <PageHeader
         title="Maintenance"
         subtitle="Repairs and faults, updated every 30 seconds"
         action={
@@ -116,12 +118,11 @@ export function Maintenance() {
 
       <SummaryStrip
         label="Repairs summary"
-        columns="md:grid-cols-4"
         items={[
-          { label: 'Open repairs', value: String(tickets.length), hint: 'not yet resolved', icon: Lucide.Wrench, tone: 'primary' },
-          { label: 'Started', value: String(started), hint: 'someone is on it', icon: Lucide.Hammer, tone: 'info' },
-          { label: 'Rooms out', value: String(blocking), hint: 'out of service', icon: Lucide.DoorClosed, tone: blocking > 0 ? 'danger' : 'neutral' },
-          { label: 'Urgent', value: String(urgent), hint: 'do these first', icon: Lucide.AlertTriangle, tone: urgent > 0 ? 'warning' : 'neutral' },
+          { label: 'Open repairs', value: String(tickets.length), hint: 'not yet resolved', tone: 'primary' },
+          { label: 'Started', value: String(started), hint: 'someone is on it', tone: 'info' },
+          { label: 'Rooms out', value: String(blocking), hint: 'out of service', tone: blocking > 0 ? 'danger' : 'neutral' },
+          { label: 'Urgent', value: String(urgent), hint: 'do these first', tone: urgent > 0 ? 'warning' : 'neutral' },
         ]}
       />
 
@@ -131,7 +132,7 @@ export function Maintenance() {
         <OpsEmpty
           icon={Lucide.CheckCircle2}
           title={tickets.length === 0 ? 'No open repairs' : 'No repairs in this view'}
-          hint={tickets.length === 0 ? 'Everything is working. Report an issue when something breaks.' : 'Try another filter.'}
+          hint={tickets.length === 0 ? 'Everything is working. Report an issue when something breaks.' : 'Try another filter'}
         />
       ) : (
         <CardGrid label="Repairs">
@@ -146,20 +147,20 @@ export function Maintenance() {
                 subtitle={`${ticket.roomNumber ? `Room ${ticket.roomNumber}` : (ticket.location ?? 'No location')} · reported by ${ticket.reportedBy}`}
                 badges={
                   <>
-                    {ticket.blocksRoom ? <Badge tone="danger" size="sm">Out of service</Badge> : null}
-                    {ticket.priority === 'HIGH' ? <Badge tone="warning" size="sm">Urgent</Badge> : null}
-                    <Badge tone={ticket.status === 'IN_PROGRESS' ? 'info' : 'neutral'} size="sm" dot>{ticket.status === 'IN_PROGRESS' ? 'Started' : 'Open'}</Badge>
+                    {ticket.blocksRoom ? <Badge tone="danger">Out of service</Badge> : null}
+                    {ticket.priority === 'HIGH' ? <Badge tone="warning">Urgent</Badge> : null}
+                    <Badge tone={ticket.status === 'IN_PROGRESS' ? 'info' : 'neutral'} dot>{ticket.status === 'IN_PROGRESS' ? 'Started' : 'Open'}</Badge>
                   </>
                 }
                 footer={
                   <>
                     {mayWork && ticket.status === 'OPEN' ? (
-                      <Button className="flex-1" disabled={busy} onClick={() => void act(ticket, () => maintenanceApi.start(propertyId, ticket.id), 'Repair started')}>
+                      <Button className="flex-auto" disabled={busy} onClick={() => void act(ticket, () => maintenanceApi.start(propertyId, ticket.id), 'Repair started')}>
                         Start
                       </Button>
                     ) : null}
                     {mayWork ? (
-                      <Button variant="primary" className="flex-1" icon={<Lucide.Check size={16} aria-hidden="true" />} disabled={busy} onClick={() => void act(ticket, () => maintenanceApi.resolve(propertyId, ticket.id), 'Repair done')}>
+                      <Button variant="secondary" className="flex-auto" icon={<Lucide.Check size={16} aria-hidden="true" />} disabled={busy} onClick={() => void act(ticket, () => maintenanceApi.resolve(propertyId, ticket.id), 'Repair done')}>
                         Resolved
                       </Button>
                     ) : null}
@@ -171,13 +172,13 @@ export function Maintenance() {
                   </>
                 }
               >
-                {ticket.description ? <p className="rounded-lg bg-soft px-3 py-2 text-label text-ink">{ticket.description}</p> : null}
+                {ticket.description ? <p className="rounded-control bg-subtle px-2 py-2 text-label text-ink">{ticket.description}</p> : null}
                 {ticket.blocksRoom ? (
                   <Meta icon={Lucide.CalendarOff}>
                     Out of service from {ticket.blockedFrom}{ticket.blockedTo ? ` to ${ticket.blockedTo}` : ' until it is resolved'}
                   </Meta>
                 ) : null}
-                <Meta icon={Lucide.User}>{ticket.assigneeName ? `Given to ${ticket.assigneeName}` : 'Not given to anyone yet'}</Meta>
+                {canAssign ? null : <Meta icon={Lucide.User}>{ticket.assigneeName ? `Given to ${ticket.assigneeName}` : 'Not given to anyone yet'}</Meta>}
                 {canAssign ? (
                   <SelectField
                     aria-label={`Give "${ticket.title}" to`}
@@ -189,6 +190,7 @@ export function Maintenance() {
                     }}
                   >
                     <option value="">Nobody</option>
+                    {ticket.assigneeId && !staff.some((person) => person.id === ticket.assigneeId) ? <option value={ticket.assigneeId}>{ticket.assigneeName}</option> : null}
                     {staff.map((person) => (
                       <option key={person.id} value={person.id}>{person.name}</option>
                     ))}
@@ -267,58 +269,51 @@ function ReportIssue({ open, rooms, propertyId, onClose, onAdded }: { open: bool
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={() => void save()} disabled={saving}>Report</Button>
+          <Button variant="primary" onClick={() => void save()} disabled={saving}>Report</Button>
         </>
       }
     >
-      <div className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
-          What is wrong
-          <TextField className="min-h-11" value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Air conditioner not cooling" />
-        </label>
+      <div className="flex flex-col gap-2">
+        <Field label="What is wrong" required>
+          <TextField value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Air conditioner not cooling" />
+        </Field>
         {rooms.length > 0 ? (
-          <label className="flex flex-col gap-1 text-label font-semibold text-ink">
-            Room
-            <SelectField className="min-h-11" value={roomId} onChange={(event) => setRoomId(event.target.value)}>
+          <Field label="Room">
+            <SelectField value={roomId} onChange={(event) => setRoomId(event.target.value)}>
               <option value="">Not a room</option>
               {rooms.map((room) => (
                 <option key={room.roomId} value={room.roomId}>Room {room.roomNumber} · Floor {room.floor}</option>
               ))}
             </SelectField>
-          </label>
+          </Field>
         ) : null}
         {!roomId ? (
-          <label className="flex flex-col gap-1 text-label font-semibold text-ink">
-            Where
-            <TextField className="min-h-11" value={location} maxLength={100} onChange={(event) => setLocation(event.target.value)} placeholder="e.g. Lobby lift" />
-          </label>
+          <Field label="Where">
+            <TextField value={location} maxLength={100} onChange={(event) => setLocation(event.target.value)} placeholder="e.g. Lobby lift" />
+          </Field>
         ) : null}
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
-          How urgent
-          <SelectField className="min-h-11" value={priority} onChange={(event) => setPriority(event.target.value)}>
+        <Field label="How urgent">
+          <SelectField value={priority} onChange={(event) => setPriority(event.target.value)}>
             <option value="LOW">Can wait</option>
             <option value="NORMAL">Normal</option>
             <option value="HIGH">Urgent</option>
           </SelectField>
-        </label>
-        <label className="flex flex-col gap-1 text-label font-semibold text-ink">
-          Details
+        </Field>
+        <Field label="Details">
           <TextArea rows={3} maxLength={1000} value={description} onChange={(event) => setDescription(event.target.value)} />
-        </label>
+        </Field>
         {roomId ? (
-          <div className="flex flex-col gap-3 rounded-xl border border-border bg-soft p-3">
+          <div className="pms-panel pms-panel-sunken flex flex-col gap-2">
             <Checkbox checked={blocks} onChange={(event) => setBlocks(event.target.checked)} label="Take the room out of service" />
             {blocks ? (
               <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1 text-label font-semibold text-ink">
-                  From
-                  <TextField type="date" className="min-h-11" value={from} onChange={(event) => setFrom(event.target.value)} />
-                </label>
-                <label className="flex flex-col gap-1 text-label font-semibold text-ink">
-                  Until (optional)
-                  <TextField type="date" className="min-h-11" value={to} onChange={(event) => setTo(event.target.value)} />
-                </label>
-                <p className="col-span-2 text-micro text-ink-secondary">Leave From empty to start today, and Until empty to keep the room out until the repair is resolved.</p>
+                <Field label="From">
+                  <TextField type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+                </Field>
+                <Field label="Until">
+                  <TextField type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+                </Field>
+                <p className="col-span-2 text-label text-ink-secondary">Leave “From” empty to start today, and “Until” empty to keep the room out until the repair is resolved</p>
               </div>
             ) : null}
           </div>

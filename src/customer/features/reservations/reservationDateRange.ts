@@ -1,4 +1,5 @@
 import { addDaysToIso } from './room-calendar/calendarData';
+import { showDate } from '../../../shared/utils/date';
 
 /*
  * Whether a stay touches the chosen range. Check-out is exclusive, so a stay that ends on the range
@@ -36,12 +37,7 @@ export function monthWeeks(monthStart: string): (string | null)[][] {
 
 /** e.g. "19 Oct 2026" */
 export function formatRangeDate(isoDate: string): string {
-  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  return showDate(isoDate);
 }
 
 /** e.g. "October 2026" */

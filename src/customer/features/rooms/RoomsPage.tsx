@@ -2,13 +2,17 @@ import { useCallback, useMemo, useState } from 'react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import * as Lucide from 'lucide-react';
 import { Drawer } from '../../../shared/components/ui/overlays';
+import { Card, CardTitle } from '../../../shared/components/ui/display';
 import { Button } from '../../../shared/components/ui/primitives';
 import { inventoryApi } from '../../../shared/services/inventoryApi';
+import { RoomTag } from '../../../shared/components/ui/RoomTag';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { useInventory } from '../inventory/inventoryContext';
 import { RoomDetail, type RoomInfo } from './RoomDetail';
 import { RoomFilterBar } from './RoomFilterBar';
 import { EMPTY_ROOM_FILTERS, filterRooms, type RoomFilters } from './roomFilters';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { OpsEmpty } from '../../../shared/components/ui/ops';
 
 export function Rooms({ focusId }: { focusId?: string } = {}) {
   const inventory = useInventory();
@@ -49,7 +53,8 @@ export function Rooms({ focusId }: { focusId?: string } = {}) {
   if (resource.initialLoading) return <PageSkeleton />;
 
   return (
-    <div className="flex flex-col gap-4 pms-animate-fade-in pb-8">
+    <div className="pms-page">
+      <PageHeader title="Room overview" subtitle={`${all.length} ${all.length === 1 ? 'room' : 'rooms'} on ${new Set(all.map((room) => room.floor)).size} ${new Set(all.map((room) => room.floor)).size === 1 ? 'floor' : 'floors'}`} />
       <RoomFilterBar
         filters={filters}
         onChange={(patch) => setFilters((previous) => ({ ...previous, ...patch }))}
@@ -58,58 +63,50 @@ export function Rooms({ focusId }: { focusId?: string } = {}) {
       />
 
       {resource.error ? (
-        <div className="mb-3 flex items-center gap-2 rounded-xl bg-danger-bg p-4 text-body text-danger-text">
-          <Lucide.AlertCircle size={18} />
+        <div role="alert" className="pms-notice pms-notice-danger flex items-center gap-2">
+          <Lucide.AlertCircle size={16} />
           <span>Could not load rooms: {resource.error}</span>
         </div>
       ) : null}
 
       {visibleRooms.length === 0 ? (
-        <div className="flex min-h-52 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center" role="status">
-          <Lucide.SearchX size={22} className="text-ink-muted" aria-hidden="true" />
-          <p className="text-body font-semibold text-ink">{all.length === 0 ? 'No rooms yet' : 'No rooms match these filters'}</p>
-          {all.length > 0 ? (
-            <Button variant="secondary" type="button" onClick={() => setFilters(EMPTY_ROOM_FILTERS)}>
-              Clear all filters
-            </Button>
-          ) : null}
-        </div>
+        <OpsEmpty
+          icon={Lucide.SearchX}
+          title={all.length === 0 ? 'No rooms yet' : 'No rooms match these filters'}
+          action={all.length > 0 ? <Button variant="secondary" type="button" onClick={() => setFilters(EMPTY_ROOM_FILTERS)}>Clear all filters</Button> : undefined}
+        />
       ) : null}
 
-      {/* One section per floor */}
-      <div className="flex flex-col gap-7">
-        {floors.map(({ floor, rooms: floorRooms }) => (
-          <section key={floor} aria-label={`Floor ${floor}`}>
-            <div className="mb-3 flex items-center gap-3">
-              <h2 className="text-title font-bold leading-tight text-ink">Floor {floor}</h2>
-              <span className="rounded-full bg-muted-surface px-2.5 py-0.5 text-label font-semibold text-ink-secondary">
-                {floorRooms.length} {floorRooms.length === 1 ? 'room' : 'rooms'}
-              </span>
-              <span className="h-px min-w-6 flex-1 bg-border" aria-hidden="true" />
-            </div>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3.5">
-              {floorRooms.map((room) => (
-                <button
-                  key={room.number}
-                  type="button"
-                  onClick={() => setOpenNo(room.number)}
-                  aria-label={`Open room ${room.number}, ${room.type}`}
-                  className="group flex min-w-0 cursor-pointer items-center gap-3 rounded-2xl border border-border bg-surface p-4 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                >
-                  <span className="tnum flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-muted-surface text-title font-bold text-ink">
-                    {room.number}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body font-bold text-ink">{room.type}</span>
-                    <span className="block text-label text-ink-secondary">Floor {room.floor}</span>
-                  </span>
-                  <Lucide.ChevronRight size={16} aria-hidden="true" className="flex-none text-ink-muted transition-transform group-hover:translate-x-0.5" />
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
+      {/* A board: one card per floor, its rooms as rows */}
+      {floors.length > 0 ? (
+        <ul className="pms-fill grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-3">
+          {floors.map(({ floor, rooms: floorRooms }) => (
+            <li key={floor} className="min-w-0">
+              <Card className="h-full">
+                <CardTitle title={`Floor ${floor}`} subtitle={`${floorRooms.length} ${floorRooms.length === 1 ? 'room' : 'rooms'}`} />
+                <ul className="-mx-2">
+                  {floorRooms.map((room) => (
+                    <li key={room.number}>
+                      <Button variant="bare"
+                        onClick={() => setOpenNo(room.number)}
+                        aria-label={`Open room ${room.number}, ${room.type}`}
+                        className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-control p-2 text-left transition-colors hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      >
+                        <RoomTag>{room.number}</RoomTag>
+                        <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">{room.type}</span>
+                        <span className="min-w-0 truncate text-label text-ink-secondary">
+                          {[room.maxOccupancy !== null ? `Up to ${room.maxOccupancy}` : null, room.bedSetup].filter(Boolean).join(' · ')}
+                        </span>
+                        <Lucide.ChevronRight size={16} aria-hidden="true" className="flex-none text-ink-secondary" />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <Drawer
         open={openRoom !== null}

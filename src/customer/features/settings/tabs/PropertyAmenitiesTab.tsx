@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import * as Lucide from 'lucide-react';
 import { propertyAmenitiesApi, type PropertyAmenitiesDetails } from '../../../../shared/services/propertyAmenitiesApi';
 import { useApiResource } from '../../../../shared/services/useApiResource';
 import { displayError } from '../../../../shared/services/errors';
@@ -7,7 +6,7 @@ import { toast } from '../../../../shared/utils/toast';
 import { Badge, Card, CardTitle } from '../../../../shared/components/ui/display';
 import { AmenityChecklist } from '../components/AmenityChecklist';
 import { ReadOnlyNotice } from '../components/SettingsKit';
-import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
 
 export function PropertyAmenitiesTab({ propertyId, canEdit }: { propertyId: string; canEdit: boolean }) {
   const load = useCallback(() => propertyAmenitiesApi.get(propertyId), [propertyId]);
@@ -32,16 +31,15 @@ export function PropertyAmenitiesTab({ propertyId, canEdit }: { propertyId: stri
   const offered = data?.amenities.filter((a) => a.isActive).length ?? 0;
 
   return (
-    <div className="flex flex-col gap-5">
-      <SettingsHeader title="Property Amenities" description="The amenities that apply to the whole property" />
+    <div className="pms-page">
+      <PageHeader title="Property amenities" subtitle="The amenities that apply to the whole property" />
       {!canEdit ? <ReadOnlyNotice what="property amenities" /> : null}
 
-      <Card>
+      <Card className="pms-fill">
         <CardTitle
-          icon={Lucide.Star}
           title="Amenities"
           subtitle="Switch on what your property offers"
-          badge={data ? <Badge tone="info" size="sm">{offered} offered</Badge> : undefined}
+          badge={data ? <Badge tone="info">{offered} offered</Badge> : undefined}
         />
         <AmenityChecklist
           items={data ? data.amenities.map(({ code, name, isActive }) => ({ code, name, active: isActive })) : null}

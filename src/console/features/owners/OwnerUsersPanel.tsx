@@ -12,6 +12,7 @@ import { ownerApi } from '../../../shared/services/ownerApi';
 import type { PersonRow } from '../../../shared/services/ownerApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { toast } from '../../../shared/utils/toast';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -45,19 +46,19 @@ function AddPersonDialog({ ownerId, onClose, onCreated }: { ownerId: string; onC
       open
       onClose={onClose}
       title="Add a user"
-      subtitle="They can see and manage every property of this company."
+      subtitle="They can see and manage every property of this company"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.UserPlus size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : undefined}>
             {saving ? 'Adding…' : 'Add user'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 py-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-2 gap-y-2 py-2 sm:grid-cols-2">
         <Field label="Full name" required error={attempted ? errors.name : undefined}>
           <TextField autoFocus value={name} maxLength={150} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </Field>
@@ -65,7 +66,7 @@ function AddPersonDialog({ ownerId, onClose, onCreated }: { ownerId: string; onC
           <TextField type="email" value={email} maxLength={254} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
         </Field>
         {error ? (
-          <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text sm:col-span-2">
+          <p role="alert" className="pms-notice pms-notice-danger sm:col-span-2">
             {error}
           </p>
         ) : null}
@@ -108,61 +109,61 @@ export function OwnerUsersPanel({ ownerId }: { ownerId: string }) {
 
   const list = users.data;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="pms-page">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-label text-ink-secondary">Everyone here can sign in for the company and sees all of its properties.</p>
-        <Button variant="primary" onClick={() => setAdding(true)} icon={<Lucide.UserPlus size={14} />}>
-          Add person
+        <p className="text-label text-ink-secondary">Everyone here can sign in and sees all of the company’s properties</p>
+        <Button variant="primary" onClick={() => setAdding(true)} icon={<Lucide.UserPlus size={16} />}>
+          Add user
         </Button>
       </div>
 
       {!list && users.loading ? (
         <CardSkeleton lines={3} label="Loading users" />
       ) : users.error && !list ? (
-        <p role="alert" className="py-6 text-center text-label text-danger-text">
+        <p role="alert" className="py-2 text-center text-label text-danger-text">
           Could not load the users: {users.error}
         </p>
       ) : list ? (
         <TableContainer>
-          <table className="pms-table w-full text-left">
-            <thead>
-              <tr>
-                <th>USER</th>
-                <th>ACTIVE</th>
-                <th className="text-right">ACTION</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHeaderCell>User</TableHeaderCell>
+                <TableHeaderCell>Active</TableHeaderCell>
+                <TableHeaderCell className="text-right">Action</TableHeaderCell>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {list.map((person) => (
-                <tr key={person.id}>
-                  <td>
-                    <span className="flex items-center gap-3">
-                      <Avatar name={person.name} size={32} />
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-2 text-label font-semibold text-ink">
+                <TableRow key={person.id}>
+                  <TableCell>
+                    <span className="flex items-center gap-2">
+                      <Avatar name={person.name} size={24} />
+                      <span className="pms-pair">
+                        <span className="flex items-center gap-2 text-body font-medium text-ink">
                           {person.name}
                           {person.mustChangePassword ? (
-                            <Badge tone="warning" size="sm">
+                            <Badge tone="warning">
                               Password pending
                             </Badge>
                           ) : null}
                         </span>
-                        <span className="block truncate text-micro text-ink-secondary">{person.email}</span>
+                        <span className="truncate text-label text-ink-secondary">{person.email}</span>
                       </span>
                     </span>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <Switch label={`${person.name} can sign in`} checked={person.isActive} disabled={busy === person.id} onChange={(next) => void toggle(person, next)} />
-                  </td>
-                  <td className="text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     <IconButton title={`Reset the password of ${person.name}`} aria-label={`Reset the password of ${person.name}`} disabled={busy === person.id} onClick={() => void reset(person)}>
-                      <Lucide.KeyRound size={14} />
+                      <Lucide.KeyRound size={16} />
                     </IconButton>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </TableContainer>
       ) : null}
 

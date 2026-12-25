@@ -2,8 +2,8 @@ import { useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { ActivationKeyDialog } from '../../../shared/components/ui/ActivationKeyDialog';
-import { Field, Tabs } from '../../../shared/components/ui/controls';
-import { Badge, Card, CardTitle, TableContainer } from '../../../shared/components/ui/display';
+import { Field } from '../../../shared/components/ui/controls';
+import { Badge, Card, TableContainer } from '../../../shared/components/ui/display';
 import { Drawer, Modal } from '../../../shared/components/ui/overlays';
 import { PropertyStatusBadge } from '../../../shared/components/ui/PropertyStatusBadge';
 import { Button, SelectField, TextArea } from '../../../shared/components/ui/primitives';
@@ -13,10 +13,13 @@ import { displayError } from '../../../shared/services/errors';
 import type { PropertyStatus } from '../../../shared/services/ownerApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { toast } from '../../../shared/utils/toast';
+import { FilterChips, OpsEmpty } from '../../../shared/components/ui/ops';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
+import { showDate } from '../../../shared/utils/date';
 
 type Filter = 'PENDING_REVIEW' | 'PENDING_ACTIVATION' | 'REJECTED' | 'ALL';
 
-const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 const place = (p: { city: string; state: string | null; country: string }) => [p.city, p.state, p.country].filter(Boolean).join(', ');
 
 /** What the dialog that shows a fresh key needs to name the property and its owner. */
@@ -60,18 +63,18 @@ function RejectDialog({ review, onClose, onDone }: { review: ApprovalReview; onC
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={() => void send()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Undo2 size={14} />}>
+          <Button variant="danger" onClick={() => void send()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : undefined}>
             {saving ? 'Sending…' : 'Send back'}
           </Button>
         </>
       }
     >
-      <div className="flex flex-col gap-3 py-2">
-        <Field label="What needs to change" required error={attempted ? problem : undefined} hint="The owner reads this on their Properties screen.">
+      <div className="flex flex-col gap-2 py-2">
+        <Field label="What needs to change" required error={attempted ? problem : undefined} hint="The owner reads this on their Properties screen">
           <TextArea autoFocus rows={4} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
         </Field>
         {error ? (
-          <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text">
+          <p role="alert" className="pms-notice pms-notice-danger">
             {error}
           </p>
         ) : null}
@@ -143,54 +146,54 @@ function ReviewDrawer({ propertyId, onClose, onChanged }: { propertyId: string; 
         footer={
           data && pending ? (
             <>
-              <Button variant="danger" onClick={() => setRejecting(true)} disabled={busy} icon={<Lucide.Undo2 size={14} />}>
+              <Button variant="secondary" onClick={() => setRejecting(true)} disabled={busy} icon={<Lucide.Undo2 size={16} />}>
                 Send back
               </Button>
               <Button
                 variant="primary"
                 onClick={() => void approve()}
                 disabled={busy || !chosen}
-                icon={busy ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.KeyRound size={14} />}
+                icon={busy ? <Lucide.Loader2 size={16} className="animate-spin" /> : undefined}
               >
                 {busy ? 'Approving…' : 'Approve and generate key'}
               </Button>
             </>
           ) : data?.status === 'PENDING_ACTIVATION' ? (
-            <Button variant="secondary" onClick={() => void reissue()} disabled={busy} icon={busy ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.RefreshCw size={14} />}>
+            <Button variant="secondary" onClick={() => void reissue()} disabled={busy} icon={busy ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.RefreshCw size={16} />}>
               Issue a new key
             </Button>
           ) : undefined
         }
       >
         {review.error && !data ? (
-          <p role="alert" className="py-6 text-center text-label text-danger-text">
+          <p role="alert" className="py-2 text-center text-label text-danger-text">
             Could not load this property: {review.error}
           </p>
         ) : !data ? (
           <CardSkeleton lines={6} label="Loading the property" />
         ) : (
-          <div className="flex flex-col gap-5 pb-4">
+          <div className="flex flex-col gap-2 pb-2">
             <div className="flex flex-wrap items-center gap-2">
               <PropertyStatusBadge status={data.status} />
-              <span className="text-label text-ink-secondary">Submitted {day(data.submittedAt)}</span>
+              <span className="text-label text-ink-secondary">Submitted {showDate(data.submittedAt)}</span>
             </div>
 
             {data.status === 'REJECTED' && data.rejectionReason ? (
-              <p className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text">
-                <span className="font-semibold">Sent back:</span> {data.rejectionReason}
+              <p className="pms-notice pms-notice-danger">
+                <span className="font-medium">Sent back:</span> {data.rejectionReason}
               </p>
             ) : null}
 
             {data.status === 'PENDING_ACTIVATION' && data.key ? (
-              <p className="rounded-xl border border-info-border bg-info-bg p-3 text-label text-info-text">
-                A key ending in <span className="font-mono font-bold">{data.key.last4}</span> was issued and {data.key.expired ? 'has expired' : `works until ${day(data.key.expiresAt)}`}. It cannot be shown again; issue a
+              <p className="pms-notice pms-notice-info">
+                A key ending in <span className="font-mono font-semibold">{data.key.last4}</span> was issued and {data.key.expired ? 'has expired' : `works until ${showDate(data.key.expiresAt)}`}. It cannot be shown again; issue a
                 new one if it was lost.
               </p>
             ) : null}
 
             <section aria-label="Property">
-              <h3 className="mb-2 text-body font-semibold text-ink">Property</h3>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-label">
+              <h3 className="mb-1 text-body font-semibold text-ink">Property</h3>
+              <dl className="grid grid-cols-2 gap-x-2 gap-y-2 text-label">
                 {[
                   ['Name', data.name],
                   ['Short code', data.code],
@@ -200,18 +203,18 @@ function ReviewDrawer({ propertyId, onClose, onChanged }: { propertyId: string; 
                   ['Rooms', String(data.totalRooms)],
                 ].map(([term, value]) => (
                   <div key={term}>
-                    <dt className="text-micro uppercase tracking-wide text-ink-muted">{term}</dt>
-                    <dd className="font-semibold text-ink">{value}</dd>
+                    <dt className="text-label text-ink-secondary">{term}</dt>
+                    <dd className="font-medium text-ink">{value}</dd>
                   </div>
                 ))}
               </dl>
             </section>
 
             <section aria-label="Owner">
-              <h3 className="mb-2 text-body font-semibold text-ink">Owner</h3>
-              <p className="text-label font-semibold text-ink">{data.owner.name}</p>
+              <h3 className="mb-1 text-body font-semibold text-ink">Owner</h3>
+              <p className="text-label font-medium text-ink">{data.owner.name}</p>
               <p className="text-label text-ink-secondary">{data.owner.rmName ? `Looked after by ${data.owner.rmName}` : 'No relationship manager yet'}</p>
-              <ul className="mt-1.5 flex flex-col gap-0.5">
+              <ul className="mt-1 flex flex-col gap-0.5">
                 {data.owner.people.map((person) => (
                   <li key={person.email} className="text-label text-ink-secondary">
                     {person.name} · {person.email}
@@ -222,10 +225,10 @@ function ReviewDrawer({ propertyId, onClose, onChanged }: { propertyId: string; 
             </section>
 
             <section aria-label="Room categories">
-              <h3 className="mb-2 text-body font-semibold text-ink">Room categories ({data.categories.length})</h3>
-              <div className="flex flex-wrap gap-1.5">
+              <h3 className="mb-1 text-body font-semibold text-ink">Room categories ({data.categories.length})</h3>
+              <div className="flex flex-wrap gap-2">
                 {data.categories.map((category) => (
-                  <Badge key={category.id} tone="neutral" size="sm">
+                  <Badge key={category.id} tone="neutral">
                     {category.name} · {category.roomCount} {category.roomCount === 1 ? 'room' : 'rooms'}
                   </Badge>
                 ))}
@@ -233,16 +236,16 @@ function ReviewDrawer({ propertyId, onClose, onChanged }: { propertyId: string; 
             </section>
 
             <section aria-label="Floors and rooms">
-              <h3 className="mb-2 text-body font-semibold text-ink">Floors and rooms</h3>
+              <h3 className="mb-1 text-body font-semibold text-ink">Floors and rooms</h3>
               <div className="flex flex-col gap-2">
                 {data.floors.map((floor) => (
-                  <div key={floor.floor} className="rounded-xl border border-border p-2.5">
-                    <p className="mb-1.5 text-micro font-semibold uppercase tracking-wide text-ink-muted">
+                  <div key={floor.floor} className="pms-panel">
+                    <p className="mb-1 text-label font-medium text-ink-secondary">
                       Floor {floor.floor} · {floor.rooms.length} {floor.rooms.length === 1 ? 'room' : 'rooms'}
                     </p>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       {floor.rooms.map((room) => (
-                        <span key={room.roomNumber} title={room.category} className="rounded-md border border-border bg-muted-surface px-2 py-1 text-micro font-semibold text-ink">
+                        <span key={room.roomNumber} title={room.category} className="rounded-control border border-border bg-subtle px-2 py-1 text-label font-medium text-ink">
                           {room.roomNumber} <span className="font-normal text-ink-secondary">{room.category}</span>
                         </span>
                       ))}
@@ -253,7 +256,7 @@ function ReviewDrawer({ propertyId, onClose, onChanged }: { propertyId: string; 
             </section>
 
             {pending ? (
-              <section aria-label="Relationship manager" className="rounded-xl border border-border p-3">
+              <section aria-label="Relationship manager" className="pms-panel">
                 <Field
                   label="Relationship manager for this owner"
                   required
@@ -275,7 +278,7 @@ function ReviewDrawer({ propertyId, onClose, onChanged }: { propertyId: string; 
             ) : null}
 
             {error ? (
-              <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text">
+              <p role="alert" className="pms-notice pms-notice-danger">
                 {error}
               </p>
             ) : null}
@@ -317,87 +320,79 @@ export function ApprovalsPage() {
   const shown = rows ? rows.filter((row) => filter === 'ALL' || row.status === filter) : [];
 
   return (
-    <Card>
-      <CardTitle
-        title="Property approvals"
-        subtitle="Review each submitted property, give its owner a manager and issue the activation key."
-        icon={Lucide.ClipboardCheck}
+    <div className="pms-page">
+      <PageHeader
+        title="Approvals"
+        subtitle="Review each submitted property, give its owner a manager and issue the activation key"
         action={
-          <Button variant="secondary" onClick={queue.refresh} icon={<Lucide.RefreshCw size={14} />}>
+          <Button variant="secondary" onClick={queue.refresh} icon={<Lucide.RefreshCw size={16} />}>
             Refresh
           </Button>
         }
       />
-      <div className="mt-3">
-        <Tabs
-          label="Approval status"
-          active={filter}
-          onChange={setFilter}
-          tabs={TAB_ORDER.map((tab) => ({ id: tab.id, label: `${tab.label} (${count(tab.status)})` }))}
-        />
-      </div>
-
+      <FilterChips
+        label="Approval status"
+        value={filter}
+        onChange={setFilter}
+        options={TAB_ORDER.map((tab) => ({ id: tab.id, label: tab.label, count: count(tab.status) }))}
+      />
+      <Card>
       {!rows && queue.loading ? (
         <CardSkeleton lines={5} label="Loading approvals" />
       ) : queue.error && !rows ? (
-        <p role="alert" className="py-6 text-center text-label text-danger-text">
+        <p role="alert" className="py-2 text-center text-label text-danger-text">
           Could not load the approvals: {queue.error}
         </p>
       ) : shown.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-12 text-center">
-          <Lucide.CheckCircle2 size={28} className="text-ink-muted" aria-hidden="true" />
-          <p className="text-body font-semibold text-ink">{filter === 'PENDING_REVIEW' ? 'Nothing is waiting for review' : 'Nothing here'}</p>
-          <p className="text-label text-ink-secondary">Properties appear here when an owner submits them.</p>
-        </div>
+        <OpsEmpty icon={Lucide.CheckCircle2} title={filter === 'PENDING_REVIEW' ? 'Nothing is waiting for review' : 'Nothing here'} hint="Properties appear here when an owner submits them" />
       ) : (
-        <div className={`mt-3 ${queue.loading ? 'opacity-60' : ''}`} aria-busy={queue.loading}>
-          <TableContainer>
-            <table className="pms-table w-full text-left">
-              <thead>
-                <tr>
-                  <th>PROPERTY</th>
-                  <th>OWNER</th>
-                  <th>ROOMS</th>
-                  <th>SUBMITTED</th>
-                  <th>STATUS</th>
-                  <th className="text-right">ACTION</th>
-                </tr>
-              </thead>
-              <tbody>
+        <TableContainer busy={queue.loading}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>Property</TableHeaderCell>
+                  <TableHeaderCell>Owner</TableHeaderCell>
+                  <TableHeaderCell>Rooms</TableHeaderCell>
+                  <TableHeaderCell>Submitted</TableHeaderCell>
+                  <TableHeaderCell>Status</TableHeaderCell>
+                  <TableHeaderCell className="text-right">Action</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {shown.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <span className="block text-label font-semibold text-ink">{row.name}</span>
-                      <span className="block text-micro text-ink-secondary">{place(row)}</span>
-                    </td>
-                    <td>
+                  <TableRow key={row.id}>
+                    <TableCell>
+                      <span className="block font-medium text-ink">{row.name}</span>
+                      <span className="block text-label text-ink-secondary">{place(row)}</span>
+                    </TableCell>
+                    <TableCell>
                       <span className="block text-label text-ink">{row.ownerName}</span>
-                      <span className="block text-micro text-ink-secondary">{row.rmName ? `Manager: ${row.rmName}` : 'No manager yet'}</span>
-                    </td>
-                    <td className="tnum text-label text-ink-secondary">
+                      <span className="block text-label text-ink-secondary">{row.rmName ? `Manager: ${row.rmName}` : 'No manager yet'}</span>
+                    </TableCell>
+                    <TableCell className="tnum text-ink-secondary">
                       {row.roomCount} · {row.numberOfFloors} {row.numberOfFloors === 1 ? 'floor' : 'floors'}
-                    </td>
-                    <td className="text-label text-ink-secondary">{day(row.submittedAt)}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell className="text-ink-secondary">{showDate(row.submittedAt)}</TableCell>
+                    <TableCell>
                       <PropertyStatusBadge status={row.status} />
                       {row.status === 'PENDING_ACTIVATION' && row.key ? (
-                        <span className="mt-0.5 block text-micro text-ink-secondary">{row.key.expired ? 'Key expired' : `Key …${row.key.last4}`}</span>
+                        <span className="mt-0.5 block text-label text-ink-secondary">{row.key.expired ? 'Key expired' : `Key …${row.key.last4}`}</span>
                       ) : null}
-                    </td>
-                    <td className="text-right">
-                      <Button variant={row.status === 'PENDING_REVIEW' ? 'primary' : 'secondary'} onClick={() => setOpen(row.id)} icon={<Lucide.Eye size={13} />}>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="secondary" onClick={() => setOpen(row.id)} icon={<Lucide.Eye size={16} />}>
                         {row.status === 'PENDING_REVIEW' ? 'Review' : 'View'}
                       </Button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableContainer>
-        </div>
       )}
 
       {open ? <ReviewDrawer propertyId={open} onClose={() => setOpen(null)} onChanged={queue.refresh} /> : null}
-    </Card>
+      </Card>
+    </div>
   );
 }

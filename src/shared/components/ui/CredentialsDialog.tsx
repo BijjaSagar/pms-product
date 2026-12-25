@@ -13,7 +13,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-1">
       <span className="pms-label">{label}</span>
-      <code className="select-all break-all rounded-lg border border-border bg-muted-surface px-3 py-2 font-mono text-body font-semibold text-ink">{value}</code>
+      <code className="select-all break-all rounded-control border border-border bg-subtle px-2 py-2 font-mono text-body font-medium text-ink">{value}</code>
     </div>
   );
 }
@@ -51,10 +51,10 @@ export function CredentialsDialog({
       open
       onClose={onClose}
       title="Share these sign-in details"
-      subtitle={`For ${credentials.name}. This password is shown only now.`}
+      subtitle={`For ${credentials.name}. This password is shown only now`}
       footer={
         <>
-          <Button variant="secondary" onClick={() => void copy()} icon={<Lucide.Copy size={14} />}>
+          <Button variant="secondary" onClick={() => void copy()} icon={<Lucide.Copy size={16} />}>
             Copy
           </Button>
           <Button variant="primary" onClick={onClose}>
@@ -63,7 +63,7 @@ export function CredentialsDialog({
         </>
       }
     >
-      <div className="flex flex-col gap-3.5 py-2">
+      <div className="flex flex-col gap-2 py-2">
         <Row label="Email" value={credentials.email} />
         <Row label="Temporary password" value={credentials.password} />
         <p className="pms-helper">They are asked to choose their own password the first time they sign in.</p>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { BrandCombobox } from './BrandControls';
 import { COUNTRIES, loadCities, statesOf } from '../../utils/locations';
+import { TextField } from '../ui/primitives';
 
 interface Location {
   country: string;
@@ -20,13 +21,16 @@ export function LocationFields({
   onChange,
   errors = {},
   field: Field,
+  required = false,
   inputClassName,
 }: {
   value: Location;
   /** Choosing a country or state also clears what depended on it. */
   onChange: (patch: Partial<Location>) => void;
   errors?: Partial<Location>;
-  field: ComponentType<{ label: string; error?: string; children: ReactNode }>;
+  field: ComponentType<{ label: string; error?: string; required?: boolean; children: ReactNode }>;
+  /** Marks the fields that must be filled in. */
+  required?: boolean;
   /** Style of the text inputs used when there is no list to choose from. */
   inputClassName: string;
 }) {
@@ -59,7 +63,7 @@ export function LocationFields({
 
   return (
     <>
-      <Field label="Country" error={errors.country}>
+      <Field label="Country" required={required} error={errors.country}>
         <BrandCombobox
           ariaLabel="Country"
           invalid={!!errors.country}
@@ -72,7 +76,7 @@ export function LocationFields({
           }}
         />
       </Field>
-      <Field label="State" error={errors.state}>
+      <Field label="State" required={required && needsState} error={errors.state}>
         {needsState ? (
           <BrandCombobox
             ariaLabel="State"
@@ -84,7 +88,7 @@ export function LocationFields({
             onChange={(state) => onChange({ state, city: '' })}
           />
         ) : (
-          <input
+          <TextField
             className={text(errors.state)}
             value={value.state}
             maxLength={100}
@@ -94,7 +98,7 @@ export function LocationFields({
           />
         )}
       </Field>
-      <Field label="City" error={errors.city}>
+      <Field label="City" required={required} error={errors.city}>
         {cityOptions && cityOptions.length > 0 ? (
           <BrandCombobox
             ariaLabel="City"
@@ -106,7 +110,7 @@ export function LocationFields({
             onChange={(city) => onChange({ city })}
           />
         ) : (
-          <input
+          <TextField
             className={text(errors.city)}
             value={value.city}
             maxLength={100}

@@ -9,13 +9,9 @@ import { Button, IconButton } from '../ui/primitives';
 interface ToneConfig {
   icon: Lucide.LucideIcon;
   accentColor: string;
-  accentGrad: string;
-  badgeBg: string;
-  badgeBorder: string;
-  badgeText: string;
   borderColor: string;
   ringColor: string;
-  tag: { text: string; bg: string; color: string };
+  tag: string;
 }
 
 function buildToneConfig(icon: Lucide.LucideIcon, label: string, tone: Tone): ToneConfig {
@@ -23,13 +19,9 @@ function buildToneConfig(icon: Lucide.LucideIcon, label: string, tone: Tone): To
   return {
     icon,
     accentColor: vars.text,
-    accentGrad: vars.border,
-    badgeBg: vars.bg,
-    badgeBorder: vars.border,
-    badgeText: vars.text,
     borderColor: `color-mix(in srgb, ${vars.text} 32%, var(--color-border))`,
     ringColor: `color-mix(in srgb, ${vars.text} 14%, transparent)`,
-    tag: { text: label, bg: vars.bg, color: vars.text },
+    tag: label,
   };
 }
 
@@ -91,7 +83,7 @@ function ToastCard({ toast: t, onDismiss }: ToastCardProps) {
       role={t.tone === 'danger' ? 'alert' : undefined}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className={`group pointer-events-auto relative flex w-full overflow-hidden rounded-[16px] border backdrop-blur-xl transition-all duration-200 select-none ${
+      className={`group pointer-events-auto relative flex w-full overflow-hidden rounded-card border backdrop-blur-xl transition-colors duration-200 select-none ${
         t.isDismissing ? 'pms-toast-exit' : 'pms-toast-enter'
       }`}
       style={{
@@ -100,51 +92,19 @@ function ToastCard({ toast: t, onDismiss }: ToastCardProps) {
         boxShadow: `var(--shadow-xl), 0 0 0 1px ${cfg.ringColor}`,
       }}
     >
-      {/* Top subtle tone highlight gradient */}
-      <div
-        className="absolute inset-x-0 top-0 h-[2px] opacity-85"
-        style={{
-          background: `linear-gradient(90deg, transparent 0%, ${cfg.accentColor} 25%, ${cfg.accentGrad} 75%, transparent 100%)`,
-        }}
-      />
-
-      {/* Ambient soft glow near the icon */}
-      <div
-        className="pointer-events-none absolute -left-6 -top-6 h-24 w-24 rounded-full opacity-15 blur-xl"
-        style={{ background: cfg.accentColor }}
-      />
-
       {/* Main content body */}
-      <div className="relative flex flex-1 items-start gap-3.5 p-3.5 sm:p-4 pr-3">
-        {/* Glow Icon Disc */}
-        <div
-          className="flex h-9 w-9 flex-none items-center justify-center rounded-xl shadow-xs ring-1 ring-inset transition-transform duration-200 group-hover:scale-105"
-          style={{
-            background: cfg.badgeBg,
-            borderColor: cfg.badgeBorder,
-            color: cfg.badgeText,
-          }}
-        >
-          <Icon size={19} strokeWidth={2.3} />
-        </div>
+      <div className="relative flex flex-1 items-start gap-2 p-3 sm:p-3 pr-3">
+        <Icon size={20} className="mt-0.5 flex-none" style={{ color: cfg.accentColor }} aria-hidden="true" />
 
         {/* Text Area */}
         <div className="min-w-0 flex-1 pt-0.5">
           <div className="flex items-center justify-between gap-2 pr-1">
             <h4
-              className="text-body font-semibold tracking-tight leading-snug truncate text-ink"
+              className="text-body font-semibold leading-snug truncate text-ink"
             >
               {t.title}
             </h4>
-            <span
-              className="inline-flex items-center text-micro font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md flex-none"
-              style={{
-                background: cfg.tag.bg,
-                color: cfg.tag.color,
-              }}
-            >
-              {cfg.tag.text}
-            </span>
+            <span className="sr-only">{cfg.tag}</span>
           </div>
 
           {t.detail ? (
@@ -157,17 +117,17 @@ function ToastCard({ toast: t, onDismiss }: ToastCardProps) {
 
           {/* Action button if specified */}
           {t.action ? (
-            <div className="mt-2.5 flex items-center gap-2">
+            <div className="mt-1 flex items-center gap-2">
               <Button variant="secondary"
                 type="button"
                 onClick={() => {
                   void t.action?.onClick();
                   onDismiss(t.id);
                 }}
-                className="inline-flex items-center gap-1.5 transition-all cursor-pointer bg-surface border-border text-ink"
+                className="inline-flex items-center gap-2 transition-colors cursor-pointer bg-surface border-border text-ink"
               >
                 <span>{t.action.label}</span>
-                <Lucide.ArrowRight size={12} className="opacity-70" />
+                <Lucide.ArrowRight size={14} className="opacity-70" />
               </Button>
             </div>
           ) : null}
@@ -178,7 +138,7 @@ function ToastCard({ toast: t, onDismiss }: ToastCardProps) {
           type="button"
           onClick={() => onDismiss(t.id)}
           aria-label="Dismiss notification"
-          className="flex flex-none items-center justify-center transition-all cursor-pointer text-ink-muted"
+          className="flex flex-none items-center justify-center transition-colors cursor-pointer text-ink-secondary"
           onMouseEnter={(e) => {
             e.currentTarget.style.color = 'var(--color-ink)';
             e.currentTarget.style.backgroundColor = 'var(--color-hover-surface)';
@@ -188,7 +148,7 @@ function ToastCard({ toast: t, onDismiss }: ToastCardProps) {
             e.currentTarget.style.backgroundColor = 'transparent';
           }}
         >
-          <Lucide.X size={15} strokeWidth={2.2} />
+          <Lucide.X size={16} />
         </IconButton>
       </div>
 
@@ -201,7 +161,7 @@ function ToastCard({ toast: t, onDismiss }: ToastCardProps) {
           <div
             className="h-full rounded-full"
             style={{
-              background: `linear-gradient(90deg, ${cfg.accentColor}, ${cfg.accentGrad})`,
+              background: cfg.accentColor,
               animation: `pmsToastProgress ${duration}ms linear forwards`,
               animationPlayState: isHovered ? 'paused' : 'running',
             }}
@@ -220,6 +180,14 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   const [list, setList] = useState<ToastItem[]>(() => snapshotToasts());
   useEffect(() => subscribeToasts(setList), []);
 
+  // Dialogs open in the browser's top layer, so the list joins it, and rejoins with each new toast to stay in front.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!list.length || !box.current) return;
+    if (box.current.matches(':popover-open')) box.current.hidePopover();
+    box.current.showPopover();
+  }, [list.length]);
+
   if (list.length === 0) return null;
 
   const positionClasses = {
@@ -232,7 +200,9 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
 
   return (
     <div
-      className={`fixed z-[9999] flex w-[calc(100vw-32px)] sm:w-[390px] gap-2.5 pointer-events-none ${positionClasses}`}
+      ref={box}
+      popover="manual"
+      className={`fixed inset-auto z-[9999] m-0 flex overflow-visible border-0 bg-transparent p-0 w-[calc(100vw-32px)] sm:w-[390px] gap-2 pointer-events-none ${positionClasses}`}
       role="status"
       aria-live="polite"
     >

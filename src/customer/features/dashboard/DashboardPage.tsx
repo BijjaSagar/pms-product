@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import * as Lucide from 'lucide-react';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
 import type { NavTarget } from '../../../shared/config/navigation';
@@ -6,11 +6,14 @@ import { reservationApi, type ReservationRow } from '../../../shared/services/re
 import { reservationFromApi } from '../../../shared/services/adapters';
 import { useApiResource } from '../../../shared/services/useApiResource';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
-import { Avatar, Badge, TableActionBtn, TableContainer } from '../../../shared/components/ui/display';
+import { Avatar, Badge, Card, CardTitle, TableContainer } from '../../../shared/components/ui/display';
+import { FilterChips, OpsEmpty } from '../../../shared/components/ui/ops';
 import { Button } from '../../../shared/components/ui/primitives';
+import { RoomTag } from '../../../shared/components/ui/RoomTag';
 import { todayIso } from '../../../shared/utils/date';
-import { Empty, Panel } from './dashboardParts';
-import { TABLE_CLASS, greeting, longDate } from './dashboardText';
+import { longDate } from './dashboardText';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 
 /*
  * Everything on this page is read from the data layer for the active property: reservations (arrivals,
@@ -42,27 +45,11 @@ interface TimelineItem {
   time: string | null;
 }
 
-const KIND_STYLE: Record<TimelineKind, { icon: Lucide.LucideIcon; iconBg: string; statusTone: string; status: string }> = {
-  arrival: {
-    icon: Lucide.DoorOpen,
-    iconBg: 'bg-success-bg text-success-text border border-success-border',
-    statusTone: 'bg-success-bg text-success-text border-success-border/60',
-    status: 'Arriving',
-  },
-  departure: {
-    icon: Lucide.DoorClosed,
-    iconBg: 'bg-warning-bg text-warning-text border border-warning-border',
-    statusTone: 'bg-warning-bg text-warning-text border-warning-border/60',
-    status: 'Due out',
-  },
-  'in-house': {
-    icon: Lucide.BedDouble,
-    iconBg: 'bg-info-bg text-info-text border border-info-border',
-    statusTone: 'bg-info-bg text-info-text border-info-border/60',
-    status: 'In house',
-  },
+const KIND_STYLE: Record<TimelineKind, { tone: 'success' | 'warning' | 'info'; status: string }> = {
+  arrival: { tone: 'success', status: 'Arriving' },
+  departure: { tone: 'warning', status: 'Due out' },
+  'in-house': { tone: 'info', status: 'In house' },
 };
-
 
 function money(amount: number, currency = 'INR'): string {
   try {
@@ -83,11 +70,11 @@ function statusTone(status: string): 'success' | 'warning' | 'info' | 'neutral' 
 
 function GuestCell({ stay }: { stay: Stay }) {
   return (
-    <div className="flex items-center gap-2">
-      <Avatar name={stay.guest} size={30} />
-      <div className="min-w-0">
-        <span className="block max-w-[150px] truncate text-label font-semibold text-ink">{stay.guest}</span>
-        <span className="block font-mono text-label text-ink-secondary">{stay.bookingCode}</span>
+    <div className="flex min-w-0 items-center gap-2">
+      <Avatar name={stay.guest} size={24} />
+      <div className="pms-pair">
+        <span className="truncate text-body font-medium text-ink">{stay.guest}</span>
+        <span className="truncate text-label text-ink-secondary">{stay.bookingCode}</span>
       </div>
     </div>
   );
@@ -95,30 +82,74 @@ function GuestCell({ stay }: { stay: Stay }) {
 
 function RoomCell({ stay }: { stay: Stay }) {
   return (
-    <>
-      <span
-        className={`rounded-md border px-1.5 py-px text-micro font-bold ${
-          stay.roomNumber ? 'border-border/60 bg-muted-surface text-ink' : 'border-warning-border/80 bg-warning-bg text-warning-text'
-        }`}
-      >
-        {stay.roomNumber ? `Room ${stay.roomNumber}` : 'Unassigned'}
-      </span>
-      <span className="mt-0.5 block text-label text-ink-secondary">{stay.roomType}</span>
-    </>
+    <div className="flex items-center gap-2 whitespace-nowrap">
+      {stay.roomNumber ? <RoomTag>{stay.roomNumber}</RoomTag> : <Badge tone="warning">No room yet</Badge>}
+      <span className="text-label text-ink-secondary">{stay.roomType}</span>
+    </div>
   );
 }
 
-function BalanceCell({ stay }: { stay: Stay }) {
+function BalanceBadge({ stay }: { stay: Stay }) {
   const due = balanceOf(stay);
   return due > 0 ? (
-    <Badge size="sm" tone="warning">Due {money(due, stay.currencyCode)}</Badge>
+    <Badge tone="warning">Due {money(due, stay.currencyCode)}</Badge>
   ) : (
-    <Badge size="sm" tone="success">Paid</Badge>
+    <Badge tone="success">Paid</Badge>
+  );
+}
+
+/** Says how many rows a shortened list leaves out; nothing when all of them are on screen. */
+function MoreNote({ shown, total, noun }: { shown: number; total: number; noun: string }) {
+  if (total <= shown) return null;
+  return <p className="mt-2 text-label text-ink-secondary">Showing {shown} of {total} {noun}</p>;
+}
+
+/** The guests one desk job is waiting for: who, which room, what they owe. */
+function StayList({ title, subtitle, stays, overdueBefore, onOpen, onAll, empty }: {
+  title: string;
+  subtitle: string;
+  stays: Stay[];
+  /** Stays that should have ended before this date are marked late. */
+  overdueBefore?: string;
+  onOpen: (stay: Stay) => void;
+  onAll: () => void;
+  empty: ReactNode;
+}) {
+  return (
+    <Card>
+      <CardTitle
+        title={title}
+        badge={<span className="tnum text-body text-ink-secondary">{stays.length}</span>}
+        subtitle={subtitle}
+        action={<Button variant="secondary" type="button" onClick={onAll}>Reservations</Button>}
+      />
+      {stays.length === 0 ? empty : (
+        <ul className="pms-rows">
+          {stays.slice(0, VISIBLE_ROWS).map((stay) => (
+            <li key={stay.recordId} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <div className="min-w-0 flex-1 basis-52">
+                <GuestCell stay={stay} />
+                <p className="pl-8 text-label text-ink-secondary">
+                  {stay.checkIn} – {stay.checkOut}, {stay.nights} {stay.nights === 1 ? 'night' : 'nights'}
+                  {overdueBefore && (stay.checkOutIso ?? '') < overdueBefore ? <span className="font-medium text-danger-text"> · Past check-out date</span> : null}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {stay.roomNumber ? <RoomTag>{stay.roomNumber}</RoomTag> : <Badge tone="warning">No room yet</Badge>}
+                <BalanceBadge stay={stay} />
+                <Button variant="secondary" type="button" onClick={() => onOpen(stay)}>View booking</Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <MoreNote shown={VISIBLE_ROWS} total={stays.length} noun="guests" />
+    </Card>
   );
 }
 
 export function Dashboard({ go }: { go: (t: NavTarget) => void }) {
-  const { me, can } = useAuth();
+  const { can, canOpen } = useAuth();
   const [timelineTab, setTimelineTab] = useState<TimelineTab>('all');
   const canReadReservations = can('reservation.read');
 
@@ -162,23 +193,25 @@ export function Dashboard({ go }: { go: (t: NavTarget) => void }) {
     ];
   }, [data]);
 
-  const tabKinds: Record<Exclude<TimelineTab, 'all'>, TimelineKind> = {
+  // Everyone in a room now, those who leave today too. "All" lists them once, under their departure.
+  const inHouse = useMemo<TimelineItem[]>(
+    () => (data?.inHouse ?? []).map((row) => ({ id: `h-${row.id}`, kind: 'in-house' as const, stay: reservationFromApi(row), time: null })),
+    [data],
+  );
+
+  const tabKinds: Record<Exclude<TimelineTab, 'all' | 'in-house'>, TimelineKind> = {
     arrivals: 'arrival',
     departures: 'departure',
-    'in-house': 'in-house',
   };
   const countOf = (kind: TimelineKind) => timeline.filter((item) => item.kind === kind).length;
-  const visibleTimeline = timelineTab === 'all' ? timeline : timeline.filter((item) => item.kind === tabKinds[timelineTab]);
+  const visibleTimeline = timelineTab === 'all' ? timeline : timelineTab === 'in-house' ? inHouse : timeline.filter((item) => item.kind === tabKinds[timelineTab]);
 
   if (resource.initialLoading) return <PageSkeleton />;
 
-  const now = new Date();
-  const firstName = me?.user.fullName?.trim().split(/\s+/)[0];
-
   if (resource.error || !data) {
     return (
-      <div className="pms-page text-label">
-        <Empty icon={Lucide.CloudOff} title="The dashboard could not be loaded" hint={resource.error ?? 'Try again in a moment.'} />
+      <div className="pms-page">
+        <OpsEmpty icon={Lucide.CloudOff} title="The dashboard could not be loaded" hint={resource.error ?? 'Try again in a moment'} />
         <div className="flex justify-center">
           <Button variant="secondary" type="button" onClick={resource.refresh}>Try again</Button>
         </div>
@@ -186,283 +219,123 @@ export function Dashboard({ go }: { go: (t: NavTarget) => void }) {
     );
   }
 
+  const openBooking = (stay: Stay) => go({ view: 'reservations', query: stay.bookingCode });
+  const openDesk = () => go({ view: canOpen('front-desk') ? 'front-desk' : 'arrivals-departures' });
+  const openReservations = () => go({ view: 'reservations' });
+
   return (
-    <div className="pms-page text-label">
-      {/* ================= 1. PAGE HEADER ================= */}
-      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-warning-bg text-warning-text shadow-2xs">
-            <Lucide.Sun size={26} />
-          </div>
-          <div>
-            <h1 className="text-disp3 font-bold leading-tight tracking-tight text-ink">
-              {greeting(now)}{firstName ? `, ${firstName}` : ''}
-            </h1>
-            <p className="mt-1 text-label font-normal text-ink-secondary">
-              Here&apos;s what&apos;s happening at your hotel today <span className="text-ink-muted">•</span>{' '}
-              {longDate(todayIso())}
-            </p>
-          </div>
-        </div>
+    <div className="pms-page">
+      <PageHeader title="Dashboard" subtitle={longDate(data.today)} />
+
+      <div className="grid grid-cols-1 items-start gap-3 2xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <Card>
+          <CardTitle
+            title="Today's activity"
+            subtitle="Arrivals, departures and guests in house"
+            action={<Button variant="secondary" type="button" onClick={openDesk}>Open front desk</Button>}
+          />
+          <FilterChips
+            label="Show"
+            value={timelineTab}
+            onChange={setTimelineTab}
+            options={[
+              { id: 'all', label: 'All', count: timeline.length },
+              { id: 'arrivals', label: 'Arrivals', count: countOf('arrival') },
+              { id: 'departures', label: 'Departures', count: countOf('departure') },
+              { id: 'in-house', label: 'In house', count: inHouse.length },
+            ]}
+          />
+          {visibleTimeline.length === 0 ? (
+            <OpsEmpty icon={Lucide.CalendarCheck} title="Nothing scheduled" hint="Arrivals, departures and in-house guests will show here as bookings come in" />
+          ) : (
+            <TableContainer className="mt-2">
+              <Table className="min-w-[720px] 2xl:min-w-0">
+                <TableHeader>
+                  <TableRow>
+                    <TableHeaderCell>Time</TableHeaderCell>
+                    <TableHeaderCell>Guest</TableHeaderCell>
+                    <TableHeaderCell>Room</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
+                    <TableHeaderCell className="text-right"><span className="sr-only">Open</span></TableHeaderCell>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visibleTimeline.slice(0, VISIBLE_ROWS).map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell className="tnum whitespace-nowrap">{item.time ?? <span className="text-ink-secondary">Any time</span>}</TableCell>
+                      <TableCell><GuestCell stay={item.stay} /></TableCell>
+                      <TableCell><RoomCell stay={item.stay} /></TableCell>
+                      <TableCell><Badge tone={KIND_STYLE[item.kind].tone}>{KIND_STYLE[item.kind].status}</Badge></TableCell>
+                      <TableCell className="text-right"><Button variant="secondary" type="button" onClick={() => openBooking(item.stay)}>View booking</Button></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+          <MoreNote shown={VISIBLE_ROWS} total={visibleTimeline.length} noun="guests" />
+        </Card>
+
+        <Card>
+          <CardTitle
+            title="Recent bookings"
+            subtitle="The latest bookings made across the property"
+            action={<Button variant="secondary" type="button" onClick={openReservations}>View all</Button>}
+          />
+          {recent.length === 0 ? (
+            <OpsEmpty icon={Lucide.CalendarDays} title="No reservations yet" hint="New bookings will show here as soon as they are made" />
+          ) : (
+            <TableContainer>
+              <Table className="min-w-[720px] 2xl:min-w-0">
+                <TableHeader>
+                  <TableRow>
+                    <TableHeaderCell>Guest</TableHeaderCell>
+                    <TableHeaderCell>Room</TableHeaderCell>
+                    <TableHeaderCell>Dates</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
+                    <TableHeaderCell className="text-right">Total</TableHeaderCell>
+                    <TableHeaderCell className="text-right"><span className="sr-only">Open</span></TableHeaderCell>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {recent.map((stay) => (
+                    <TableRow key={stay.recordId}>
+                      <TableCell><GuestCell stay={stay} /></TableCell>
+                      <TableCell><RoomCell stay={stay} /></TableCell>
+                      <TableCell className="whitespace-nowrap">{stay.checkIn} – {stay.checkOut}</TableCell>
+                      <TableCell><Badge tone={statusTone(stay.status)}>{stay.status}</Badge></TableCell>
+                      <TableCell className="tnum whitespace-nowrap text-right font-medium">{money(stay.total, stay.currencyCode)}</TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="secondary" type="button" onClick={() => openBooking(stay)}>View booking</Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Card>
       </div>
 
-      {/* ================= 2. TIMELINE & FRONT DESK ================= */}
-      <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
-        {/* Today's movements */}
-        <div className="flex h-full flex-col justify-between rounded-2xl border border-border/80 bg-surface p-5 shadow-xs lg:col-span-6">
-          <div>
-            <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-divider pb-3.5">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-dark-accent text-white shadow-xs shadow-primary/20">
-                  <Lucide.Clock size={17} strokeWidth={2.4} />
-                </div>
-                <div>
-                  <h2 className="text-title font-bold tracking-tight text-ink">Today&apos;s Activity</h2>
-                  <p className="mt-0.5 text-label text-ink-muted">Arrivals, departures and guests in house</p>
-                </div>
-              </div>
-              <Button variant="secondary" type="button" onClick={() => go({ view: 'arrivals-departures' })} className="flex flex-none items-center gap-1">
-                <span>Front Desk</span>
-                <Lucide.ArrowRight size={13} />
-              </Button>
-            </div>
-
-            <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-muted-surface/80 p-1 sm:grid-cols-4">
-              {([
-                { key: 'all', label: `All (${timeline.length})` },
-                { key: 'arrivals', label: `Arrivals (${countOf('arrival')})` },
-                { key: 'departures', label: `Departures (${countOf('departure')})` },
-                { key: 'in-house', label: `In-House (${countOf('in-house')})` },
-              ] as const).map((tab) => (
-                <Button
-                  variant="secondary"
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setTimelineTab(tab.key)}
-                  aria-pressed={timelineTab === tab.key}
-                  className={`min-w-0 cursor-pointer text-center text-label transition-all ${
-                    timelineTab === tab.key ? 'border border-border/50 bg-surface text-ink shadow-2xs' : 'text-ink-secondary hover:text-ink'
-                  }`}
-                >
-                  {tab.label}
-                </Button>
-              ))}
-            </div>
-
-            {visibleTimeline.length === 0 ? (
-              <Empty icon={Lucide.CalendarCheck} title="Nothing scheduled" hint="Arrivals, departures and in-house guests will show here as bookings come in." />
-            ) : (
-              <div className="flex flex-col">
-                {visibleTimeline.slice(0, VISIBLE_ROWS).map((item, index, shown) => {
-                  const style = KIND_STYLE[item.kind];
-                  const ItemIcon = style.icon;
-                  const isLast = index === shown.length - 1;
-                  return (
-                    <div key={item.id} className="group relative flex items-start gap-3">
-                      <div className="flex flex-none flex-col items-center">
-                        <div className={`flex h-8 w-8 items-center justify-center rounded-xl shadow-2xs ${style.iconBg}`}>
-                          <ItemIcon size={15} strokeWidth={2.2} />
-                        </div>
-                        {!isLast && <div className="my-1.5 min-h-[34px] w-[2px] flex-1 bg-gradient-to-b from-border via-border to-muted-surface" />}
-                      </div>
-                      <div className={`min-w-0 flex-1 ${isLast ? 'pb-1' : 'pb-3.5'}`}>
-                        <div className="rounded-xl border border-border/70 bg-surface p-3 transition-all duration-200 hover:border-ink-disabled hover:bg-page/50">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                              {item.time && (
-                                <span className="rounded-md border border-border/60 bg-muted-surface/90 px-1.5 py-px font-mono text-micro font-bold text-ink">{item.time}</span>
-                              )}
-                              <span className="rounded-md bg-muted-surface/80 px-1.5 py-px text-micro font-semibold text-ink">
-                                {item.stay.roomNumber ? `Room ${item.stay.roomNumber}` : 'Unassigned'}
-                              </span>
-                              <span className={`inline-flex items-center rounded-full border px-1.5 py-px text-micro font-bold ${style.statusTone}`}>{style.status}</span>
-                            </div>
-                            <Button
-                              variant="secondary"
-                              type="button"
-                              onClick={() => go({ view: 'reservations', query: item.stay.bookingCode })}
-                              className="flex flex-none cursor-pointer items-center gap-1 text-label"
-                            >
-                              <span>View booking</span>
-                              <Lucide.ArrowRight size={12} />
-                            </Button>
-                          </div>
-                          <div className="mt-1.5">
-                            <h4 className="text-label font-bold text-ink">{item.stay.guest}</h4>
-                            <p className="mt-0.5 truncate text-label text-ink-secondary">{item.stay.bookingCode} • {item.stay.roomType}</p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className="mt-3 flex items-center justify-between border-t border-divider pt-3.5 text-label text-ink-secondary">
-            <span className="font-medium">
-              Showing {Math.min(visibleTimeline.length, VISIBLE_ROWS)} of {visibleTimeline.length} activities
-            </span>
-            <Button variant="secondary" type="button" onClick={() => go({ view: 'arrivals-departures' })} className="flex flex-none items-center gap-1">
-              <span>Movement report</span>
-              <Lucide.ArrowRight size={12} />
-            </Button>
-          </div>
-        </div>
-
-        {/* Pending check-ins and check-outs */}
-        <div className="flex h-full flex-col gap-5 lg:col-span-6">
-          <Panel
-            icon={Lucide.DoorOpen}
-            gradient="from-success-text to-success-border shadow-success-text/20"
-            title="Pending Check-ins"
-            count={`${arrivals.length} Expected`}
-            subtitle="Today's arrivals awaiting front desk check-in"
-            actionLabel="Reservations"
-            onAction={() => go({ view: 'reservations' })}
-            footer={`Showing ${Math.min(arrivals.length, VISIBLE_ROWS)} of ${arrivals.length} expected arrivals today`}
-          >
-            {arrivals.length === 0 ? (
-              <Empty icon={Lucide.DoorOpen} title="No arrivals today" hint="Confirmed bookings arriving today will show here." />
-            ) : (
-              <TableContainer>
-                <table className={TABLE_CLASS}>
-                  <thead>
-                    <tr>
-                      <th className="whitespace-nowrap text-center text-label font-semibold">#</th>
-                      <th className="whitespace-nowrap text-label font-semibold">Guest &amp; Booking</th>
-                      <th className="whitespace-nowrap text-label font-semibold">Room</th>
-                      <th className="whitespace-nowrap text-label font-semibold">Stay</th>
-                      <th className="whitespace-nowrap text-center text-label font-semibold">Balance</th>
-                      <th className="whitespace-nowrap pr-3.5 text-right text-label font-semibold">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {arrivals.slice(0, VISIBLE_ROWS).map((stay, index) => (
-                      <tr key={stay.recordId}>
-                        <td className="whitespace-nowrap text-center text-label font-medium text-ink-secondary">{index + 1}</td>
-                        <td className="whitespace-nowrap"><GuestCell stay={stay} /></td>
-                        <td className="whitespace-nowrap"><RoomCell stay={stay} /></td>
-                        <td className="whitespace-nowrap">
-                          <span className="block text-label text-ink-secondary">{stay.checkIn} – {stay.checkOut} ({stay.nights}n)</span>
-                        </td>
-                        <td className="whitespace-nowrap text-center"><BalanceCell stay={stay} /></td>
-                        <td className="whitespace-nowrap pr-2 text-right">
-                          <Button variant="success" type="button" onClick={() => go({ view: 'reservations', query: stay.bookingCode })} className="inline-flex cursor-pointer items-center gap-1.5">
-                            <span>View booking</span>
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableContainer>
-            )}
-          </Panel>
-
-          <Panel
-            icon={Lucide.DoorClosed}
-            gradient="from-warning-text to-warning-border shadow-warning-text/20"
-            title="Pending Check-outs"
-            count={`${departures.length} Due Out`}
-            subtitle="Checked-in guests leaving today or already past their date"
-            actionLabel="Reservations"
-            onAction={() => go({ view: 'reservations' })}
-            footer={`Showing ${Math.min(departures.length, VISIBLE_ROWS)} of ${departures.length} departures pending`}
-          >
-            {departures.length === 0 ? (
-              <Empty icon={Lucide.DoorClosed} title="No departures pending" hint="Guests due to leave today will show here." />
-            ) : (
-              <TableContainer>
-                <table className={TABLE_CLASS}>
-                  <thead>
-                    <tr>
-                      <th className="whitespace-nowrap text-center text-label font-semibold">#</th>
-                      <th className="whitespace-nowrap text-label font-semibold">Guest &amp; Booking</th>
-                      <th className="whitespace-nowrap text-label font-semibold">Room</th>
-                      <th className="whitespace-nowrap text-label font-semibold">Stay</th>
-                      <th className="whitespace-nowrap text-center text-label font-semibold">Balance</th>
-                      <th className="whitespace-nowrap pr-3.5 text-right text-label font-semibold">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {departures.slice(0, VISIBLE_ROWS).map((stay, index) => (
-                      <tr key={stay.recordId}>
-                        <td className="whitespace-nowrap text-center text-label font-medium text-ink-secondary">{index + 1}</td>
-                        <td className="whitespace-nowrap"><GuestCell stay={stay} /></td>
-                        <td className="whitespace-nowrap"><RoomCell stay={stay} /></td>
-                        <td className="whitespace-nowrap">
-                          <span className="block text-label text-ink-secondary">{stay.checkIn} – {stay.checkOut} ({stay.nights}n)</span>
-                          {(stay.checkOutIso ?? '') < data.today && <span className="text-micro font-semibold text-danger-text">Past check-out date</span>}
-                        </td>
-                        <td className="whitespace-nowrap text-center"><BalanceCell stay={stay} /></td>
-                        <td className="whitespace-nowrap pr-3.5 text-right">
-                          <Button variant="warning" type="button" onClick={() => go({ view: 'reservations', query: stay.bookingCode })} className="inline-flex cursor-pointer items-center gap-1.5">
-                            <span>View booking</span>
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableContainer>
-            )}
-          </Panel>
-        </div>
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <StayList
+          title="Waiting to check in"
+          subtitle="Guests arriving today"
+          stays={arrivals}
+          onOpen={openBooking}
+          onAll={openReservations}
+          empty={<OpsEmpty icon={Lucide.DoorOpen} title="No arrivals today" hint="Confirmed bookings arriving today will show here" />}
+        />
+        <StayList
+          title="Waiting to check out"
+          subtitle="Leaving today or already past their date"
+          stays={departures}
+          overdueBefore={data.today}
+          onOpen={openBooking}
+          onAll={openReservations}
+          empty={<OpsEmpty icon={Lucide.DoorClosed} title="No departures pending" hint="Guests due to leave today will show here" />}
+        />
       </div>
-
-      {/* ================= 3. RECENT RESERVATIONS ================= */}
-      <Panel
-        icon={Lucide.CalendarDays}
-        gradient="from-info-text to-dark-accent shadow-info-text/20"
-        title="Recent Reservations"
-        count={`${recent.length} Latest`}
-        subtitle="Most recently created bookings across the property"
-        actionLabel="View all"
-        onAction={() => go({ view: 'reservations' })}
-        footer={`Showing ${recent.length} recent bookings`}
-      >
-        {recent.length === 0 ? (
-          <Empty icon={Lucide.CalendarDays} title="No reservations yet" hint="New bookings will show here as soon as they are made." />
-        ) : (
-          <TableContainer>
-            <table className={TABLE_CLASS}>
-              <thead>
-                <tr>
-                  <th className="w-8 whitespace-nowrap text-center text-label font-semibold">#</th>
-                  <th className="whitespace-nowrap text-label font-semibold">Guest &amp; Booking</th>
-                  <th className="whitespace-nowrap text-label font-semibold">Room &amp; Dates</th>
-                  <th className="whitespace-nowrap text-center text-label font-semibold">Status</th>
-                  <th className="whitespace-nowrap text-right text-label font-semibold">Total</th>
-                  <th className="w-12 whitespace-nowrap pr-3.5 text-right text-label font-semibold">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recent.map((stay, index) => (
-                  <tr key={stay.recordId}>
-                    <td className="whitespace-nowrap text-center text-label font-medium text-ink-secondary">{index + 1}</td>
-                    <td className="whitespace-nowrap"><GuestCell stay={stay} /></td>
-                    <td className="whitespace-nowrap">
-                      <span className="block text-label font-medium text-ink">{stay.room}</span>
-                      <span className="block text-label text-ink-secondary">{stay.checkIn} – {stay.checkOut}</span>
-                    </td>
-                    <td className="whitespace-nowrap text-center">
-                      <Badge size="sm" tone={statusTone(stay.status)}>{stay.status}</Badge>
-                    </td>
-                    <td className="whitespace-nowrap text-right font-mono text-label font-bold text-ink">{money(stay.total, stay.currencyCode)}</td>
-                    <td className="whitespace-nowrap pr-3.5 text-right">
-                      <div className="flex items-center justify-end">
-                        <TableActionBtn icon={Lucide.Eye} title="Open reservation" onClick={() => go({ view: 'reservations', query: stay.bookingCode })} />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableContainer>
-        )}
-      </Panel>
     </div>
   );
 }

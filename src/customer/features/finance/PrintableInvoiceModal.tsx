@@ -2,11 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { Modal } from '../../../shared/components/ui/overlays';
 import { Button } from '../../../shared/components/ui/primitives';
+import { FilterChips } from '../../../shared/components/ui/ops';
 import { propertyLogoApi } from '../../../shared/services/propertyLogoApi';
 import type { PropertyDetails } from '../../../shared/services/propertyApi';
 import { toast } from '../../../shared/utils/toast';
 import { INVOICE_PAGE_WIDTH, invoiceHtml, printInvoiceDocument } from './invoiceDocument';
 import type { InvoiceCopyLabel, InvoiceDocumentData } from './invoiceUtils';
+
+/** The paper carries these words in capitals; the screen shows them as a sentence. */
+const sentence = (words: string) => words.charAt(0) + words.slice(1).toLowerCase();
 
 const COPY_LABELS: InvoiceCopyLabel[] = [
   'ORIGINAL FOR RECIPIENT',
@@ -85,26 +89,11 @@ export function PrintableInvoiceModal({
       open={open}
       onClose={onClose}
       xl
-      title={invoice ? `${invoice.documentKind} · ${invoice.invoiceNumber}` : 'Tax Invoice'}
+      title={invoice ? `${sentence(invoice.documentKind)} ${invoice.invoiceNumber}` : 'Tax invoice'}
       subtitle={invoice ? `${invoice.billedToName} · Booking ${invoice.bookingCode}` : 'Preparing printable invoice…'}
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-3 w-full">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Invoice copy type">
-            {COPY_LABELS.map((label) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setCopyLabel(label)}
-                className={`cursor-pointer rounded-control border px-2.5 py-1 text-micro font-bold tracking-wide transition-colors ${
-                  copyLabel === label
-                    ? 'border-primary bg-soft text-primary'
-                    : 'border-border bg-surface text-ink-secondary hover:bg-hover-surface'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+          <FilterChips label="Invoice copy type" value={copyLabel} onChange={setCopyLabel} options={COPY_LABELS.map((id) => ({ id, label: sentence(id) }))} />
           <div className="flex items-center gap-2">
             <Button variant="secondary" type="button" onClick={onClose}>
               Close
@@ -114,28 +103,27 @@ export function PrintableInvoiceModal({
               type="button"
               disabled={!invoice || loading}
               onClick={handlePrint}
-              icon={<Lucide.Printer size={14} />}
             >
-              Print / Save PDF
+              Print / save PDF
             </Button>
           </div>
         </div>
       }
     >
       {error ? (
-        <div role="alert" className="rounded-control border border-danger-border bg-danger-bg p-4 text-label text-danger-text">
+        <div role="alert" className="pms-notice pms-notice-danger">
           Could not prepare invoice: {error}
         </div>
       ) : loading || !invoice ? (
-        <div className="flex items-center justify-center gap-2 py-12 text-label text-ink-muted">
+        <div className="flex items-center justify-center gap-2 py-6 text-label text-ink-secondary">
           <Lucide.Loader2 size={16} className="animate-spin" />
           <span>Loading invoice details…</span>
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           {missing.length > 0 ? (
-            <p className="flex items-start gap-2 rounded-control border border-warning-border bg-warning-bg p-3 text-label text-warning-text">
-              <Lucide.Info size={14} className="mt-0.5 flex-none" />
+            <p className="pms-notice pms-notice-warning flex items-start gap-2">
+              <Lucide.Info size={16} className="mt-0.5 flex-none" />
               <span>Not on this bill yet: {missing.join(', ')}. Add {missing.length === 1 ? 'it' : 'them'} in Settings, under Property Details. This note does not print.</span>
             </p>
           ) : null}

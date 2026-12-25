@@ -1,5 +1,5 @@
+import { SegmentedControl as AstryxSegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import type { LucideIcon } from 'lucide-react';
-import { Button } from './primitives';
 
 export interface SegmentOption<T extends string> {
   id: T;
@@ -7,7 +7,7 @@ export interface SegmentOption<T extends string> {
   Icon: LucideIcon;
 }
 
-/* A switch between views. Each segment is a toggle with aria-pressed, so the choice is announced. */
+/** A switch between views: one choice, with an icon on each. */
 export function SegmentedControl<T extends string>({
   label,
   options,
@@ -20,27 +20,10 @@ export function SegmentedControl<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div
-      className="inline-flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-page p-0.5"
-      role="group"
-      aria-label={label}
-    >
-      {options.map(({ id, label: text, Icon }) => {
-        const active = value === id;
-        return (
-          <Button
-            key={id}
-            variant="text"
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(id)}
-            icon={<Icon size={13} aria-hidden="true" />}
-            className={`rounded-md px-2.5 py-1 text-label cursor-pointer ${active ? '!bg-[var(--color-primary)] !text-white shadow-xs' : 'text-ink-secondary hover:text-ink'}`}
-          >
-            {text}
-          </Button>
-        );
-      })}
-    </div>
+    <AstryxSegmentedControl label={label} value={value} onChange={(id) => onChange(id as T)} className="shrink-0">
+      {options.map(({ id, label: text, Icon }) => (
+        <SegmentedControlItem key={id} value={id} label={text} icon={<Icon size={16} aria-hidden="true" />} />
+      ))}
+    </AstryxSegmentedControl>
   );
 }

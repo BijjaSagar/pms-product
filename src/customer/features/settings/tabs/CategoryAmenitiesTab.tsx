@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import * as Lucide from 'lucide-react';
 import { categoryAmenitiesApi } from '../../../../shared/services/categoryAmenitiesApi';
 import { useApiResource } from '../../../../shared/services/useApiResource';
 import { displayError } from '../../../../shared/services/errors';
@@ -8,7 +7,7 @@ import { Badge, Card, CardTitle } from '../../../../shared/components/ui/display
 import { AmenityChecklist } from '../components/AmenityChecklist';
 import { RoomPicker } from '../components/RoomPicker';
 import { ReadOnlyNotice } from '../components/SettingsKit';
-import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
 
 /** The amenities of one room. Keyed by room, so a new room starts clean. */
 function RoomAmenities({ propertyId, roomId, canEdit }: { propertyId: string; roomId: string; canEdit: boolean }) {
@@ -47,10 +46,9 @@ function RoomAmenities({ propertyId, roomId, canEdit }: { propertyId: string; ro
     <>
       <Card>
         <CardTitle
-          icon={Lucide.Sparkles}
           title="Amenities"
           subtitle="Switch on what this category offers"
-          badge={items ? <Badge tone="info" size="sm">{offered} offered</Badge> : undefined}
+          badge={items ? <Badge tone="info">{offered} offered</Badge> : undefined}
         />
         <AmenityChecklist
           items={items}
@@ -66,8 +64,8 @@ function RoomAmenities({ propertyId, roomId, canEdit }: { propertyId: string; ro
 
 export function CategoryAmenitiesTab({ propertyId, canEdit }: { propertyId: string; canEdit: boolean }) {
   return (
-    <div className="flex flex-col gap-5">
-      <SettingsHeader title="Category Amenities" description="Amenities, one room category at a time" />
+    <div className="pms-page">
+      <PageHeader title="Category amenities" subtitle="Amenities, one room category at a time" />
       {!canEdit ? <ReadOnlyNotice what="category amenities" /> : null}
       <RoomPicker propertyId={propertyId}>
         {(roomId) => <RoomAmenities key={roomId} propertyId={propertyId} roomId={roomId} canEdit={canEdit} />}

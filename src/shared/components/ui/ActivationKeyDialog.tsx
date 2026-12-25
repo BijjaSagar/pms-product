@@ -2,6 +2,7 @@ import * as Lucide from 'lucide-react';
 import { Modal } from './overlays';
 import { Button } from './primitives';
 import { toast } from '../../utils/toast';
+import { showDate } from '../../utils/date';
 
 /** "ABCD-1234-EFGH-5678" as its four groups. */
 const groupsOf = (key: string) => key.split('-');
@@ -29,17 +30,17 @@ export function ActivationKeyDialog({
     }
   };
 
-  const expires = new Date(issued.expiresAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const expires = showDate(issued.expiresAt);
 
   return (
     <Modal
       open
       onClose={onClose}
       title="Activation key"
-      subtitle={`For ${issued.propertyName} (${issued.ownerName}). This key is shown only now.`}
+      subtitle={`For ${issued.propertyName} (${issued.ownerName}). This key is shown only now`}
       footer={
         <>
-          <Button variant="secondary" onClick={() => void copy()} icon={<Lucide.Copy size={14} />}>
+          <Button variant="secondary" onClick={() => void copy()} icon={<Lucide.Copy size={16} />}>
             Copy key
           </Button>
           <Button variant="primary" onClick={onClose}>
@@ -48,10 +49,10 @@ export function ActivationKeyDialog({
         </>
       }
     >
-      <div className="flex flex-col gap-3.5 py-2">
-        <div role="group" aria-label={`Activation key ${issued.key}`} className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-border bg-muted-surface px-3 py-4">
+      <div className="flex flex-col gap-2 py-2">
+        <div role="group" aria-label={`Activation key ${issued.key}`} className="pms-panel pms-panel-sunken flex flex-wrap items-center justify-center gap-2">
           {groupsOf(issued.key).map((group, index) => (
-            <code key={index} className="select-all rounded-lg border border-border bg-surface px-3 py-2 font-mono text-disp2 font-bold tracking-[0.18em] text-ink">
+            <code key={index} className="select-all rounded-control border border-border bg-surface px-2 py-2 font-mono text-disp2 font-semibold text-ink">
               {group}
             </code>
           ))}

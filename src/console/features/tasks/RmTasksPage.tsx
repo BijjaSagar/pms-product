@@ -3,7 +3,7 @@ import * as Lucide from 'lucide-react';
 import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { Field } from '../../../shared/components/ui/controls';
 import { Badge } from '../../../shared/components/ui/display';
-import { CardGrid, FilterChips, Meta, OpsEmpty, OpsError, OpsHeader, WorkCard } from '../../../shared/components/ui/ops';
+import { CardGrid, FilterChips, Meta, OpsEmpty, OpsError, WorkCard } from '../../../shared/components/ui/ops';
 import type { ChipOption } from '../../../shared/components/ui/ops';
 import { Modal } from '../../../shared/components/ui/overlays';
 import { Button, SelectField, TextArea, TextField } from '../../../shared/components/ui/primitives';
@@ -12,12 +12,12 @@ import { ownerApi } from '../../../shared/services/ownerApi';
 import { rmTaskApi } from '../../../shared/services/rmTaskApi';
 import type { RmTask } from '../../../shared/services/rmTaskApi';
 import { useApiResource } from '../../../shared/services/useApiResource';
-import { todayIso } from '../../../shared/utils/date';
+import { showDate, todayIso } from '../../../shared/utils/date';
 import { toast } from '../../../shared/utils/toast';
+import { PageHeader } from '../../../shared/components/layout/PageHeader';
 
 type Tab = 'open' | 'done';
 
-const dayLabel = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 const isLate = (t: RmTask, today: string) => t.status === 'OPEN' && t.dueDate !== null && t.dueDate < today;
 
 /** Add or change a task. An existing task keeps its owner. */
@@ -60,17 +60,17 @@ function TaskDialog({ task, onClose, onSaved }: { task: RmTask | null; onClose: 
       open
       onClose={onClose}
       title={task ? 'Edit task' : 'Add a task'}
-      subtitle="The owner can read it, so keep the wording something you would say to them."
+      subtitle="The owner can read it, so keep the wording something you would say to them"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Check size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : undefined}>
             {saving ? 'Saving…' : 'Save task'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 py-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-2 gap-y-2 py-2 sm:grid-cols-2">
         <Field label="Owner" required error={attempted ? errors.owner : undefined} className="sm:col-span-2">
           <SelectField value={ownerId} onChange={(e) => setOwnerId(e.target.value)} disabled={!!task}>
             <option value="">{owners.initialLoading ? 'Loading owners…' : 'Choose an owner'}</option>
@@ -87,7 +87,7 @@ function TaskDialog({ task, onClose, onSaved }: { task: RmTask | null; onClose: 
         <Field label="Notes" className="sm:col-span-2">
           <TextArea rows={3} value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} />
         </Field>
-        {error ? <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text sm:col-span-2">{error}</p> : null}
+        {error ? <p role="alert" className="pms-notice pms-notice-danger sm:col-span-2">{error}</p> : null}
       </div>
     </Modal>
   );
@@ -132,15 +132,15 @@ export function RmTasksPage({ mode, onChanged }: { mode: 'rm' | 'owner'; /** Cal
 
   return (
     <div className="pms-page">
-      <OpsHeader
-        title={mode === 'rm' ? 'Tasks' : 'Updates from your manager'}
+      <PageHeader
+        title={mode === 'rm' ? 'Tasks' : 'Updates'}
         subtitle={mode === 'rm' ? 'Follow-ups for the owners you look after' : 'What your Relationship Manager is working on for you'}
-        action={mode === 'rm' ? <Button variant="primary" icon={<Lucide.Plus size={14} />} onClick={() => setEditing('new')}>Add a task</Button> : undefined}
+        action={mode === 'rm' ? <Button variant="primary" icon={<Lucide.Plus size={16} />} onClick={() => setEditing('new')}>Add a task</Button> : undefined}
       />
       {tasks.error && !tasks.data ? <OpsError message={tasks.error} onRetry={tasks.refresh} /> : null}
       <FilterChips label="Tasks" options={chips} value={tab} onChange={setTab} />
       {late > 0 && tab === 'open' ? (
-        <p className="flex items-center gap-2 rounded-xl border border-warning-border bg-warning-bg px-4 py-2.5 text-label text-warning-text" role="status">
+        <p className="pms-notice pms-notice-warning flex items-center gap-2" role="status">
           <Lucide.AlarmClock size={16} aria-hidden="true" />
           {late === 1 ? '1 task is past its due date.' : `${late} tasks are past their due date.`}
         </p>
@@ -150,7 +150,7 @@ export function RmTasksPage({ mode, onChanged }: { mode: 'rm' | 'owner'; /** Cal
         <OpsEmpty
           icon={Lucide.ListChecks}
           title={tab === 'open' ? 'Nothing open' : 'Nothing finished yet'}
-          hint={mode === 'rm' ? 'Add a task to keep track of what you owe an owner.' : 'Your manager’s notes and follow-ups appear here.'}
+          hint={mode === 'rm' ? 'Add a task to keep track of what you owe an owner' : 'Your manager’s notes and follow-ups appear here'}
         />
       ) : (
         <CardGrid label="Tasks">
@@ -161,21 +161,21 @@ export function RmTasksPage({ mode, onChanged }: { mode: 'rm' | 'owner'; /** Cal
               title={t.title}
               subtitle={mode === 'rm' ? t.ownerName : `From ${t.rmName}`}
               badges={
-                t.status === 'DONE' ? <Badge tone="success" size="sm">Done</Badge>
-                  : isLate(t, today) ? <Badge tone="danger" size="sm">Overdue</Badge> : <Badge tone="info" size="sm">Open</Badge>
+                t.status === 'DONE' ? <Badge tone="success">Done</Badge>
+                  : isLate(t, today) ? <Badge tone="danger">Overdue</Badge> : <Badge tone="info">Open</Badge>
               }
               footer={mode === 'rm' ? (
                 <>
-                  <Button variant="secondary" onClick={() => void toggle(t)} disabled={busy === t.id} icon={t.status === 'OPEN' ? <Lucide.Check size={14} /> : <Lucide.RotateCcw size={14} />}>
+                  <Button variant="secondary" onClick={() => void toggle(t)} disabled={busy === t.id} icon={t.status === 'OPEN' ? <Lucide.Check size={16} /> : <Lucide.RotateCcw size={16} />}>
                     {t.status === 'OPEN' ? 'Mark done' : 'Reopen'}
                   </Button>
-                  <Button variant="ghost" onClick={() => setEditing(t)} icon={<Lucide.Pencil size={14} />}>Edit</Button>
+                  <Button variant="ghost" onClick={() => setEditing(t)} icon={<Lucide.Pencil size={16} />}>Edit</Button>
                 </>
               ) : undefined}
             >
               {t.notes ? <p className="whitespace-pre-wrap break-words text-body text-ink">{t.notes}</p> : null}
-              {t.dueDate ? <Meta icon={Lucide.CalendarDays}>Due {dayLabel(t.dueDate)}</Meta> : null}
-              {t.completedAt ? <Meta icon={Lucide.CheckCircle2}>Finished {new Date(t.completedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</Meta> : null}
+              {t.dueDate ? <Meta icon={Lucide.CalendarDays}>Due {showDate(t.dueDate)}</Meta> : null}
+              {t.completedAt ? <Meta icon={Lucide.CheckCircle2}>Finished {showDate(t.completedAt)}</Meta> : null}
             </WorkCard>
           ))}
         </CardGrid>

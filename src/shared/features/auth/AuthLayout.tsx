@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import * as Lucide from 'lucide-react';
 import { BrandMark } from '../../components/brand/BrandShell';
-import { BODY, EYEBROW, HEADING } from '../../components/brand/brandStyles';
+import { BODY, HEADING } from '../../components/brand/brandStyles';
 
 const FEATURES = [
   { label: 'Reservations', icon: Lucide.CalendarCheck },
@@ -10,9 +10,38 @@ const FEATURES = [
   { label: 'Reports', icon: Lucide.BarChart3 },
 ];
 
+/** Hooks whose key is out, so the rack reads as a hotel with guests in it. */
+const KEYS_OUT = new Set([102, 201, 204, 303, 402]);
+
+/** The reception key rack: one hook a room, a floor a row. Decorative. */
+function KeyRack() {
+  return (
+    <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] items-center border-l border-hairline bg-surface xl:flex" aria-hidden="true">
+      <div className="grid w-full grid-cols-4 border-y border-hairline">
+        {[4, 3, 2, 1].flatMap((floor) => [1, 2, 3, 4].map((n) => floor * 100 + n)).map((room) => (
+          <div key={room} className="flex h-[clamp(112px,20vh,168px)] flex-col items-center border-b border-r border-hairline pt-2">
+            <span className="h-2 w-2 rounded-full bg-ink-secondary/60" />
+            {KEYS_OUT.has(room) ? (
+              <span className="tnum mt-auto pb-2 text-label text-ink-secondary">{room}</span>
+            ) : (
+              <>
+                <span className="h-4 w-px bg-ink-secondary/60" />
+                <span className="flex h-16 w-10 flex-col items-center rounded-b-lg rounded-t-2xl bg-primary pt-2 text-primary-foreground">
+                  <span className="h-1.5 w-1.5 rounded-full bg-surface" />
+                  <span className="tnum mt-2 text-label font-semibold">{room}</span>
+                </span>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
- * A full-screen 8 / 4 split shared by Sign in and Register. The left side is a soft, light brand
- * panel; the right side holds the form. From the large breakpoint up the page is exactly one
+ * A full-screen 8 / 4 split shared by Sign in and Register. The left side is a quiet brand
+ * panel with a key rack; the right side holds the form. From the large breakpoint up the page is exactly one
  * viewport tall and never scrolls. Below it the brand panel shrinks to a header strip and the page
  * scrolls normally, so the form stays reachable with the on-screen keyboard open or on a short
  * landscape phone.
@@ -22,19 +51,10 @@ export function AuthLayout({ sectionLabel, children }: { sectionLabel: string; c
     <div className={`flex min-h-dvh w-full flex-col bg-surface text-ink lg:grid lg:h-dvh lg:grid-cols-12 lg:grid-rows-1 lg:overflow-hidden ${BODY}`}>
       {/* Brand side: 8 of 12 columns */}
       <aside
-        className="relative flex flex-none items-center overflow-hidden border-b border-border/60 bg-gradient-to-br from-surface via-primary/[0.06] to-primary/[0.22] px-5 py-3.5 sm:px-10 lg:col-span-8 lg:items-stretch lg:border-b-0 lg:px-16 lg:py-12"
+        className="relative flex flex-none items-center overflow-hidden border-b border-hairline bg-page px-3 py-2 sm:px-6 lg:col-span-8 lg:items-stretch lg:border-b-0 lg:border-r lg:px-8 lg:py-6"
         aria-label="About Hotel PMX"
       >
-        {/* Soft light streaks, blurred glows and two outlined tiles (decorative) */}
-        <div
-          className="pointer-events-none absolute inset-0 hidden opacity-20 lg:block"
-          style={{ backgroundImage: 'repeating-linear-gradient(115deg, transparent 0 140px, var(--color-surface) 140px 143px, transparent 143px 300px)' }}
-          aria-hidden="true"
-        />
-        <div className="pointer-events-none absolute -right-16 top-16 hidden h-96 w-96 rounded-full bg-primary/15 blur-3xl lg:block" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-24 left-64 hidden h-80 w-80 rounded-full bg-primary/10 blur-3xl lg:block" aria-hidden="true" />
-        <div className="pointer-events-none absolute right-[8%] top-[28%] hidden h-[304px] w-[304px] rotate-[12deg] rounded-[40px] border border-primary/15 lg:block" aria-hidden="true" />
-        <div className="pointer-events-none absolute right-[14%] top-[34%] hidden h-[304px] w-[304px] -rotate-[8deg] rounded-[40px] border border-primary/10 lg:block" aria-hidden="true" />
+        <KeyRack />
 
         {/* Three rows: the logo on top, the headline exactly in the middle, the quote at the bottom. */}
         <div className="relative grid w-full grid-rows-[1fr_auto_1fr] lg:items-center">
@@ -42,35 +62,28 @@ export function AuthLayout({ sectionLabel, children }: { sectionLabel: string; c
             <BrandMark />
           </div>
 
-          <div className="hidden max-w-xl lg:block">
-            <p className={`flex items-center gap-4 ${EYEBROW}`}>
-              <span className="h-px w-16 bg-primary" aria-hidden="true" /> Every stay begins here
-            </p>
-            <h2 className={`mt-8 text-[clamp(2.5rem,4vw,3.75rem)] font-bold leading-[1.2] tracking-[0.01em] text-ink ${HEADING}`}>
-              Run Smarter.<br />
-              <span className="text-primary">Grow Faster.</span>
+          <div className="hidden max-w-md lg:block xl:max-w-[calc(58%-2rem)]">
+            <h2 className={`text-disp1 font-semibold leading-[1.15] text-ink ${HEADING}`}>
+              The front desk, rooms, billing and restaurant in one place
             </h2>
-            <p className="mt-8 max-w-lg text-[16px] leading-8 tracking-[0.025em] text-ink-secondary [@media(max-height:660px)]:hidden">
-              The all-in-one hotel platform to manage operations, distribution and revenue — effortlessly.
+            <p className="mt-2 max-w-md text-title leading-7 text-ink-secondary [@media(max-height:660px)]:hidden">
+              For the staff on shift, from the first booking to the printed bill
             </p>
-            <ul className="mt-10 grid grid-cols-4 gap-4 [@media(max-height:560px)]:hidden">
+            <ul className="mt-4 flex flex-wrap gap-x-2 gap-y-2 [@media(max-height:560px)]:hidden">
               {FEATURES.map(({ label, icon: Icon }) => (
-                <li key={label} className="flex flex-col items-center gap-3 rounded-2xl border border-primary/15 bg-surface/80 px-2 py-5 shadow-xs">
-                  <Icon size={20} className="text-primary" aria-hidden="true" />
-                  <span className="text-[13px] font-semibold tracking-[0.04em] text-ink">{label}</span>
+                <li key={label} className="flex items-center gap-2 text-body font-medium text-ink">
+                  <Icon size={16} className="text-ink-secondary" aria-hidden="true" />
+                  {label}
                 </li>
               ))}
             </ul>
           </div>
 
-          <p className="hidden max-w-[16rem] self-end border-l-2 border-primary/50 pl-4 text-[12px] leading-6 text-ink-muted lg:block [@media(max-height:700px)]:invisible">
-            Thoughtfully designed for teams who love the details.
-          </p>
         </div>
       </aside>
 
       {/* Form side: 4 of 12 columns */}
-      <main className="flex flex-1 items-start justify-center !bg-surface px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-8 sm:items-center sm:px-10 sm:py-10 lg:col-span-4 lg:min-h-0 lg:overflow-y-auto lg:px-14 lg:py-4">
+      <main className="flex flex-1 items-start justify-center !bg-surface px-3 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4 sm:items-center sm:px-6 sm:py-6 lg:col-span-4 lg:min-h-0 lg:overflow-y-auto lg:px-8 lg:py-2">
         <section className="pms-animate-fade-in w-full max-w-[400px]" aria-label={sectionLabel}>
           {children}
         </section>

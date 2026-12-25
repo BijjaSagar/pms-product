@@ -36,11 +36,42 @@ export interface ReservationRow {
   guestName?: string | null; roomNumber?: string | null; roomSummary?: string | null; roomTypeName?: string | null; roomTypeId?: string;
   roomLines?: ReservationRoomRow[]; pendingCharges?: ReservationChargeRow[]; pendingPayments?: ReservationPendingPaymentRow[]; billingPreferences?: ReservationBillingPreferencesRow;
   discountAmount?: string; paid?: number; paidAmount?: string;
+  /** When a hold or an unguaranteed booking lets go of its room by itself. */
+  releaseAt?: string | null;
   sourceType?: string | null; sourceContactNumber?: string | null; bookingCategory?: string | null;
   checkInTime?: string | null; checkOutTime?: string | null;
   version?: number; createdAt?: string; cancellationPenaltyAmount?: string | null;
   bookingType?: string | null; samePlan?: boolean; ratePlan?: string | null; mealPlan?: string | null; paymentNotes?: string | null;
+  /** What is left to pay, as the server works it out; negative when the hotel owes the guest. */
+  balance?: string;
+  closing?: BookingClosing | null;
+  /** The step that can still be taken back today, e.g. "check-in". */
+  undoable?: string | null;
 }
+/** How a cancelled or no-show booking was closed. */
+export interface BookingClosing { at: string; by: string | null; reason: string | null; charge: string; tax: string }
+
+export type EarlyLeave = 'FULL' | 'ONE_MORE' | 'USED';
+export interface ClosingStep { problem: string | null; rule: string; charge: string; tax: string; taxPercent: number }
+/** What each step of the stay would do now, as the server works it out. */
+export interface StaySteps {
+  paid: string;
+  checkIn: { problem: string | null } | null;
+  cancel: ClosingStep | null;
+  noShow: ClosingStep | null;
+  checkOut: {
+    owed: string; overdueNights: number; early: Record<EarlyLeave, { nights: number; total: string; owed: string }> | null;
+    /** The guest's own bill with the stay as booked; a demonstration hotel has none. */
+    bill?: {
+      lines: Array<{ date: string; description: string; amount: string; tax: string; total: string }>;
+      payments: Array<{ at: string; mode: string; reference: string | null; amount: string }>;
+    };
+    openOrders?: number; keysGiven?: number | null; companyName?: string | null; companyGst?: string | null; companyPays?: boolean;
+  } | null;
+}
+export interface Refund { method: string; reference?: string }
+export interface CloseBooking { reason: string; charge?: number; overrideReason?: string; refund?: Refund }
+export interface CheckOutChoice { earlyLeave?: EarlyLeave; unpaidDueDate?: string; overrideReason?: string; refund?: Refund; keysReturned?: number; settleBill?: boolean }
 /** The settings a booking depends on. */
 export interface ReservationOptions {
   numbering: { reservationPrefix: string | null };
@@ -50,7 +81,7 @@ export interface ReservationOptions {
   terms: { inclusions: string | null; bookingTerms: string | null; checkInTerms: string | null };
 }
 /** Narrow a reservation list to stays arriving or leaving in a date range (YYYY-MM-DD, both ends included). */
-export interface ReservationDateFilters { checkInFrom?: string; checkInTo?: string; checkOutFrom?: string; checkOutTo?: string }
+export interface ReservationDateFilters { checkInFrom?: string; checkInTo?: string; checkOutFrom?: string; checkOutTo?: string; status?: string }
 
 /** The details of a reservation a screen may change after booking, apart from its dates. */
 const DETAIL_FIELDS = [
@@ -60,7 +91,7 @@ const DETAIL_FIELDS = [
 ] as const;
 
 /** A booking as the reservations table returns it. */
-interface ServerReservation {
+export interface ServerReservation {
   id: string; bookingCode: string; guestId: string; guestName: string; reservationType: string; bookingSource: string;
   bookingMode: string | null; bookingType: string; status: string;
   samePlan: boolean; ratePlan: string | null; mealPlan: string | null; paymentNotes: string | null; referenceId: string | null; sourceContactNumber: string | null;
@@ -72,6 +103,7 @@ interface ServerReservation {
   folioCharges?: string;
   totalAmount: string; roomBillTo: string; extrasBillTo: string; billToCompany: boolean; noPost: boolean;
   companyName: string | null; companyGst: string | null; specialRequests: string | null; internalNotes: string | null;
+  balance?: string; closing?: BookingClosing | null; undoable?: string | null; releaseAt?: string | null;
   advancePayments: Array<{ amount: number; method: string; reference: string | null; recordedAt?: string }>; createdAt: string;
   extras?: Array<{
     outletId: string | null; outletName: string | null; description: string; quantity: number; unitAmount: number;
@@ -130,6 +162,10 @@ function fromServerReservation(row: ServerReservation): ReservationRow {
     ratePlan: row.ratePlan,
     mealPlan: row.mealPlan,
     paymentNotes: row.paymentNotes,
+    balance: row.balance,
+    closing: row.closing,
+    undoable: row.undoable,
+    releaseAt: row.releaseAt,
     checkInTime: row.checkInTime,
     checkOutTime: row.checkOutTime,
     totalAmount: row.totalAmount,
@@ -175,6 +211,14 @@ function fromServerReservation(row: ServerReservation): ReservationRow {
   };
 }
 
+/** Waitlist entries and quotes keep no room: they are on their own screen, not among the bookings. */
+export const NO_ROOM_STATUSES = ['WAITLIST', 'QUOTE'];
+
+/** Puts the server's booking in the session's store, where the check-in, check-out and cancel dialogs look for it. */
+export function rememberBooking(row: ServerReservation): void {
+  store.hydrateReservations([fromServerReservation(row)]);
+}
+
 /** The form's detail fields, named as the reservations table names them. */
 const SERVER_DETAIL_FIELDS: Record<string, string> = {
   checkInDate: 'checkIn', checkOutDate: 'checkOut', source: 'bookingSource', sourceType: 'bookingMode',
@@ -194,6 +238,7 @@ function toServerUpdate(id: string, patch: Record<string, unknown>): Record<stri
   for (const key of ['bookingType', 'samePlan', 'ratePlan', 'mealPlan', 'paymentNotes', 'status'] as const) {
     if (patch[key] !== undefined) changes[key] = patch[key];
   }
+  if (typeof patch.overrideReason === 'string') changes.overrideReason = patch.overrideReason;
   if (typeof patch.primaryGuestId === 'string') changes.guestId = patch.primaryGuestId;
   if (patch.discountAmount !== undefined) changes.discountAmount = Number(patch.discountAmount ?? 0);
   if (Array.isArray(patch.roomLines)) {
@@ -235,11 +280,24 @@ const reservationPath = (propertyId: string, id: string) => `/properties/${prope
  * The server refuses what it cannot do (a room taken meanwhile, a step the status does not allow), and that
  * error reaches the screen before the store changes.
  */
-export async function saveOnServer(id: string, changes: Record<string, unknown>): Promise<void> {
+export async function saveOnServer(id: string, changes: Record<string, unknown>): Promise<ReservationRow | null> {
   const propertyId = requireActivePropertyId();
-  if (!isServerProperty(propertyId) || Object.keys(changes).length === 0) return;
-  await request<ServerReservation>(reservationPath(propertyId, id), changes, 'PATCH');
+  if (!isServerProperty(propertyId) || Object.keys(changes).length === 0) return null;
+  return fromServerReservation(await request<ServerReservation>(reservationPath(propertyId, id), changes, 'PATCH'));
 }
+
+/** After a step the store takes the server's copy, with the charge, the balance and what can be undone. */
+export function keepServerCopy(row: ReservationRow | null): void {
+  if (row) store.refreshReservation(row);
+}
+
+/** How a closed booking is sent: the reason and charge have fields of their own, apart from the staff note. */
+const closingChanges = ({ reason, charge, overrideReason, refund }: CloseBooking) => ({
+  closeReason: reason,
+  ...(charge !== undefined ? { closeCharge: charge } : {}),
+  ...(overrideReason ? { overrideReason } : {}),
+  ...(refund ? { refund } : {}),
+});
 
 /** Brings the property's bookings from the reservations table into this session's store, once per call. */
 export async function syncReservations(propertyId: string, filters: ReservationDateFilters): Promise<void> {
@@ -300,6 +358,7 @@ function toServerReservation(body: Record<string, unknown>, idempotencyKey?: str
     })),
     advancePayments: body.pendingPayments,
     tasks: body.tasks,
+    overrideReason: body.overrideReason,
     idempotencyKey,
   };
 }
@@ -337,16 +396,13 @@ export function editableReservation(id: string, version: number | undefined, fro
 }
 
 /** Reservations of the active property. */
-/** Whether a cancellation costs the guest anything, and how much. */
-export type CancellationCharge = { free: true } | { free: false; amount: number };
-
 export const reservationApi = {
   list: async (search = '', status?: string, page = 1, pageSize = 100, filters: ReservationDateFilters = {}): Promise<PageResult<ReservationRow> & { total: number }> => {
     await syncReservations(requireActivePropertyId(), filters);
     const needle = search.trim().toLowerCase();
     const rows = store.reservations().filter(
       (r) =>
-        (!status || r.status === status) &&
+        (status ? r.status === status : !NO_ROOM_STATUSES.includes(r.status)) &&
         (!needle || [r.bookingCode, r.guestName, r.roomNumber].some((v) => v?.toLowerCase().includes(needle))) &&
         within(r.checkInDate, filters.checkInFrom, filters.checkInTo) &&
         within(r.checkOutDate, filters.checkOutFrom, filters.checkOutTo),
@@ -380,6 +436,12 @@ export const reservationApi = {
     const server = isServerProperty(propertyId)
       ? await request<ServerReservation>(`/properties/${propertyId}/reservations`, toServerReservation(body, idempotencyKey))
       : null;
+    // A waitlist entry keeps no room, so the store's own room check would refuse a booking that is already saved.
+    if (server && NO_ROOM_STATUSES.includes(server.status)) {
+      rememberBooking(server);
+      if (idempotencyKey) booked.set(idempotencyKey, server.id);
+      return saved(server.id);
+    }
     const { id } = store.createReservation(server ? { ...body, id: server.id, bookingCode: server.bookingCode } : body);
     if (server) store.refreshReservation(fromServerReservation(server));
     if (idempotencyKey) booked.set(idempotencyKey, id);
@@ -413,23 +475,46 @@ export const reservationApi = {
     return saved(id);
   },
   /** Moves one room line to another physical room, named by its room number. */
-  assignRoom: async (id: string, roomNumber: string, roomLineId: string, version?: number) => {
+  assignRoom: async (id: string, roomNumber: string, roomLineId: string, version?: number, overrideReason?: string) => {
     editableReservation(id, version, ['DRAFT', 'CONFIRMED', 'CHECKED_IN']);
     const propertyId = requireActivePropertyId();
     if (isServerProperty(propertyId)) {
       // The room lines were copied from the table as `rl-<booking id>-<line id>`.
       const lineId = roomLineId.startsWith(`rl-${id}-`) ? roomLineId.slice(`rl-${id}-`.length) : roomLineId;
-      await request<ServerReservation>(`${reservationPath(propertyId, id)}/rooms/${lineId}`, { roomNumber }, 'PUT');
+      await request<ServerReservation>(`${reservationPath(propertyId, id)}/rooms/${lineId}`, { roomNumber, ...(overrideReason ? { overrideReason } : {}) }, 'PUT');
     }
     store.moveRoom(id, roomNumber, roomLineId);
     return saved(id);
   },
-  /** The charge is kept with the reason, as the booking's note and in the activity log. */
-  cancel: async (id: string, reason: string, version?: number, charge?: CancellationCharge) => {
-    editableReservation(id, version, ['DRAFT', 'CONFIRMED']);
-    const note = charge ? `${reason} · ${charge.free ? 'Cancelled free of charge' : `Cancelled with a charge of ${charge.amount.toFixed(2)}`}` : reason;
-    await saveOnServer(id, { status: 'CANCELLED', internalNotes: note });
-    store.cancelReservation(id, note);
+  /** What each step would cost or need now. A demonstration property charges nothing. */
+  steps: async (id: string): Promise<StaySteps> => {
+    const propertyId = requireActivePropertyId();
+    if (isServerProperty(propertyId)) return request<StaySteps>(`${reservationPath(propertyId, id)}/steps`);
+    const row = requireReservation(id);
+    const paid = Number(row.paid ?? 0);
+    const free: ClosingStep = { problem: null, rule: 'A demonstration hotel charges nothing.', charge: '0.00', tax: '0.00', taxPercent: 0 };
+    return {
+      paid: paid.toFixed(2),
+      checkIn: { problem: null },
+      cancel: free,
+      noShow: free,
+      checkOut: { owed: (Number(row.totalAmount ?? 0) - paid).toFixed(2), overdueNights: 0, early: null },
+    };
+  },
+  /** Cancels the booking and puts the charge, if there is one, on its bill. */
+  cancel: async (id: string, closing: CloseBooking, version?: number) => {
+    editableReservation(id, version, ['DRAFT', 'CONFIRMED', ...NO_ROOM_STATUSES]);
+    const row = await saveOnServer(id, { status: 'CANCELLED', ...closingChanges(closing) });
+    store.cancelReservation(id, row?.internalNotes ?? closing.reason);
+    keepServerCopy(row);
+    return saved(id);
+  },
+  /** Takes back the last step of the stay, on the day it was made. */
+  undo: async (id: string, reason: string, version?: number) => {
+    editableReservation(id, version);
+    const propertyId = requireActivePropertyId();
+    if (!isServerProperty(propertyId)) throw new Error('A step cannot be undone in a demonstration hotel.');
+    keepServerCopy(fromServerReservation(await request<ServerReservation>(`${reservationPath(propertyId, id)}/undo`, { reason })));
     return saved(id);
   },
   confirm: async (id: string, version?: number) => {
@@ -438,24 +523,27 @@ export const reservationApi = {
     store.setReservationStatus(id, 'CONFIRMED');
     return saved(id);
   },
-  noShow: async (id: string, version?: number) => {
-    editableReservation(id, version, ['CONFIRMED']);
-    await saveOnServer(id, { status: 'NO_SHOW' });
+  noShow: async (id: string, closing: CloseBooking, version?: number) => {
+    editableReservation(id, version, ['DRAFT', 'CONFIRMED']);
+    const row = await saveOnServer(id, { status: 'NO_SHOW', ...closingChanges(closing) });
     store.setReservationStatus(id, 'NO_SHOW');
+    keepServerCopy(row);
     return saved(id);
   },
-  addPayment: async (id: string, payment: { amount: string; method: string; reference?: string }, version?: number) => {
+  addPayment: async (id: string, payment: { amount: string; method: string; reference?: string; key?: string }, version?: number) => {
     editableReservation(id, version);
     if (!(Number(payment.amount) > 0)) throw new Error('Enter an amount above zero.');
     const propertyId = requireActivePropertyId();
     // A server property keeps the payment on the booking, so it is still there after a reload; the server also
     // refuses a payment above the balance due.
     if (isServerProperty(propertyId)) {
-      await request<ServerReservation>(`${reservationPath(propertyId, id)}/payments`, {
+      keepServerCopy(fromServerReservation(await request<ServerReservation>(`${reservationPath(propertyId, id)}/payments`, {
         amount: Number(payment.amount),
         method: payment.method,
         ...(payment.reference ? { reference: payment.reference } : {}),
-      });
+        ...(payment.key ? { idempotencyKey: payment.key } : {}),
+      })));
+      return saved(id);
     }
     store.addReservationPayment(id, payment);
     return saved(id);

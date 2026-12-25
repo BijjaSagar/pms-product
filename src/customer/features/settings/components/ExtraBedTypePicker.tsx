@@ -20,7 +20,7 @@ export function ExtraBedTypePicker({
   const available = catalog.filter((b) => !value.includes(b.code));
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2">
       <SelectField
         aria-label="Add an extra bed type"
         value=""
@@ -36,24 +36,24 @@ export function ExtraBedTypePicker({
       </SelectField>
 
       {chosen.length === 0 ? (
-        <p className="text-label text-ink-muted">No extra bed types added.</p>
+        <p className="text-label text-ink-secondary">No extra bed types added.</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {chosen.map((b) => (
             <li
               key={b.code}
-              className="flex items-center justify-between gap-2 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2"
+              className="pms-panel flex items-center justify-between gap-2 !py-2"
             >
               <span className="flex min-w-0 items-center gap-2">
-                <Lucide.BedSingle size={15} className="flex-none text-primary" aria-hidden="true" />
-                <span className="truncate text-body font-semibold text-ink">{b.name}</span>
+                <Lucide.BedSingle size={16} className="flex-none text-primary" aria-hidden="true" />
+                <span className="truncate text-body font-medium text-ink">{b.name}</span>
               </span>
               <IconButton
                 title={`Remove ${b.name}`}
                 aria-label={`Remove ${b.name}`}
                 onClick={() => onChange(value.filter((code) => code !== b.code))}
               >
-                <Lucide.X size={14} />
+                <Lucide.X size={16} />
               </IconButton>
             </li>
           ))}

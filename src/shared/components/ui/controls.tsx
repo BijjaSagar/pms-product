@@ -1,7 +1,20 @@
-import type { ReactNode } from 'react';
-import { Button, IconButton } from './primitives';
+import { Children, isValidElement, useId } from 'react';
+import type { ElementType, ReactNode } from 'react';
+import { Field as AstryxField } from '@astryxdesign/core/Field';
+import { Pagination as AstryxPagination } from '@astryxdesign/core/Pagination';
+import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Switch as AstryxSwitch } from '@astryxdesign/core/Switch';
+import { FieldContext } from './fieldContext';
+import { NumberInput, SelectField, TextArea, TextField } from './primitives';
 
+/** Controls that draw the label of the Field around them. */
+const LABELLED: ElementType[] = [TextField, NumberInput, SelectField, TextArea];
 
+/**
+ * A labelled form field. With one shared control inside, that control draws the label and the error, so they are
+ * tied to it. Around anything else the label names the group.
+ */
 export function Field({
   label,
   children,
@@ -19,24 +32,81 @@ export function Field({
   /** Layout classes such as `sm:col-span-2`. */
   className?: string;
 }) {
+  const id = useId();
+  const parts = Children.toArray(children);
+  const only = parts.length === 1 ? parts[0] : null;
+  const drawsLabel = isValidElement(only) && LABELLED.includes(only.type as ElementType);
+  const hintId = hint && !error ? `${id}-hint` : undefined;
   return (
-    <label className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
-      <span className="pms-label">
-        {label}
-        {required ? <span className="ml-0.5 text-danger-text" aria-hidden="true">*</span> : null}
-      </span>
-      {children}
-      {error ? (
-        <span className="text-label font-medium text-danger-text" role="alert">
-          {error}
-        </span>
-      ) : hint ? (
-        <span className="pms-helper">{hint}</span>
-      ) : null}
-    </label>
+    <FieldContext value={{ label, drawsLabel, required, error, hintId }}>
+      <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
+        {drawsLabel ? children : (
+          <AstryxField
+            label={label}
+            inputID={id}
+            labelID={`${id}-label`}
+            isGroupLabel
+            isRequired={required}
+            role="group"
+            aria-labelledby={`${id}-label`}
+            status={error ? { type: 'error', message: error } : undefined}
+            statusVariant="detached"
+          >
+            {children}
+          </AstryxField>
+        )}
+        {hintId ? <span id={hintId} className="pms-helper">{hint}</span> : null}
+      </div>
+    </FieldContext>
   );
 }
 
+export interface RadioOption<T extends string> {
+  value: T;
+  title: ReactNode;
+  text?: ReactNode;
+  /** Badges or a price at the far end. */
+  end?: ReactNode;
+  disabled?: boolean;
+}
+
+/** One choice from a few. As `cards` every choice has a frame; without it they stand in a line. */
+export function RadioChoices<T extends string>({
+  label,
+  hideLabel = false,
+  options,
+  value,
+  onChange,
+  cards = false,
+  className = '',
+}: {
+  label: string;
+  hideLabel?: boolean;
+  options: readonly RadioOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  cards?: boolean;
+  /** Layout of the choices, such as `sm:grid-cols-2`. */
+  className?: string;
+}) {
+  return (
+    <RadioList label={label} isLabelHidden={hideLabel} value={value} onChange={(next) => onChange(next as T)} size="sm" containerClassName={`pms-radios ${className}`}>
+      {options.map((option) => (
+        <RadioListItem
+          key={option.value}
+          value={option.value}
+          label={option.title}
+          description={option.text}
+          endContent={option.end}
+          isDisabled={option.disabled}
+          className={cards ? `pms-choice ${option.disabled ? 'is-off' : value === option.value ? 'is-on' : ''}` : ''}
+        />
+      ))}
+    </RadioList>
+  );
+}
+
+/** A few words to pick one from, for switching what a panel shows. */
 export function Tabs<T extends string>({
   tabs,
   active,
@@ -49,37 +119,13 @@ export function Tabs<T extends string>({
   label: string;
 }) {
   return (
-    <div
-      className="pms-chip-row gap-1 rounded-[12px] border p-1 border-border"
-      role="tablist"
-      aria-label={label}
-      style={{ background: 'color-mix(in srgb, var(--color-muted-surface) 78%, var(--color-surface))', boxShadow: 'var(--shadow-xs), var(--shadow-inner)' }}
-    >
-      {tabs.map((t) => {
-        const selected = t.id === active;
-        return (
-          <Button variant="secondary"
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            onClick={() => onChange(t.id)}
-            className="flex-none whitespace-nowrap rounded-[9px] snap-start"
-            style={{
-              background: selected ? 'var(--color-surface)' : 'transparent',
-              color: selected ? 'var(--color-ink)' : 'var(--color-ink-secondary)',
-              boxShadow: selected ? 'var(--shadow-md), inset 0 1px 0 var(--color-surface)' : 'none',
-              border: selected ? '1px solid var(--color-border)' : '1px solid transparent',
-            }}
-          >
-            {t.label}
-          </Button>
-        );
-      })}
-    </div>
+    <SegmentedControl label={label} value={active} onChange={(id) => onChange(id as T)}>
+      {tabs.map((t) => <SegmentedControlItem key={t.id} value={t.id} label={t.label} />)}
+    </SegmentedControl>
   );
 }
 
+/** The pages of a list. `page` counts from 0, as the lists do. */
 export function Pagination({
   page,
   totalPages,
@@ -91,87 +137,13 @@ export function Pagination({
   onChange: (p: number) => void;
   summary: string;
 }) {
-  if (totalPages <= 1) return <p className="text-body text-ink-secondary">{summary}</p>;
-  const windowPages = Array.from({ length: totalPages }, (_, i) => i).filter(
-    (i) => i === 0 || i === totalPages - 1 || Math.abs(i - page) <= 1,
-  );
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-body text-ink-secondary">
-      <p className="text-body text-ink-secondary font-normal">{summary}</p>
-      <div className="flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5" role="navigation" aria-label="Pagination">
-        <IconButton variant="ghost"
-          type="button"
-          disabled={page === 0}
-          onClick={() => onChange(page - 1)}
-          className="flex flex-none items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          aria-label="Previous page"
-        >
-          ‹
-        </IconButton>
-        {windowPages.map((i, idx) => {
-          const showEllipsis = idx > 0 && i - windowPages[idx - 1] > 1;
-          const isCurrent = i === page;
-          return (
-            <span key={i} className="flex flex-none items-center gap-1.5">
-              {showEllipsis ? <span className="px-1 text-ink-muted">…</span> : null}
-              <IconButton variant="ghost"
-                type="button"
-                onClick={() => onChange(i)}
-                aria-current={isCurrent ? 'page' : undefined}
-                aria-label={`Page ${i + 1}`}
-                className={`flex flex-none items-center justify-center transition-all cursor-pointer ${isCurrent ? 'bg-primary text-primary-foreground shadow-xs' : 'border border-border bg-surface text-ink hover:bg-hover-surface' }`}
-                style={{
-                  background: isCurrent ? 'var(--color-primary)' : 'var(--color-surface)',
-                  borderColor: isCurrent ? 'var(--color-primary)' : 'var(--color-border)',
-                  color: isCurrent ? 'var(--color-primary-foreground)' : 'var(--color-ink)',
-                }}
-              >
-                {i + 1}
-              </IconButton>
-            </span>
-          );
-        })}
-        <IconButton variant="ghost"
-          type="button"
-          disabled={page === totalPages - 1}
-          onClick={() => onChange(page + 1)}
-          className="flex flex-none items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          aria-label="Next page"
-        >
-          ›
-        </IconButton>
-      </div>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-body text-ink-secondary">{summary}</p>
+      {totalPages > 1 ? (
+        <AstryxPagination page={page + 1} totalPages={totalPages} onChange={(next) => onChange(next - 1)} size="sm" label="Pagination" className="pms-pages" />
+      ) : null}
     </div>
-  );
-}
-
-export function FilterChip({
-  active,
-  onClick,
-  children,
-  pressedLabel,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-  pressedLabel?: string;
-}) {
-  return (
-    <Button variant="secondary"
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      aria-label={pressedLabel}
-      className="flex-none whitespace-nowrap"
-      style={{
-        borderColor: active ? 'var(--color-primary)' : 'var(--color-border)',
-        background: active ? 'var(--color-primary)' : 'var(--color-surface)',
-        color: active ? 'var(--color-primary-foreground)' : 'var(--color-ink-secondary)',
-        boxShadow: active ? 'var(--shadow-primary)' : 'var(--shadow-xs)',
-      }}
-    >
-      {children}
-    </Button>
   );
 }
 
@@ -188,22 +160,5 @@ export function Switch({
   /** Read by screen readers, since the switch itself has no text. */
   label: string;
 }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 flex-none cursor-pointer items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-        checked ? 'border-primary bg-primary' : 'border-border bg-muted-surface'
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className={`inline-block h-4 w-4 rounded-full bg-surface shadow-xs transition-transform ${checked ? 'translate-x-6' : 'translate-x-1'}`}
-      />
-    </button>
-  );
+  return <AstryxSwitch label={label} isLabelHidden value={checked} onChange={(next) => onChange(next)} isDisabled={disabled} size="sm" className="flex-none" />;
 }

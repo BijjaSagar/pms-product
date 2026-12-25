@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { Button, IconButton } from '../../../../shared/components/ui/primitives';
-import { TableContainer } from '../../../../shared/components/ui/display';
+import { TableContainer, CardTitle } from '../../../../shared/components/ui/display';
 import { requireActivePropertyId } from '../../../../shared/services/propertyAccess';
 import {
   rateManagementApi,
@@ -12,6 +12,9 @@ import { useApiResource } from '../../../../shared/services/useApiResource';
 import { toast } from '../../../../shared/utils/toast';
 import { PackageFormDialog } from './PackageFormDialog';
 import type { RateHistoryEvent } from './types';
+import { Pagination } from '../../../../shared/components/ui/controls';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../../shared/components/ui/table';
+import { EmptyNote } from '../../../../shared/components/ui/ops';
 
 interface Props {
   onOpenActivityLogs: () => void;
@@ -71,87 +74,53 @@ export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
   };
 
   return (
-    <section className="flex min-w-0 flex-col gap-3" aria-labelledby="packages-title">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 id="packages-title" className="text-title font-bold text-ink">Packages</h2>
-          <button
-            type="button"
-            onClick={() => toast('Select or create a package to configure mapping', { tone: 'info' })}
-            className="inline-flex w-fit cursor-pointer items-center gap-1.5 bg-transparent p-0 text-label font-medium text-ink-secondary hover:text-ink"
-          >
-            <Lucide.CalendarDays size={14} className="shrink-0" />
-            <span>Packages Mapping</span>
-          </button>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="primary" type="button" onClick={openAdd}>
-            <Lucide.PlusCircle size={14} /> Add
-          </Button>
-          <Button variant="secondary" type="button" onClick={onOpenActivityLogs}>
-            Activity Logs
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-end gap-3 text-label">
-        <button
-          type="button"
-          disabled={safePage === 0}
-          onClick={() => setPage((p) => Math.max(0, p - 1))}
-          className="cursor-pointer bg-transparent p-0 font-medium text-[var(--color-primary)] hover:underline disabled:cursor-not-allowed disabled:text-ink-muted disabled:no-underline"
-        >
-          &lt;&lt; Prev
-        </button>
-        <button
-          type="button"
-          disabled={safePage >= totalPages - 1}
-          onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-          className="cursor-pointer bg-transparent p-0 font-medium text-[var(--color-primary)] hover:underline disabled:cursor-not-allowed disabled:text-ink-muted disabled:no-underline"
-        >
-          Next &gt;&gt;
-        </button>
-      </div>
+    <>
+      <CardTitle
+        title="Packages"
+        action={<>
+          <Button variant="secondary" type="button" onClick={() => toast('Select or create a package to configure mapping', { tone: 'info' })}>Packages mapping</Button>
+          <Button variant="secondary" type="button" onClick={onOpenActivityLogs}>Activity logs</Button>
+          <Button variant="primary" type="button" onClick={openAdd} icon={<Lucide.Plus size={16} />}>Add package</Button>
+        </>}
+      />
 
       {packagesResource.error ? (
         <p role="alert" className="text-label text-danger-text">Could not load packages: {packagesResource.error}</p>
       ) : (
         <TableContainer>
-          <table className="pms-table min-w-[600px]">
-            <thead>
-              <tr>
-                <th className="w-[80px]">Color</th>
-                <th>Name</th>
-                <th>Packages Type</th>
-                <th className="w-[90px] text-center">Edit</th>
-                <th className="w-[90px] text-center">Delete</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="min-w-[600px]">
+            <TableHeader>
+              <TableRow>
+                <TableHeaderCell className="w-[80px]">Colour</TableHeaderCell>
+                <TableHeaderCell>Name</TableHeaderCell>
+                <TableHeaderCell>Package type</TableHeaderCell>
+                <TableHeaderCell className="text-right">Action</TableHeaderCell>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {packagesResource.data === null ? (
-                <tr>
-                  <td colSpan={5} className="py-10 text-center text-label text-ink-muted">Loading packages…</td>
-                </tr>
+                <TableRow>
+                  <TableCell colSpan={4}><EmptyNote>Loading packages…</EmptyNote></TableCell>
+                </TableRow>
               ) : visible.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-10 text-center text-label text-ink-muted">
-                    No packages yet. Click Add to create one.
-                  </td>
-                </tr>
+                <TableRow>
+                  <TableCell colSpan={4}><EmptyNote>No packages yet. Add one to start</EmptyNote></TableCell>
+                </TableRow>
               ) : (
                 visible.map((pkg) => (
-                  <tr key={pkg.id}>
-                    <td>
+                  <TableRow key={pkg.id}>
+                    <TableCell>
                       <span
                         role="img"
                         aria-label={`Colour ${pkg.color}`}
                         className="block h-4 w-4 rounded-full"
                         style={{ background: pkg.color }}
                       />
-                    </td>
-                    <td className="font-semibold text-ink">{pkg.name}</td>
-                    <td className="text-ink-secondary">{pkg.packageType}</td>
-                    <td className="text-center">
+                    </TableCell>
+                    <TableCell className="font-medium text-ink">{pkg.name}</TableCell>
+                    <TableCell className="text-ink-secondary">{pkg.packageType}</TableCell>
+                    <TableCell className="text-right">
+                      <span className="inline-flex items-center gap-1">
                       <IconButton
                         variant="ghost"
                         type="button"
@@ -159,10 +128,8 @@ export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
                         aria-label={`Edit ${pkg.name}`}
                         title="Edit package"
                       >
-                        <Lucide.Pencil size={14} />
+                        <Lucide.Pencil size={16} />
                       </IconButton>
-                    </td>
-                    <td className="text-center">
                       <IconButton
                         variant="ghost"
                         type="button"
@@ -171,16 +138,22 @@ export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
                         title="Delete package"
                         className="text-danger-text hover:text-danger-text"
                       >
-                        <Lucide.Trash2 size={14} />
+                        <Lucide.Trash2 size={16} />
                       </IconButton>
-                    </td>
-                  </tr>
+                      </span>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </TableContainer>
       )}
+      {totalPages > 1 ? (
+        <div className="mt-2">
+          <Pagination page={safePage} totalPages={totalPages} onChange={setPage} summary={`Page ${safePage + 1} of ${totalPages}`} />
+        </div>
+      ) : null}
 
       {dialogOpen && (
         <PackageFormDialog
@@ -189,6 +162,6 @@ export function PackagesPanel({ onOpenActivityLogs, onLogActivity }: Props) {
           onSubmit={handleSubmit}
         />
       )}
-    </section>
+    </>
   );
 }

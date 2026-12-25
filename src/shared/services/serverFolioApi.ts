@@ -1,4 +1,5 @@
 import { request } from './http';
+import type { Invoice } from './stayApi';
 
 export type FolioPayer = 'GUEST' | 'COMPANY';
 
@@ -33,12 +34,18 @@ export interface FolioDetail extends FolioSummary {
   lines: Array<FolioCharge & { id: string; reversible: boolean; postedBy: string; postedAt: string }>;
   pending: FolioCharge[];
   payments: FolioPayment[];
+  /** The numbered invoices of this folio, cancelled ones included. */
+  invoices: Invoice[];
 }
 
 const folioPath = (propertyId: string, folioId: string) => `/properties/${propertyId}/folios/${folioId}`;
 
 /** The folios of a server property (pms-backend billing module). Every action answers with the folio as it then stands. */
+/** A stay that ended with money owed, which a manager allowed. */
+export interface UnpaidStay { reservationId: string; bookingCode: string; guestName: string; balance: string; dueDate: string | null; reason: string; allowedBy: string }
+
 export const serverFolioApi = {
+  unpaid: (propertyId: string) => request<UnpaidStay[]>(`/properties/${propertyId}/reservations/unpaid`),
   list: (propertyId: string) => request<FolioSummary[]>(`/properties/${propertyId}/folios`),
   get: (propertyId: string, folioId: string) => request<FolioDetail>(folioPath(propertyId, folioId)),
   charge: (propertyId: string, folioId: string, body: { description: string; amount: number; idempotencyKey: string }) =>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import * as Lucide from 'lucide-react';
 import type { TaxAppliedOn, TaxCategoryRow, TaxComponent, TaxComponentCode, TaxSetupRuleInput, TaxSetupRuleRow, TaxSlab, TaxValueType } from '../../../../shared/services/taxSetupApi';
 import { Button, SelectField, TextArea, TextField } from '../../../../shared/components/ui/primitives';
-import { Field } from '../../../../shared/components/ui/controls';
+import { Field, RadioChoices } from '../../../../shared/components/ui/controls';
 import { Modal } from '../../../../shared/components/ui/overlays';
 
 const COMPONENT_CODES: TaxComponentCode[] = ['CGST', 'SGST'];
@@ -56,33 +56,24 @@ function SlabRow({
   onChange: (patch: Partial<TaxSlab>) => void;
   onRemove: () => void;
 }) {
-  const radioName = `${component}-${slab.id}`;
   return (
-    <li className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface p-3 md:grid-cols-[1fr_1fr_auto_1fr_auto] md:items-end">
-      <h4 className="col-span-full text-body font-bold text-ink">Slab {index + 1}</h4>
+    <li className="pms-panel grid grid-cols-2 gap-3 md:grid-cols-[1fr_1fr_auto_1fr_auto] md:items-end">
+      <h4 className="col-span-full text-body font-semibold text-ink">Slab {index + 1}</h4>
       <Field label="Amount start range">
         <TextField type="number" min={0} value={slab.from} onChange={(e) => onChange({ from: e.target.value })} aria-label={`${component} slab ${index + 1} start range`} />
       </Field>
       <Field label="End range">
         <TextField type="number" min={0} value={slab.to} onChange={(e) => onChange({ to: e.target.value })} aria-label={`${component} slab ${index + 1} end range`} />
       </Field>
-      <fieldset className="col-span-2 flex min-w-0 flex-col gap-1.5 md:col-span-1">
-        <legend className="pms-label mb-1.5">Tax value type</legend>
-        <div className="flex min-h-[34px] flex-wrap items-center gap-x-4 gap-y-1 md:min-h-[32px]">
-          {(['PERCENTAGE', 'FIXED'] as TaxValueType[]).map((type) => (
-            <label key={type} className="flex cursor-pointer items-center gap-1.5 text-body text-ink">
-              <input
-                type="radio"
-                name={radioName}
-                checked={slab.valueType === type}
-                onChange={() => onChange({ valueType: type })}
-                className="h-4 w-4 cursor-pointer accent-[var(--color-primary)]"
-              />
-              {type === 'PERCENTAGE' ? 'Percentage' : 'Fixed'}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <div className="col-span-2 min-w-0 md:col-span-1">
+        <RadioChoices<TaxValueType>
+          label="Tax value type"
+          value={slab.valueType}
+          onChange={(valueType) => onChange({ valueType })}
+          className="pms-radios-row"
+          options={[{ value: 'PERCENTAGE', title: 'Percentage' }, { value: 'FIXED', title: 'Fixed' }]}
+        />
+      </div>
       <Field label={slab.valueType === 'PERCENTAGE' ? 'Tax (%)' : 'Tax (amount)'}>
         <TextField type="number" min={0} step="0.01" value={slab.value} onChange={(e) => onChange({ value: e.target.value })} aria-label={`${component} slab ${index + 1} tax`} />
       </Field>
@@ -93,7 +84,7 @@ function SlabRow({
           onClick={onRemove}
           aria-label={`Remove ${component} slab ${index + 1}`}
           title={canRemove ? 'Remove slab' : 'A component needs at least one slab'}
-          icon={<Lucide.Trash2 size={14} />}
+          icon={<Lucide.Trash2 size={16} />}
         >
           <span className="md:hidden">Remove</span>
         </Button>
@@ -113,10 +104,10 @@ function ComponentCard({
     onChange({ ...component, slabs: component.slabs.map((s) => (s.id === id ? { ...s, ...patch } : s)) });
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-page/60 p-3 sm:p-4" aria-label={component.code}>
+    <section className="pms-panel pms-panel-sunken flex flex-col gap-2" aria-label={component.code}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Tax component">
-          <TextField value={component.code} readOnly className="font-bold" />
+          <TextField value={component.code} readOnly className="font-semibold" />
         </Field>
         <Field label="Tax applied on">
           <SelectField value={component.appliedOn} onChange={(e) => onChange({ ...component, appliedOn: e.target.value as TaxAppliedOn })}>
@@ -131,7 +122,7 @@ function ComponentCard({
 
       <div className="flex items-center justify-between gap-2">
         <p className="pms-label">Tax slabs</p>
-        <Button variant="secondary" icon={<Lucide.Plus size={14} />} onClick={() => onChange({ ...component, slabs: [...component.slabs, newSlab()] })}>
+        <Button variant="secondary" icon={<Lucide.Plus size={16} />} onClick={() => onChange({ ...component, slabs: [...component.slabs, newSlab()] })}>
           Add slab
         </Button>
       </div>
@@ -200,26 +191,26 @@ export function TaxRuleForm({
       open
       wide
       onClose={onClose}
-      title={rule ? 'Edit Tax Rule' : 'Add Tax Rule'}
+      title={rule ? 'Edit tax rule' : 'Add tax rule'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button variant="primary" disabled={saving || categories.length === 0} onClick={() => void submit()}>
-            {rule ? 'Save Changes' : 'Add Rule'}
+            {rule ? 'Save changes' : 'Add rule'}
           </Button>
         </>
       }
     >
       <form
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Name" required className="sm:col-span-2">
             <TextField autoFocus value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="e.g. GST on rooms" />
           </Field>
@@ -236,7 +227,7 @@ export function TaxRuleForm({
             label="Applicable tax category"
             required
             className="sm:col-span-2"
-            hint={categories.length === 0 ? 'Add a tax category first, then come back to create a rule.' : undefined}
+            hint={categories.length === 0 ? 'Add a tax category first, then come back to create a rule' : undefined}
           >
             <SelectField value={categoryId} disabled={categories.length === 0} onChange={(e) => setCategoryId(e.target.value)}>
               <option value="">Select a category</option>
@@ -249,8 +240,8 @@ export function TaxRuleForm({
           </Field>
         </div>
 
-        <div className="flex flex-col gap-3">
-          <p className="text-body font-bold text-ink">Tax components</p>
+        <div className="flex flex-col gap-2">
+          <p className="text-body font-semibold text-ink">Tax components</p>
           {components.map((component) => (
             <ComponentCard
               key={component.code}
@@ -261,7 +252,7 @@ export function TaxRuleForm({
         </div>
 
         {problem ? (
-          <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label font-medium text-danger-text">
+          <p role="alert" className="pms-notice pms-notice-danger font-medium">
             {problem}
           </p>
         ) : null}

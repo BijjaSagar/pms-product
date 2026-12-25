@@ -3,8 +3,8 @@ import * as Lucide from 'lucide-react';
 import { IconButton } from './primitives';
 
 /*
- * The shared filter card. Phones stack the inputs in two columns, and from the small breakpoint they
- * flow in one row that wraps only when the card is too narrow. Each input passes its own width
+ * The shared filter row, straight on the page above the list it filters. Phones stack the inputs in two columns, and from the small breakpoint they
+ * flow in one row that wraps only when the page is too narrow. Each input passes its own width
  * classes. The icon-only clear button sits at the start of the trailing group and the view switch
  * at its end.
  */
@@ -22,11 +22,10 @@ export function FilterToolbar({
   view?: ReactNode;
 }) {
   return (
-    <section className="pms-card p-3 sm:p-4" aria-label={ariaLabel}>
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+    <section aria-label={ariaLabel} className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
         {children}
         {(onClear || view) && (
-          <div className="col-span-2 flex items-center gap-2 sm:contents">
+          <div className={`col-span-2 items-center gap-2 sm:contents ${clearDisabled && !view ? 'hidden' : 'flex'}`}>
             {onClear && (
               <IconButton
                 variant="ghost"
@@ -35,15 +34,14 @@ export function FilterToolbar({
                 disabled={clearDisabled}
                 aria-label="Clear all filters"
                 title="Clear all filters"
-                className="shrink-0 disabled:opacity-40 sm:ml-auto"
+                className="shrink-0 disabled:opacity-40 max-sm:disabled:hidden"
               >
-                <Lucide.RotateCcw size={15} aria-hidden="true" />
+                <Lucide.RotateCcw size={16} aria-hidden="true" />
               </IconButton>
             )}
-            {view && <div className={`ml-auto shrink-0 ${onClear ? 'sm:ml-0' : 'sm:ml-auto'}`}>{view}</div>}
+            {view && <div className="ml-auto shrink-0">{view}</div>}
           </div>
         )}
-      </div>
     </section>
   );
 }

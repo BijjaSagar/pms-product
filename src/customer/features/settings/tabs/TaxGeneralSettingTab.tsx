@@ -5,11 +5,11 @@ import { useApiResource } from '../../../../shared/services/useApiResource';
 import { displayError } from '../../../../shared/services/errors';
 import { toast } from '../../../../shared/utils/toast';
 import { Button, TextField } from '../../../../shared/components/ui/primitives';
-import { Field } from '../../../../shared/components/ui/controls';
+import { Field, RadioChoices } from '../../../../shared/components/ui/controls';
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
 import { Card, CardTitle } from '../../../../shared/components/ui/display';
 import { ReadOnlyNotice, ToggleRow } from '../components/SettingsKit';
-import { SettingsHeader } from '../../../../shared/components/layout/SettingsLayout';
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
 
 const COMPUTATION_OPTIONS: { value: TaxComputation; label: string }[] = [
   {
@@ -18,17 +18,17 @@ const COMPUTATION_OPTIONS: { value: TaxComputation; label: string }[] = [
   },
   {
     value: 'OTA_VOUCHER',
-    label: 'Apply Taxes As Sent By OTA on their voucher without any change',
+    label: 'Apply taxes as sent by the OTA on its voucher, without any change',
   },
 ];
 
 type ToggleKey = 'enableSacCodes' | 'applyRoomSlabOnMeals' | 'applyRoomSlabOnExtraBed' | 'showPropertyGstNo';
 
 const TOGGLES: { key: ToggleKey; label: string }[] = [
-  { key: 'enableSacCodes', label: 'Enable SAC Codes' },
-  { key: 'applyRoomSlabOnMeals', label: 'Apply Room Taxes Slab On Meals' },
-  { key: 'applyRoomSlabOnExtraBed', label: 'Apply Room Taxes Slab On Extra Bed' },
-  { key: 'showPropertyGstNo', label: 'Show Property GST No.' },
+  { key: 'enableSacCodes', label: 'Enable SAC codes' },
+  { key: 'applyRoomSlabOnMeals', label: 'Apply room taxes slab on meals' },
+  { key: 'applyRoomSlabOnExtraBed', label: 'Apply room taxes slab on extra bed' },
+  { key: 'showPropertyGstNo', label: 'Show property GST number' },
 ];
 
 const SAC_PATTERN = /^\d{6}$/;
@@ -71,37 +71,28 @@ function GeneralTaxForm({
 
   return (
     <fieldset disabled={!canManage} className="m-0 min-w-0 border-0 p-0">
-      <div className="flex flex-col gap-5">
-        <SettingsHeader title="General Tax Setting" description="How tax is worked out on bookings and what is shown with it" />
+      <div className="pms-page">
+        <PageHeader title="General tax setting" subtitle="How tax is worked out on bookings and what is shown with it" />
         {!canManage ? <ReadOnlyNotice what="tax settings" /> : null}
 
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
+        <div className="pms-fill grid grid-cols-1 gap-3 xl:grid-cols-2">
           <Card className="min-w-0">
-            <CardTitle icon={Lucide.Calculator} title="Tax Calculation" />
-            <div role="radiogroup" aria-label="Tax calculation" className="flex flex-col gap-2.5">
-              {COMPUTATION_OPTIONS.map((option) => (
-                <label
-                  key={option.value}
-                  className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-border bg-surface p-3 transition-colors hover:bg-hover-surface has-[:checked]:border-primary/40 has-[:checked]:bg-primary/5 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-70"
-                >
-                  <input
-                    type="radio"
-                    name="tax-computation"
-                    checked={form.computation === option.value}
-                    onChange={() => setForm((prev) => ({ ...prev, computation: option.value }))}
-                    className="mt-0.5 h-4 w-4 flex-none cursor-pointer accent-[var(--color-primary)]"
-                  />
-                  <span className="min-w-0 text-body font-semibold leading-snug text-ink">{option.label}</span>
-                </label>
-              ))}
-            </div>
+            <CardTitle title="Tax calculation" />
+            <RadioChoices
+              cards
+              hideLabel
+              label="Tax calculation"
+              value={form.computation}
+              onChange={(computation) => setForm((prev) => ({ ...prev, computation }))}
+              options={COMPUTATION_OPTIONS.map((option) => ({ value: option.value, title: option.label }))}
+            />
           </Card>
 
           <Card className="min-w-0">
-            <CardTitle icon={Lucide.FileText} title="SAC Codes & Display" />
-            <div className="flex flex-col gap-3">
+            <CardTitle title="SAC codes & display" />
+            <div className="flex flex-col gap-2">
               <Field
-                label="SAC Room Code"
+                label="SAC room code"
                 error={sacInvalid ? 'Enter a 6-digit code, for example 996311.' : undefined}
               >
                 <TextField
@@ -125,7 +116,7 @@ function GeneralTaxForm({
         </div>
 
         {canManage ? (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-divider pt-4">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline pt-2">
             <Button variant="secondary" disabled={!dirty || saving} onClick={() => setForm(baseline)}>
               Discard
             </Button>
@@ -133,9 +124,9 @@ function GeneralTaxForm({
               variant="primary"
               disabled={!dirty || saving}
               onClick={() => void save()}
-              icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Save size={14} />}
+              icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : <Lucide.Save size={16} />}
             >
-              {saving ? 'Saving…' : 'Save Changes'}
+              {saving ? 'Saving…' : 'Save changes'}
             </Button>
           </div>
         ) : null}

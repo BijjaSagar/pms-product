@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react';
-import * as Lucide from 'lucide-react';
 import { mealPlanApi, type MealPlanDetails } from '../../../../shared/services/mealPlanApi';
 import { useApiResource } from '../../../../shared/services/useApiResource';
 import { displayError } from '../../../../shared/services/errors';
 import { toast } from '../../../../shared/utils/toast';
 import { TextField } from '../../../../shared/components/ui/primitives';
-import { Card, CardTitle, TableContainer } from '../../../../shared/components/ui/display';
+import { Card, TableContainer } from '../../../../shared/components/ui/display';
 import { TableStateRows } from '../../../../shared/components/feedback/Skeleton';
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../../shared/components/ui/table';
 
 type NameField = 'displayName' | 'shortDisplayName';
 
@@ -58,7 +59,7 @@ function EditableText({
       title={canEdit ? 'Double-click to edit' : undefined}
       onDoubleClick={canEdit ? () => setDraft(value) : undefined}
       onKeyDown={canEdit ? (e) => e.key === 'Enter' && setDraft(value) : undefined}
-      className={canEdit ? 'block cursor-text rounded px-1 py-0.5 hover:bg-muted-surface' : 'block px-1 py-0.5'}
+      className={canEdit ? 'block cursor-text rounded px-1 py-0.5 hover:bg-subtle' : 'block px-1 py-0.5'}
     >
       {value}
     </span>
@@ -81,27 +82,28 @@ export function MealPlansTab({ propertyId, canEdit }: { propertyId: string; canE
   };
 
   return (
-    <Card className="w-full max-w-3xl">
-      <CardTitle icon={Lucide.Utensils} title="Meal Plans" subtitle="How each meal plan is named" />
+    <div className="pms-page">
+      <PageHeader title="Meal plans" subtitle="How each meal plan is named. Double-click a name to change it" />
+      <Card>
       <TableContainer>
-        <table className="pms-table w-full text-left">
-          <thead>
-            <tr>
-              <th className="w-32">DISPLAY ORDER</th>
-              <th>CONSTANT NAME</th>
-              <th>DISPLAY NAME</th>
-              <th>SHORT DISPLAY NAME</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHeaderCell className="w-32">Display order</TableHeaderCell>
+              <TableHeaderCell>Constant name</TableHeaderCell>
+              <TableHeaderCell>Display name</TableHeaderCell>
+              <TableHeaderCell>Short display name</TableHeaderCell>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {resource.data ? (
               resource.data.map((loaded) => {
                 const plan = saved[loaded.code] ?? loaded;
                 return (
-                  <tr key={plan.code} className="border-b border-divider last:border-b-0">
-                    <td className="py-2 text-label text-ink-secondary">{plan.displayOrder}</td>
-                    <td className="py-2 text-label text-ink-secondary">{plan.code}</td>
-                    <td className="py-2 text-label font-medium text-ink">
+                  <TableRow key={plan.code} className="border-b border-hairline last:border-b-0">
+                    <TableCell className="text-ink-secondary">{plan.displayOrder}</TableCell>
+                    <TableCell className="text-ink-secondary">{plan.code}</TableCell>
+                    <TableCell className="font-medium text-ink">
                       <EditableText
                         value={plan.displayName}
                         label={`Display name of ${plan.code}`}
@@ -109,8 +111,8 @@ export function MealPlansTab({ propertyId, canEdit }: { propertyId: string; canE
                         canEdit={canEdit}
                         onSave={(next) => rename(plan.code, 'displayName', next)}
                       />
-                    </td>
-                    <td className="py-2 text-label font-medium text-ink">
+                    </TableCell>
+                    <TableCell className="font-medium text-ink">
                       <EditableText
                         value={plan.shortDisplayName}
                         label={`Short display name of ${plan.code}`}
@@ -118,19 +120,17 @@ export function MealPlansTab({ propertyId, canEdit }: { propertyId: string; canE
                         canEdit={canEdit}
                         onSave={(next) => rename(plan.code, 'shortDisplayName', next)}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })
             ) : (
-              <TableStateRows cols={4} loading={resource.loading} error={resource.error} empty="No records yet." />
+              <TableStateRows cols={4} loading={resource.loading} error={resource.error} empty="No records yet" />
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </TableContainer>
-      <p className="mt-4 text-label font-bold text-ink">
-        *You may change Meal plan Short Name and Display Name by double clicking on the corresponding text.
-      </p>
-    </Card>
+      </Card>
+    </div>
   );
 }

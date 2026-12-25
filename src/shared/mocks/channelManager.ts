@@ -1,5 +1,5 @@
 import { BUSINESS_DATE } from './catalog';
-import { shiftDate } from '../utils/date';
+import { shiftDate, showDay, showRange } from '../utils/date';
 
 export { BUSINESS_DATE, shiftDate };
 import type { Channel, ChannelBooking, ChannelLog, ChannelPerformance, InventoryDate, InventoryRow, RateMapping, SyncSettings } from '../types/channelManager';
@@ -101,14 +101,9 @@ export function buildInventoryDates(startDate: string, count = 15): InventoryDat
 }
 
 export function formatDateRange(startDate: string, endDate: string): string {
-  const start = new Date(`${startDate}T12:00:00Z`);
-  const end = new Date(`${endDate}T12:00:00Z`);
-  const first = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  const last = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-  return `${first} – ${last}`;
+  return showRange(startDate, endDate);
 }
 
 export function formatStayDates(checkIn: string, checkOut: string): string {
-  const format = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  return `${format(checkIn)} – ${format(checkOut)}`;
+  return `${showDay(checkIn)} – ${showDay(checkOut)}`;
 }

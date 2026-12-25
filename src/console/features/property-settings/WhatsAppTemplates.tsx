@@ -3,6 +3,7 @@ import * as Lucide from 'lucide-react';
 import { CardSkeleton } from '../../../shared/components/feedback/Skeleton';
 import { Field } from '../../../shared/components/ui/controls';
 import { Badge, Card, CardTitle, TableContainer } from '../../../shared/components/ui/display';
+import { EmptyNote } from '../../../shared/components/ui/ops';
 import { Modal } from '../../../shared/components/ui/overlays';
 import { Button, IconButton, SelectField, TextArea, TextField } from '../../../shared/components/ui/primitives';
 import { displayError } from '../../../shared/services/errors';
@@ -11,6 +12,7 @@ import { TEMPLATE_STATUSES, whatsappApi } from '../../../shared/services/whatsap
 import type { TemplateStatus, WhatsappTemplate } from '../../../shared/services/whatsappApi';
 import { toast } from '../../../shared/utils/toast';
 import type { BadgeTone } from '../../../shared/utils/status';
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '../../../shared/components/ui/table';
 
 const STATUS_TONE: Record<TemplateStatus, BadgeTone> = { DRAFT: 'neutral', SUBMITTED: 'info', APPROVED: 'success', REJECTED: 'danger' };
 const STATUS_LABEL: Record<TemplateStatus, string> = { DRAFT: 'Draft', SUBMITTED: 'Submitted', APPROVED: 'Approved', REJECTED: 'Rejected' };
@@ -48,19 +50,19 @@ function TemplateDialog({ propertyId, propertyName, template, onClose, onSaved }
       wide
       onClose={onClose}
       title={template ? 'Edit template' : 'Add a template'}
-      subtitle="Checked against WhatsApp's template rules when you save."
+      subtitle="Checked against WhatsApp's template rules when you save"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={14} className="animate-spin" /> : <Lucide.Check size={14} />}>
+          <Button variant="primary" onClick={() => void save()} disabled={saving} icon={saving ? <Lucide.Loader2 size={16} className="animate-spin" /> : undefined}>
             {saving ? 'Saving…' : template ? 'Save changes' : 'Add template'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 py-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-2 gap-y-2 py-2 sm:grid-cols-2">
         {template ? (
           <p className="text-label text-ink-secondary sm:col-span-2">{template.scope === 'platform' ? 'A platform default: every property starts from it.' : `This property's own template, replacing the default for ${propertyName}.`}</p>
         ) : (
@@ -71,13 +73,13 @@ function TemplateDialog({ propertyId, propertyName, template, onClose, onSaved }
             </SelectField>
           </Field>
         )}
-        <Field label="Event" required hint="What sends it, like booking-confirmed.">
+        <Field label="Event" required hint="What sends it, like booking-confirmed">
           <TextField value={event} maxLength={40} autoComplete="off" onChange={(e) => setEvent(e.target.value)} disabled={saving} />
         </Field>
-        <Field label="Language" required hint="Like en or en_US.">
+        <Field label="Language" required hint="Like en or en_US">
           <TextField value={language} maxLength={10} autoComplete="off" onChange={(e) => setLanguage(e.target.value)} disabled={saving} />
         </Field>
-        <Field label="Template name at WhatsApp" required hint="Lowercase letters, digits and underscores.">
+        <Field label="Template name at WhatsApp" required hint="Lowercase letters, digits and underscores">
           <TextField value={name} maxLength={512} autoComplete="off" onChange={(e) => setName(e.target.value)} disabled={saving} />
         </Field>
         <Field label="Approval status">
@@ -89,15 +91,15 @@ function TemplateDialog({ propertyId, propertyName, template, onClose, onSaved }
             ))}
           </SelectField>
         </Field>
-        <Field label="Message text" required hint="Use {{1}}, {{2}} for guest details. It cannot start or end with one." className="sm:col-span-2">
+        <Field label="Message text" required hint="Use {{1}}, {{2}} for guest details. It cannot start or end with one" className="sm:col-span-2">
           <TextArea rows={5} value={body} maxLength={2000} onChange={(e) => setBody(e.target.value)} disabled={saving} />
-          <span className="mt-1 block text-right text-micro text-ink-muted">{body.length} / 1024</span>
+          <span className="mt-1 block text-right text-label text-ink-secondary">{body.length} / 1024</span>
         </Field>
-        <Field label="WhatsApp's template id" hint="Once WhatsApp has approved it." className="sm:col-span-2">
+        <Field label="WhatsApp's template id" hint="Once WhatsApp has approved it" className="sm:col-span-2">
           <TextField value={providerTemplateId} maxLength={100} autoComplete="off" onChange={(e) => setProviderTemplateId(e.target.value)} disabled={saving} />
         </Field>
         {error ? (
-          <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg p-3 text-label text-danger-text sm:col-span-2">
+          <p role="alert" className="pms-notice pms-notice-danger sm:col-span-2">
             {error}
           </p>
         ) : null}
@@ -115,11 +117,10 @@ export function WhatsAppTemplates({ propertyId, propertyName }: { propertyId: st
   return (
     <Card>
       <CardTitle
-        title="Message Templates"
-        subtitle="Each event has a platform default; a property can use its own instead."
-        icon={Lucide.FileText}
+        title="Message templates"
+        subtitle="Each event has a platform default; a property can use its own instead"
         action={
-          <Button variant="primary" onClick={() => setDialog({ template: null })} icon={<Lucide.Plus size={14} />}>
+          <Button variant="secondary" onClick={() => setDialog({ template: null })} icon={<Lucide.Plus size={16} />}>
             Add template
           </Button>
         }
@@ -127,56 +128,54 @@ export function WhatsAppTemplates({ propertyId, propertyName }: { propertyId: st
       {!list && templates.loading ? (
         <CardSkeleton lines={4} label="Loading templates" />
       ) : templates.error && !list ? (
-        <div role="alert" className="flex flex-col items-start gap-3 py-3 text-body text-danger-text">
+        <div role="alert" className="flex flex-col items-start gap-2 py-2 text-body text-danger-text">
           <span>Could not load the templates: {templates.error}</span>
-          <Button variant="secondary" onClick={templates.refresh} icon={<Lucide.RefreshCw size={14} />}>
+          <Button variant="secondary" onClick={templates.refresh} icon={<Lucide.RefreshCw size={16} />}>
             Try again
           </Button>
         </div>
       ) : list && list.length === 0 ? (
-        <p className="py-3 text-body text-ink-secondary">No templates yet. Add one for each message you want to send.</p>
+        <EmptyNote>No templates yet. Add one for each message you want to send</EmptyNote>
       ) : list ? (
-        <div className={templates.loading ? 'opacity-60' : ''} aria-busy={templates.loading}>
-          <TableContainer>
-            <table className="pms-table w-full text-left">
-              <thead>
-                <tr>
-                  <th>EVENT</th>
-                  <th>LANGUAGE</th>
-                  <th>APPLIES TO</th>
-                  <th>STATUS</th>
-                  <th className="text-right">ACTION</th>
-                </tr>
-              </thead>
-              <tbody>
+        <TableContainer busy={templates.loading}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>Event</TableHeaderCell>
+                  <TableHeaderCell>Language</TableHeaderCell>
+                  <TableHeaderCell>Applies to</TableHeaderCell>
+                  <TableHeaderCell>Status</TableHeaderCell>
+                  <TableHeaderCell className="text-right">Action</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {list.map((template) => (
-                  <tr key={template.id}>
-                    <td>
-                      <span className="block text-label font-semibold text-ink">{template.event}</span>
-                      <span className="block text-micro text-ink-secondary">{template.name}</span>
-                    </td>
-                    <td className="text-label text-ink-secondary">{template.language}</td>
-                    <td>
-                      <Badge tone={template.scope === 'property' ? 'info' : 'neutral'} size="sm">
+                  <TableRow key={template.id}>
+                    <TableCell>
+                      <span className="block font-medium text-ink">{template.event}</span>
+                      <span className="block text-label text-ink-secondary">{template.name}</span>
+                    </TableCell>
+                    <TableCell className="text-ink-secondary">{template.language}</TableCell>
+                    <TableCell>
+                      <Badge tone={template.scope === 'property' ? 'info' : 'neutral'}>
                         {template.scope === 'property' ? propertyName : 'Every property'}
                       </Badge>
-                    </td>
-                    <td>
-                      <Badge tone={STATUS_TONE[template.status]} size="sm">
+                    </TableCell>
+                    <TableCell>
+                      <Badge tone={STATUS_TONE[template.status]}>
                         {STATUS_LABEL[template.status]}
                       </Badge>
-                    </td>
-                    <td className="text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <IconButton title={`Edit ${template.event}`} aria-label={`Edit ${template.event} (${template.language})`} onClick={() => setDialog({ template })}>
-                        <Lucide.Pencil size={14} />
+                        <Lucide.Pencil size={16} />
                       </IconButton>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableContainer>
-        </div>
       ) : null}
 
       {dialog ? (

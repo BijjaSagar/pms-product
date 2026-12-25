@@ -18,6 +18,11 @@ export interface RatePlan {
   description: string;
   mealPlan: string;
   cancellationPolicy: string;
+  /** Kept only on the server: undefined for a demonstration hotel. */
+  advanceRule?: 'NONE' | 'FIRST_NIGHT' | 'PERCENT' | 'FULL' | null;
+  advancePercent?: number | null;
+  refundable?: boolean;
+  deskOffer?: boolean;
   adjustmentPct: number;
 }
 

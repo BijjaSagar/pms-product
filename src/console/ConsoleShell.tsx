@@ -23,8 +23,10 @@ import { rmTaskApi } from '../shared/services/rmTaskApi';
 import { ticketApi } from '../shared/services/ticketApi';
 import { ConsoleHeader } from './layout/ConsoleHeader';
 import { ConsoleSidebar } from './layout/ConsoleSidebar';
-import { CONSOLE_NAMES, consoleTitle } from './layout/consoleNav';
+import { CONSOLE_NAMES, consoleNav, consoleTitle } from './layout/consoleNav';
 import type { ConsoleView } from './layout/consoleNav';
+import { AppFooter, SkipLink } from '../shared/components/layout/Rail';
+import { PageHeader } from '../shared/components/layout/PageHeader';
 
 /**
  * Where the Super Super Admin, Relationship Managers and owners land after signing in: a dashboard, and the
@@ -105,9 +107,7 @@ export function ConsoleShell() {
 
   return (
     <div className="pms-app-shell flex h-dvh min-h-0 bg-page text-ink">
-      <a href="#console-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[70] focus:rounded-control focus:border focus:px-4 focus:py-2 focus:text-body focus:font-semibold bg-surface border-border text-ink">
-        Skip to main content
-      </a>
+      <SkipLink to="console-main" />
       <ConsoleSidebar
         role={role}
         active={view}
@@ -118,9 +118,10 @@ export function ConsoleShell() {
         badges={{ approvals: waiting.data?.pendingApprovals ?? 0, tickets: attention, support: attention, tasks: openTasks }}
       />
       <div className="pms-app-column flex min-h-0 min-w-0 flex-1 flex-col bg-page">
-        <ConsoleHeader role={role} title={consoleTitle(role, view)} onMenu={() => setNavOpen(true)} onOpenThemes={() => setSwatcherOpen(true)} />
+        <ConsoleHeader role={role} onMenu={() => setNavOpen(true)} onOpenThemes={() => setSwatcherOpen(true)} />
         <div ref={scrollRef} data-app-scroll className="pms-app-scroll flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto">
-          <main id="console-main" tabIndex={-1} key={view} className="pms-animate-fade-in mx-auto w-full max-w-[1600px] flex-1 bg-page px-4 py-4 lg:px-6 lg:py-6 2xl:max-w-[1760px]">
+          <main id="console-main" tabIndex={-1} key={view} className="pms-animate-fade-in mx-auto w-full flex-1 bg-page p-3 sm:p-4">
+            {view === 'overview' ? <div className="mb-3"><PageHeader title={consoleTitle(role, view)} subtitle={consoleNav(role).find((item) => item.id === view)?.hint} /></div> : null}
             {view === 'overview' ? <ConsoleDashboard go={go} /> : null}
             {view === 'users' && role === 'SUPER_ADMIN' ? <UsersPage /> : null}
             {view === 'owners' && role === 'RM' ? <OwnersPage /> : null}
@@ -142,11 +143,7 @@ export function ConsoleShell() {
             {view === 'otas' && role === 'SUPER_ADMIN' ? <OtaChannelsAdmin /> : null}
             {view === 'activity' ? <ActivityLogPage /> : null}
           </main>
-          <footer className="border-t border-border bg-surface px-4 py-3.5 lg:px-6">
-            <p className="tnum mx-auto w-full max-w-[1600px] text-label font-normal text-ink-secondary 2xl:max-w-[1760px]">
-              Hotel PMX · {CONSOLE_NAMES[role].console}
-            </p>
-          </footer>
+          <AppFooter>Hotel PMX · {CONSOLE_NAMES[role].console}</AppFooter>
         </div>
       </div>
       <ErrorBoundary

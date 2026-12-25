@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { FilterChip } from '../shared/components/ui/controls';
 import { Button } from '../shared/components/ui/primitives';
 import { useAuth } from '../shared/features/auth/AuthContext';
 import { usePos } from './posContext';
-import { minutesSince, type TicketStatus } from './posData';
+import { minutesSince, waited, type TicketStatus } from './posData';
+import { Card, CardTitle, Badge } from '../shared/components/ui/display';
+import { EmptyNote, FilterChips } from '../shared/components/ui/ops';
 
 const COLUMNS: { status: TicketStatus; title: string; action: string }[] = [
   { status: 'new', title: 'New', action: 'Start' },
@@ -29,43 +30,35 @@ export function PosKitchenPage() {
   const mine = tickets.filter((ticket) => stationId === 'all' || ticket.stationId === stationId);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Station">
-        {[{ id: 'all', name: 'All stations' }, ...stations].map((station) => (
-          <FilterChip key={station.id} active={stationId === station.id} onClick={() => setStationId(station.id)}>
-            {station.name}
-          </FilterChip>
-        ))}
-      </div>
-      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-3">
+    <div className="pms-page">
+      <FilterChips label="Station" value={stationId} onChange={setStationId} options={[{ id: 'all', label: 'All stations' }, ...stations.map(({ id, name }) => ({ id, label: name }))]} />
+      <div className="pms-fill grid grid-cols-1 gap-3 md:grid-cols-3">
         {COLUMNS.map((column) => {
           const list = mine.filter((ticket) => ticket.status === column.status);
           return (
-            <section key={column.status} className="pms-card p-3" aria-label={column.title}>
-              <h2 className="flex justify-between border-b border-divider pb-2 text-title font-bold tracking-tight text-ink">
-                {column.title} <span className="tnum rounded-full bg-primary/10 px-2 text-label text-primary">{list.length}</span>
-              </h2>
-              <ul className="mt-3 flex flex-col gap-3">
+            <Card key={column.status}>
+              <CardTitle title={column.title} badge={<Badge tone="neutral">{list.length}</Badge>} />
+              <ul className="flex flex-col gap-2" aria-label={column.title}>
                 {list.map((ticket) => {
                   const minutes = minutesSince(ticket.at);
                   return (
-                    <li key={ticket.id} className="overflow-hidden rounded-xl border border-border bg-surface">
-                      <p className={`flex justify-between border-b px-3 py-2 text-title font-bold ${ageTone(minutes)}`}>
-                        {ticket.table} <span className="tnum text-label">{minutes} min</span>
+                    <li key={ticket.id} className="overflow-hidden rounded-control border border-border bg-surface">
+                      <p className={`flex items-center justify-between gap-2 border-b px-3 py-1 text-title font-semibold ${ageTone(minutes)}`}>
+                        {ticket.table} <span className="tnum text-label font-medium">{waited(minutes)}</span>
                       </p>
-                      <div className="p-3">
-                        <p className="text-micro font-bold text-ink-muted">{stations.find((station) => station.id === ticket.stationId)?.name}</p>
-                        {ticket.note && <p className="mt-1 text-label font-semibold text-warning-text">{ticket.note}</p>}
-                        <ul className="my-2 text-body text-ink">
+                      <div className="px-3 py-2">
+                        <p className="text-label text-ink-secondary">{stations.find((station) => station.id === ticket.stationId)?.name}</p>
+                        {ticket.note && <p className="mt-1 text-label font-medium text-warning-text">{ticket.note}</p>}
+                        <ul className="mb-2 mt-1 flex flex-col gap-1 text-body text-ink">
                           {ticket.items.map((item, index) => (
                             <li key={`${item.name}-${index}`}>
-                              <span className="tnum font-bold">{item.qty} ×</span> {item.name}
+                              <span className="tnum font-semibold">{item.qty} ×</span> {item.name}
                               {item.note && <span className="block text-label text-warning-text">{item.note}</span>}
                             </li>
                           ))}
                         </ul>
                         {can('kitchen.manage') && (
-                          <Button variant="primary" className="min-h-11 w-full" onClick={() => advance(ticket.id)}>
+                          <Button variant="secondary" className="w-full" onClick={() => advance(ticket.id)}>
                             {column.action}
                           </Button>
                         )}
@@ -73,9 +66,9 @@ export function PosKitchenPage() {
                     </li>
                   );
                 })}
-                {list.length === 0 && <li className="py-4 text-center text-label text-ink-muted">Nothing here.</li>}
+                {list.length === 0 && <li><EmptyNote>Nothing here</EmptyNote></li>}
               </ul>
-            </section>
+            </Card>
           );
         })}
       </div>

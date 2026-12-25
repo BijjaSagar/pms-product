@@ -78,6 +78,12 @@ export interface Reservation {
   total: number;
   taxAmount?: number;
   paid: number;
+  /** What is left to pay; negative when the hotel owes the guest. */
+  balance: number;
+  /** The step that can still be taken back today, e.g. "check-in". */
+  undoable?: string | null;
+  /** How a cancelled or no-show booking was closed. */
+  closing?: { at: string; by: string | null; reason: string | null; charge: string; tax: string } | null;
   nightlyRate: number;
   channel: string;
   ratePlan: string;

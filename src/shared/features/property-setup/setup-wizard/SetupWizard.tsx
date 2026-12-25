@@ -132,19 +132,19 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
   };
 
   return (
-    <div className={`flex h-dvh flex-col bg-surface text-ink ${BODY}`}>
-      <header className="flex h-14 flex-none items-center justify-between gap-3 border-b border-border bg-white/80 px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Lucide.Compass size={17} aria-hidden="true" />
+    <div className={`flex h-dvh flex-col bg-page text-ink ${BODY}`}>
+      <header className="flex h-16 flex-none items-center justify-between gap-2 border-b border-border bg-surface px-3 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex items-center gap-2">
+            <span className="flex h-8 w-8 flex-none items-center justify-center rounded-control bg-primary text-primary-foreground">
+              <Lucide.Hotel size={16} aria-hidden="true" />
             </span>
-            <span className={`text-[16px] font-semibold tracking-tight text-ink ${HEADING}`}>Hotel PMX</span>
+            <span className={`text-title font-semibold text-ink ${HEADING}`}>Hotel PMX</span>
           </span>
-          <span aria-hidden="true" className="h-5 w-px bg-border" />
-          <span className="truncate text-[14px] text-ink-secondary">Add a property</span>
+          <span aria-hidden="true" className="h-5 w-px bg-border max-xs:hidden" />
+          <span className="truncate text-body text-ink-secondary max-xs:hidden">Add a property</span>
         </div>
-        {exitAction}
+        <div className="flex-none">{exitAction}</div>
       </header>
 
       <SetupStepBar steps={SETUP_STEPS} step={step} reached={reached} onJump={(next) => !saving && goTo(next)} />
@@ -161,13 +161,13 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Only this area scrolls; the header, step bar, folio and footer stay put. */}
-          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
-            <div className="mx-auto w-full max-w-[860px]">
+          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4">
+            <div className="w-full">
               <p className={EYEBROW}>
                 Step {step + 1} of {SETUP_STEPS.length}
               </p>
-              <h1 className={`mt-1 text-[22px] font-semibold tracking-[-0.03em] text-ink ${HEADING}`}>{SETUP_STEPS[step]}</h1>
-              <p className="mb-4 mt-1 text-[14px] text-ink-secondary">{STEP_HINTS[step]}</p>
+              <h1 className={`mt-1 text-disp3 font-semibold text-ink ${HEADING}`}>{SETUP_STEPS[step]}</h1>
+              <p className="mb-2 mt-1 text-body text-ink-secondary">{STEP_HINTS[step]}</p>
 
               {step === 0 && (
                 <PropertyStep value={property} onChange={(patch) => setProperty((p) => ({ ...p, ...patch }))} errors={tried ? errors : {}} />
@@ -178,7 +178,7 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
               )}
 
               {failure && (
-                <div role="alert" className="mt-3 flex items-start gap-2 rounded-2xl border border-danger-border bg-danger-bg px-4 py-2.5 text-[13px] font-medium text-danger-text">
+                <div role="alert" className="pms-notice pms-notice-danger mt-2 flex items-start gap-2 font-medium">
                   <Lucide.AlertCircle size={16} className="mt-px flex-none" aria-hidden="true" />
                   <span>{failure}</span>
                 </div>
@@ -186,29 +186,29 @@ export function SetupWizard({ ownerId, exitAction, onDone }: SetupWizardProps) {
             </div>
           </div>
 
-          <footer className="flex flex-none items-center justify-between gap-3 border-t border-border bg-white/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
-            <Button variant="ghost" disabled={step === 0 || saving} onClick={() => goTo(step - 1)} icon={<Lucide.ArrowLeft size={14} />}>
+          <footer className="flex flex-none items-center justify-between gap-2 border-t border-border bg-surface px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-4">
+            <Button variant="ghost" disabled={step === 0 || saving} onClick={() => goTo(step - 1)} icon={<Lucide.ArrowLeft size={16} />}>
               Back
             </Button>
             {step === 0 && (
               <Button variant="primary" className="max-sm:flex-1" onClick={toCategories}>
-                Continue <Lucide.ArrowRight size={14} />
+                Continue <Lucide.ArrowRight size={16} />
               </Button>
             )}
             {step === 1 && (
               <Button variant="primary" className="max-sm:flex-1" onClick={toFloors}>
-                Continue <Lucide.ArrowRight size={14} />
+                Continue <Lucide.ArrowRight size={16} />
               </Button>
             )}
             {step === 2 && (
               <Button variant="primary" className="max-sm:flex-1" onClick={() => void submit()} disabled={saving}>
                 {saving ? (
                   <>
-                    <Lucide.Loader2 size={14} className="animate-spin" /> Submitting…
+                    <Lucide.Loader2 size={16} className="animate-spin" /> Submitting…
                   </>
                 ) : (
                   <>
-                    Submit for approval <Lucide.Send size={14} />
+                    Submit for approval <Lucide.Send size={16} />
                   </>
                 )}
               </Button>

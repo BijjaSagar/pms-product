@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import * as Lucide from 'lucide-react';
 import {
   propertyPolicyApi,
   type PropertyPolicyDetails,
@@ -13,8 +12,9 @@ import { Field } from '../../../../shared/components/ui/controls';
 import { Card, CardTitle } from '../../../../shared/components/ui/display';
 import { PanelLoadState } from '../../../../shared/components/feedback/Skeleton';
 import { ReadOnlyNotice, ToggleRow } from '../components/SettingsKit';
-import { SettingsHeader, UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
+import { UnsavedBar } from '../../../../shared/components/layout/SettingsLayout';
 import { SmokingPolicyPicker } from '../components/SmokingPolicyPicker';
+import { PageHeader } from '../../../../shared/components/layout/PageHeader';
 
 const MAX_TEXT = 2000;
 
@@ -79,17 +79,17 @@ function PoliciesForm({ propertyId, policy, canEdit }: { propertyId: string; pol
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <SettingsHeader title="Policies" description="Guest-facing terms, smoking policy and the checks done at arrival" />
+    <div className="pms-page">
+      <PageHeader title="Policies" subtitle="Guest-facing terms, smoking policy and the checks done at arrival" />
       {!canEdit ? <ReadOnlyNotice what="policies" /> : null}
 
       {/* A disabled fieldset disables every input inside it for non-administrators. */}
       <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
-        <div className="flex flex-col gap-5">
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
+        <div className="pms-page">
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             <Card>
-              <CardTitle icon={Lucide.FileText} title="Booking & Cancellation" subtitle="Terms applied on confirmed bookings" />
-              <div className="flex flex-col gap-4">
+              <CardTitle title="Booking & cancellation" subtitle="Terms applied on confirmed bookings" />
+              <div className="flex flex-col gap-2">
                 {TEXTS.map(({ key, label, placeholder }) => (
                   <Field key={key} label={label}>
                     <TextArea
@@ -105,8 +105,8 @@ function PoliciesForm({ propertyId, policy, canEdit }: { propertyId: string; pol
             </Card>
 
             <Card>
-              <CardTitle icon={Lucide.ShieldCheck} title="Stay Rules & Check-in" subtitle="Standard verification procedures" />
-              <div className="flex flex-col gap-2.5">
+              <CardTitle title="Stay rules & check-in" subtitle="Standard verification procedures" />
+              <div className="flex flex-col gap-2">
                 {STAY_RULES.map(({ key, label, description }) => (
                   <ToggleRow
                     key={key}
@@ -121,7 +121,7 @@ function PoliciesForm({ propertyId, policy, canEdit }: { propertyId: string; pol
           </div>
 
           <Card>
-            <CardTitle icon={Lucide.CigaretteOff} title="Smoking Policy" subtitle="The policy that applies to your rooms" />
+            <CardTitle title="Smoking policy" subtitle="The policy that applies to your rooms" />
             <SmokingPolicyPicker
               value={form.smokingPolicy}
               disabled={!canEdit || saving}

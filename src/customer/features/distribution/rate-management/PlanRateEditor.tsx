@@ -21,9 +21,9 @@ interface Props {
   onSaved: (channel: SalesChannel) => void;
 }
 
-const HEAD = 'border border-border bg-muted-surface px-3 py-2 text-left font-semibold text-ink';
-const CELL = 'border border-border px-3 py-1 text-ink-secondary';
-const RATE_INPUT = inputClass('tnum min-h-[34px] w-full min-w-[84px] md:min-h-[32px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none');
+const HEAD = 'border border-border bg-subtle px-2 py-2 text-left font-medium text-ink';
+const CELL = 'border border-border px-2 py-1 text-ink-secondary';
+const RATE_INPUT = inputClass('tnum min-h-(--control-h) w-full min-w-[84px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none');
 const DAYS: RateWeekDay[] = WEEK_DAYS as RateWeekDay[];
 
 function applyEdits(categories: ChannelCategoryRates[], channel: SalesChannel, edits: Record<string, number>): ChannelCategoryRates[] {
@@ -104,20 +104,20 @@ export function PlanRateEditor({ plan, onBack, onEditPlan, onSaved }: Props) {
   };
 
   return (
-    <section className="flex min-w-0 flex-col gap-3" aria-labelledby="plan-rates-title">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="flex min-w-0 flex-col gap-2" aria-labelledby="plan-rates-title">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <IconButton variant="ghost" type="button" onClick={onBack} aria-label="Back to plans" title="Back to plans">
             <Lucide.ArrowLeft size={16} />
           </IconButton>
-          <h2 id="plan-rates-title" className="truncate text-title font-bold text-ink">{plan.name}</h2>
+          <h2 id="plan-rates-title" className="truncate text-title font-semibold text-ink">{plan.name}</h2>
           <span role="img" aria-label={`Colour ${plan.color}`} className="h-5 w-5 flex-none rounded" style={{ background: plan.color }} />
           <IconButton variant="ghost" type="button" onClick={onEditPlan} aria-label={`Edit ${plan.name} details`} title="Edit name and colour">
-            <Lucide.Pencil size={15} />
+            <Lucide.Pencil size={16} />
           </IconButton>
         </div>
         <Button variant="primary" type="button" disabled={!dirty || saving} onClick={() => { void handleSave(); }}>
-          <Lucide.Check size={14} /> {saving ? 'Saving…' : 'Save rates'}
+          <Lucide.Check size={16} /> {saving ? 'Saving…' : 'Save rates'}
         </Button>
       </div>
 
@@ -127,18 +127,18 @@ export function PlanRateEditor({ plan, onBack, onEditPlan, onSaved }: Props) {
         panelId="plan-rates-panel"
         active={channel}
         onChange={setChannel}
-        tabs={SALES_CHANNELS.map((id) => ({ id, label: id }))}
+        tabs={SALES_CHANNELS.map((id) => ({ id, label: id === 'BookingEngine' ? 'Booking engine' : id }))}
       />
 
-      <div id="plan-rates-panel" role="tabpanel" aria-labelledby={`plan-rates-tab-${channel}`} className="flex min-w-0 flex-col gap-3">
-        <Checkbox label="Day wise Breakup" checked={dayWise} onChange={(event) => setDayWise(event.target.checked)} />
+      <div id="plan-rates-panel" role="tabpanel" aria-labelledby={`plan-rates-tab-${channel}`} className="flex min-w-0 flex-col gap-2">
+        <Checkbox label="Price each day separately" checked={dayWise} onChange={(event) => setDayWise(event.target.checked)} />
         {saveError && <p role="alert" className="text-label text-danger-text">{saveError}</p>}
         {ratesResource.error ? (
           <p role="alert" className="text-label text-danger-text">Could not load {channel} rates: {ratesResource.error}</p>
         ) : ratesResource.data === null ? (
-          <p className="text-label text-ink-muted">Loading {channel} rates…</p>
+          <p className="text-label text-ink-secondary">Loading {channel} rates…</p>
         ) : categories.length === 0 ? (
-          <p className="text-label text-ink-muted">No room categories found.</p>
+          <p className="text-label text-ink-secondary">No room categories found.</p>
         ) : (
           <div className="grid grid-cols-12">
             <div className={`pms-table-scroll min-w-0 ${dayWise ? 'col-span-12' : 'col-span-12 lg:col-span-6'}`}>
@@ -146,7 +146,7 @@ export function PlanRateEditor({ plan, onBack, onEditPlan, onSaved }: Props) {
                 <thead>
                   <tr>
                     <th className={HEAD}>Category</th>
-                    {showMealPlans && <th className={HEAD}>Meal Plan</th>}
+                    {showMealPlans && <th className={HEAD}>Meal plan</th>}
                     <th className={HEAD}>Occupancy</th>
                     {columns.map((column) => <th key={column} className={HEAD}>{column}</th>)}
                   </tr>

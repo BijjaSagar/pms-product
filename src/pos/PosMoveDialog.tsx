@@ -46,34 +46,33 @@ export function MoveTableDialog({ table, onMoved, onClose }: { table: PosTable; 
         </>
       }
     >
-      <div className="flex flex-col gap-3 py-2">
+      <div className="flex flex-col gap-2 py-2">
         <p className="text-label text-ink-secondary">
           {offered.some((entry) => !isOurs(entry)) || merged
             ? 'Pick every table the guests will sit at. The whole order moves there, and the tables they leave become free.'
             : 'No other table is free in this outlet. To share a table that has guests, merge them instead.'}
         </p>
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {offered.map((entry) => {
             const on = picked.includes(entry.id);
             return (
               <li key={entry.id}>
-                <button
-                  type="button"
+                <Button variant="bare"
                   aria-pressed={on}
                   disabled={busy}
                   onClick={() => setPicked((all) => (on ? all.filter((id) => id !== entry.id) : [...all, entry.id]))}
-                  className={`flex h-full w-full cursor-pointer flex-col items-center gap-1 rounded-lg border p-3 text-label ${on ? 'border-primary bg-primary/10' : 'border-border hover:border-primary'}`}
+                  className={`flex h-full w-full flex-col items-center gap-1 pms-choice ${on ? 'is-on' : ''}`}
                 >
-                  <span className="max-w-full break-words text-title font-bold text-ink">{entry.name}</span>
+                  <span className="max-w-full break-words text-title font-semibold text-ink">{entry.name}</span>
                   <span className="text-ink-secondary">{entry.seats} seats</span>
-                  {isOurs(entry) && <span className="font-semibold text-ink-secondary">Sitting here now</span>}
-                </button>
+                  {isOurs(entry) && <span className="font-medium text-ink-secondary">Sitting here now</span>}
+                </Button>
               </li>
             );
           })}
         </ul>
         {chosen.length > 0 && (
-          <p className="text-label font-semibold text-ink">
+          <p className="text-label font-medium text-ink">
             {same ? 'The guests are already at these tables.' : `${placeOf(table)} (${seatsOf(table)} seats) → ${names} (${seats} seats)`}
           </p>
         )}
