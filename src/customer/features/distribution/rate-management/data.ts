@@ -90,6 +90,11 @@ export const SALES_CHANNELS: SalesChannel[] = ['Direct', 'OTA', 'Agent', 'Bookin
 export const OCCUPANCIES: Occupancy[] = ['Single', 'Double', 'Extra Person', 'Extra Child'];
 export const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const DEFAULT_PACKAGE_COLOR = '#16a34a';
+/** The ready colours for a rate plan or package; any other can be picked. */
+export const PLAN_COLORS = [
+  { name: 'Green', value: DEFAULT_PACKAGE_COLOR }, { name: 'Teal', value: '#0d9488' }, { name: 'Blue', value: '#2563eb' }, { name: 'Purple', value: '#7c3aed' },
+  { name: 'Pink', value: '#db2777' }, { name: 'Red', value: '#dc2626' }, { name: 'Orange', value: '#ea580c' }, { name: 'Yellow', value: '#ca8a04' },
+];
 
 /** Meal plans from least to most food; each step up adds to the demo rate. */
 const MEAL_PLAN_STEPS = ['EP', 'CP', 'MAP', 'AP', 'MAPAI', 'APAI'];

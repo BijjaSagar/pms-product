@@ -25,7 +25,7 @@ const TEXTS = [
 ] as const;
 
 const STAY_RULES = [
-  { key: 'requireGovernmentId', label: 'Government ID at check-in', description: 'Passport, driving licence or national identity card' },
+  { key: 'requireGovernmentId', label: 'Government ID at check-in', description: 'Asked of the first guest, and of every guest from abroad' },
   { key: 'requireSecurityDeposit', label: 'Security deposit guarantee', description: 'Pre-authorisation hold of 20% on incidentals' },
   { key: 'enforceMinimumAge', label: 'Minimum check-in age of 18', description: 'The primary guest must be 18 years or older' },
 ] as const;

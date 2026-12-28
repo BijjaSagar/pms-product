@@ -67,6 +67,8 @@
   --color-info-text: #345879;
   --color-info-border: #c6d5e6;
   --color-info-foreground: #ffffff;
+  /* The filled "i" that opens an explanation. */
+  --color-info-fill: #1d6fdc;
   --color-warning-bg: #f7edda;
   --color-warning-text: #76551d;
   --color-warning-border: #ead9b5;

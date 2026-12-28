@@ -2,7 +2,6 @@ import { settingsFor } from './propertyAccess';
 
 /** Reservation numbering, guest ages and booking rules. */
 export interface ReservationSettingsDetails {
-  reservationPrefix: string | null;
   /** The last reservation number issued. */
   maxReservationNumber: number;
   /** How many infants a room can have. */
@@ -21,7 +20,7 @@ export interface ReservationSettingsDetails {
 
 export const reservationSettingsApi = {
   get: async (propertyId: string) => ({ ...settingsFor(propertyId).reservationSettings }),
-  /** Only the fields sent change; null clears the prefix. */
+  /** Only the fields sent change. */
   update: async (propertyId: string, body: Partial<ReservationSettingsDetails>) => {
     const settings = Object.assign(settingsFor(propertyId).reservationSettings, body);
     return { ...settings };

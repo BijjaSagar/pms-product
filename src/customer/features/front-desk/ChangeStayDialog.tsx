@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import * as Lucide from 'lucide-react';
 import { Field, Tabs } from '../../../shared/components/ui/controls';
 import { Modal } from '../../../shared/components/ui/overlays';
 import { Button, SelectField, TextField } from '../../../shared/components/ui/primitives';
@@ -17,7 +16,7 @@ type Change = 'longer' | 'early' | 'move';
 const ROWS: Array<[keyof StayBill, string]> = [['nights', 'Nights'], ['room', 'Room'], ['tax', 'GST'], ['other', 'Other charges'], ['total', 'Total'], ['toPay', 'To pay']];
 
 /** A guest in house stays longer, leaves early or moves, with the bill before and after. */
-export function ChangeStayDialog({ row, onDone, onClose, onPay }: { row: Booking; onDone: () => void; onClose: () => void; onPay?: () => void }) {
+export function ChangeStayDialog({ row, onDone, onClose }: { row: Booking; onDone: () => void; onClose: () => void }) {
   const tomorrow = shiftDate(hotelToday(), 1);
   const [change, setChange] = useState<Change>('longer');
   const first = row.checkOut > hotelToday() ? row.checkOut : hotelToday();
@@ -46,7 +45,7 @@ export function ChangeStayDialog({ row, onDone, onClose, onPay }: { row: Booking
   const taken = blocked.map((line) => moves[line.lineId]);
   const ready = !!known && valid && (change === 'move' ? !!moves[lineId] && reason.trim().length >= 3 : taken.every(Boolean) && new Set(taken).size === taken.length);
 
-  const save = (andPay: boolean) => run(async (overrideReason) => {
+  const save = () => run(async (overrideReason) => {
     if (change === 'move') {
       await deskApi.chooseRoom(row.id, lineId, { roomNumber: moves[lineId]!, moveReason: reason.trim(), ...(overrideReason ? { overrideReason } : {}) });
       toast.success('Guest moved', { detail: `Room ${moves[lineId]}. A cleaning job is made for the old room.` });
@@ -66,9 +65,7 @@ export function ChangeStayDialog({ row, onDone, onClose, onPay }: { row: Booking
     }
     onClose();
     onDone();
-    if (andPay) onPay?.();
   });
-  const open = Number(known?.after.toPay ?? 0);
 
   return (
     <>
@@ -77,8 +74,7 @@ export function ChangeStayDialog({ row, onDone, onClose, onPay }: { row: Booking
         footer={
           <>
             <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>Cancel</Button>
-            {change === 'longer' && onPay && open > 0 ? <Button variant="secondary" type="button" icon={<Lucide.Wallet size={16} aria-hidden="true" />} disabled={busy || !ready} onClick={() => void save(true)}>Save and take payment</Button> : null}
-            <Button variant="primary" type="button" disabled={busy || !ready} onClick={() => void save(false)}>{busy ? 'Saving…' : 'Save the change'}</Button>
+            <Button variant="primary" type="button" disabled={busy || !ready} onClick={() => void save()}>{busy ? 'Saving…' : 'Save the change'}</Button>
           </>
         }
       >

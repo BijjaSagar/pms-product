@@ -50,7 +50,7 @@ export interface Summary {
   entries: number;
   byCategory: { id: string | null; name: string; amount: string }[];
   /** What the next entry of each kind will be numbered; another entry made first can take it. */
-  nextNumbers: Record<EntryKind, string>;
+  nextNumber: string;
 }
 
 export interface Category {

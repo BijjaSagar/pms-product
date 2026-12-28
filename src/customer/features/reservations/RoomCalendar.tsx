@@ -23,8 +23,6 @@ import { stayOverlapsRange } from './reservationDateRange';
 import { CellActionMenu, type CellAction } from './room-calendar/CellActionMenu';
 import { CellNoteModal, type CellHoldKind } from './room-calendar/CellNoteModal';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
-import { isServerProperty } from '../../../shared/services/serverProperty';
-import { requireActivePropertyId } from '../../../shared/services/propertyAccess';
 import { StayStepDialog } from './StayStepControls';
 import { AllowWithReasonDialog } from './StayStepParts';
 import { needsReason, withoutHint } from './stayStep';
@@ -600,8 +598,7 @@ export function RoomCalendar({
 
   const viewReservation = (res: CalendarReservation) => {
     setBookingAction(null);
-    const focusId = res.recordId ?? res.id;
-    if (go) go(isServerProperty(requireActivePropertyId()) ? { view: 'booking', focusId } : { view: 'new-reservation', focusId, mode: 'view' });
+    if (go) go({ view: 'new-reservation', focusId: res.recordId ?? res.id, mode: 'view' });
     else toast.info('View reservation', { detail: 'Open Reservations to view this booking.' });
   };
 

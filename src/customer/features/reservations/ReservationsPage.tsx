@@ -1,8 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { RoomTag } from '../../../shared/components/ui/RoomTag';
 import { PageSkeleton } from '../../../shared/components/feedback/Skeleton';
-import { isServerProperty } from '../../../shared/services/serverProperty';
-import { requireActivePropertyId } from '../../../shared/services/propertyAccess';
 import * as Lucide from 'lucide-react';
 import { Drawer } from '../../../shared/components/ui/overlays';
 import { Avatar, Card, CardTitle, TableContainer, Badge } from '../../../shared/components/ui/display';
@@ -371,7 +369,7 @@ export function Reservations({
                           ₹{r.total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </TableCell>
 
-                        {/* Actions: Open & More */}
+                        {/* Actions: View & More */}
                         <TableCell className="whitespace-nowrap text-right">
                           <div className="flex items-center justify-end gap-2">
                             {r.recordId && (
@@ -385,9 +383,9 @@ export function Reservations({
                             )}
                             <Button variant="secondary"
                               type="button"
-                              onClick={() => (r.recordId && isServerProperty(requireActivePropertyId()) ? go({ view: 'booking', focusId: r.recordId }) : setOpenId(r.id))}
+                              onClick={() => go({ view: 'new-reservation', focusId: r.recordId ?? r.id, mode: 'view' })}
                             >
-                              Open
+                              View
                             </Button>
                             <Button variant="secondary"
                               type="button"

@@ -32,6 +32,11 @@ export const NO_ROOM_CATEGORY: RoomCategoryOption = {
   desc: '',
 };
 
-export const RATE_PLANS = [
-  'Best Available Rates'
-];
+/** The price of the day, from the rate planner. */
+export const DAY_PRICE = 'Best Available Rates';
+
+/**
+ * What staff know a payment by. Payments are only ever added to the end of a booking's list, so a payment's place in it,
+ * from 1, never changes.
+ */
+export const paymentIdOf = (bookingCode: string, place: number): string => `${bookingCode}P${place}`;

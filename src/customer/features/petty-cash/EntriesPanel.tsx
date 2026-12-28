@@ -20,8 +20,10 @@ import { useKept } from '../../../shared/navigation/address';
 const TYPE_TONE: Record<EntryKind, 'success' | 'info' | 'warning'> = { CASH_IN: 'success', CASH_OUT: 'info', EXPENSE: 'warning' };
 
 /**
- * Every petty cash entry in one table, newest first: Sr, date and time, amount, type, category, voucher ID,
- * description and the user who recorded it. A voided entry stays, struck through, with its reason.
+ * Every petty cash entry in one table, newest first: Sr, date and time, voucher ID, type, category and the user who
+ * recorded it, then the money together: credit (cash in), debit (cash out and expenses) and the cash in hand after it.
+ * The server works out the balance over the whole book, so filtering by type does not change it. A voided entry stays,
+ * struck through, with its reason, and leaves the balance as it was.
  */
 export function EntriesPanel({
   propertyId,
@@ -88,12 +90,13 @@ export function EntriesPanel({
                 <TableRow>
                   <TableHeaderCell>Sr</TableHeaderCell>
                   <TableHeaderCell>Date / time</TableHeaderCell>
-                  <TableHeaderCell className="text-right">Amount</TableHeaderCell>
+                  <TableHeaderCell>Voucher ID</TableHeaderCell>
                   <TableHeaderCell>Transaction type</TableHeaderCell>
                   <TableHeaderCell>Category</TableHeaderCell>
-                  <TableHeaderCell>Voucher ID</TableHeaderCell>
-                  <TableHeaderCell>Description</TableHeaderCell>
                   <TableHeaderCell>User</TableHeaderCell>
+                  <TableHeaderCell className="text-right">Credit</TableHeaderCell>
+                  <TableHeaderCell className="text-right">Debit</TableHeaderCell>
+                  <TableHeaderCell className="text-right">Balance</TableHeaderCell>
                   {canVoid ? <TableHeaderCell className="text-right"><span className="sr-only">Action</span></TableHeaderCell> : null}
                 </TableRow>
               </TableHeader>
@@ -107,22 +110,26 @@ export function EntriesPanel({
                       <TableCell className={`whitespace-nowrap text-label ${struck || 'text-ink'}`}>
                         {day(e.date)} <span className="text-ink-secondary">{showTime(e.createdAt)}</span>
                       </TableCell>
-                      <TableCell className={`tnum whitespace-nowrap text-right text-label font-medium ${struck || (incoming ? 'text-success-text' : 'text-danger-text')}`}>
-                        {incoming ? '+' : '−'}{money(e.amount, currency)}
-                      </TableCell>
+                      <TableCell className={`tnum whitespace-nowrap text-label font-medium ${struck || 'text-ink'}`}>{e.code}</TableCell>
                       <TableCell>
                         <span className="inline-flex flex-wrap items-center gap-2">
                           <Badge tone={e.voided ? 'neutral' : TYPE_TONE[e.kind]}>{KIND[e.kind].label}</Badge>
                           {e.voided ? <Badge tone="neutral">Voided</Badge> : null}
                         </span>
+                        {/* No width of its own, so a long reason wraps instead of widening the column. */}
+                        {e.voided?.reason ? (
+                          <span className="line-clamp-2 w-0 min-w-full whitespace-normal text-label text-ink-secondary" title={e.voided.reason}>Voided by {e.voided.by}: {e.voided.reason}</span>
+                        ) : null}
                       </TableCell>
                       <TableCell className={`text-label ${struck || 'text-ink'}`}>{counterparty(e)}</TableCell>
-                      <TableCell className={`tnum whitespace-nowrap text-label font-medium ${struck || 'text-ink'}`}>{e.code}</TableCell>
-                      <TableCell className="max-w-[280px] text-ink-secondary">
-                        <span className={`block truncate ${struck}`} title={e.description}>{e.description}</span>
-                        {e.voided?.reason ? <span className="block truncate text-label text-ink-secondary">Voided by {e.voided.by}: {e.voided.reason}</span> : null}
-                      </TableCell>
                       <TableCell className="whitespace-nowrap text-ink-secondary">{e.createdBy}</TableCell>
+                      <TableCell className={`tnum whitespace-nowrap text-right text-label font-medium ${struck || 'text-success-text'}`}>
+                        {incoming ? money(e.amount, currency) : null}
+                      </TableCell>
+                      <TableCell className={`tnum whitespace-nowrap text-right text-label font-medium ${struck || 'text-danger-text'}`}>
+                        {incoming ? null : money(e.amount, currency)}
+                      </TableCell>
+                      <TableCell className="tnum whitespace-nowrap text-right text-label font-medium text-ink">{money(e.balanceAfter, currency)}</TableCell>
                       {canVoid ? (
                         <TableCell className="text-right">
                           {e.voided ? null : <Button variant="secondary" onClick={() => setVoiding(e)}>Void</Button>}

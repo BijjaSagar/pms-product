@@ -79,7 +79,7 @@ export function PackagesPanel({ subtitle, onLogActivity }: Props) {
       <PageHeader
         title="Packages"
         subtitle={subtitle}
-        action={<Button variant="primary" type="button" onClick={openAdd} icon={<Lucide.Plus size={16} />}>Add package</Button>}
+        action={<Button variant="primary" type="button" onClick={openAdd} icon={<Lucide.Plus size={16} />}>New package</Button>}
       />
 
       <Card>

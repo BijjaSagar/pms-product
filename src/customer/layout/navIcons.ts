@@ -5,7 +5,6 @@ export const NAV_ICONS: Record<ViewId, Lucide.LucideIcon> = {
   dashboard: Lucide.LayoutDashboard,
   'front-desk': Lucide.ConciergeBell,
   reservations: Lucide.CalendarDays,
-  booking: Lucide.CalendarCheck,
   holds: Lucide.Hourglass,
   'arrival-rooms': Lucide.KeyRound,
   'form-iii': Lucide.Plane,

@@ -31,7 +31,7 @@ export function FrontDeskPage({ go }: { go: (target: NavTarget) => void }) {
   const [tab, setTab] = useKept<Tab>('tab', 'arrivals');
   const [asking, setAsking] = useState<Asking | null>(null);
   const day = desk.data;
-  const open = (row: Booking) => go({ view: 'booking', focusId: row.id });
+  const open = (row: Booking) => go({ view: 'new-reservation', focusId: row.id, mode: 'view' });
   const close = () => setAsking(null);
 
   return (

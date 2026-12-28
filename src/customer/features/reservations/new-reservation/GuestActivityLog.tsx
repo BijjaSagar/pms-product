@@ -1,8 +1,7 @@
-import { useCallback, useState } from 'react';
+import { Fragment, useCallback, useId, useState, type ReactNode } from 'react';
 import * as Lucide from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { CardSkeleton } from '../../../../shared/components/feedback/Skeleton';
-import { SegmentedControl } from '../../../../shared/components/ui/SegmentedControl';
 import { Button } from '../../../../shared/components/ui/primitives';
 import { clockTime, dayName, roleName } from '../../../../shared/features/activity-log/activityMeta';
 import { auditApi, type ActivityDetail, type AuditEventRow } from '../../../../shared/services/auditApi';
@@ -11,6 +10,7 @@ import { formatINR } from '../../../../shared/utils/currency';
 import type { BadgeTone } from '../../../../shared/utils/status';
 import { Card, CardTitle } from '../../../../shared/components/ui/display';
 import { showDate } from '../../../../shared/utils/date';
+import { paymentIdOf } from './data';
 
 /** The events a guest's history can hold, in the words of the desk. */
 const EVENTS: Record<string, [label: string, Icon: LucideIcon, tone: BadgeTone]> = {
@@ -60,71 +60,90 @@ function shown(kind: ActivityDetail['kind'], value: string | null | undefined): 
   return value;
 }
 
-function Particulars({ changes }: { changes: ActivityDetail[] }) {
+/** One line of an entry's details; a change shows what it was before. */
+function Fact({ label, from, children }: { label: string; from?: string; children: ReactNode }) {
   return (
-    <dl className="pms-panel pms-panel-sunken mt-1 flex flex-col gap-1">
-      {changes.map((change) => (
-        <div key={change.label} className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-3 text-label">
-          <dt className="break-words text-ink-secondary">{change.label}</dt>
-          <dd className="tnum min-w-0 break-words text-ink">
-            {change.from !== undefined ? (
-              <>
-                <span className="text-ink-secondary line-through">{shown(change.kind, change.from)}</span>
-                <Lucide.ArrowRight size={14} aria-label="changed to" className="mx-1 inline-block align-[-1px] text-ink-secondary" />
-              </>
-            ) : null}
-            <span className="font-medium">{shown(change.kind, change.to)}</span>
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-3 text-label">
+      <dt className="break-words text-ink-secondary">{label}</dt>
+      <dd className="tnum min-w-0 break-words text-ink">
+        {from !== undefined ? (
+          <>
+            <span className="text-ink-secondary line-through">{from}</span>
+            <Lucide.ArrowRight size={14} aria-label="changed to" className="mx-1 inline-block align-[-1px] text-ink-secondary" />
+          </>
+        ) : null}
+        <span className="font-medium">{children}</span>
+      </dd>
+    </div>
   );
 }
 
-function Entry({ row, withReference }: { row: AuditEventRow; withReference: boolean }) {
+function Entry({ row }: { row: AuditEventRow }) {
+  const [open, setOpen] = useState(false);
+  const detailsId = useId();
   const [label, Icon, tone] = EVENTS[row.action] ?? [plainName(row.action), Lucide.History, 'neutral' as const];
   const changes = row.changes ?? [];
-  // For these the note ("Changed: Dates 23 Dec → 25 Dec") only repeats what the list below says in full.
-  const note = changes.length > 0 && /^reservation\.(create|update|room-change)$/.test(row.action) ? null : row.reason;
+  const bookingId = row.reference ?? '';
+  const payments = (row.payments ?? []).map((payment) => ({ ...payment, id: paymentIdOf(bookingId, payment.number) }));
+  // For these the note ("Changed: Dates 23 Dec → 25 Dec", "500.00 · Cash") only repeats what the details say in full.
+  const repeats = /^reservation\.(create|update|room-change)$/.test(row.action) ? changes.length > 0 : /^payment\./.test(row.action) && payments.length > 0;
   const role = row.actorRole ? roleName(row.actorRole) : null;
   return (
     <li>
-      <div className="flex items-start gap-2">
+      <Button
+        variant="bare"
+        aria-expanded={open}
+        aria-controls={detailsId}
+        onClick={() => setOpen(!open)}
+        className="flex w-full cursor-pointer items-start gap-2 rounded-control text-left hover:bg-subtle"
+      >
         <span className={`flex h-7 w-7 flex-none items-center justify-center rounded-full ${TONE[tone]}`}>
           <Icon size={16} aria-hidden="true" />
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="break-words text-label font-medium text-ink">
-            {label}
-            {withReference && row.reference ? <span className="tnum font-normal text-ink-secondary"> · {row.reference}</span> : null}
-          </p>
-          <p className="tnum break-words text-label text-ink-secondary">
-            {row.at ? clockTime(row.at) : row.createdAt}
-            {row.actorName ? ` · ${row.actorName}` : ''}
-            {role ? ` (${role})` : ''}
-          </p>
-          {note ? <p className="mt-0.5 break-words text-label text-ink">{note}</p> : null}
-        </div>
-      </div>
-      {changes.length > 0 ? <Particulars changes={changes} /> : null}
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-label font-medium text-ink">{label}</span>
+          {row.guestCode ? <span className="tnum block break-words text-label text-ink">Guest {row.guestCode}</span> : null}
+          {bookingId ? <span className="tnum block break-words text-label text-ink">Booking {bookingId}</span> : null}
+          {payments.length > 0 ? <span className="tnum block break-words text-label text-ink">Payment {payments.map((payment) => payment.id).join(', ')}</span> : null}
+          <span className="tnum block break-words text-label text-ink-secondary">{[row.at ? clockTime(row.at) : row.createdAt, row.actorName].filter(Boolean).join(' · ')}</span>
+        </span>
+        <Lucide.ChevronDown size={16} aria-hidden="true" className={`mt-0.5 flex-none text-ink-secondary transition-transform ${open ? 'rotate-180' : ''}`} />
+      </Button>
+      {open ? (
+        <dl id={detailsId} className="pms-panel pms-panel-sunken mt-1 flex flex-col gap-1">
+          <Fact label="Date and time">{row.createdAt}</Fact>
+          {row.actorName ? <Fact label="Done by">{row.actorName}{role ? ` (${role})` : ''}</Fact> : null}
+          {row.guestCode ? <Fact label="Guest ID">{row.guestCode}</Fact> : null}
+          {bookingId ? <Fact label="Booking ID">{bookingId}</Fact> : null}
+          {payments.map((payment) => (
+            <Fragment key={payment.id}>
+              <Fact label="Payment ID">{payment.id}</Fact>
+              <Fact label={Number(payment.amount) < 0 ? 'Amount refunded' : 'Amount'}>{formatINR(Math.abs(Number(payment.amount)))}</Fact>
+              <Fact label="Payment mode">{payment.method}</Fact>
+              {payment.reference ? <Fact label="Payment reference">{payment.reference}</Fact> : null}
+            </Fragment>
+          ))}
+          {row.reason && !repeats ? <Fact label="Note">{row.reason}</Fact> : null}
+          {changes.map((change) => (
+            <Fact key={change.label} label={change.label} from={change.from === undefined ? undefined : shown(change.kind, change.from)}>{shown(change.kind, change.to)}</Fact>
+          ))}
+        </dl>
+      ) : null}
     </li>
   );
 }
 
-/** The selected guest's activity, newest first: the open booking's own, or everything on record for the guest. */
-export function GuestActivityLog({ guestId, booking }: {
+/** Everything on record for the guest and their bookings, newest first. An entry opens to show its details. */
+export function GuestActivityLog({ guestId, readAgain }: {
   guestId: string | null;
-  /** The booking on screen. A new status, such as after check-in, reads the log again. */
-  booking?: { id: string; code: string; status: string };
+  /** The state of the booking on screen: when it changes, such as after check-in, the log is read again. */
+  readAgain?: string;
 }) {
-  const [scope, setScope] = useState<'booking' | 'guest'>('booking');
   const [limit, setLimit] = useState(PAGE);
   const loadActivity = useCallback(async () => (guestId ? (await auditApi.forGuest(guestId)).rows : []), [guestId]);
-  const activity = useApiResource(loadActivity, [guestId, booking?.status]);
+  const activity = useApiResource(loadActivity, [guestId, readAgain]);
 
-  const all = activity.data ?? [];
-  const onlyBooking = Boolean(booking) && scope === 'booking';
-  const rows = onlyBooking ? all.filter((row) => row.reservationId === booking!.id || row.reference === booking!.code) : all;
+  const rows = activity.data ?? [];
   const days: Array<{ day: string; rows: AuditEventRow[] }> = [];
   for (const row of rows.slice(0, limit)) {
     const day = row.at ? dayName(row.at) : '';
@@ -140,21 +159,6 @@ export function GuestActivityLog({ guestId, booking }: {
         action={guestId && activity.data ? <span className="tnum text-label text-ink-secondary">{rows.length} {rows.length === 1 ? 'entry' : 'entries'}</span> : undefined}
       />
 
-      {guestId && booking ? (
-        <SegmentedControl
-          label="Whose activity"
-          value={scope}
-          onChange={(next) => {
-            setScope(next);
-            setLimit(PAGE);
-          }}
-          options={[
-            { id: 'booking', label: 'This booking', Icon: Lucide.CalendarDays },
-            { id: 'guest', label: 'All for guest', Icon: Lucide.User },
-          ]}
-        />
-      ) : null}
-
       {!guestId ? (
         <p className="text-label text-ink-secondary">Select or add a guest to see their activity</p>
       ) : activity.error ? (
@@ -162,14 +166,14 @@ export function GuestActivityLog({ guestId, booking }: {
       ) : activity.loading && !activity.data ? (
         <CardSkeleton lines={3} label="Loading activity" />
       ) : rows.length === 0 ? (
-        <p className="text-label text-ink-secondary">No activity recorded for this {onlyBooking ? 'booking' : 'guest'} yet</p>
+        <p className="text-label text-ink-secondary">No activity recorded for this guest yet</p>
       ) : (
         <>
           {days.map((group) => (
             <div key={group.day} className="flex flex-col gap-2">
               {group.day ? <h4 className="text-body font-medium text-ink-secondary">{group.day}</h4> : null}
               <ol className="flex flex-col gap-2">
-                {group.rows.map((row) => <Entry key={row.id} row={row} withReference={!onlyBooking} />)}
+                {group.rows.map((row) => <Entry key={row.id} row={row} />)}
               </ol>
             </div>
           ))}

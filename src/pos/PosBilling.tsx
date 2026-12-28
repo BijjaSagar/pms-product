@@ -378,7 +378,7 @@ function Receipt({ sale, onClose }: { sale: Sale; onClose: () => void }) {
     <Modal
       open
       onClose={onClose}
-      title={`Bill #${sale.number}`}
+      title={`Bill ${sale.number}`}
       subtitle={sale.table.includes(' ') ? sale.table : `Table ${sale.table}`}
       footer={
         <>
@@ -485,7 +485,7 @@ export function PosBillingPage({ focusId }: { focusId?: string }) {
               {[...sales].reverse().slice(0, 8).map((sale) => (
                 <li key={sale.id} className="flex flex-wrap items-center justify-between gap-2 text-label">
                   <span className="flex-1 font-medium text-ink">
-                    #{sale.number} · {sale.table}
+                    {sale.number} · {sale.table}
                   </span>
                   <span className="tnum text-ink">{formatCurrency(saleTotal(sale))}</span>
                   {/* A fixed width keeps the amounts in one column whether or not a bill can be refunded. */}
@@ -515,7 +515,7 @@ export function PosBillingPage({ focusId }: { focusId?: string }) {
       {receipt && <Receipt sale={receipt} onClose={() => setReceipt(null)} />}
       {refunding && (
         <ApprovalDialog
-          title={`Refund bill #${refunding.number} · ${formatCurrency(saleTotal(refunding))}`}
+          title={`Refund bill ${refunding.number} · ${formatCurrency(saleTotal(refunding))}`}
           own={can('pos.approve')}
           onConfirm={(why, approval) => refund(refunding.id, why, approval)}
           onClose={() => setRefunding(null)}

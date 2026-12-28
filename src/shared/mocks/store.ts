@@ -489,7 +489,7 @@ function createReservation(body: Record<string, unknown>): { id: string; booking
   const requestedCode = String(body.bookingCode ?? '').trim();
   const bookingCode = requestedCode && !reservations.some((reservation) => reservation.bookingCode === requestedCode)
     ? requestedCode
-    : `RSV-${++bookingSeq}`;
+    : `RSV${String(++bookingSeq).padStart(5, '0')}`;
   const guestName = guest ? `${guest.firstName} ${guest.lastName}` : 'Guest';
   const adults = lines.reduce((sum, line) => sum + num(line.adults), 0);
   const children = lines.reduce((sum, line) => sum + num(line.children), 0);
@@ -542,6 +542,7 @@ function createReservation(body: Record<string, unknown>): { id: string; booking
       payAtHotel: Boolean(preferences.payAtHotel),
     },
     discountAmount: money(discountAmount),
+    discount: (body.discount as ReservationRow['discount']) ?? null,
     paid,
   };
   reservations.unshift(reservation);
@@ -682,7 +683,7 @@ function ensureFolio(id: string): void {
     }[method] ?? method);
     folio = {
       id: folioId,
-      folioNo: `F-${reservation.bookingCode.replace('RSV-', '')}`,
+      folioNo: `F-${reservation.bookingCode.slice(reservation.bookingCode.lastIndexOf('-') + 1)}`,
       reservationId: id,
       status: 'OPEN',
       currencyCode: reservation.currencyCode ?? 'INR',
@@ -691,7 +692,7 @@ function ensureFolio(id: string): void {
       payments: (reservation.pendingPayments ?? []).map((payment, index) => ({
         id: nextId('pay'),
         folioId,
-        folioNo: `F-${reservation.bookingCode.replace('RSV-', '')}`,
+        folioNo: `F-${reservation.bookingCode.slice(reservation.bookingCode.lastIndexOf('-') + 1)}`,
         amount: payment.amount,
         currencyCode: reservation.currencyCode ?? 'INR',
         method: paymentMethod(payment.method),
@@ -1341,7 +1342,7 @@ export const store = {
     invoiceSeq += 1;
     const invoice: InvoiceRow = {
       id: `inv-${invoiceSeq}`,
-      invoiceNo: `INV-${invoiceSeq}`,
+      invoiceNo: `INV${String(invoiceSeq).padStart(5, '0')}`,
       folioId: folio.id,
       status: 'ISSUED',
       currencyCode: folio.currencyCode,
