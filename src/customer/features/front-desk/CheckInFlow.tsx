@@ -51,7 +51,7 @@ function Flow({ row, state: read, refresh, onDone, onClose }: { row: Booking; st
   const state = saved && saved.from === read ? saved.state : read;
   const keep = (next: CheckInState) => setSaved({ from: read, state: next });
   const [step, setStep] = useState(0);
-  const [openGuest, setOpenGuest] = useState<number | null>(() => read.guests.find((guest) => guest.missing.length > 0)?.guestNo ?? null);
+  const [openGuest, setOpenGuest] = useState<number | null>(() => read.guests.find((guest) => guest.needed && guest.missing.length > 0)?.guestNo ?? null);
   const [asking, setAsking] = useState<'sign' | { room: string } | null>(null);
   const [payment, setPayment] = useState(() => newPayment(read.payment.due));
   const [key, setKey] = useState(() => newIdempotencyKey('checkin'));
@@ -65,6 +65,7 @@ function Flow({ row, state: read, refresh, onDone, onClose }: { row: Booking; st
   const manager = can('stay.override');
   const due = Number(state.payment.due);
   const papers = state.waiting.length === 0 && (!state.cardNeeded || !!state.card);
+  const stillNeeded = [...state.waiting, ...(state.cardNeeded && !state.card ? ['Registration card: signature'] : [])];
   const notReady = state.rooms.filter((room) => !room.ready);
   const noRoom = state.rooms.some((room) => !room.number);
   const blocked = state.dateProblem ?? state.insideProblem ?? (noRoom ? 'Choose a room before the guest is checked in.' : null);
@@ -78,7 +79,7 @@ function Flow({ row, state: read, refresh, onDone, onClose }: { row: Booking; st
 
   const pay = () => run(async () => {
     await deskApi.pay(row.id, { amount: Number(payment.amount), method: payment.method, reference: payment.reference.trim() || undefined, idempotencyKey: key });
-    toast.success('Payment saved', { detail: `${rupees(payment.amount)} · ${row.guestName}` });
+    // No toast: it would cover Finish check-in, and the bill and the stages already show the payment.
     setKey(newIdempotencyKey('checkin'));
     const next = await stayApi.checkIn(row.id);
     keep(next);
@@ -106,6 +107,12 @@ function Flow({ row, state: read, refresh, onDone, onClose }: { row: Booking; st
   const limitOk = !charges || limit.trim() === '' || Number(limit) >= 0;
   const footer = (
     <>
+      {step === 0 && !papers ? (
+        <p className="flex min-w-0 basis-full items-start gap-2 text-label text-warning-text sm:flex-1 sm:basis-0 sm:self-center" role="status">
+          <Lucide.CircleAlert size={16} className="flex-none" aria-hidden="true" />
+          <span className="min-w-0"><span className="font-semibold">Still needed:</span> {stillNeeded.join(' · ')}</span>
+        </p>
+      ) : null}
       <Button variant="secondary" type="button" disabled={busy} onClick={() => { onClose(); onDone(); }}>Finish later</Button>
       {step > 0 ? <Button variant="secondary" type="button" disabled={busy} onClick={() => go(step - 1)}>Back</Button> : null}
       {step === 0 ? <Button variant="primary" type="button" disabled={busy || !papers} onClick={() => go(1)}>Next: payment</Button>
@@ -131,7 +138,7 @@ function Flow({ row, state: read, refresh, onDone, onClose }: { row: Booking; st
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="min-w-0 flex-1">
                       <h3 className="text-body font-semibold text-ink">Guest {guest.guestNo} of {state.adults}{guest.fullName ? `: ${guest.fullName}` : ''}</h3>
-                      <p className="text-label text-ink-secondary">{done ? `${guest.idType} ending in ${guest.idLast4}` : guest.saved ? `Still needed: ${guest.missing.join(', ')}` : 'ID not added yet'}</p>
+                      <p className="text-label text-ink-secondary">{done ? `${guest.idType} ending in ${guest.idLast4}` : !guest.needed ? (guest.saved ? 'Saved' : 'Optional') : guest.saved ? `Still needed: ${guest.missing.join(', ')}` : 'ID not added yet'}</p>
                     </div>
                     {done ? <Badge tone="success">Complete</Badge> : null}
                     <Button variant="secondary" type="button" aria-expanded={open} onClick={() => setOpenGuest(open ? null : guest.guestNo)}>{open ? 'Close' : done || guest.saved ? 'Change' : 'Add ID'}</Button>
@@ -139,11 +146,12 @@ function Flow({ row, state: read, refresh, onDone, onClose }: { row: Booking; st
                   {open ? (
                     <div className="mt-2">
                       <GuestIdForm
-                        reservationId={row.id} guest={guest} needed={state.idsNeeded || guest.form3}
+                        reservationId={row.id} guest={guest} needed={guest.needed}
                         onSaved={(next) => {
                           keep(next);
                           toast.success('Guest saved');
-                          if (next.guests.find((item) => item.guestNo === guest.guestNo)?.missing.length === 0) setOpenGuest(next.guests.find((item) => item.missing.length > 0)?.guestNo ?? null);
+                          const waits = (item: (typeof next.guests)[number]) => item.needed && item.missing.length > 0;
+                          if (!next.guests.some((item) => item.guestNo === guest.guestNo && waits(item))) setOpenGuest(next.guests.find(waits)?.guestNo ?? null);
                         }}
                       />
                     </div>

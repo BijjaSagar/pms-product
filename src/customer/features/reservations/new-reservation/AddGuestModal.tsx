@@ -1,5 +1,7 @@
+import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { LocationFields } from "../../../../shared/components/brand/LocationFields";
+import { BirthDateField } from "../../../../shared/components/ui/BirthDateField";
 import { Field } from "../../../../shared/components/ui/controls";
 import { Modal } from "../../../../shared/components/ui/overlays";
 import { Button, SelectField, TextField } from "../../../../shared/components/ui/primitives";
@@ -119,6 +121,10 @@ export function AddGuestModal({
         </div>
       }
     >
+      <p className="pms-notice pms-notice-warning mb-3 flex items-start gap-2" role="alert">
+        <TriangleAlert size={16} className="mt-0.5 flex-none" aria-hidden="true" />
+        <span>Please note that saving the guest details will update the guest record even if the reservation is not updated or saved!</span>
+      </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Field label="Name" required>
@@ -135,7 +141,7 @@ export function AddGuestModal({
           <TextField value={form.nationality} onChange={setField("nationality")} placeholder="Indian" className={inputClass("text-body")} />
         </Field>
         <Field label="Date of birth">
-          <TextField type="date" value={form.dateOfBirth} onChange={setField("dateOfBirth")} className={inputClass("text-body")} />
+          <BirthDateField value={form.dateOfBirth} onChange={(dateOfBirth) => setForm((previous) => ({ ...previous, dateOfBirth }))} />
         </Field>
         <Field label="Gender">
           <SelectField value={form.gender} onChange={setField("gender")} className={inputClass("text-body")}>

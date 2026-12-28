@@ -254,9 +254,14 @@ export function SelectField({
   disabled,
   name,
   title,
+  search,
   'aria-label': ariaLabel,
   ...rest
-}: Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> & { onChange?: (event: PickEvent) => void }) {
+}: Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> & {
+  onChange?: (event: PickEvent) => void;
+  /** Whether the list has a search box; by default a long one does. */
+  search?: boolean;
+}) {
   const field = useFieldProps(ariaLabel, rest.id ? '' : title);
   const { outer, frame } = splitClasses(className);
   const options = readOptions(children);
@@ -269,7 +274,7 @@ export function SelectField({
       onChange={(next: string) => onChange?.(changed(next))}
       isDisabled={disabled}
       htmlName={name}
-      hasSearch={options.length >= SEARCH_FROM}
+      hasSearch={search ?? options.length >= SEARCH_FROM}
       containerClassName={outer}
       controlClassName={`pms-input ${frame}`}
     />

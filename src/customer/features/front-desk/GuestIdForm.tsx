@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import * as Lucide from 'lucide-react';
+import { BirthDateField } from '../../../shared/components/ui/BirthDateField';
 import { Field } from '../../../shared/components/ui/controls';
 import { Badge } from '../../../shared/components/ui/display';
 import { Button, SelectField, TextField } from '../../../shared/components/ui/primitives';
@@ -24,6 +25,8 @@ export function GuestIdForm({ reservationId, guest, needed, onSaved }: { reserva
   const { busy, error, run } = useDeskChange();
   const set = (key: keyof typeof draft) => (event: { target: { value: string } }) => setDraft({ ...draft, [key]: event.target.value });
   const foreign = draft.idType === 'OCI card' || (draft.nationality.trim() !== '' && !isIndian(draft.nationality));
+  // The law asks for the papers of every guest from abroad, whoever they travel with.
+  const asked = needed || foreign;
   const visa = foreign && draft.idType !== 'OCI card';
   const aadhaar = draft.idType === 'Aadhaar';
   const sameId = draft.idType === (guest.idType ?? '');
@@ -42,7 +45,7 @@ export function GuestIdForm({ reservationId, guest, needed, onSaved }: { reserva
     const there = !!photos[side] || (sameId && guest.photos.includes(side));
     return (
       <Field label={label} required={required} hint={there ? (photos[side] ? 'Ready, saved with the guest' : 'Saved') : draft.idType ? undefined : 'Choose the kind of ID first'}>
-        <span className={`pms-input flex items-center gap-2 ${draft.idType ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}>
+        <label className={`pms-input relative flex items-center gap-2 ${draft.idType ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}>
           {there ? <Lucide.CircleCheck size={16} className="flex-none text-success-text" aria-hidden="true" /> : <Lucide.Camera size={16} className="flex-none text-ink-secondary" aria-hidden="true" />}
           <span className="truncate">{there ? 'Added · change' : 'Take or choose a photo'}</span>
           <input
@@ -53,7 +56,7 @@ export function GuestIdForm({ reservationId, guest, needed, onSaved }: { reserva
               if (file) setPicked({ side, file });
             }}
           />
-        </span>
+        </label>
       </Field>
     );
   };
@@ -63,21 +66,21 @@ export function GuestIdForm({ reservationId, guest, needed, onSaved }: { reserva
       {foreign ? <div><Badge tone="warning">Not Indian: Form III needed</Badge></div> : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Field label="Full name as on the ID" required><TextField maxLength={150} value={draft.fullName} onChange={set('fullName')} /></Field>
-        <Field label="Date of birth" required={needed}><TextField type="date" max={hotelToday()} value={draft.dob} onChange={set('dob')} /></Field>
-        <Field label="Gender" required={needed}>
+        <Field label="Date of birth" required={asked}><BirthDateField value={draft.dob} onChange={(dob) => setDraft({ ...draft, dob })} /></Field>
+        <Field label="Gender" required={asked}>
           <SelectField value={draft.gender} onChange={set('gender')}><option value="">Choose</option>{['Female', 'Male', 'Other'].map((item) => <option key={item}>{item}</option>)}</SelectField>
         </Field>
-        <Field label="Nationality" required={needed} hint="For example Indian or United Kingdom"><TextField maxLength={60} value={draft.nationality} onChange={set('nationality')} /></Field>
+        <Field label="Nationality" required={asked} hint="For example Indian or United Kingdom"><TextField maxLength={60} value={draft.nationality} onChange={set('nationality')} /></Field>
         <Field label="Mobile number" required={foreign}><TextField type="tel" maxLength={30} value={draft.phone} onChange={set('phone')} /></Field>
-        <Field label="Home address" required={needed}><TextField maxLength={300} value={draft.address} onChange={set('address')} /></Field>
-        <Field label="Kind of ID" required={needed} hint={visa && draft.idType && draft.idType !== 'Passport' ? 'A guest from abroad shows a passport' : undefined}>
+        <Field label="Home address" required={asked}><TextField maxLength={300} value={draft.address} onChange={set('address')} /></Field>
+        <Field label="Kind of ID" required={asked} hint={visa && draft.idType && draft.idType !== 'Passport' ? 'A guest from abroad shows a passport' : undefined}>
           <SelectField value={draft.idType} onChange={(event) => { set('idType')(event); setPhotos({}); }}><option value="">Choose</option>{ID_TYPES.map((item) => <option key={item}>{item}</option>)}</SelectField>
         </Field>
-        <Field label={aadhaar ? 'Last 4 digits of the Aadhaar' : 'ID number'} required={needed} hint={sameId && guest.idLast4 ? `Saved, ends in ${guest.idLast4}. Type to replace it.` : undefined}>
+        <Field label={aadhaar ? 'Last 4 digits of the Aadhaar' : 'ID number'} required={asked} hint={sameId && guest.idLast4 ? `Saved, ends in ${guest.idLast4}. Type to replace it.` : undefined}>
           <TextField maxLength={aadhaar ? 4 : 30} inputMode={aadhaar ? 'numeric' : undefined} autoComplete="off" value={draft.idNumber} onChange={set('idNumber')} />
         </Field>
         {aadhaar || draft.idType === 'Voter ID' ? null : <Field label="ID valid until" required={visa}><TextField type="date" value={draft.idExpires} onChange={set('idExpires')} /></Field>}
-        {photoField('FRONT', 'Photo of the ID, front', needed)}
+        {photoField('FRONT', 'Photo of the ID, front', asked)}
         {photoField('BACK', 'Photo of the ID, back', false)}
         {visa ? (
           <>
