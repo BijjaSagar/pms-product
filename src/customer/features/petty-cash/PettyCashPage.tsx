@@ -93,7 +93,7 @@ export function PettyCash() {
           currency={currency}
           today={data.today}
           balance={data.balance}
-          nextNumber={data.nextNumbers[adding]}
+          nextNumber={data.nextNumber}
           categories={categories.data ?? []}
           employees={employees.data}
         />
