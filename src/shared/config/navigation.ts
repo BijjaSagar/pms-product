@@ -2,7 +2,6 @@ export type ViewId =
   | 'dashboard'
   | 'front-desk'
   | 'reservations'
-  | 'booking'
   | 'holds'
   | 'arrival-rooms'
   | 'form-iii'
@@ -136,9 +135,8 @@ export const NAV_SECTIONS: NavSection[] = [
 export const NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((s) => s.items);
 
 /** A page's name, for the browser tab: its menu entry, or for a page that is not in the menu, its own. */
-export function viewTitle(view: ViewId, focusId?: string): string {
-  if (view === 'booking') return 'Booking';
-  if (view === 'new-reservation') return focusId ? 'Edit booking' : 'New booking';
+export function viewTitle(view: ViewId, focusId?: string, mode?: NavTarget['mode']): string {
+  if (view === 'new-reservation') return !focusId ? 'New booking' : mode === 'view' ? 'Booking' : 'Edit booking';
   return NAV_ITEMS.find((item) => item.id === view)?.label ?? 'Page';
 }
 
@@ -156,7 +154,6 @@ const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
   dashboard: 'dashboard.read',
   'front-desk': 'reservation.read',
   reservations: 'reservation.read',
-  booking: 'reservation.read',
   holds: 'reservation.read',
   'arrival-rooms': 'reservation.read',
   'form-iii': 'stay.check-in',
@@ -185,7 +182,7 @@ const VIEW_PERMISSION: Partial<Record<ViewId, string>> = {
 };
 
 /** Screens that work only on a hotel kept on the server; a demonstration hotel does not show them. */
-export const SERVER_VIEWS: ReadonlySet<ViewId> = new Set<ViewId>(['front-desk', 'booking', 'holds', 'arrival-rooms', 'form-iii']);
+export const SERVER_VIEWS: ReadonlySet<ViewId> = new Set<ViewId>(['front-desk', 'holds', 'arrival-rooms', 'form-iii']);
 
 export function viewPermission(view: ViewId): string | undefined {
   return VIEW_PERMISSION[view];

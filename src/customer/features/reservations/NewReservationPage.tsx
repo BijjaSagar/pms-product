@@ -1,5 +1,5 @@
-import { Button, Checkbox, IconButton, NumberInput, SelectField, TextArea, TextField } from '../../../shared/components/ui/primitives';
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button, Checkbox, IconButton, SelectField, TextField } from '../../../shared/components/ui/primitives';
+import { useCallback, useMemo, useRef, useState } from "react";
 import * as Lucide from "lucide-react";
 import type { NavDraft, NavTarget } from "../../../shared/config/navigation";
 import { rememberSavedBooking } from "./savedBooking";
@@ -28,22 +28,27 @@ import { needsReason, withoutHint } from "./stayStep";
 import { guestFromApi, reservationFromApi } from "../../../shared/services/adapters";
 import type { Guest } from "../../../shared/types/index";
 import { taxApi } from "../../../shared/services/taxApi";
+import { discountMinorOf, fixedDiscount } from "../../../shared/utils/discount";
 import { priceBooking, type TaxRules } from "../../../shared/utils/tax";
 import { round2 } from "../../../shared/mocks/model";
 import { todayIso } from "../../../shared/utils/date";
 import { isServerProperty } from "../../../shared/services/serverProperty";
-import { AddGuestModal } from "./new-reservation/AddGuestModal";
+import { GuestFolio } from "./new-reservation/GuestFolio";
 import { GuestActivityLog } from "./new-reservation/GuestActivityLog";
-import { BillingRoutingFields } from "./new-reservation/BillingRoutingFields";
 import { OutletPOSSection } from "./new-reservation/OutletPOSSection";
+import { DiscountDialog } from "./new-reservation/DiscountDialog";
+import { BookingPayments, type ChargeGroup } from "./new-reservation/BookingPayments";
+import { PaymentDetails } from "./new-reservation/PaymentDetails";
 import { RoomRequirementsSection } from "./new-reservation/RoomRequirementsSection";
 import {
   NO_ROOM_CATEGORY,
-  RATE_PLANS,
+  DAY_PRICE,
   roomCategoriesFromStore,
+  paymentIdOf,
 } from "./new-reservation/data";
 import type {
   BillingPreferences,
+  BookingPayment,
   FrontDeskTask,
   OutletAddonLine,
   OutletCatalogItem,
@@ -55,10 +60,9 @@ import { Card, CardTitle } from '../../../shared/components/ui/display';
 import { SegmentedControl } from '../../../shared/components/ui/SegmentedControl';
 import { OpsEmpty } from '../../../shared/components/ui/ops';
 import { PageHeader } from '../../../shared/components/layout/PageHeader';
-import { showTime } from '../../../shared/utils/date';
+import { showDateTime, showTime } from '../../../shared/utils/date';
 import { formatINR } from '../../../shared/utils/currency';
 import { Field } from '../../../shared/components/ui/controls';
-import { Line } from '../front-desk/DeskParts';
 import { day, plural } from '../front-desk/deskText';
 import { pathOf, useAddress } from "../../../shared/navigation/address";
 
@@ -70,7 +74,7 @@ function nextDayIso(iso: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** The line the "Pay at hotel" tick puts in the payment notes. */
+/** What the "Pay at hotel" tick puts at the start of the payment notes. */
 const PAY_AT_HOTEL = "Pay at hotel";
 
 type Choice = readonly [value: string, label: string];
@@ -128,7 +132,7 @@ interface ExistingReservation {
   guest: Guest | null;
 }
 
-/** New booking, or edit mode when `editId` names a reservation (opened from the room calendar). */
+/** New booking, or edit mode when `editId` names a reservation. The Reservations page opens it to view one, too. */
 export function NewReservation({
   go,
   initialDraft,
@@ -141,13 +145,19 @@ export function NewReservation({
   /** Show the booking as it is saved, with nothing to change. */
   viewOnly?: boolean;
 }) {
+  const { can } = useAuth();
   const loadExisting = useCallback(async (): Promise<ExistingReservation | null> => {
     if (!editId) return null;
     const row = await reservationApi.get(editId);
     const guestId = row.primaryGuestId ?? row.guest?.id;
-    const guest = guestId ? guestFromApi(await guestApi.get(guestId)) : null;
-    return { row, guest };
-  }, [editId]);
+    if (!guestId) return { row, guest: null };
+    // Someone who may see bookings but not the guest directory still sees whose booking it is.
+    if (viewOnly && !can("guest.read")) {
+      const { firstName = row.guestName ?? "", lastName = "" } = row.guest ?? {};
+      return { row, guest: guestFromApi({ id: guestId, firstName, lastName, email: null, phone: null }) };
+    }
+    return { row, guest: guestFromApi(await guestApi.get(guestId)) };
+  }, [editId, viewOnly, can]);
   const existingResource = useApiResource(loadExisting, [editId]);
   const taxResource = useApiResource(() => taxApi.rules(requireActivePropertyId()), []);
 
@@ -163,9 +173,11 @@ export function NewReservation({
       </div>
     );
   }
+  // The form keeps its own copy of the booking, so a viewed one starts afresh once a check-in or a payment has changed it.
+  const seen = viewOnly ? existingResource.data?.row : undefined;
   return (
     <ReservationForm
-      key={`${editId ?? "new"}${viewOnly ? "-view" : ""}`}
+      key={seen ? [seen.id, seen.version, seen.status, seen.balance].join(" ") : (editId ?? "new")}
       go={go}
       viewOnly={viewOnly && Boolean(editId)}
       initialDraft={initialDraft}
@@ -200,11 +212,11 @@ function ReservationForm({
   /** Reads the booking again after it was changed outside the form. */
   onChanged: () => void;
 }) {
-  const { can } = useAuth();
+  const { can, canOpen } = useAuth();
   const editRow = existing?.row;
   const isEdit = Boolean(editRow);
   const bookingStatus = editRow ? reservationFromApi(editRow).status : "Confirmed";
-  const { back, leave } = useAddress();
+  const { back, leave, open, from } = useAddress();
   const [activeTab, setActiveTab] = useState<"general" | "outlet">("general");
 
   // Prefill from the room calendar (room + night clicked on the rack).
@@ -240,7 +252,11 @@ function ReservationForm({
   const [checkInTime, setCheckInTime] = useState(editRow?.checkInTime ?? "13:00");
   const [checkOutTime, setCheckOutTime] = useState(editRow?.checkOutTime ?? "11:00");
   const [samePlanAllRooms, setSamePlanAllRooms] = useState(editRow?.samePlan ?? true);
-  const [ratePlan, setRatePlan] = useState(editRow?.ratePlan || editRow?.roomLines?.[0]?.ratePlanName || "Best Available Rates");
+  const [ratePlan, setRatePlan] = useState(editRow?.ratePlan || editRow?.roomLines?.[0]?.ratePlanName || DAY_PRICE);
+  // A saved booking keeps the plan it was sold at, so only a new one is given a choice.
+  const offeredPlansResource = useApiResource(async () => (isEdit ? [] : rateManagementApi.offeredPlans(requireActivePropertyId())), [isEdit]);
+  const offeredPlans = offeredPlansResource.data ?? [];
+  const ratePlanId = offeredPlans.find((plan) => plan.name === ratePlan)?.id;
   const [mealPlan, setMealPlan] = useState(editRow?.mealPlan || editRow?.roomLines?.[0]?.mealPlanName || "EP");
 
   // One key per booking attempt: a retry or double-click returns the booking already made.
@@ -334,12 +350,14 @@ function ReservationForm({
         roomId: line.roomId ?? null,
         roomNo: line.roomNumber ?? "",
         rate: Number(line.nightlyRate),
-        ratePlan: line.ratePlanName ?? "Best Available Rates",
+        ratePlan: line.ratePlanName ?? DAY_PRICE,
         mealPlan: line.mealPlanName ?? "",
         billingRoute: (line.billingRoute as RoomRequirement["billingRoute"] | null) ?? "Default",
         occupants: line.occupants?.length
-          ? line.occupants.map((occupant) => ({
-            ...occupant,
+          ? line.occupants.map((occupant, place) => ({
+            // The server keeps only a name and a role.
+            id: `occupant-${line.id}-${place}`,
+            name: occupant.name,
             role: occupant.role as RoomOccupant["role"],
           }))
           : [{ id: `occupant-${line.id}`, name: "", role: "Primary guest" as const }],
@@ -356,7 +374,7 @@ function ReservationForm({
       roomId: null,
       roomNo: initialDraft?.roomNumber ?? "",
       rate: draftCategory.baseRate,
-      ratePlan: "Best Available Rates",
+      ratePlan: DAY_PRICE,
       mealPlan: "EP",
       billingRoute: "Default",
       occupants: [
@@ -431,8 +449,9 @@ function ReservationForm({
         mealPlan: room.mealPlan,
         adults: room.adults,
         children: room.children,
+        planId: ratePlanId,
       })),
-    [resolvedRequirements],
+    [resolvedRequirements, ratePlanId],
   );
   const quoteSignature = JSON.stringify({
     isEdit,
@@ -447,11 +466,12 @@ function ReservationForm({
       checkIn: checkInDate,
       checkOut: checkOutDate,
       channel: salesChannel,
-      rooms: quoteRoomInputs.map(({ roomTypeId, mealPlan: mp, adults, children }) => ({
+      rooms: quoteRoomInputs.map(({ roomTypeId, mealPlan: mp, adults, children, planId }) => ({
         roomTypeId,
         mealPlan: mp,
         adults,
         children,
+        planId,
       })),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -492,115 +512,29 @@ function ReservationForm({
     })),
   );
 
-  // Guest: either picked from the guest directory, or typed in as a new guest
-  const [guestQuery, setGuestQuery] = useState("");
-  const [guestModalOpen, setGuestModalOpen] = useState(false);
-  const [guestSearchOpen, setGuestSearchOpen] = useState(false);
-  const [additionalGuests, setAdditionalGuests] = useState<Guest[]>([]);
-  const [guestName, setGuestName] = useState(existing?.guest?.name ?? "");
-  const [primaryGuestId, setPrimaryGuestId] = useState<string | null>(existing?.guest?.id ?? null);
-  const [guestContact, setGuestContact] = useState(existing?.guest?.phone ?? "");
-  const [guestEmail, setGuestEmail] = useState(existing?.guest?.email ?? "");
-  const trimmedGuestQuery = guestQuery.trim();
-  // Debounced, and the previous results stay on screen until the new ones
-  // arrive, so the dropdown does not flash between "Searching…" and the list.
-  const [guestResults, setGuestResults] = useState<{
-    query: string;
-    data: Guest[];
-    error: string | null;
-  } | null>(null);
-  useEffect(() => {
-    if (!trimmedGuestQuery) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      guestApi
-        .list(trimmedGuestQuery, 1, 6)
-        .then((response) => {
-          if (active) {
-            setGuestResults({ query: trimmedGuestQuery, data: response.data.map(guestFromApi), error: null });
-          }
-        })
-        .catch((cause: unknown) => {
-          if (active) setGuestResults({ query: trimmedGuestQuery, data: [], error: displayError(cause) });
-        });
-    }, 250);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [trimmedGuestQuery]);
-  const guestSearchSettled = guestResults?.query === trimmedGuestQuery;
-  const guestSearchError = guestSearchSettled ? guestResults.error : null;
-  const availableGuestMatches = (guestResults?.data ?? []).filter(
-    (guest) => guest.id !== primaryGuestId && !additionalGuests.some((added) => added.id === guest.id),
-  );
+  // The guest the booking is for, picked from the guest directory
+  const [primaryGuest, setPrimaryGuest] = useState<Guest | null>(existing?.guest ?? null);
+  const guestName = primaryGuest?.name ?? "";
+  const guestContact = primaryGuest?.phone ?? "";
 
-  // The primary guest is also the first occupant of the first room
-  const syncPrimaryOccupantName = (name: string) =>
-    setRequirements((previous) =>
-      previous.map((room, index) =>
-        index === 0
-          ? {
-            ...room,
-            occupants: room.occupants.map((occupant, occupantIndex) =>
-              occupantIndex === 0 ? { ...occupant, name } : occupant
-            ),
-          }
-          : room
-      )
-    );
+  const updateOccupants = (update: (occupants: RoomOccupant[], roomPlace: number) => RoomOccupant[]) =>
+    setRequirements((previous) => previous.map((room, place) => ({ ...room, occupants: update(room.occupants, place) })));
+  // The primary guest is also the first occupant of the first room.
+  const isPrimaryOccupant = (roomPlace: number, occupantPlace: number) => roomPlace === 0 && occupantPlace === 0;
+  const otherGuests = roomRequirements.flatMap((room, roomPlace) =>
+    room.occupants
+      .filter((occupant, occupantPlace) => occupant.name.trim() !== "" && !isPrimaryOccupant(roomPlace, occupantPlace))
+      .map((occupant) => ({ ...occupant, roomIndex: room.roomIndex })));
 
-  const updateFirstRoomOccupants = (
-    update: (occupants: RoomOccupant[]) => RoomOccupant[],
-  ) =>
-    setRequirements((previous) =>
-      previous.map((room, index) =>
-        index === 0 ? { ...room, occupants: update(room.occupants) } : room,
-      ),
-    );
-
-  const addAdditionalGuest = (guest: Guest) => {
-    if (guest.id === primaryGuestId || additionalGuests.some((g) => g.id === guest.id)) {
-      toast.error("Guest already added", { detail: `${guest.name} is already on this reservation.` });
-      return;
-    }
-    setAdditionalGuests((previous) => [...previous, guest]);
-    updateFirstRoomOccupants((occupants) => [
-      ...occupants,
-      { id: `occupant-${guest.id}`, name: guest.name, role: "Family member" },
-    ]);
-    setGuestQuery("");
-    setGuestSearchOpen(false);
+  const choosePrimaryGuest = (guest: Guest) => {
+    setPrimaryGuest(guest);
+    updateOccupants((occupants, roomPlace) =>
+      occupants.map((occupant, occupantPlace) => (isPrimaryOccupant(roomPlace, occupantPlace) ? { ...occupant, name: guest.name } : occupant)));
   };
+  const addOtherGuest = (guest: Guest) =>
+    updateOccupants((occupants, roomPlace) =>
+      roomPlace === 0 ? [...occupants, { id: `occupant-${guest.id}`, name: guest.name, role: "Family member" }] : occupants);
 
-  const removeAdditionalGuest = (guestId: string) => {
-    setAdditionalGuests((previous) => previous.filter((g) => g.id !== guestId));
-    updateFirstRoomOccupants((occupants) =>
-      occupants.filter((occupant) => occupant.id !== `occupant-${guestId}`),
-    );
-  };
-
-  const selectGuest = (guest: Guest) => {
-    if (primaryGuestId) {
-      addAdditionalGuest(guest);
-      return;
-    }
-    setPrimaryGuestId(guest.id);
-    setGuestName(guest.name);
-    setGuestContact(guest.phone);
-    setGuestEmail(guest.email);
-    syncPrimaryOccupantName(guest.name);
-    setGuestQuery("");
-    setGuestSearchOpen(false);
-  };
-
-  const clearGuest = () => {
-    setPrimaryGuestId(null);
-    setGuestName("");
-    setGuestContact("");
-    setGuestEmail("");
-    syncPrimaryOccupantName("");
-  };
   const [specialRequests, setSpecialRequests] = useState(
     editRow?.specialRequests ?? "",
   );
@@ -614,19 +548,20 @@ function ReservationForm({
     () =>
       (editRow?.pendingPayments ?? []).map((payment, index) => ({
         id: `paid-${index}`,
+        code: paymentIdOf(editRow?.bookingCode ?? "", index + 1),
         method: payment.method,
         amount: Number(payment.amount),
-        time: payment.recordedAt
-          ? showTime(payment.recordedAt)
-          : "",
-        ref: payment.reference ?? "—",
+        // One taken with the booking itself has no time of its own.
+        at: payment.recordedAt ?? editRow?.createdAt ?? null,
+        ref: payment.reference ?? "",
       })),
     [editRow],
   );
-  const [paymentsList, setPaymentsList] = useState<
-    { id: string; method: string; amount: number; time: string; ref: string }[]
-  >(existingPayments);
-  const [discountAmount, setDiscountAmount] = useState(Number(editRow?.discountAmount ?? 0));
+  const [paymentsList, setPaymentsList] = useState<BookingPayment[]>(existingPayments);
+  // A booking saved before the type of a discount was kept only knows its amount.
+  const savedDiscount = useMemo(() => editRow?.discount ?? fixedDiscount(Math.round(Number(editRow?.discountAmount ?? 0) * 100)), [editRow]);
+  const [discount, setDiscount] = useState(savedDiscount);
+  const [discountOpen, setDiscountOpen] = useState(false);
 
   // Front Desk Tasks & Checklist
   const [tasks, setTasks] = useState<FrontDeskTask[]>([]);
@@ -684,13 +619,17 @@ function ReservationForm({
     [overridePrice, overrideRoomTotal, enteredRoomTotal, requirements.length, nightsCount],
   );
 
-  const priced = useMemo(() => {
-    const discountChanged = discountAmount !== Number(editRow?.discountAmount ?? 0);
+  /** Rooms and add-ons before discount and tax. */
+  const grossMinor =
+    requirements.reduce((sum, room) => sum + Math.round(nightlyRateOf(room.rate) * 100) * nightsCount, 0) +
+    posAddons.reduce((sum, addon) => sum + Math.round(addon.quantity * addon.unitPrice * 100), 0);
+  /** Prices the booking with a discount before tax. `changed` says that the discount is not the saved one. */
+  const priceWith = useCallback((discountMinor: number, changed: boolean) => {
     const rooms = requirements.map((room) => {
       const nightlyMinor = Math.round(nightlyRateOf(room.rate) * 100);
       // A line already on the booking keeps its rate while its price and the discount stay as they were.
       const saved = editRow?.roomLines?.find((line) => line.id === room.id);
-      const kept = saved && !discountChanged && Math.round(Number(saved.nightlyRate) * 100) === nightlyMinor;
+      const kept = saved && !changed && Math.round(Number(saved.nightlyRate) * 100) === nightlyMinor;
       return { nightlyMinor, ratePercent: kept ? saved.taxRate : null };
     });
     const extras = posAddons.map((addon) => ({
@@ -699,16 +638,17 @@ function ReservationForm({
         (charge) => charge.outletId === addon.outletId && charge.description === addon.name && Number(charge.unitAmount) === addon.unitPrice,
       )?.taxRate,
     }));
-    const gross =
-      rooms.reduce((sum, room) => sum + room.nightlyMinor * nightsCount, 0) + extras.reduce((sum, extra) => sum + extra.minor, 0);
-    return priceBooking({
-      nights: nightsCount,
-      rooms,
-      extras,
-      discountMinor: Math.min(Math.round(discountAmount * 100), gross),
-      rules: taxRules,
-    });
-  }, [requirements, posAddons, nightsCount, discountAmount, editRow, nightlyRateOf, taxRules]);
+    return priceBooking({ nights: nightsCount, rooms, extras, discountMinor, rules: taxRules });
+  }, [requirements, posAddons, nightsCount, editRow, nightlyRateOf, taxRules]);
+  const discountChanged = JSON.stringify(discount) !== JSON.stringify(savedDiscount);
+  const priced = useMemo(() => {
+    const discountMinor = discountMinorOf(discount, grossMinor, (minor) => priceWith(minor, discountChanged).totalMinor);
+    return priceWith(Math.min(discountMinor, grossMinor), discountChanged);
+  }, [discount, discountChanged, grossMinor, priceWith]);
+  // While viewing, the saved amount stands: a night may have a price of its own that this form does not know.
+  const discountAmount = viewOnly
+    ? Number(editRow?.discountAmount ?? 0)
+    : priced.charges.reduce((sum, charge) => sum + charge.discountMinor, 0) / 100;
 
   const roomCharges = priced.roomMinor / 100;
   const addonSubtotal = priced.extrasMinor / 100;
@@ -719,34 +659,90 @@ function ReservationForm({
   const totalPaid = paymentsList.reduce((acc, p) => acc + p.amount, 0);
   /** Restaurant bills and other charges on the folio, which this form does not list but the guest owes. */
   const folioCharges = Number(editRow?.folioCharges ?? 0);
-  const amountDue = round2(totalBill + folioCharges);
-  const outstanding = Math.max(0, round2(amountDue - totalPaid));
+  // A viewed booking shows what the server holds: its nights may differ in price, and a cancelled one owes only its charge.
+  const saved = viewOnly ? editRow : undefined;
+  const closing = saved?.closing;
+  const closingCharge = Number(closing?.charge ?? 0) + Number(closing?.tax ?? 0);
+  const amountDue = closing ? closingCharge : Number(saved?.totalAmount ?? round2(totalBill + folioCharges));
+  const outstanding = Math.max(0, Number(saved?.balance ?? round2(amountDue - totalPaid)));
   const roomTax = priced.charges.reduce((sum, charge) => sum + (charge.kind === "ROOM" ? charge.taxMinor : 0), 0) / 100;
-  const taxRatesLabel = [...new Set(priced.charges.map((charge) => charge.taxRate))].sort((a, b) => a - b).map((rate) => `${rate}%`).join(" / ");
 
-  const totalsByRoute = useMemo(() => {
-    const totals: Record<string, number> = {};
-    const resolveRoute = (route: string, fallback: string) =>
-      route === "Default" ? fallback : route;
-    for (const charge of priced.charges) {
-      const addon = charge.kind === "EXTRA" ? posAddons[charge.index] : undefined;
-      const route = !addon
-        ? resolveRoute(requirements[charge.index].billingRoute, billingPreferences.roomBillTo)
-        : billingPreferences.noPost
-          ? "Direct Settlement"
-          : resolveRoute(addon.billingRoute, billingPreferences.extrasBillTo);
-      totals[route] = (totals[route] ?? 0) + charge.amountMinor - charge.discountMinor + charge.taxMinor;
-    }
-    const split = Object.entries(totals).map(([route, minor]) => [route, Math.round(minor / 100)] as const);
-    if (split.length > 0) {
-      const last = split.length - 1;
-      split[last] = [split[last][0], round2(split[last][1] + totalBill - split.reduce((sum, [, amount]) => sum + amount, 0))];
-    }
-    return Object.fromEntries(split);
-  }, [priced, requirements, posAddons, billingPreferences, totalBill]);
+  // Who pays what, with tax, in minor units.
+  const splitMinor: Record<string, number> = {};
+  const usualPayer: Record<ChargeGroup, string> = { rooms: billingPreferences.roomBillTo, addons: billingPreferences.extrasBillTo };
+  const addShare = (route: string, minor: number) => {
+    splitMinor[route] = (splitMinor[route] ?? 0) + minor;
+  };
+  for (const charge of priced.charges) {
+    const group = charge.kind === "ROOM" ? "rooms" : "addons";
+    const { billingRoute } = group === "rooms" ? requirements[charge.index] : posAddons[charge.index];
+    const route = group === "addons" && billingPreferences.noPost ? "Direct Settlement" : billingRoute === "Default" ? usualPayer[group] : billingRoute;
+    addShare(route, charge.amountMinor - charge.discountMinor + charge.taxMinor);
+  }
+  if (folioCharges) addShare(usualPayer.addons, Math.round(folioCharges * 100));
+  // While viewing, nights with a price of their own make up the rest of the saved total.
+  const unknownMinor = closing ? 0 : Math.round(amountDue * 100) - Object.values(splitMinor).reduce((sum, minor) => sum + minor, 0);
+  if (unknownMinor) addShare(usualPayer.rooms, unknownMinor);
+  const companyTotal = (splitMinor["To Company"] ?? 0) / 100;
 
+  /** Sets who pays for all rooms, or all add-ons. A saved line has a payer of its own, which gives way to this one. */
+  const setPayer = (group: ChargeGroup, payer: string) => {
+    const chosen = group === "rooms" ? { roomBillTo: payer as BillingPreferences["roomBillTo"] } : { extrasBillTo: payer as BillingPreferences["extrasBillTo"] };
+    const next = { ...billingPreferences, ...chosen };
+    const addonToCompany = group === "rooms" && posAddons.some((addon) => addon.billingRoute === "To Company");
+    setBillingPreferences({ ...next, billToCompany: next.roomBillTo === "To Company" || next.extrasBillTo === "To Company" || addonToCompany });
+    if (group === "rooms") setRequirements((previous) => previous.map((room) => ({ ...room, billingRoute: "Default" })));
+    else setPosAddons((previous) => previous.map((addon) => ({ ...addon, billingRoute: "Default" })));
+  };
+  const handleBillingPreferences = (updates: Partial<BillingPreferences>) => {
+    setBillingPreferences((previous) => ({ ...previous, ...updates }));
+    // Add-ons saved while nothing could be charged to the room go back to their usual payer.
+    if (updates.noPost === false)
+      setPosAddons((previous) => previous.map((addon) => (addon.billingRoute === "Direct Settlement" ? { ...addon, billingRoute: "Default" } : addon)));
+  };
+
+  const payAtHotel = paymentNotes.startsWith(PAY_AT_HOTEL);
+  const ownNotes = payAtHotel ? paymentNotes.slice(PAY_AT_HOTEL.length).replace(/^[\s,]+/, "") : paymentNotes;
+  const setNotes = (atHotel: boolean, notes: string) => setPaymentNotes(atHotel ? [PAY_AT_HOTEL, notes].filter(Boolean).join(", ") : notes);
+
+  // Restaurant bills and other charges on the folio count as add-ons, so the rows of the bill come to its total.
+  const folioTax = Number(editRow?.folioTax ?? 0);
+  const billAddons = round2(addonSubtotal + folioCharges - folioTax);
+  const addonTax = round2(taxAmount - roomTax + folioTax);
+  // Only the server's bookings come with a balance, and only those have totals to show in place of the form's own.
+  const savedTotals = saved?.balance === undefined ? undefined : { subTotal: Number(saved.subtotal), tax: Number(saved.taxTotal) };
+  const billSubTotal = savedTotals?.subTotal ?? round2(subTotal + folioCharges - folioTax);
+  const companyPaid = (editRow?.pendingPayments ?? []).reduce((sum, payment) => sum + (payment.payer === "COMPANY" ? Number(payment.amount) : 0), 0);
+  const companyOwes = closing ? 0 : Math.max(0, companyTotal - companyPaid);
+  const bill = {
+    roomCharges: savedTotals ? round2(billSubTotal + discountAmount - billAddons) : roomCharges,
+    addons: billAddons,
+    discount: discountAmount,
+    subTotal: billSubTotal,
+    roomTax: savedTotals ? round2(savedTotals.tax - addonTax) : roomTax,
+    addonTax,
+    closingCharge: closing ? closingCharge : null,
+    payments: totalPaid,
+    payableByGuest: Math.max(0, round2(outstanding - companyOwes)),
+    payableAtHotel: outstanding,
+  };
+
+  const mayEdit = Boolean(editRow) && ["DRAFT", "CONFIRMED", "CHECKED_IN"].includes(editRow!.status) && can("reservation.update") && canOpen("new-reservation");
   const sourceDetail = SOURCE_DETAILS[bookingSource] ?? OTHER_DETAIL;
+  /** Says what is missing about the guest. Neither a booking nor a payment is taken without a name and a phone number. */
+  const guestMissing = (before: string): boolean => {
+    if (!guestName.trim()) {
+      toast.error("Guest required", { detail: `Find or add the guest before ${before}.` });
+      return true;
+    }
+    if (!guestContact.trim()) {
+      toast.error("Guest phone required", { detail: `${guestName} has no phone number. Add one before ${before}.` });
+      return true;
+    }
+    return false;
+  };
   const openPayment = () => {
+    if (guestMissing("taking a payment")) return;
     setCollectAmount(String(outstanding));
     setCollectModalOpen(true);
   };
@@ -877,9 +873,10 @@ function ReservationForm({
     }
     const newPayment = {
       id: `pay-${Date.now()}`,
+      code: null,
       method: collectMethod,
       amount: amt,
-      time: showTime(new Date()),
+      at: new Date().toISOString(),
       ref: collectRef.trim(),
     };
     setPaymentsList((prev) => [...prev, newPayment]);
@@ -895,18 +892,7 @@ function ReservationForm({
   /** A rule this person may go past with a reason, such as a price below the limit. */
   const [allowing, setAllowing] = useState<{ problem: string } | null>(null);
   const handleConfirmReservation = async (overrideReason?: string) => {
-    if (!guestName.trim()) {
-      toast.error("Guest name required", {
-        detail: "Please provide guest name before confirming.",
-      });
-      return;
-    }
-    if (!guestContact.trim()) {
-      toast.error("Guest phone required", {
-        detail: "Please provide a contact phone number before confirming.",
-      });
-      return;
-    }
+    if (guestMissing("saving the booking") || !primaryGuest) return;
     if (
       new Date(`${checkOutDate}T00:00:00`).getTime() <=
       new Date(`${checkInDate}T00:00:00`).getTime()
@@ -963,20 +949,6 @@ function ReservationForm({
     }
     setSavingReservation(true);
     try {
-      let guestId = primaryGuestId;
-      if (!guestId) {
-        const nameParts = guestName.trim().split(/\s+/);
-        const createdGuest = await guestApi.create({
-          firstName: nameParts.shift() ?? "Guest",
-          lastName: nameParts.join(" "),
-          email: guestEmail.trim() || null,
-          phone: guestContact.trim() || null,
-          companyName: billingPreferences.companyName || null,
-        });
-        guestId = createdGuest.id;
-        setPrimaryGuestId(guestId);
-      }
-
       const persistedRooms: ReservationRoomRow[] = resolvedRequirements.map((room) => {
         const baseRate = nightlyRateOf(room.rate);
         return {
@@ -1040,7 +1012,7 @@ function ReservationForm({
           overrideReason,
           ...(datesChanged ? { checkInDate, checkOutDate } : {}),
           ...(editRow.status === "DRAFT" && firm ? { status: "CONFIRMED" } : {}),
-          primaryGuestId: guestId,
+          primaryGuestId: primaryGuest.id,
           guestName: guestName.trim(),
           source: bookingSource,
           sourceType,
@@ -1058,6 +1030,7 @@ function ReservationForm({
           roomLines: persistedRooms,
           pendingCharges: persistedAddons,
           discountAmount: String(discountAmount),
+          discount,
           billingPreferences: {
             roomBillTo: billingPreferences.roomBillTo,
             extrasBillTo: billingPreferences.extrasBillTo,
@@ -1080,7 +1053,10 @@ function ReservationForm({
         toast.success("Reservation updated", {
           detail: `${guestName} · Booking ID ${editRow.bookingCode}`,
         });
-        leave(isServerProperty(requireActivePropertyId()) ? pathOf("booking", editRow.id) : "/reservations");
+        // Back to the page the edit was started from when that shows this booking, else on to viewing it.
+        const view = pathOf("new-reservation", editRow.id);
+        if (from === view) back(view);
+        else open(view, { given: { mode: "view" }, replace: true });
         return;
       }
       const saved = await reservationApi.create({
@@ -1098,10 +1074,11 @@ function ReservationForm({
         bookingType,
         samePlan: samePlanAllRooms,
         ratePlan,
+        ratePlanId,
         mealPlan: bookingMealPlan,
         paymentNotes: paymentNotes.trim() || null,
         tasks: tasks.map((task) => ({ text: task.text, done: task.done, priority: task.priority })),
-        primaryGuestId: guestId,
+        primaryGuestId: primaryGuest.id,
         checkInDate,
         checkOutDate,
         checkInTime,
@@ -1122,6 +1099,7 @@ function ReservationForm({
         pendingCharges: persistedAddons,
         pendingPayments,
         discountAmount: String(discountAmount),
+        discount,
         billingPreferences,
         specialRequests,
         internalNotes: [
@@ -1233,7 +1211,7 @@ function ReservationForm({
         title={editRow ? `${viewOnly ? "Booking" : "Edit booking"} ${editRow.bookingCode}` : "New booking"}
         subtitle="Dates, rooms, guest and payment on one page"
       />
-      {roomTypes.length === 0 && (
+      {!viewOnly && roomTypes.length === 0 && (
         <div className="pms-notice pms-notice-warning flex items-center gap-2">
           <Lucide.AlertTriangle size={16} />
           <span>
@@ -1242,16 +1220,18 @@ function ReservationForm({
           </span>
         </div>
       )}
-      {viewOnly && editRow ? (
+      {viewOnly && closing ? (
         <div className="pms-notice pms-notice-info flex flex-wrap items-center gap-2" role="status">
-          <Lucide.Eye size={16} aria-hidden="true" />
-          <span className="min-w-0 flex-1">Viewing booking {editRow.bookingCode}. Use Edit booking to change its details.</span>
+          <Lucide.Info size={16} aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            {[closing.reason ?? "No reason was given", closingCharge > 0 ? `Charge ${formatINR(closingCharge)} with GST` : "Free of charge", closing.by, showDateTime(closing.at)].filter(Boolean).join(" · ")}
+          </span>
           <StatusPill status={bookingStatus} />
         </div>
       ) : null}
       <div className="grid grid-cols-1 gap-3 items-start lg:max-[1279px]:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[272px_minmax(0,1fr)_272px]">
         {/* Left: the booking at a glance */}
-        <Card className="flex flex-col !p-0 overflow-hidden lg:max-[1279px]:col-start-1 lg:row-start-1 xl:col-start-1 xl:row-start-1 xl:sticky xl:top-2 xl:self-start" inert={viewOnly}>
+        <Card className="flex flex-col !p-0 overflow-hidden lg:max-[1279px]:col-start-1 lg:row-start-1 xl:col-start-1 xl:row-start-1 xl:sticky xl:top-2 xl:self-start">
           <dl className="grid grid-cols-2 border-b border-hairline px-(--card-pad) py-2">
             <div className="min-w-0 border-r border-hairline pr-3">
               <dt className="text-label text-ink-secondary">Booking ID</dt>
@@ -1316,7 +1296,7 @@ function ReservationForm({
               <div className="min-w-0 pl-3">
                 <dt className="flex h-6 items-center justify-between gap-1 text-label text-ink-secondary">
                   Outstanding
-                  {outstanding > 0 ? (
+                  {outstanding > 0 ? !viewOnly && (
                     <Button variant="bare" onClick={openPayment} className="pms-icon-quiet !h-6 !w-6" title="Collect payment" aria-label="Collect payment">
                       <Lucide.Banknote size={16} />
                     </Button>
@@ -1328,24 +1308,24 @@ function ReservationForm({
               </div>
             </dl>
 
-            <div className="grid grid-cols-4 gap-2 py-3">
+            {!viewOnly && <div className="grid grid-cols-4 gap-2 py-3">
               {[
                 { label: "Direct", title: "Direct phone booking", Icon: Lucide.PhoneCall },
                 { label: "Pay", title: "Collect payment", Icon: Lucide.Banknote, onClick: openPayment },
                 { label: "Rooms", title: "Assigned rooms", Icon: Lucide.BedDouble },
-                { label: "ID / card", title: "Guest ID verification", Icon: Lucide.CreditCard },
+                { label: "ID card", title: "Guest ID verification", Icon: Lucide.CreditCard },
               ].map(({ label, title, Icon, onClick }) => (
                 <Button key={label} variant="bare" className="pms-tile" title={title} onClick={onClick}>
                   <Icon size={16} className="flex-none" aria-hidden="true" />
                   <span className="mt-1 w-full truncate text-label font-medium text-ink">{label}</span>
                 </Button>
               ))}
-            </div>
+            </div>}
           </div>
         </Card>
 
         {/* Centre: the form */}
-        <div inert={viewOnly} className="@container flex flex-col gap-4 min-w-0 lg:max-[1279px]:col-start-2 lg:row-start-1 lg:max-[1279px]:row-span-2 xl:col-start-2 xl:row-start-1 xl:row-span-1">
+        <div className="@container flex flex-col gap-4 min-w-0 lg:max-[1279px]:col-start-2 lg:row-start-1 lg:max-[1279px]:row-span-2 xl:col-start-2 xl:row-start-1 xl:row-span-1">
           <SegmentedControl
             label="Part of the booking"
             value={activeTab}
@@ -1353,8 +1333,9 @@ function ReservationForm({
             options={[{ id: "general", label: "General reservation", Icon: Lucide.FileText }, { id: "outlet", label: "Outlet and POS add-ons", Icon: Lucide.Receipt }]}
           />
 
+          {/* Only what is in the parts is locked while viewing: moving between them is not. */}
           {activeTab === "general" && (
-            <div className="flex flex-col gap-2">
+            <div inert={viewOnly} className={`flex flex-col gap-2 ${viewOnly ? "pms-view-only" : ""}`}>
               <Card className="flex flex-col gap-3">
                 <CardTitle
                   title="Booking details and rate plan"
@@ -1435,6 +1416,10 @@ function ReservationForm({
                       setSamePlanAllRooms(e.target.checked);
                       if (e.target.checked) {
                         setRequirements((previous) => previous.map((room) => ({ ...room, ratePlan, mealPlan })));
+                      } else if (!isEdit) {
+                        // A plan other than the price of the day is for the whole booking.
+                        setRatePlan(DAY_PRICE);
+                        setRequirements((previous) => previous.map((room) => ({ ...room, ratePlan: DAY_PRICE })));
                       }
                     }}
                   />
@@ -1447,7 +1432,10 @@ function ReservationForm({
                           setRequirements((previous) => previous.map((room) => ({ ...room, ratePlan: event.target.value })));
                         }}
                       >
-                        {RATE_PLANS.map((plan) => <option key={plan} value={plan}>{plan}</option>)}
+                        {isEdit
+                          ? <option value={ratePlan}>{ratePlan}</option>
+                          : <option value={DAY_PRICE}>{DAY_PRICE}</option>}
+                        {offeredPlans.map((plan) => <option key={plan.id} value={plan.name}>{plan.refundable ? plan.name : `${plan.name} · not refundable`}</option>)}
                       </SelectField>
                     </Field>
                   )}
@@ -1510,7 +1498,7 @@ function ReservationForm({
                 allRoomsByType={allRoomsByType}
                 samePlanAllRooms={samePlanAllRooms}
                 mealPlanChoicesFor={mealPlanChoicesFor}
-                locked={false}
+                locked={viewOnly}
                 overridePrice={overridePrice}
                 roomCharges={roomCharges}
                 roomTax={roomTax}
@@ -1529,198 +1517,68 @@ function ReservationForm({
                 }}
               />
 
-              <Card className="flex flex-col gap-3">
-                <CardTitle title="Guest reservation card" action={<Badge tone="neutral">Primary resident</Badge>} />
-
-                {primaryGuestId && (
-                  <div className="pms-panel flex items-center gap-2 !py-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-body font-semibold text-ink">{guestName}</p>
-                      <p className="tnum truncate text-label text-ink-secondary">
-                        {[guestContact, guestEmail].filter(Boolean).join(" · ") || "No contact details"}
-                      </p>
-                    </div>
-                    <IconButton
-                      variant="plain"
-                      onClick={() => setGuestSearchOpen((open) => !open)}
-                      aria-label="Add a guest"
-                      aria-expanded={guestSearchOpen}
-                      title="Add a guest"
-                    >
-                      <Lucide.Plus size={16} />
-                    </IconButton>
-                    <IconButton variant="plain" onClick={clearGuest} aria-label="Remove guest" title="Remove guest">
-                      <Lucide.X size={16} />
-                    </IconButton>
-                  </div>
-                )}
-
-                {additionalGuests.map((guest) => (
-                  <div key={guest.id} className="pms-panel flex items-center gap-2 !py-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-body font-semibold text-ink">{guest.name}</p>
-                      <p className="tnum truncate text-label text-ink-secondary">
-                        {[guest.phone, guest.email].filter(Boolean).join(" · ") || "No contact details"}
-                      </p>
-                    </div>
-                    <IconButton variant="plain" onClick={() => removeAdditionalGuest(guest.id)} aria-label={`Remove ${guest.name}`} title="Remove guest">
-                      <Lucide.X size={16} />
-                    </IconButton>
-                  </div>
-                ))}
-
-                {(!primaryGuestId || guestSearchOpen) && (
-                  <div className="flex flex-col gap-2">
-                    <Field label="Find guest">
-                      <TextField
-                        icon={<Lucide.Search size={16} aria-hidden="true" />}
-                        type="search"
-                        value={guestQuery}
-                        onChange={(e) => setGuestQuery(e.target.value)}
-                        placeholder="Name or phone number"
-                      />
-                    </Field>
-
-                    {trimmedGuestQuery && (
-                      <ul className="flex flex-col divide-y divide-hairline overflow-hidden rounded-control border border-hairline">
-                        {guestSearchError ? (
-                          <li role="alert" className="px-3 py-2 text-label text-danger-text">
-                            Could not search guests: {guestSearchError}
-                          </li>
-                        ) : availableGuestMatches.length > 0 ? (
-                          availableGuestMatches.map((guest) => (
-                            <li key={guest.id}>
-                              <Button variant="bare" onClick={() => selectGuest(guest)} className="block w-full cursor-pointer px-3 py-2 text-left hover:bg-subtle">
-                                <span className="block truncate text-body font-medium text-ink">{guest.name}</span>
-                                <span className="tnum block truncate text-label text-ink-secondary">
-                                  {[guest.phone, guest.email].filter(Boolean).join(" · ") || "No contact details"}
-                                </span>
-                              </Button>
-                            </li>
-                          ))
-                        ) : !guestSearchSettled ? (
-                          <li className="px-3 py-2 text-label text-ink-secondary">Searching guests…</li>
-                        ) : (
-                          <li className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                            <span className="min-w-0 break-words text-label text-ink-secondary">No guest matches “{trimmedGuestQuery}”</span>
-                            <Button onClick={() => setGuestModalOpen(true)}>
-                              <Lucide.UserPlus size={16} aria-hidden="true" /> Add as new guest
-                            </Button>
-                          </li>
-                        )}
-                      </ul>
-                    )}
-                  </div>
-                )}
-
-                <Field label="Front desk and stay notes">
-                  <TextArea
-                    rows={2}
-                    value={specialRequests}
-                    onChange={(e) => setSpecialRequests(e.target.value)}
-                    placeholder="Preferences, arrival notes or housekeeping requests"
-                  />
-                </Field>
-              </Card>
-
-              <Card className="flex flex-col gap-3">
-                <CardTitle
-                  title="Payments and master folio summary"
-                  action={<Button onClick={openPayment}><Lucide.Banknote size={16} aria-hidden="true" /> Collect payment</Button>}
-                />
-
-                <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @2xl:items-start">
-                  <div className="flex min-w-0 flex-col gap-3">
-                    <BillingRoutingFields
-                      preferences={billingPreferences}
-                      totalsByRoute={totalsByRoute}
-                      onChange={(updates) => setBillingPreferences((previous) => ({ ...previous, ...updates }))}
-                    />
-
-                    {paymentsList.length > 0 ? (
-                      <div className="pms-panel pms-panel-sunken">
-                        <h3 className="mb-2 text-label font-semibold text-ink">Recorded transactions</h3>
-                        <ul className="flex flex-col gap-2">
-                          {paymentsList.map((p) => (
-                            <li key={p.id} className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <p className="text-body font-medium text-ink">{p.method}</p>
-                                <p className="tnum break-words text-label text-ink-secondary">{[p.ref, p.time].filter(Boolean).join(" · ")}</p>
-                              </div>
-                              <span className="tnum flex-none text-body font-medium text-success-text">{formatINR(p.amount)}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-
-                    <Checkbox
-                      label="Pay at hotel"
-                      checked={paymentNotes.includes(PAY_AT_HOTEL)}
-                      onChange={(e) => {
-                        const rest = paymentNotes.replace(PAY_AT_HOTEL, "").replace(/^[\s,]+/, "");
-                        setPaymentNotes(e.target.checked ? [PAY_AT_HOTEL, rest].filter(Boolean).join(", ") : rest);
-                      }}
-                    />
-
-                    <Field label="Payment and accounting notes">
-                      <TextField value={paymentNotes} onChange={(e) => setPaymentNotes(e.target.value)} placeholder="Card held, transfer expected" />
-                    </Field>
-                  </div>
-
-                  <dl className="pms-panel flex flex-col gap-2">
-                    <Line label={`Room charges (${plural(requirements.length, "room")}, ${plural(nightsCount, "night")})`}>{formatINR(roomCharges)}</Line>
-                    <Line label={`Outlet and POS add-ons (${posAddons.length})`}>{formatINR(addonSubtotal)}</Line>
-                    <div className="flex items-center justify-between gap-2 text-body text-ink-secondary">
-                      <dt><label htmlFor="booking-discount">Discount applied</label></dt>
-                      <dd>
-                        <NumberInput
-                          id="booking-discount"
-                          blankZero
-                          value={discountAmount}
-                          onChange={setDiscountAmount}
-                          placeholder="0"
-                          icon={<span aria-hidden="true">₹</span>}
-                          className="w-28 text-right"
-                        />
-                      </dd>
-                    </div>
-                    <div className="flex flex-col gap-2 border-t border-hairline pt-2">
-                      <Line label="Sub-total" strong>{formatINR(subTotal)}</Line>
-                      <Line label={`Goods and services tax (GST ${taxRatesLabel})`}>{formatINR(taxAmount)}</Line>
-                      <Line label="Payments received"><span className={totalPaid > 0 ? "text-success-text" : ""}>{formatINR(totalPaid)}</span></Line>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-2 border-t border-hairline pt-2 font-semibold text-ink">
-                      <dt className="text-body">Net payable at hotel</dt>
-                      <dd className="tnum text-disp2">{formatINR(outstanding)}</dd>
-                    </div>
-                  </dl>
-                </div>
-              </Card>
+              <GuestFolio
+                viewOnly={viewOnly}
+                guest={primaryGuest}
+                others={otherGuests}
+                guestCount={requirements.reduce((sum, room) => sum + room.adults + room.children + room.infant, 0)}
+                roomCount={requirements.length}
+                notes={specialRequests}
+                onGuest={choosePrimaryGuest}
+                onAddOther={addOtherGuest}
+                onRole={(id, role) => updateOccupants((occupants) => occupants.map((occupant) => (occupant.id === id ? { ...occupant, role } : occupant)))}
+                onRemoveOther={(id) => updateOccupants((occupants) => occupants.filter((occupant) => occupant.id !== id))}
+                onNotes={setSpecialRequests}
+              />
             </div>
           )}
 
-          {activeTab === "outlet" && (
-            <OutletPOSSection
-              requirements={requirements}
-              addons={posAddons}
-              noPost={billingPreferences.noPost}
-              defaultBillingRoute={billingPreferences.extrasBillTo}
-              onAdd={handleAddAddon}
-              onUpdate={handleUpdateAddon}
-              onRemove={(id) =>
-                setPosAddons((previous) =>
-                  previous.filter((addon) => addon.id !== id),
-                )
-              }
+          {/* Not locked while viewing, so an ID or a reference can be selected and the table scrolled. */}
+          {activeTab === "general" && paymentsList.length > 0 && (
+            <PaymentDetails payments={paymentsList} paid={totalPaid} due={amountDue} outstanding={outstanding} />
+          )}
+
+          {activeTab === "general" && (
+            <BookingPayments
+              viewOnly={viewOnly}
+              preferences={billingPreferences}
+              split={closing ? {} : Object.fromEntries(Object.entries(splitMinor).map(([route, minor]) => [route, minor / 100]))}
+              payAtHotel={payAtHotel}
+              notes={ownNotes}
+              bill={bill}
+              onPreferences={handleBillingPreferences}
+              onPayer={setPayer}
+              onPayAtHotel={(on) => setNotes(on, ownNotes)}
+              onNotes={(notes) => setNotes(payAtHotel, notes)}
+              onSetDiscount={() => setDiscountOpen(true)}
+              onCollect={openPayment}
             />
+          )}
+
+          {activeTab === "outlet" && (
+            <div inert={viewOnly} className={viewOnly ? "pms-view-only" : undefined}>
+              <OutletPOSSection
+                locked={viewOnly}
+                requirements={requirements}
+                addons={posAddons}
+                noPost={billingPreferences.noPost}
+                defaultBillingRoute={billingPreferences.extrasBillTo}
+                onAdd={handleAddAddon}
+                onUpdate={handleUpdateAddon}
+                onRemove={(id) =>
+                  setPosAddons((previous) =>
+                    previous.filter((addon) => addon.id !== id),
+                  )
+                }
+              />
+            </div>
           )}
         </div>
 
 
         {/* Right: tasks and activity */}
         <div className="flex min-w-0 flex-col gap-2 lg:max-[1279px]:col-start-1 lg:max-[1279px]:row-start-2 xl:col-start-3 xl:row-start-1 xl:sticky xl:top-2 xl:self-start">
-          <Card className="flex flex-col gap-3" inert={viewOnly}>
+          {(!viewOnly || tasks.length > 0) && <Card className="flex flex-col gap-3" inert={viewOnly}>
             <CardTitle
               title="Checklist and tasks"
               action={<span className="tnum text-label text-ink-secondary">{tasks.filter((t) => t.done).length} of {tasks.length} done</span>}
@@ -1736,7 +1594,7 @@ function ReservationForm({
               </ul>
             ) : null}
 
-            <div className="flex items-center gap-2">
+            {!viewOnly && <div className="flex items-center gap-2">
               <TextField
                 aria-label="New task"
                 value={newTaskInput}
@@ -1748,11 +1606,11 @@ function ReservationForm({
               <IconButton aria-label="Add front desk task" title="Add front desk task" onClick={handleAddTask}>
                 <Lucide.Plus size={16} />
               </IconButton>
-            </div>
-          </Card>
+            </div>}
+          </Card>}
 
           {/* Not locked while viewing: it only shows things, and its filter must work. */}
-          <GuestActivityLog guestId={primaryGuestId} booking={editRow ? { id: editRow.id, code: editRow.bookingCode, status: bookingStatus } : undefined} />
+          {(!viewOnly || can("guest.read")) && <GuestActivityLog guestId={primaryGuest?.id ?? null} readAgain={bookingStatus} />}
         </div>
       </div>
 
@@ -1760,9 +1618,9 @@ function ReservationForm({
         <div className="sticky bottom-3 z-30 w-full">
           <div className="pms-dock">
             <BookingTotal rooms={requirements.length} nights={nightsCount} total={amountDue} />
-            <div className="ml-auto flex items-center gap-2">
-              <Button onClick={() => leave("/reservations")} className="cursor-pointer">
-                Back to reservations
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-md:grid max-md:w-full max-md:grid-cols-2 max-md:[&>button]:justify-center">
+              <Button onClick={() => back("/reservations")} className="cursor-pointer">
+                <Lucide.ArrowLeft size={16} aria-hidden="true" /> Back
               </Button>
               {editRow && (
                 <StayStepButton
@@ -1776,8 +1634,8 @@ function ReservationForm({
                   onDone={onChanged}
                 />
               )}
-              {editRow && ["DRAFT", "CONFIRMED", "CHECKED_IN"].includes(editRow.status) ? (
-                <Button variant="primary" onClick={() => go({ view: "new-reservation", focusId: editRow.id })} className="cursor-pointer">
+              {editRow && mayEdit ? (
+                <Button onClick={() => go({ view: "new-reservation", focusId: editRow.id })} className="cursor-pointer">
                   <Lucide.Pencil size={16} aria-hidden="true" /> Edit booking
                 </Button>
               ) : null}
@@ -1864,6 +1722,19 @@ function ReservationForm({
         </div>
       </Modal>
 
+      {discountOpen && (
+        <DiscountDialog
+          discount={discount}
+          grossMinor={grossMinor}
+          totalWith={(discountMinor) => priceWith(discountMinor, true).totalMinor}
+          onApply={(next) => {
+            setDiscount(next);
+            setDiscountOpen(false);
+          }}
+          onClose={() => setDiscountOpen(false)}
+        />
+      )}
+
       {allowing && (
         <AllowWithReasonDialog
           problem={allowing.problem}
@@ -1875,16 +1746,6 @@ function ReservationForm({
         />
       )}
 
-      {guestModalOpen && (
-        <AddGuestModal
-          initialQuery={trimmedGuestQuery}
-          onClose={() => setGuestModalOpen(false)}
-          onCreated={(guest) => {
-            selectGuest(guest);
-            setGuestModalOpen(false);
-          }}
-        />
-      )}
     </div>
   );
 }

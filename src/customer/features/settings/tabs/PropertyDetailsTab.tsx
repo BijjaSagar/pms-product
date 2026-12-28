@@ -133,9 +133,9 @@ export function PropertyDetailsTab({
   const text = (
     key: StringKey,
     label: string,
-    opts: { required?: boolean; wide?: boolean; type?: string; placeholder?: string; upper?: boolean } = {},
+    opts: { required?: boolean; wide?: boolean; type?: string; placeholder?: string; upper?: boolean; hint?: string } = {},
   ) => (
-    <Field label={label} required={opts.required} className={opts.wide ? 'sm:col-span-2' : ''}>
+    <Field label={label} required={opts.required} hint={opts.hint} className={opts.wide ? 'sm:col-span-2' : ''}>
       <TextField
         type={opts.type ?? 'text'}
         value={form[key]}
@@ -294,7 +294,7 @@ export function PropertyDetailsTab({
             <FormSection title="Basic information" subtitle="Core details about your property">
               {text('name', 'Name', { required: true, wide: true })}
               {text('propertyGroup', 'Property group')}
-              {text('code', 'Abbreviation', { required: true, upper: true })}
+              {text('code', 'Abbreviation', { required: true, upper: true, hint: 'New booking, bill and petty cash numbers are this and five digits, without signs or spaces' })}
               {select('propertySegment', 'Property segment', SEGMENT_OPTIONS, { empty: 'Select segment' })}
               {select('propertyType', 'Property type', PROPERTY_TYPE_OPTIONS, { empty: 'Select type' })}
             </FormSection>

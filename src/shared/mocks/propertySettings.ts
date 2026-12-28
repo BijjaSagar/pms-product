@@ -123,7 +123,7 @@ export function blankSettings(propertyId: string): PropertySettings {
     logo: null,
     mealPlans: MEAL_PLAN_NAMES.map(([code, name], index) => ({ displayOrder: index + 1, code, displayName: name, shortDisplayName: code })),
     reservationSettings: {
-      reservationPrefix: 'RSV', maxReservationNumber: 9100, infantCount: 1, infantDisplayText: 'Infant', infantMinAge: 0,
+      maxReservationNumber: 9100, infantCount: 1, infantDisplayText: 'Infant', infantMinAge: 0,
       infantMaxAge: 2, chargeableChildMinAge: 6, chargeableChildMaxAge: 12, daysBetweenCheckInCheckOut: 30,
       considerDirtyRoomForParkingLot: false, softBlockForDoNotMove: false, allowZeroRateBookings: false,
       moveCheckInCheckOutBooking: false,

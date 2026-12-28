@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { reservationSettingsApi, type ReservationSettingsDetails } from '../../../../shared/services/reservationSettingsApi';
+import { propertyApi } from '../../../../shared/services/propertyApi';
 import { useApiResource } from '../../../../shared/services/useApiResource';
 import { displayError } from '../../../../shared/services/errors';
 import { toast } from '../../../../shared/utils/toast';
@@ -13,7 +14,6 @@ import { PageHeader } from '../../../../shared/components/layout/PageHeader';
 type FlagKey = 'considerDirtyRoomForParkingLot' | 'softBlockForDoNotMove' | 'allowZeroRateBookings' | 'moveCheckInCheckOutBooking';
 
 interface ReservationForm {
-  reservationPrefix: string;
   maxReservationNumber: string;
   infantCount: string;
   infantDisplayText: string;
@@ -35,7 +35,6 @@ const FLAGS: { key: FlagKey; label: string }[] = [
 ];
 
 const toForm = (r: ReservationSettingsDetails): ReservationForm => ({
-  reservationPrefix: r.reservationPrefix ?? '',
   maxReservationNumber: String(r.maxReservationNumber),
   infantCount: String(r.infantCount),
   infantDisplayText: r.infantDisplayText,
@@ -54,10 +53,12 @@ const toForm = (r: ReservationSettingsDetails): ReservationForm => ({
 
 function ReservationSettingsForm({
   propertyId,
+  prefix,
   settings,
   canEdit,
 }: {
   propertyId: string;
+  prefix: string;
   settings: ReservationSettingsDetails;
   canEdit: boolean;
 }) {
@@ -109,7 +110,6 @@ function ReservationSettingsForm({
     setSaving(true);
     try {
       const saved = await reservationSettingsApi.update(propertyId, {
-          reservationPrefix: form.reservationPrefix.trim() || null,
           maxReservationNumber: n.maxReservationNumber,
           infantCount: n.infantCount,
           infantDisplayText: form.infantDisplayText.trim(),
@@ -140,7 +140,9 @@ function ReservationSettingsForm({
         <div className="pms-fill grid grid-cols-1 gap-3 xl:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-3">
             <FormSection title="Reservation numbering" subtitle="How booking numbers are issued">
-              {text('reservationPrefix', 'Reservation prefix', { maxLength: 20 })}
+              <Field label="Reservation prefix" hint="The abbreviation set in Property details, followed by five digits">
+                <TextField value={prefix} disabled />
+              </Field>
               {text('maxReservationNumber', 'Max reservation number', { number: true })}
             </FormSection>
 
@@ -179,7 +181,10 @@ function ReservationSettingsForm({
 }
 
 export function ReservationSettingsTab({ propertyId, canEdit }: { propertyId: string; canEdit: boolean }) {
-  const load = useCallback(() => reservationSettingsApi.get(propertyId), [propertyId]);
+  const load = useCallback(async () => {
+    const [settings, property] = await Promise.all([reservationSettingsApi.get(propertyId), propertyApi.get(propertyId)]);
+    return { settings, prefix: property.code };
+  }, [propertyId]);
   const resource = useApiResource(load);
 
   if (!resource.data) {
@@ -188,5 +193,5 @@ export function ReservationSettingsTab({ propertyId, canEdit }: { propertyId: st
     );
   }
 
-  return <ReservationSettingsForm key={propertyId} propertyId={propertyId} settings={resource.data} canEdit={canEdit} />;
+  return <ReservationSettingsForm key={propertyId} propertyId={propertyId} prefix={resource.data.prefix} settings={resource.data.settings} canEdit={canEdit} />;
 }

@@ -3,6 +3,7 @@ import { request } from './http';
 import { requireActivePropertyId, settingsFor } from './propertyAccess';
 import { isServerProperty } from './serverProperty';
 import type { PageResult } from '../types/index';
+import type { DiscountTerms } from '../utils/discount';
 
 export interface ReservationRoomRow {
   id: string; roomTypeId: string; roomId?: string | null; roomNumber?: string | null;
@@ -27,15 +28,17 @@ export interface ReservationBillingPreferencesRow {
 }
 export interface ReservationPendingPaymentRow {
   amount: string; method: string; reference?: string | null; recordedAt?: string;
+  /** Whose part of the bill it paid; the guest's when not set. */
+  payer?: 'GUEST' | 'COMPANY';
 }
 export interface ReservationRow {
   id: string; bookingCode: string; externalReferenceId?: string | null; status: string; source?: string; checkInDate: string; checkOutDate: string;
   nights?: number; adults: number; children: number; infants?: number; currencyCode?: string; totalAmount?: string; primaryGuestId?: string;
   nightlyRate?: string; internalNotes?: string | null;
-  subtotal?: string; taxTotal?: string; folioCharges?: string; specialRequests?: string | null; guest?: { id: string; name?: string; firstName?: string; lastName?: string } | null;
+  subtotal?: string; taxTotal?: string; folioCharges?: string; folioTax?: string; specialRequests?: string | null; guest?: { id: string; name?: string; firstName?: string; lastName?: string } | null;
   guestName?: string | null; roomNumber?: string | null; roomSummary?: string | null; roomTypeName?: string | null; roomTypeId?: string;
   roomLines?: ReservationRoomRow[]; pendingCharges?: ReservationChargeRow[]; pendingPayments?: ReservationPendingPaymentRow[]; billingPreferences?: ReservationBillingPreferencesRow;
-  discountAmount?: string; paid?: number; paidAmount?: string;
+  discountAmount?: string; discount?: DiscountTerms | null; paid?: number; paidAmount?: string;
   /** When a hold or an unguaranteed booking lets go of its room by itself. */
   releaseAt?: string | null;
   sourceType?: string | null; sourceContactNumber?: string | null; bookingCategory?: string | null;
@@ -74,7 +77,6 @@ export interface CloseBooking { reason: string; charge?: number; overrideReason?
 export interface CheckOutChoice { earlyLeave?: EarlyLeave; unpaidDueDate?: string; overrideReason?: string; refund?: Refund; keysReturned?: number; settleBill?: boolean }
 /** The settings a booking depends on. */
 export interface ReservationOptions {
-  numbering: { reservationPrefix: string | null };
   bookingRules: { allowZeroRateBookings: boolean; daysBetweenCheckInCheckOut: number; moveCheckInCheckOutBooking: boolean };
   mealPlans: Array<{ displayOrder: number; code: string; displayName: string; shortDisplayName: string }>;
   cancellationRules: Array<{ id: string; startDate: string; endDate: string; daysFromCheckin: number; penaltyPercent: string }>;
@@ -96,15 +98,17 @@ export interface ServerReservation {
   bookingMode: string | null; bookingType: string; status: string;
   samePlan: boolean; ratePlan: string | null; mealPlan: string | null; paymentNotes: string | null; referenceId: string | null; sourceContactNumber: string | null;
   checkIn: string; checkOut: string; checkInTime: string | null; checkOutTime: string | null;
-  adults: number; children: number; infants: number; roomTotal: string; extrasTotal: string; discountAmount: string;
+  adults: number; children: number; infants: number; roomTotal: string; extrasTotal: string; discountAmount: string; discount?: DiscountTerms | null;
   /** Rooms + extras - discount, before tax; `totalAmount` is that plus `taxTotal`. */
   subtotal: string; taxTotal: string;
   /** The part of `totalAmount` entered on the folio, restaurant bills included. */
   folioCharges?: string;
+  /** The tax in that part. */
+  folioTax?: string;
   totalAmount: string; roomBillTo: string; extrasBillTo: string; billToCompany: boolean; noPost: boolean;
   companyName: string | null; companyGst: string | null; specialRequests: string | null; internalNotes: string | null;
   balance?: string; closing?: BookingClosing | null; undoable?: string | null; releaseAt?: string | null;
-  advancePayments: Array<{ amount: number; method: string; reference: string | null; recordedAt?: string }>; createdAt: string;
+  advancePayments: Array<{ amount: number; method: string; reference: string | null; recordedAt?: string; payer?: 'GUEST' | 'COMPANY' }>; createdAt: string;
   extras?: Array<{
     outletId: string | null; outletName: string | null; description: string; quantity: number; unitAmount: number;
     billingRoute: string | null; roomIndex: number | null; totalAmount: string; taxRate?: number;
@@ -172,6 +176,7 @@ function fromServerReservation(row: ServerReservation): ReservationRow {
     subtotal: row.subtotal,
     taxTotal: row.taxTotal,
     folioCharges: row.folioCharges,
+    folioTax: row.folioTax,
     primaryGuestId: row.guestId,
     nightlyRate: lines[0]?.nightlyRate,
     internalNotes: row.internalNotes,
@@ -201,12 +206,13 @@ function fromServerReservation(row: ServerReservation): ReservationRow {
         postToFolio: !row.noPost && extra.billingRoute !== 'Direct Settlement',
       };
     }),
-    pendingPayments: row.advancePayments.map((payment) => ({ amount: Number(payment.amount).toFixed(2), method: payment.method, reference: payment.reference, recordedAt: payment.recordedAt })),
+    pendingPayments: row.advancePayments.map((payment) => ({ amount: Number(payment.amount).toFixed(2), method: payment.method, reference: payment.reference, recordedAt: payment.recordedAt, payer: payment.payer })),
     billingPreferences: {
       roomBillTo: row.roomBillTo, extrasBillTo: row.extrasBillTo, billToCompany: row.billToCompany, noPost: row.noPost,
       companyName: row.companyName, companyGst: row.companyGst,
     },
     discountAmount: row.discountAmount,
+    discount: row.discount,
     paid: row.advancePayments.reduce((sum, payment) => sum + Number(payment.amount), 0),
   };
 }
@@ -228,7 +234,7 @@ const SERVER_DETAIL_FIELDS: Record<string, string> = {
 };
 
 /** Edits that change the rooms or the price, which the store re-prices; `primaryGuestId` names a different guest. */
-const AMEND_FIELDS = ['roomLines', 'pendingCharges', 'discountAmount', 'primaryGuestId', 'guestName'] as const;
+const AMEND_FIELDS = ['roomLines', 'pendingCharges', 'discountAmount', 'discount', 'primaryGuestId', 'guestName'] as const;
 
 /** An edit from the booking form, named as the reservations table names it. */
 function toServerUpdate(id: string, patch: Record<string, unknown>): Record<string, unknown> {
@@ -241,6 +247,7 @@ function toServerUpdate(id: string, patch: Record<string, unknown>): Record<stri
   if (typeof patch.overrideReason === 'string') changes.overrideReason = patch.overrideReason;
   if (typeof patch.primaryGuestId === 'string') changes.guestId = patch.primaryGuestId;
   if (patch.discountAmount !== undefined) changes.discountAmount = Number(patch.discountAmount ?? 0);
+  if (patch.discount !== undefined) changes.discount = patch.discount;
   if (Array.isArray(patch.roomLines)) {
     // Lines copied from the table are `rl-<booking id>-<line id>`; any other id is a room added on this edit.
     const prefix = `rl-${id}-`;
@@ -329,6 +336,7 @@ function toServerReservation(body: Record<string, unknown>, idempotencyKey?: str
     checkOutTime: body.checkOutTime,
     samePlan: body.samePlan,
     ratePlan: body.ratePlan,
+    ratePlanId: body.ratePlanId,
     mealPlan: body.mealPlan,
     rooms: lines.map((line) => ({
       roomCategoryId: line.roomTypeId || null,
@@ -343,6 +351,7 @@ function toServerReservation(body: Record<string, unknown>, idempotencyKey?: str
       occupants: line.occupants,
     })),
     discountAmount: Number(body.discountAmount ?? 0),
+    discount: body.discount,
     billing: preferences,
     specialRequests: body.specialRequests,
     paymentNotes: body.paymentNotes,
@@ -410,15 +419,15 @@ export const reservationApi = {
     return { data: rows.slice((page - 1) * pageSize, page * pageSize), page, pageSize, hasMore: page * pageSize < rows.length, total: rows.length };
   },
   get: async (id: string) => {
-    // Opened by its address, before any list has read it.
-    if (!store.getReservation(id)) await syncReservations(requireActivePropertyId(), {});
+    // Read anew each time: the page may be opened from a screen that has not read this booking, or by its address.
+    const propertyId = requireActivePropertyId();
+    if (isServerProperty(propertyId)) rememberBooking(await request<ServerReservation>(`/properties/${propertyId}/reservations/${id}`));
     return requireReservation(id);
   },
   options: async (): Promise<ReservationOptions> => {
     const settings = structuredClone(settingsFor(requireActivePropertyId()));
     const { reservationSettings: rules, terms } = settings;
     return {
-      numbering: { reservationPrefix: rules.reservationPrefix },
       bookingRules: {
         allowZeroRateBookings: rules.allowZeroRateBookings,
         daysBetweenCheckInCheckOut: rules.daysBetweenCheckInCheckOut,

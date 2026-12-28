@@ -1,7 +1,7 @@
 import { Button, NumberInput, SelectField } from '../../../../shared/components/ui/primitives';
 import * as Lucide from 'lucide-react';
 import type { AvailabilityRow } from '../../../../shared/services/inventoryApi';
-import { RATE_PLANS } from './data';
+import { DAY_PRICE } from './data';
 import type { RoomCategoryOption, RoomRequirement } from './types';
 import { Card, CardTitle } from '../../../../shared/components/ui/display';
 import { Field } from '../../../../shared/components/ui/controls';
@@ -115,11 +115,12 @@ export function RoomRequirementsSection({
                 </Field>
               </div>
 
-              {!samePlanAllRooms && !locked && (
+              {!samePlanAllRooms && (
                 <div className="grid grid-cols-1 gap-3 @xs:grid-cols-2">
                   <Field label="Rate plan">
                     <SelectField value={room.ratePlan} onChange={(event) => onUpdateRoom(room.id, { ratePlan: event.target.value })}>
-                      {RATE_PLANS.map((plan) => <option key={plan} value={plan}>{plan}</option>)}
+                      {/* Another plan is sold for the whole booking, with its own terms, so a room alone cannot have one. */}
+                      {[...new Set([DAY_PRICE, room.ratePlan])].map((plan) => <option key={plan} value={plan}>{plan}</option>)}
                     </SelectField>
                   </Field>
                   {mealPlanChoicesFor(room.roomTypeId).length > 0 && (
@@ -132,7 +133,7 @@ export function RoomRequirementsSection({
                 </div>
               )}
 
-              {room.roomNo && !freeRoomNumbers.has(room.roomNo) && <p className="text-label font-medium text-warning-text" role="status">Room {room.roomNo} is no longer available for these dates</p>}
+              {!locked && room.roomNo && !freeRoomNumbers.has(room.roomNo) && <p className="text-label font-medium text-warning-text" role="status">Room {room.roomNo} is no longer available for these dates</p>}
             </article>
           );
         })}

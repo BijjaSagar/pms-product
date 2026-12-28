@@ -19,7 +19,6 @@ import { InventoryProvider } from './features/inventory/InventoryProvider';
 
 const Reservations = lazy(() => import('./features/reservations/ReservationsPage').then((m) => ({ default: m.Reservations })));
 const FrontDesk = lazy(() => import('./features/front-desk/FrontDeskPage').then((m) => ({ default: m.FrontDeskPage })));
-const BookingDetails = lazy(() => import('./features/front-desk/BookingPage').then((m) => ({ default: m.BookingPage })));
 const FormThree = lazy(() => import('./features/front-desk/FormThreePage').then((m) => ({ default: m.FormThreePage })));
 const Holds = lazy(() => import('./features/front-desk/HoldsPage').then((m) => ({ default: m.HoldsPage })));
 const ArrivalRooms = lazy(() => import('./features/front-desk/ArrivalRoomsPage').then((m) => ({ default: m.ArrivalRoomsPage })));
@@ -64,7 +63,7 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
   const target = (given ?? {}) as Pick<NavTarget, 'query' | 'draft' | 'mode'>;
   useLanding(pathOf(home.id), parts.length > 0);
   useKeptScroll(scrollRef);
-  usePageTitle(viewTitle(view, focusId));
+  usePageTitle(viewTitle(view, focusId, target.mode));
 
   const go = useCallback(({ view: next, focusId: record, ...rest }: NavTarget) => {
     open(record ? pathOf(next, record) : pathOf(next), { given: Object.keys(rest).length > 0 ? rest : undefined });
@@ -75,11 +74,13 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
     // Presentation-level guard. The data layer still enforces every permission; this
     // only stops a deep link or notification from rendering a screen whose
     // data calls would all come back 403.
-    if (!canOpen(view)) {
+    // Looking at a booking on the booking form needs only what the Reservations page needs.
+    const guarded: ViewId = view === 'new-reservation' && focusId && target.mode === 'view' ? 'reservations' : view;
+    if (!canOpen(guarded)) {
       const activeMembership = me?.user.propertyMemberships.find((m) => m.propertyId === me.activePropertyId);
       return (
         <ForbiddenPage
-          permission={viewPermission(view) ?? view}
+          permission={viewPermission(guarded) ?? guarded}
           userRole={activeMembership?.role.name}
           propertyName={activeMembership?.property.name}
           home={home}
@@ -96,8 +97,6 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
         return <Reservations initialViewMode="calendar" initialQuery={target.query} focusId={focusId} go={go} />;
       case 'front-desk':
         return <FrontDesk go={go} />;
-      case 'booking':
-        return focusId ? <BookingDetails id={focusId} go={go} /> : <NotFoundPage home={home} canOpen={canOpen} onGo={go} />;
       case 'holds':
         return <Holds go={go} />;
       case 'form-iii':
@@ -178,7 +177,7 @@ function Shell({ posDashboard }: { posDashboard: ReactNode }) {
           data-app-scroll
           className="pms-app-scroll flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto"
         >
-          <main id="pms-main" tabIndex={-1} key={`${me?.activePropertyId ?? ''}-${view}-${OPENS_WITHIN.has(view) ? '' : (focusId ?? '')}-${target.query ?? ''}-${target.draft?.roomNumber ?? ''}-${target.draft?.checkIn ?? ''}`} className="pms-animate-fade-in mx-auto w-full flex-1 bg-page p-3 sm:p-4">
+          <main id="pms-main" tabIndex={-1} key={`${me?.activePropertyId ?? ''}-${view}-${OPENS_WITHIN.has(view) ? '' : (focusId ?? '')}-${target.mode ?? ''}-${target.query ?? ''}-${target.draft?.roomNumber ?? ''}-${target.draft?.checkIn ?? ''}`} className="pms-animate-fade-in mx-auto w-full flex-1 bg-page p-3 sm:p-4">
             {PREVIEW_VIEWS.has(view) && canOpen(view) && !(view === 'folios' && me?.activePropertyId && isServerProperty(me.activePropertyId)) && (
               <p role="note" className="pms-notice pms-notice-warning mb-3">
                 Preview screen: the figures here may be sample data, and nothing you change on it is saved.

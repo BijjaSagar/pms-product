@@ -63,7 +63,7 @@ function GuestCard({ guest, now, go, onSend }: { guest: FormThreeGuest; now: num
     <Card>
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
-          <Button variant="bare" className="cursor-pointer text-left text-title font-semibold text-ink hover:underline" onClick={() => go({ view: 'booking', focusId: guest.reservationId })}>{guest.fullName}</Button>
+          <Button variant="bare" className="cursor-pointer text-left text-title font-semibold text-ink hover:underline" onClick={() => go({ view: 'new-reservation', focusId: guest.reservationId, mode: 'view' })}>{guest.fullName}</Button>
           <p className="text-label text-ink-secondary">{guest.bookingCode}{guest.rooms.length > 0 ? ` · Room ${guest.rooms.join(', ')}` : ''}</p>
         </div>
         <Badge tone={late ? 'danger' : 'warning'}>{late ? `Late since ${when(guest.dueBy)}` : timeLeft(guest.dueBy, now)}</Badge>

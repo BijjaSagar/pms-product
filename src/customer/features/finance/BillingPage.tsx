@@ -1844,10 +1844,8 @@ export function Billing() {
             amount: p.amount,
           }));
           const isTaxInv = currentGuest.status === 'Checked-out' || currentGuest.folioStatus === 'Settled';
-          const cleanCode = (propInfo.code || 'INV').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
-          const bookingNum = currentGuest.reservationCode.replace(/^RSV-/i, '');
           const doc: InvoiceDocumentData = {
-            invoiceNumber: `${isTaxInv ? 'INV' : 'PRO'}-${cleanCode}-${bookingNum}`,
+            invoiceNumber: currentGuest.reservationCode,
             invoiceDate: todayIso(),
             documentKind: isTaxInv ? 'TAX INVOICE' : 'PROFORMA INVOICE',
             folioStatus: currentGuest.folioStatus.toUpperCase(),

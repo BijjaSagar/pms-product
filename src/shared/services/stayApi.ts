@@ -1,4 +1,4 @@
-import { request, requestBlob, uploadFile } from './http';
+import { request, uploadFile } from './http';
 import { requireActivePropertyId } from './propertyAccess';
 
 /** The papers of a stay: IDs, the registration card, invoices and Form III. Only hotels kept on the server have them. */
@@ -19,7 +19,8 @@ export type GuestChanges = Omit<GuestRecord, 'guestNo' | 'photos' | 'form3' | 'm
 export type CheckInPayment = 'NONE' | 'FIRST_NIGHT' | 'WHOLE_STAY';
 export interface CheckInState {
   status: string; adults: number; idsNeeded: boolean;
-  guests: Array<GuestRecord & { saved: boolean }>;
+  /** `needed`: the check-in waits for this guest's papers. */
+  guests: Array<GuestRecord & { saved: boolean; needed: boolean }>;
   waiting: string[];
   card: { kind: 'SCREEN' | 'PAPER'; signature: string | null; signedAt: string } | null;
   cardNeeded: boolean;
@@ -58,8 +59,6 @@ export const stayApi = {
   checkIn: (id: string) => request<CheckInState>(`${stay(id)}/check-in`),
   saveGuest: (id: string, guestNo: number, guest: GuestChanges) => request<CheckInState>(`${stay(id)}/guests/${guestNo}`, guest, 'PUT'),
   savePhoto: (id: string, guestNo: number, side: PhotoSide, file: Blob) => uploadFile<CheckInState>(photo(id, guestNo, side), file),
-  /** Every opening is written in the activity log. */
-  openPhoto: (id: string, guestNo: number, side: PhotoSide) => requestBlob(photo(id, guestNo, side)),
   sign: (id: string, card: { kind: 'SCREEN'; signature: string } | { kind: 'PAPER' }) => request<CheckInState>(`${stay(id)}/registration-card`, card, 'PUT'),
   options: (id: string, checkOut: string) => request<StayOptions>(`${stay(id)}/stay-options?checkOut=${checkOut}`),
   invoices: (id: string) => request<Invoice[]>(`${stay(id)}/invoices`),

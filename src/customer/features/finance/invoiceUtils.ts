@@ -343,10 +343,8 @@ export function buildInvoiceFromServerFolio(
   const issued = folio.invoices.filter((invoice) => !invoice.cancelled);
   const invoice = issued.length === 1 && folio.pending.length === 0 && Number(issued[0]!.total) === Number(folio.postedTotal) ? issued[0]! : null;
   const isTaxInvoice = invoice !== null;
-  const payerSuffix = folio.payer === 'COMPANY' ? '-CO' : '';
-  const cleanCode = (propInfo.code || 'INV').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
-  const bookingNum = folio.bookingCode.replace(/^RSV-/i, '');
-  const invoiceNumber = invoice?.number ?? `PRO-${cleanCode}-${bookingNum}${payerSuffix}`;
+  // A proforma goes by the booking's own number; the company's part of the bill is told from the guest's.
+  const invoiceNumber = invoice?.number ?? `${folio.bookingCode}${folio.payer === 'COMPANY' ? 'CO' : ''}`;
 
   const invoiceDate = invoice?.issuedAt ?? new Date().toISOString().slice(0, 10);
 

@@ -25,7 +25,7 @@ const BY_ITSELF = [
   'A hold ends at its time, and the room can be sold again. A hold with money on it stays until someone decides.',
   'A quote ends on its last day. It never keeps a room.',
   'When a room comes free, the waitlist shows it here, the longest waiting guest first.',
-  'A booking without a guarantee is let go on the evening of the arrival day, unless the guest is coming late.',
+  'A booking without a guarantee is let go on the evening of the arrival day.',
 ];
 
 export function HoldsPage({ go }: { go: (target: NavTarget) => void }) {
@@ -68,7 +68,7 @@ export function HoldsPage({ go }: { go: (target: NavTarget) => void }) {
   const heads = { holds: ['Hold ends', 'To confirm it needs'], waitlist: ['Rooms', 'Asked'], quotes: ['Good until', 'Price'] }[tab];
   const guest = (row: Booking) => (
     <>
-      <Button variant="bare" className="block cursor-pointer text-left text-body font-medium text-ink hover:underline" onClick={() => go({ view: 'booking', focusId: row.id })}>{row.guestName}</Button>
+      <Button variant="bare" className="block cursor-pointer text-left text-body font-medium text-ink hover:underline" onClick={() => go({ view: 'new-reservation', focusId: row.id, mode: 'view' })}>{row.guestName}</Button>
       <p className="text-label text-ink-secondary">{row.bookingCode}{row.guestPhone ? ` · ${row.guestPhone}` : ''}</p>
     </>
   );

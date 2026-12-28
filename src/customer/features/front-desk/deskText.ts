@@ -84,10 +84,3 @@ export const stayText = (row: { checkIn: string; checkOut: string }): string => 
 
 /** The booking as the check-in, check-out and undo dialogs want it. */
 export const stayBooking = (row: Booking): StayBooking => ({ recordId: row.id, code: row.bookingCode, guest: row.guestName, status: row.status, undoable: row.undoable });
-
-const DAY_PRICE = 'Price of the day';
-const MEALS: Record<string, string> = { EP: 'Room only', CP: 'Bed and breakfast', MAP: 'Half board', AP: 'Full board' };
-export const planText = (row: Pick<Booking, 'rooms'>): string => {
-  const line = row.rooms[0];
-  return line ? [line.ratePlan ?? DAY_PRICE, line.mealPlan && (MEALS[line.mealPlan] ?? line.mealPlan)].filter(Boolean).join(' · ') : DAY_PRICE;
-};

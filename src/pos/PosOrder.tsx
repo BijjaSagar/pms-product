@@ -161,7 +161,7 @@ export function PosOrder({ table, onBack, onMoved, onBill }: { table: PosTable; 
         if (unsent && !(await send(table))) return;
         const sale = await settle(table, bill.total > 0 ? [{ method, amount: bill.total, reservationId }] : []);
         if (!sale) return;
-        toast('Bill settled', { detail: `#${sale.number} · ${formatCurrency(bill.total)}`, tone: 'success' });
+        toast('Bill settled', { detail: `${sale.number} · ${formatCurrency(bill.total)}`, tone: 'success' });
       } else {
         if (canOrder && !(await saveOrder(table.id))) return;
         toast('Order saved', { detail: titleOf(table), tone: 'success' });

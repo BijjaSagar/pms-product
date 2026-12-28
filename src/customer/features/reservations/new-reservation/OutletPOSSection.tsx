@@ -14,13 +14,15 @@ interface Props {
   requirements: RoomRequirement[];
   addons: OutletAddonLine[];
   noPost: boolean;
+  /** The booking is only being looked at: what it has is shown, not what could be added. */
+  locked: boolean;
   defaultBillingRoute: OutletAddonLine['billingRoute'];
   onAdd: (item: OutletCatalogItem) => void;
   onUpdate: (id: string, updates: Partial<OutletAddonLine>) => void;
   onRemove: (id: string) => void;
 }
 
-export function OutletPOSSection({ requirements, addons, noPost, defaultBillingRoute, onAdd, onUpdate, onRemove }: Props) {
+export function OutletPOSSection({ requirements, addons, noPost, locked, defaultBillingRoute, onAdd, onUpdate, onRemove }: Props) {
   const { me } = useAuth();
   const propertyId = me?.activePropertyId ?? '';
   const [activeOutlet, setActiveOutlet] = useState('all');
@@ -50,13 +52,13 @@ export function OutletPOSSection({ requirements, addons, noPost, defaultBillingR
     <Card className="flex flex-col gap-3">
       <CardTitle
         title="Outlet and point of sale charges"
-        subtitle="Add items from the POS menu to this booking"
+        subtitle={locked ? 'Items from the POS menu on this booking' : 'Add items from the POS menu to this booking'}
         action={<span className="tnum text-label text-ink-secondary">{plural(addons.length, 'item')} · {formatINR(addonTotal)}</span>}
       />
 
       {noPost && <div className="pms-notice pms-notice-warning flex items-start gap-2" role="status"><Lucide.Info size={16} className="mt-0.5 flex-none" aria-hidden="true" /><span>No post is on: add-ons are settled directly and do not go on the room bill</span></div>}
 
-      <div>
+      {!locked && <div>
         <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-body font-semibold text-ink">Available services</h3><span className="text-label text-ink-secondary">Prices before tax</span></div>
         <div className="mb-2">
           <FilterChips
@@ -78,12 +80,12 @@ export function OutletPOSSection({ requirements, addons, noPost, defaultBillingR
             </article>
           ))}
         </div>
-      </div>
+      </div>}
 
-      <div className="border-t border-hairline pt-3">
+      <div className={locked ? '' : 'border-t border-hairline pt-3'}>
         <div className="flex items-center justify-between gap-2"><h3 className="text-body font-semibold text-ink">Booking add-ons</h3><span className="text-label text-ink-secondary">Not posted until check-in</span></div>
         {addons.length === 0 ? (
-          <OpsEmpty icon={Lucide.PackageOpen} title="No add-ons selected" hint="Choose a service above to add it to this booking" />
+          <OpsEmpty icon={Lucide.PackageOpen} title={locked ? 'No add-ons on this booking' : 'No add-ons selected'} hint={locked ? undefined : 'Choose a service above to add it to this booking'} />
         ) : (
           <div className="flex flex-col divide-y divide-hairline">
             {addons.map((addon) => (
@@ -102,7 +104,7 @@ export function OutletPOSSection({ requirements, addons, noPost, defaultBillingR
                 <Field label="Quantity">
                   <NumberInput whole min={1} max={99} value={addon.quantity} onChange={(quantity) => onUpdate(addon.id, { quantity })} className="w-full text-center" />
                 </Field>
-                <IconButton variant="plain" onClick={() => onRemove(addon.id)} aria-label={`Remove ${addon.name}`} className="text-ink-secondary hover:text-danger-text"><Lucide.Trash2 size={16} /></IconButton>
+                {!locked && <IconButton variant="plain" onClick={() => onRemove(addon.id)} aria-label={`Remove ${addon.name}`} className="text-ink-secondary hover:text-danger-text"><Lucide.Trash2 size={16} /></IconButton>}
               </div>
             ))}
           </div>

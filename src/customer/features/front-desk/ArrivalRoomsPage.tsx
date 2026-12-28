@@ -53,7 +53,7 @@ export function ArrivalRoomsPage({ go }: { go: (target: NavTarget) => void }) {
   };
   const guest = (arrival: Arrival) => (
     <div className="pms-pair">
-      <Button variant="bare" className="block cursor-pointer text-left text-body font-medium text-ink hover:underline" onClick={() => go({ view: 'booking', focusId: arrival.id })}>{arrival.guestName}</Button>
+      <Button variant="bare" className="block cursor-pointer text-left text-body font-medium text-ink hover:underline" onClick={() => go({ view: 'new-reservation', focusId: arrival.id, mode: 'view' })}>{arrival.guestName}</Button>
       <p className="flex flex-wrap items-center gap-2 text-label text-ink-secondary">{arrival.bookingCode}{arrival.checkInTime ? ` · about ${arrival.checkInTime}` : ''}{arrival.status === 'DRAFT' ? <StatusTag status="DRAFT" /> : null}</p>
     </div>
   );

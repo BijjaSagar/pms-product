@@ -51,7 +51,6 @@ const SEARCH_KEYWORDS: Record<ViewId, string[]> = {
   reservations: ['booking', 'bookings', 'calendar', 'room calendar', 'room rack', 'tape chart', 'calendar view', 'schedule', 'stays', 'guest reservation', 'list view', 'table view', 'timeline', 'grid', 'reallocate'],
   'room-calendar': ['room calendar', 'room rack', 'drag and drop', 'timeline', 'grid', 'reservations calendar', 'reallocate', 'tape chart'],
   'front-desk': ['arrivals today', 'departures today', 'in house', 'check in', 'check out'],
-  booking: ['booking page'],
   holds: ['tentative', 'waitlist', 'quote', 'option'],
   'form-iii': ['form c', 'foreign guests', 'frro', 'passport', 'visa'],
   'arrival-rooms': ['assign room', 'allocate room', 'room assignment'],

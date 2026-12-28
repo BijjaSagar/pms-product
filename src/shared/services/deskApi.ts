@@ -36,24 +36,6 @@ export interface DeskToday {
   roomsFree: number; rooms: number;
 }
 
-export interface Offer {
-  typeId: string; key: string; planId: string | null; planName: string; mealPlan: string; mealName: string; refundable: boolean;
-  nightly: string; roomTotal: string; tax: string; taxPercent: number;
-  /** The nights have different prices, and not all fall under the same GST rate. */
-  mixedTax: boolean; nightPrices: Array<{ date: string; price: string }>; total: string;
-  advance: string; advanceText: string; advanceRule: string; terms: Terms;
-}
-export interface OfferType {
-  id: string; name: string; free: number; rooms: number; sleeps: number; maxAdults: number; description: string | null;
-  tooSmall: string | null; full: string | null; offers: Offer[];
-}
-export interface Offers {
-  nights: number; hold: { usual: string; latest: string }; releaseTime: string; quoteDays: number; priceFloorPercent: number;
-  roomSlabs: Array<{ upTo: number | null; ratePercent: number }>;
-  types: OfferType[];
-}
-export interface OffersQuery { checkIn: string; checkOut: string; adults: number; children: number; rooms: number; source?: string }
-
 export interface Pipeline {
   holds: Array<Booking & { latestEnd: string }>;
   waitlist: Array<Booking & { roomFree: boolean }>;
@@ -88,8 +70,6 @@ export const deskApi = {
     rememberAll([...day.arrivals, ...day.inHouse, ...day.holds, ...day.waitlist]);
     return day;
   },
-  offers: ({ source, ...query }: OffersQuery) =>
-    request<Offers>(`${property()}/desk/offers?${new URLSearchParams({ ...Object.fromEntries(Object.entries(query).map(([key, value]) => [key, String(value)])), ...(source ? { source } : {}) })}`),
   pipeline: async (): Promise<Pipeline> => {
     const lists = await request<Pipeline>(`${property()}/desk/holds`);
     rememberAll([...lists.holds, ...lists.waitlist, ...lists.quotes]);
@@ -101,7 +81,6 @@ export const deskApi = {
   confirm: async (id: string, body: ConfirmBooking) => remember(await request<Booking>(`${booking(id)}/confirm`, body)),
   extendHold: async (id: string, until: string, overrideReason?: string) =>
     remember(await request<Booking>(`${booking(id)}/extend-hold`, { until, ...(overrideReason ? { overrideReason } : {}) })),
-  comingLate: async (id: string, arrivalTime: string) => remember(await request<Booking>(`${booking(id)}/coming-late`, { arrivalTime })),
   chooseRoom: async (id: string, lineId: string, body: { roomNumber: string; lock?: boolean; moveReason?: string; overrideReason?: string }) =>
     remember(await request<Booking>(`${booking(id)}/rooms/${lineId}`, body, 'PUT')),
   change: async (row: Pick<Booking, 'id' | 'version'>, changes: Record<string, unknown>) =>

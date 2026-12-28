@@ -71,3 +71,14 @@ export interface RoomCategoryOption {
   /** Meal plans ticked for this category in Room Setup; not set while they load. */
   mealPlans?: string[];
 }
+
+/** A payment on the booking; a refund has a negative amount. */
+export interface BookingPayment {
+  id: string;
+  /** The payment ID shown to staff, or null until the booking is saved with it. */
+  code: string | null;
+  method: string;
+  amount: number;
+  at: string | null;
+  ref: string;
+}
