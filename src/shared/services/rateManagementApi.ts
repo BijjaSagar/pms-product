@@ -23,6 +23,18 @@ export interface RatePlanRecord {
   deskOffer?: boolean;
 }
 
+/** What the plan window asks for. The prices to start from are used only for a new plan. */
+export interface RatePlanInput {
+  name: string;
+  color: string;
+  copyFromId: string;
+  changePct: number;
+  advanceRule: 'NONE' | 'FIRST_NIGHT' | 'PERCENT' | 'FULL' | null;
+  advancePercent: number | null;
+  refundable: boolean;
+  deskOffer: boolean;
+}
+
 export type RatePlanUpdateInput = Partial<Omit<RatePlanRecord, 'id' | 'code' | 'isDefault'>>;
 
 export type RateSalesChannel = 'Direct' | 'OTA' | 'Agent' | 'BookingEngine' | 'Meta' | 'OTA-B2B';
@@ -133,6 +145,8 @@ export interface StayQuoteRequest {
     mealPlan: string;
     adults: number;
     children: number;
+    /** The plan to price the room at; without it, each night has the price of the day. */
+    planId?: string;
   }>;
 }
 
@@ -372,6 +386,13 @@ const DEMO_DEFAULT_PLANS: RatePlanRecord[] = [
   },
 ];
 
+/** The default passes to the next plan in the list that is active, starting over at the end, and stays there, as on the server. */
+function withDefault(plans: RatePlanRecord[]): RatePlanRecord[] {
+  const at = Math.max(0, plans.findIndex((plan) => plan.isDefault));
+  const current = [...plans.slice(at), ...plans.slice(0, at)].find((plan) => plan.status === 'Active');
+  return plans.map((plan) => ({ ...plan, isDefault: plan.id === current?.id }));
+}
+
 function plannerStoreKey(propertyId: string, year: number, mode: PlannerMode): string {
   return `${propertyId}|${year}|${mode}`;
 }
@@ -482,11 +503,29 @@ export const rateManagementApi = {
     if (isServerProperty(propertyId)) {
       return request<RatePlanRecord[]>(`/properties/${propertyId}/rates/plans`);
     }
-    const existing = plansStore.get(propertyId);
-    if (existing) return existing.map((item) => ({ ...item, channels: [...item.channels], roomTypes: [...item.roomTypes] }));
-    const seeded = DEMO_DEFAULT_PLANS.map((item) => ({ ...item, channels: [...item.channels], roomTypes: [...item.roomTypes] }));
-    plansStore.set(propertyId, seeded);
-    return seeded.map((item) => ({ ...item, channels: [...item.channels], roomTypes: [...item.roomTypes] }));
+    const plans = plansStore.get(propertyId) ?? DEMO_DEFAULT_PLANS;
+    return plans.map((item) => ({ ...item, channels: [...item.channels], roomTypes: [...item.roomTypes] }));
+  },
+
+  /** The plans a new booking can be sold at beside the price of the day. */
+  async offeredPlans(propertyId: string): Promise<Array<{ id: string; name: string; refundable: boolean }>> {
+    if (isServerProperty(propertyId)) return request(`/properties/${propertyId}/rates/plans/offered`);
+    return (await rateManagementApi.listPlans(propertyId))
+      .filter((plan) => plan.status === 'Active' && plan.deskOffer)
+      .map(({ id, name, refundable = true }) => ({ id, name, refundable }));
+  },
+
+  async createPlan(propertyId: string, { copyFromId, changePct, ...input }: RatePlanInput): Promise<RatePlanRecord> {
+    if (isServerProperty(propertyId)) {
+      return request<RatePlanRecord>(`/properties/${propertyId}/rates/plans`, { ...input, copyFromId, changePct }, 'POST');
+    }
+    const current = await rateManagementApi.listPlans(propertyId);
+    const source = current.find((item) => item.id === copyFromId);
+    if (!source) throw new Error('The plan to copy prices from was not found.');
+    const id = `plan-${Date.now()}`;
+    const adjustmentPct = Math.round(((1 + source.adjustmentPct / 100) * (1 + changePct / 100) - 1) * 100);
+    plansStore.set(propertyId, withDefault([...current, { ...source, ...input, id, code: id, isDefault: false, status: 'Active', adjustmentPct }]));
+    return (await rateManagementApi.listPlans(propertyId)).find((item) => item.id === id)!;
   },
 
   async updatePlan(propertyId: string, planId: string, patch: RatePlanUpdateInput): Promise<RatePlanRecord> {
@@ -494,11 +533,10 @@ export const rateManagementApi = {
       return request<RatePlanRecord>(`/properties/${propertyId}/rates/plans/${planId}`, patch, 'PATCH');
     }
     const current = await rateManagementApi.listPlans(propertyId);
-    const updated = current.map((item) => (item.id === planId ? { ...item, ...patch } : item));
-    plansStore.set(propertyId, updated);
-    const match = updated.find((item) => item.id === planId);
+    plansStore.set(propertyId, withDefault(current.map((item) => (item.id === planId ? { ...item, ...patch } : item))));
+    const match = (await rateManagementApi.listPlans(propertyId)).find((item) => item.id === planId);
     if (!match) throw new Error('Rate plan not found.');
-    return { ...match, channels: [...match.channels], roomTypes: [...match.roomTypes] };
+    return match;
   },
 
   /**
@@ -708,9 +746,10 @@ export const rateManagementApi = {
     }
     if (stayDates.length === 0) stayDates.push(input.checkIn);
 
-    const plans = await rateManagementApi.listPlans(propertyId);
+    // A plan that is switched off prices nothing: its nights fall back to the default plan.
+    const plans = (await rateManagementApi.listPlans(propertyId)).filter((p) => p.status === 'Active');
     const planById = new Map(plans.map((p) => [p.id, p]));
-    const defaultPlan = plans.find((p) => p.isDefault) ?? plans[0];
+    const defaultPlan = plans.find((p) => p.isDefault);
     const availableIds = plans.map((p) => p.id);
 
     const years = Array.from(new Set(stayDates.map((iso) => Number(iso.slice(0, 4)))));
@@ -720,7 +759,7 @@ export const rateManagementApi = {
     const assignmentsByDate: Record<string, string> = {};
     for (const planner of planners) Object.assign(assignmentsByDate, planner.assignments);
 
-    const neededPlanIds = new Set<string>();
+    const neededPlanIds = new Set<string>(input.rooms.flatMap((room) => (room.planId && planById.has(room.planId) ? [room.planId] : [])));
     for (const iso of stayDates) {
       const assigned = assignmentsByDate[iso];
       const resolvedId = (assigned && planById.has(assigned)) ? assigned : defaultPlan?.id;
@@ -749,7 +788,7 @@ export const rateManagementApi = {
 
       const nights: StayNightQuote[] = stayDates.map((iso) => {
         const assigned = assignmentsByDate[iso];
-        const plan = (assigned ? planById.get(assigned) : undefined) ?? defaultPlan;
+        const plan = (roomReq.planId ? planById.get(roomReq.planId) : undefined) ?? (assigned ? planById.get(assigned) : undefined) ?? defaultPlan;
         const planId = plan?.id ?? '';
         const planName = plan?.name ?? 'Best Available Rates';
         const planColor = plan?.color ?? '';

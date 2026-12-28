@@ -319,7 +319,8 @@ export function YearCalendarPanel({ plans, onLogActivity }: Props) {
                       {monthCells(year, month).map((iso, index) => {
                         if (!iso) return <div key={`blank-${index}`} className="h-8 bg-subtle" />;
                         const assignedId = effectiveAssignments[iso];
-                        const assignedItem = assignedId ? itemById.get(assignedId) : undefined;
+                        // A day given to a plan that is switched off sells at the default plan, so it shows that one.
+                        const assignedItem = itemById.get(assignedId ?? '') ?? (mode === 'bar' && assignedId ? itemById.get(defaultId ?? '') : undefined);
                         const isDirty = draftOverrides[iso] !== undefined && draftOverrides[iso] !== savedAssignments[iso];
                         const occ = occupancyPct[iso];
                         const dayNum = Number(iso.slice(8));
