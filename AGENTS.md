@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository.
 
 ## What this project is
 
-Hotel PMX: a React 19 + TypeScript front end for a hotel property management system. Accounts, the chain of owners and properties, property setup, Settings (details, terms, policies, cancellation, amenities, room categories, meal plans, team), guests, reservations, room holds, the room list and the OTA channel list (with each property's enabled channels) call `pms-backend` (`src/shared/services/http.ts`, `VITE_API_URL`, which must include the `/api/v1` prefix, e.g. `http://localhost:3000/api/v1`); **the other screens (finance, night audit, reports, rates, channel manager, housekeeping) still run on dummy data held in memory**.
+Hotel PMX: a React 19 + TypeScript front end for a hotel property management system. Accounts, the chain of owners and properties, property setup, Settings (details, terms, policies, cancellation, amenities, room categories, meal plans, team), guests, reservations, room holds, the front desk (check-in, check-out, holds, Rooms for arrivals, Form III), rate plans and packages, folios and server invoices, housekeeping, petty cash, the point of sale, support tickets, the activity log, the room list and the OTA channel list (with each property's enabled channels) call `pms-backend` (`src/shared/services/http.ts`, `VITE_API_URL`, which must include the `/api/v1` prefix, e.g. `http://localhost:3000/api/v1`); **the channel manager, Payments, Invoices, Night audit, the reports, and rate restrictions, promotions and the rates log still run on sample data held in memory**.
 
 Four roles share one sign-in (everyone is a user; the role decides the screen), in a chain of responsibility: **SUPER_ADMIN** (Super Super Admin, the platform owner) → **RM** (Relationship Manager, looks after up to a configurable number of owners) → **OWNER** (a person who signs in for an owner company; a company has several people) → **STAFF** (works at one property with a department role: Property Admin, Front Office, Housekeeping, Laundry & Linen, POS & Kitchen, Accounts / Revenue). The first three work from the console (`src/console/`, with navigation per role) and "Open" a property to enter its hotel workspace (`src/customer/`); STAFF go straight to their property. `src/app/App.tsx` picks between them from `me.user.role`. Accounts are created top-down, except that anyone can sign themselves up as an OWNER on the Create account form, reached from Sign in without changing the address (`POST /auth/register`), which gives them an owner company of their own. A property is not usable when it is added: the owner submits it (details, categories, floors and rooms), the Super Super Admin reviews it under Approvals, gives its owner a Relationship Manager and issues a 16-character activation key (shown once, handed over outside the system), and the owner enters that key on Properties to activate it; only then can its Property Admin be appointed and the hotel workspace opened (`status` on each property: `PENDING_REVIEW`, `REJECTED`, `PENDING_ACTIVATION`, `ACTIVE`). What a person may do inside a property comes from `me.permissions`, sent by the server, never decided in the UI. There is no router: signed-out pages are chosen from the path (`src/shared/features/auth/authPage.ts`), so static hosting needs an SPA fallback to `index.html`.
 
@@ -47,19 +47,20 @@ src/
   console/                the console for the Super Super Admin, Relationship Managers and owners
     ConsoleShell.tsx
     layout/               console sidebar, header, per-role navigation (consoleNav.ts)
-    features/             dashboard, users, owners, properties, ota-channels
+    features/             approvals, dashboard, onboarding, ota-channels, owners, properties,
+                          property-settings, tasks, users
   customer/               the hotel workspace (property staff)
     HotelWorkspace.tsx
     layout/               hotel sidebar, header and their menus
-    features/             analytics, dashboard, distribution, finance, guests, inventory,
-                          onboarding, property-picker, reservations, rooms, settings
+    features/             analytics, dashboard, distribution, finance, front-desk, guests, housekeeping,
+                          inventory, petty-cash, property-picker, reservations, rooms, settings
   pos/                    the point-of-sale interface (own title bar); only POS accounts use it, signing in on the same page as everyone
   shared/                 used by all sides
     components/           brand, feedback, layout (account menu), ui
     navigation/           the address of the page on show, Back and Forward
     features/             activity-log (one screen for every role), auth (one sign-in for everyone), property-setup (setup wizard), staff (team and roles)
     config/               hotel views, sections, permissions
-    services/             one <domain>Api.ts per domain, over the in-memory store
+    services/             one <domain>Api.ts per domain: the server, or the in-memory store
     mocks/                all dummy data and the in-memory store
     hooks/ lib/ theme/ types/ utils/
 scripts/check-palette.mjs palette guard
