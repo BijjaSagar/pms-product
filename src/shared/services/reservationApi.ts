@@ -367,6 +367,7 @@ function toServerReservation(body: Record<string, unknown>, idempotencyKey?: str
     })),
     advancePayments: body.pendingPayments,
     tasks: body.tasks,
+    kind: body.kind,
     overrideReason: body.overrideReason,
     idempotencyKey,
   };
@@ -530,9 +531,9 @@ export const reservationApi = {
     keepServerCopy(fromServerReservation(await request<ServerReservation>(`${reservationPath(propertyId, id)}/undo`, { reason })));
     return saved(id);
   },
+  /** Only for a demonstration hotel: elsewhere a hold is confirmed by `deskApi.confirm`. */
   confirm: async (id: string, version?: number) => {
     editableReservation(id, version, ['DRAFT']);
-    await saveOnServer(id, { status: 'CONFIRMED' });
     store.setReservationStatus(id, 'CONFIRMED');
     return saved(id);
   },

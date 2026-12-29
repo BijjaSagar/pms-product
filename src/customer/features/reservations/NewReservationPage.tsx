@@ -22,6 +22,8 @@ import { displayError } from "../../../shared/services/errors";
 import { newIdempotencyKey } from "../../../shared/services/nightAuditApi";
 import { StatusPill } from "./ReservationDrawer";
 import { Badge } from "../../../shared/components/ui/display";
+import { ConfirmBookingById } from "../front-desk/DeskDialogs";
+import type { BookingKind } from "../../../shared/services/deskApi";
 import { StayStepButton, UndoStepButton } from "./StayStepControls";
 import { AllowWithReasonDialog } from "./StayStepParts";
 import { needsReason, withoutHint } from "./stayStep";
@@ -191,10 +193,14 @@ export function NewReservation({
 /** What was saved, by the status chosen on the form. */
 const SAVED_AS: Record<string, string> = {
   Confirmed: "Booking confirmed",
-  Guaranteed: "Booking guaranteed",
   Tentative: "Rooms held",
   Waitlist: "Added to the waitlist",
+  Quote: "Quote saved",
 };
+
+/** What the status chosen on the form makes. */
+const KINDS: Record<string, BookingKind> = { Tentative: "HOLD", Waitlist: "WAITLIST", Quote: "QUOTE" };
+const SAVE_LABELS: Record<BookingKind, string> = { BOOKING: "Confirm booking", HOLD: "Hold rooms", WAITLIST: "Add to waitlist", QUOTE: "Save quote" };
 
 function ReservationForm({
   go,
@@ -215,6 +221,8 @@ function ReservationForm({
   const { can, canOpen } = useAuth();
   const editRow = existing?.row;
   const isEdit = Boolean(editRow);
+  /** Kept on the server, which also has holds, waitlist entries and quotes. */
+  const onServer = isServerProperty(requireActivePropertyId());
   const bookingStatus = editRow ? reservationFromApi(editRow).status : "Confirmed";
   const { back, leave, open, from } = useAddress();
   const [activeTab, setActiveTab] = useState<"general" | "outlet">("general");
@@ -245,9 +253,12 @@ function ReservationForm({
     editRow
       ? editRow.status === "DRAFT"
         ? (editRow.bookingType === "Waitlist" ? "Waitlist" : "Tentative")
-        : (editRow.bookingType === "Guaranteed" ? "Guaranteed" : "Confirmed")
+        : "Confirmed"
       : "Confirmed",
   ); // Status
+  const kind: BookingKind = KINDS[bookingType] ?? "BOOKING";
+  const keepsNoRoom = !isEdit && onServer && (kind === "WAITLIST" || kind === "QUOTE");
+  const [confirming, setConfirming] = useState(false);
   const [bookingCategory, setBookingCategory] = useState(editRow?.bookingCategory ?? "FIT"); // Booking Type
   const [checkInTime, setCheckInTime] = useState(editRow?.checkInTime ?? "13:00");
   const [checkOutTime, setCheckOutTime] = useState(editRow?.checkOutTime ?? "11:00");
@@ -483,7 +494,9 @@ function ReservationForm({
     if (!quotedRooms || isEdit) return resolvedRequirements;
     return resolvedRequirements.map((room, idx) => {
       const q = quotedRooms[idx];
-      if (!q || q.total <= 0) return room;
+      if (!q) return room;
+      // Without a price of its own a room is not sold at some other price.
+      if (!q.hasRate) return { ...room, rate: 0 };
       return { ...room, rate: round2(q.averageNightlyRate) };
     });
   }, [resolvedRequirements, stayQuoteResource.data, isEdit]);
@@ -665,6 +678,7 @@ function ReservationForm({
   const closingCharge = Number(closing?.charge ?? 0) + Number(closing?.tax ?? 0);
   const amountDue = closing ? closingCharge : Number(saved?.totalAmount ?? round2(totalBill + folioCharges));
   const outstanding = Math.max(0, Number(saved?.balance ?? round2(amountDue - totalPaid)));
+
   const roomTax = priced.charges.reduce((sum, charge) => sum + (charge.kind === "ROOM" ? charge.taxMinor : 0), 0) / 100;
 
   // Who pays what, with tax, in minor units.
@@ -742,8 +756,12 @@ function ReservationForm({
     return false;
   };
   const openPayment = () => {
+    if (keepsNoRoom) {
+      toast.error("No payment yet", { detail: "Money can only be taken for a booking or a hold." });
+      return;
+    }
     if (guestMissing("taking a payment")) return;
-    setCollectAmount(String(outstanding));
+    setCollectAmount(outstanding > 0 ? String(outstanding) : "");
     setCollectModalOpen(true);
   };
 
@@ -908,9 +926,17 @@ function ReservationForm({
       });
       return;
     }
+    if (!isEdit && stayQuoteResource.loading) {
+      toast.info("Prices loading", { detail: "Please wait until the prices have loaded." });
+      return;
+    }
+    if (!isEdit && stayQuoteResource.error && !(overridePrice && overrideRoomTotal !== null)) {
+      toast.error("Prices not loaded", { detail: stayQuoteResource.error });
+      return;
+    }
     if (!isEdit && !(overridePrice && overrideRoomTotal !== null) && requirements.some((room) => room.rate <= 0)) {
       toast.error("No room rate", {
-        detail: "No price is set for this room and these dates. Set it in Rate management, or use Override price.",
+        detail: "No price is set for this room, meal plan and these dates. Set it in Rate management, or use Override price.",
       });
       return;
     }
@@ -922,8 +948,7 @@ function ReservationForm({
       return;
     }
     // Rooms left on Auto-assign take the first free room of their category that no other line has taken
-    // The waitlist keeps no room, so it is open when the room type is full.
-    const waits = !isEdit && bookingType === "Waitlist" && isServerProperty(requireActivePropertyId());
+    // The waitlist and a quote keep no room, so they are open when the room type is full.
     const takenRoomIds = new Set(roomIds);
     const resolvedRequirements: RoomRequirement[] = [];
     for (const room of requirements) {
@@ -934,7 +959,7 @@ function ReservationForm({
       const free = (availableRoomsByType[room.roomTypeId] ?? []).find(
         (option) => !takenRoomIds.has(option.id),
       );
-      if (!free && waits) {
+      if (!free && keepsNoRoom) {
         resolvedRequirements.push(room);
         continue;
       }
@@ -1006,7 +1031,7 @@ function ReservationForm({
         const datesChanged =
           checkInDate !== editRow.checkInDate.slice(0, 10) ||
           checkOutDate !== editRow.checkOutDate.slice(0, 10);
-        const firm = bookingType === "Confirmed" || bookingType === "Guaranteed";
+        const firm = bookingType === "Confirmed";
         await reservationApi.update(editRow.id, {
           version: editRow.version,
           overrideReason,
@@ -1019,7 +1044,8 @@ function ReservationForm({
           sourceContactNumber: sourceContactNumber.trim() || null,
           externalReferenceId: externalReferenceId.trim() || null,
           bookingCategory,
-          bookingType,
+          // Only what is not firm yet can change its type; a firm booking keeps the one it was saved with.
+          bookingType: editRow.status === "DRAFT" ? bookingType : undefined,
           samePlan: samePlanAllRooms,
           ratePlan,
           mealPlan: bookingMealPlan,
@@ -1062,8 +1088,10 @@ function ReservationForm({
       const saved = await reservationApi.create({
         overrideReason,
         externalReferenceId: externalReferenceId.trim() || null,
+        // Only for what is not a firm booking yet; a firm one goes by its booking type.
+        kind: onServer && kind !== "BOOKING" ? kind : undefined,
         status:
-          bookingType === "Confirmed" || bookingType === "Guaranteed"
+          bookingType === "Confirmed"
             ? "CONFIRMED"
             : "DRAFT",
         source: bookingSource,
@@ -1169,7 +1197,7 @@ function ReservationForm({
                 { label: "Check-in", value: day(checkInDate), note: checkInTime ? showTime(`${checkInDate}T${checkInTime}`) : "Any time" },
                 { label: "Check-out", value: day(checkOutDate), note: checkOutTime ? showTime(`${checkOutDate}T${checkOutTime}`) : "Any time" },
                 { label: "Rooms", value: plural(confirmedBooking.rooms, "room"), note: plural(confirmedBooking.nights, "night") },
-                { label: "Total bill", value: formatINR(confirmedBooking.total), note: outstanding === 0 ? "Paid in full" : `${formatINR(outstanding)} due` },
+                { label: "Total bill", value: formatINR(confirmedBooking.total), note: keepsNoRoom ? "Nothing to pay yet" : outstanding === 0 ? "Paid in full" : `${formatINR(outstanding)} due` },
               ].map((item) => (
                 <div key={item.label} className="pms-panel min-w-0">
                   <dt className="text-label text-ink-secondary">{item.label}</dt>
@@ -1183,9 +1211,16 @@ function ReservationForm({
               <Button variant="primary" onClick={() => leave("/reservations")}>
                 <Lucide.CalendarDays size={16} aria-hidden="true" /> View all reservations
               </Button>
-              <Button onClick={() => window.print()}>
-                <Lucide.Printer size={16} aria-hidden="true" /> Print registration slip
-              </Button>
+              {onServer && kind !== "BOOKING" && canOpen("holds") ? (
+                <Button onClick={() => go({ view: "holds" })}>
+                  <Lucide.Clock size={16} aria-hidden="true" /> Open holds and waitlist
+                </Button>
+              ) : null}
+              {keepsNoRoom ? null : (
+                <Button onClick={() => window.print()}>
+                  <Lucide.Printer size={16} aria-hidden="true" /> Print registration slip
+                </Button>
+              )}
               <Button
                 onClick={() => {
                   setConfirmedBooking(null);
@@ -1279,7 +1314,7 @@ function ReservationForm({
                   <p className="truncate text-body font-semibold text-ink" title={guestName}>{guestName}</p>
                   <p className="tnum truncate text-label text-ink-secondary">{guestContact || "No contact"}</p>
                 </div>
-                <span className="flex-none">{editRow ? <StatusPill status={bookingStatus} /> : <Badge tone={bookingType === "Tentative" || bookingType === "Waitlist" ? "warning" : "success"}>{bookingType}</Badge>}</span>
+                <span className="flex-none">{editRow ? <StatusPill status={bookingStatus} /> : <Badge tone={bookingType === "Tentative" || bookingType === "Waitlist" || bookingType === "Quote" ? "warning" : "success"}>{onServer && kind === "HOLD" ? "Hold" : bookingType}</Badge>}</span>
                 {guestContact ? (
                   <a href={`tel:${guestContact}`} className="pms-icon-quiet" title="Call guest" aria-label="Call guest">
                     <Lucide.Phone size={16} aria-hidden="true" />
@@ -1339,15 +1374,16 @@ function ReservationForm({
               <Card className="flex flex-col gap-3">
                 <CardTitle
                   title="Booking details and rate plan"
-                  action={editRow && !["DRAFT", "CONFIRMED"].includes(editRow.status) ? <StatusPill status={bookingStatus} /> : (
+                  action={editRow && (onServer || !["DRAFT", "CONFIRMED"].includes(editRow.status)) ? <StatusPill status={bookingStatus} /> : (
                     <>
                       <span className="text-label text-ink-secondary" aria-hidden="true">Status</span>
                       <SelectField aria-label="Status" value={bookingType} onChange={(e) => setBookingType(e.target.value)} className="w-32">
                         <option value="Confirmed">Confirmed</option>
-                        <option value="Guaranteed">Guaranteed</option>
                         {/* A firm booking cannot go back to tentative */}
-                        <option value="Tentative" disabled={isEdit && editRow?.status !== "DRAFT"}>Tentative</option>
-                        <option value="Waitlist" disabled={isEdit && editRow?.status !== "DRAFT"}>Waitlist</option>
+                        <option value="Tentative" disabled={isEdit && editRow?.status !== "DRAFT"}>{onServer ? "Hold" : "Tentative"}</option>
+                        {/* Neither keeps a room, so neither can have money on it. */}
+                        <option value="Waitlist" disabled={onServer ? paymentsList.length > 0 : isEdit && editRow?.status !== "DRAFT"}>Waitlist</option>
+                        {onServer ? <option value="Quote" disabled={paymentsList.length > 0}>Quote</option> : null}
                       </SelectField>
                     </>
                   )}
@@ -1622,6 +1658,11 @@ function ReservationForm({
               <Button onClick={() => back("/reservations")} className="cursor-pointer">
                 <Lucide.ArrowLeft size={16} aria-hidden="true" /> Back
               </Button>
+              {editRow && onServer && ["DRAFT", "WAITLIST", "QUOTE"].includes(editRow.status) && can("reservation.update") ? (
+                <Button variant="primary" onClick={() => setConfirming(true)}>
+                  <Lucide.CheckCircle2 size={16} aria-hidden="true" /> Confirm booking
+                </Button>
+              ) : null}
               {editRow && (
                 <StayStepButton
                   booking={{ recordId: editRow.id, code: editRow.bookingCode, guest: guestName, status: editRow.status, version: editRow.version }}
@@ -1653,7 +1694,7 @@ function ReservationForm({
             >
               Cancel
             </Button>
-            {!isEdit && (
+            {!isEdit && !keepsNoRoom && (
               <Button onClick={openPayment}>
                 <Lucide.Banknote size={16} aria-hidden="true" /> Save and pay
               </Button>
@@ -1667,8 +1708,8 @@ function ReservationForm({
               ) : (
                 <Lucide.CheckCircle2 size={16} />
               )}
-              <span className="md:hidden">{savingReservation ? "Saving…" : isEdit ? "Save" : "Confirm"}</span>
-              <span className="hidden md:inline">{savingReservation ? "Saving…" : isEdit ? "Save changes" : "Confirm booking"}</span>
+              <span className="md:hidden">{savingReservation ? "Saving…" : isEdit ? "Save" : kind === "BOOKING" || !onServer ? "Confirm" : "Save"}</span>
+              <span className="hidden md:inline">{savingReservation ? "Saving…" : isEdit ? "Save changes" : onServer ? SAVE_LABELS[kind] : "Confirm booking"}</span>
             </Button>
           </div>
         </div>
@@ -1716,11 +1757,13 @@ function ReservationForm({
               ))}
             </div>
           </Field>
-          <Field label="Transaction or slip reference">
+          <Field label="Transaction or slip reference" hint="Optional">
             <TextField value={collectRef} onChange={(e) => setCollectRef(e.target.value)} placeholder="UPI or approval number" />
           </Field>
         </div>
       </Modal>
+
+      {confirming && editRow && <ConfirmBookingById id={editRow.id} onDone={onChanged} onClose={() => setConfirming(false)} />}
 
       {discountOpen && (
         <DiscountDialog

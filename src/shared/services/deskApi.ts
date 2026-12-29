@@ -5,6 +5,8 @@ import { rememberBooking, type ServerReservation } from './reservationApi';
 /** The desk's working screens. They read the server directly: only hotels kept there have them. */
 
 export type Guarantee = 'ADVANCE' | 'COMPANY' | 'CHANNEL' | 'NONE';
+/** What is made on the booking page: only a booking and a hold keep a room. */
+export type BookingKind = 'BOOKING' | 'HOLD' | 'WAITLIST' | 'QUOTE';
 export interface Terms { cancel: string; late: string; noShow: string; freeUntil: string | null }
 export interface Housekeeping { name: string; ready: boolean }
 
@@ -51,8 +53,7 @@ export interface ArrivalRooms { date: string; arrivals: Arrival[] }
 
 export interface DeskPayment { amount: number; method: string; reference?: string; idempotencyKey?: string }
 export interface ConfirmBooking {
-  kind: 'BOOKING' | 'HOLD'; guarantee?: Guarantee; payment?: DeskPayment; holdUntil?: string;
-  referenceId?: string; companyName?: string; companyGst?: string; termsTold?: boolean; overrideReason?: string;
+  kind: 'BOOKING' | 'HOLD'; payment?: DeskPayment; overrideReason?: string;
 }
 
 const property = () => `/properties/${requireActivePropertyId()}`;

@@ -131,6 +131,8 @@ export interface StayRoomQuote {
   mealPlan: string;
   adults: number;
   children: number;
+  /** False when a night has no price for this room, meal plan and number of guests. */
+  hasRate: boolean;
   total: number;
   averageNightlyRate: number;
   nights: StayNightQuote[];
@@ -795,7 +797,10 @@ export const rateManagementApi = {
         const weekDay = dayNames[new Date(`${iso}T00:00:00.000Z`).getUTCDay()] ?? 'Mon';
         const categories = planId ? (ratesByPlan.get(planId) ?? []) : [];
         const category = categories.find((c) => c.categoryId === roomReq.roomTypeId);
-        const meal = category?.mealPlans.find((m) => m.mealPlan.toUpperCase() === mealPlan) ?? category?.mealPlans[0];
+        const meal = category?.mealPlans.find((m) => m.mealPlan.toUpperCase() === mealPlan)
+          // A room type that sells no meal plans has one price, which is the room-only price.
+          ?? (mealPlan === 'EP' ? category?.mealPlans.find((m) => m.mealPlan === '') : undefined)
+          ?? (roomReq.mealPlan ? undefined : category?.mealPlans[0]);
 
         let rate = 0;
         if (meal) {
@@ -811,13 +816,15 @@ export const rateManagementApi = {
         return { date: iso, planId, planName, planColor, rate };
       });
 
-      const total = nights.reduce((sum, n) => sum + n.rate, 0);
+      const hasRate = nights.every((n) => n.rate > 0);
+      const total = hasRate ? nights.reduce((sum, n) => sum + n.rate, 0) : 0;
       const averageNightlyRate = nights.length > 0 ? Math.round((total / nights.length) * 100) / 100 : 0;
       return {
         roomTypeId: roomReq.roomTypeId,
         mealPlan,
         adults,
         children,
+        hasRate,
         total,
         averageNightlyRate,
         nights,
