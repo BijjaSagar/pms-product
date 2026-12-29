@@ -10,6 +10,9 @@ import { formatCurrency } from '../../../shared/utils/currency';
 import { reservationTone } from '../../../shared/utils/status';
 import { newIdempotencyKey } from '../../../shared/services/nightAuditApi';
 import { useAuth } from '../../../shared/features/auth/AuthContext';
+import { requireActivePropertyId } from '../../../shared/services/propertyAccess';
+import { isServerProperty } from '../../../shared/services/serverProperty';
+import { ConfirmBookingById } from '../front-desk/DeskDialogs';
 import { CloseBookingDialog } from './CloseBookingDialog';
 import { StayStepButton, UndoStepButton } from './StayStepControls';
 import { PAYMENT_METHODS } from './stayStep';
@@ -62,6 +65,8 @@ export function ReservationDrawer({
   const charges = r.total - tax;
   const balance = Math.max(0, r.balance);
   const booking = { recordId: r.recordId ?? r.id, code: r.id, guest: r.guest, status: r.status, version: r.version, currencyCode: r.currencyCode, undoable: r.undoable };
+  /** A hotel on the server can take a payment with it; a demonstration hotel only asks once. */
+  const onServer = isServerProperty(requireActivePropertyId());
   const canClose = (r.status === 'Confirmed' || r.status === 'Pending') && can('reservation.cancel');
   const isLive = r.status === 'Pending' || r.status === 'Confirmed' || r.status === 'Checked-in';
 
@@ -175,7 +180,7 @@ export function ReservationDrawer({
       </div>
 
       <div className="mt-2 flex flex-wrap gap-2">
-        {r.status === 'Pending' && (
+        {r.status === 'Pending' && can('reservation.update') && (
           <Button variant="primary" type="button" className="flex-1 flex items-center justify-center gap-2 cursor-pointer" onClick={() => setStep('confirm')}>
             <Lucide.CheckCircle2 size={16} />
             <span>Confirm</span>
@@ -296,8 +301,9 @@ export function ReservationDrawer({
         <CloseBookingDialog kind={step} booking={booking} onDone={onChanged} onClose={() => setStep(null)} />
       ) : null}
 
+      {step === 'confirm' && onServer ? <ConfirmBookingById id={booking.recordId} onDone={onChanged} onClose={() => setStep(null)} /> : null}
       <ConfirmDialog
-        open={step === 'confirm'}
+        open={step === 'confirm' && !onServer}
         onClose={() => setStep(null)}
         onConfirm={() => {
           setStep(null);

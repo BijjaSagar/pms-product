@@ -39,7 +39,7 @@ export function PaymentFields({ value, onChange, hint }: { value: PaymentDraft; 
           {PAYMENT_METHODS.map((method) => <option key={method} value={method}>{method}</option>)}
         </SelectField>
       </Field>
-      <Field label="Reference" required={value.method !== 'Cash'} hint={value.method === 'Cash' ? 'Not needed for cash' : 'The number on the slip or in the app'}>
+      <Field label="Reference" hint="Optional">
         <TextField maxLength={100} value={value.reference} onChange={(e) => onChange({ ...value, reference: e.target.value })} />
       </Field>
     </div>

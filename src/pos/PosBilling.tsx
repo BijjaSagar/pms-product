@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { Field } from '../shared/components/ui/controls';
 import { Badge, Card, CardTitle } from '../shared/components/ui/display';
@@ -6,12 +6,15 @@ import { Modal } from '../shared/components/ui/overlays';
 import { Button, IconButton, SelectField, TextField } from '../shared/components/ui/primitives';
 import { useAuth } from '../shared/features/auth/AuthContext';
 import { formatCurrency } from '../shared/utils/currency';
-import type { CashKind, PosGuestRow } from '../shared/services/posApi';
+import { posApi, type CashKind, type PosGuestRow } from '../shared/services/posApi';
+import { todayIso } from '../shared/utils/date';
 import { toast } from '../shared/utils/toast';
 import { ApprovalDialog } from './PosApprovalDialog';
 import { usePos } from './posContext';
 import { DISCOUNT_LIMIT, billOf, placeOf, saleTotal, type Named, type PayMethod, type Payment, type PosTable, type Sale, type Shift } from './posData';
 import { PosPage } from './PosPage';
+import { useOnDay } from './useOnDay';
+import { saleOf } from './usePosBilling';
 import { EmptyNote, OpsEmpty } from '../shared/components/ui/ops';
 import { useKept } from '../shared/navigation/address';
 
@@ -263,7 +266,7 @@ function BillSheet({ table, onPaid }: { table: PosTable; onPaid: (sale: Sale) =>
         {row('Subtotal', bill.subtotal)}
         {table.discount > 0 && row(`Discount ${table.discount}%${table.discountReason ? ` (${table.discountReason})` : ''}`, -bill.discount)}
         {bill.taxes.filter((tax) => tax.tax > 0).map((tax) => (
-          <div key={tax.id}>{row(tax.label, tax.tax)}</div>
+          <div key={tax.rate}>{row(tax.label, tax.tax)}</div>
         ))}
         {row('Total', bill.total, true)}
       </div>
@@ -433,10 +436,77 @@ function Receipt({ sale, onClose }: { sale: Sale; onClose: () => void }) {
   );
 }
 
-export function PosBillingPage({ focusId }: { focusId?: string }) {
-  const { can } = useAuth();
-  const { tables, takeaways, sales, refund } = usePos();
+/** The settled bills of a day, to print again or refund. */
+function SettledBills({ onView }: { onView: (sale: Sale) => void }) {
+  const { me, can } = useAuth();
+  const { sales, refund } = usePos();
+  const propertyId = me?.activePropertyId ?? '';
+  /** Empty for today, so a screen left open moves on at midnight. */
+  const [date, setDate] = useKept('billsOn', '');
   const [refunding, setRefunding] = useState<Sale | null>(null);
+  const read = useCallback(async (day: string) => (day ? (await posApi.bills.list(propertyId, day)).map(saleOf) : []), [propertyId]);
+  const earlier = useOnDay(date, sales, read);
+  const shown = date ? earlier : sales;
+
+  return (
+    <Card>
+      <CardTitle
+        title="Settled bills"
+        action={
+          <TextField
+            type="date"
+            aria-label="Bills of"
+            className="!w-40"
+            value={date || todayIso()}
+            max={todayIso()}
+            onChange={(e) => setDate(e.target.value === todayIso() ? '' : e.target.value)}
+          />
+        }
+      />
+      {shown === undefined && <EmptyNote>Loading…</EmptyNote>}
+      {shown?.length === 0 && <EmptyNote>{date ? 'No bill was settled on this day' : 'No bill is settled yet today'}</EmptyNote>}
+      <ul className="pms-rows max-h-96 overflow-y-auto">
+        {[...(shown ?? [])].reverse().map((sale) => (
+          <li key={sale.id} className="flex flex-wrap items-center justify-between gap-2 text-label">
+            <span className="flex-1 font-medium text-ink">
+              {sale.number} · {sale.table}
+            </span>
+            <span className="tnum text-ink">{formatCurrency(saleTotal(sale))}</span>
+            {/* A fixed width keeps the amounts in one column whether or not a bill can be refunded. */}
+            <span className="flex min-w-48 items-center justify-end gap-2">
+              <Button variant="secondary" onClick={() => onView(sale)}>
+                View
+              </Button>
+              {sale.refunded ? (
+                <Badge tone="neutral">
+                  Refunded
+                </Badge>
+              ) : (
+                can('pos.settle') &&
+                saleTotal(sale) > 0 && (
+                  <Button variant="secondary" onClick={() => setRefunding(sale)}>
+                    Refund
+                  </Button>
+                )
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {refunding && (
+        <ApprovalDialog
+          title={`Refund bill ${refunding.number} · ${formatCurrency(saleTotal(refunding))}`}
+          own={can('pos.approve')}
+          onConfirm={(why, approval) => refund(refunding.id, why, approval)}
+          onClose={() => setRefunding(null)}
+        />
+      )}
+    </Card>
+  );
+}
+
+export function PosBillingPage({ focusId }: { focusId?: string }) {
+  const { tables, takeaways } = usePos();
   const [tableId, setTableId] = useKept('table', focusId ?? '');
   const [receipt, setReceipt] = useState<Sale | null>(null);
 
@@ -478,49 +548,10 @@ export function PosBillingPage({ focusId }: { focusId?: string }) {
           ) : (
             <OpsEmpty icon={Lucide.ReceiptText} title="Pick a table" hint="Its bill opens here" />
           )}
-          <Card>
-            <CardTitle title="Settled bills" />
-            {sales.length === 0 ? <EmptyNote>No bill is settled yet today</EmptyNote> : null}
-            <ul className="pms-rows">
-              {[...sales].reverse().slice(0, 8).map((sale) => (
-                <li key={sale.id} className="flex flex-wrap items-center justify-between gap-2 text-label">
-                  <span className="flex-1 font-medium text-ink">
-                    {sale.number} · {sale.table}
-                  </span>
-                  <span className="tnum text-ink">{formatCurrency(saleTotal(sale))}</span>
-                  {/* A fixed width keeps the amounts in one column whether or not a bill can be refunded. */}
-                  <span className="flex min-w-48 items-center justify-end gap-2">
-                    <Button variant="secondary" onClick={() => setReceipt(sale)}>
-                      View
-                    </Button>
-                    {sale.refunded ? (
-                      <Badge tone="neutral">
-                        Refunded
-                      </Badge>
-                    ) : (
-                      can('pos.settle') &&
-                      saleTotal(sale) > 0 && (
-                        <Button variant="secondary" onClick={() => setRefunding(sale)}>
-                          Refund
-                        </Button>
-                      )
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          <SettledBills onView={setReceipt} />
         </div>
       </div>
       {receipt && <Receipt sale={receipt} onClose={() => setReceipt(null)} />}
-      {refunding && (
-        <ApprovalDialog
-          title={`Refund bill ${refunding.number} · ${formatCurrency(saleTotal(refunding))}`}
-          own={can('pos.approve')}
-          onConfirm={(why, approval) => refund(refunding.id, why, approval)}
-          onClose={() => setRefunding(null)}
-        />
-      )}
     </PosPage>
   );
 }

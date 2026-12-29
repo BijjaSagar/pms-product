@@ -88,7 +88,7 @@ function Flow({ row, info, paid, refresh, onLeft, onClose }: { row: Booking; inf
   const missingKeys = Math.max(0, (info.keysGiven ?? 0) - Number(keys));
   const keysOk = /^\d{1,2}$/.test(keys.trim());
   const companyOk = (company.trim() === '') === (gst.trim() === '') && (gst.trim() === '' || /^[0-9A-Z]{15}$/i.test(gst.trim()));
-  const ready = keysOk && (!taking || (can('payment.record') && (method === 'Cash' || reference.trim() !== ''))) && (!needsWhy || why.trim().length >= 3) && (!(owed > 0 && unpaid) || dueDate !== '');
+  const ready = keysOk && (!taking || can('payment.record')) && (!needsWhy || why.trim().length >= 3) && (!(owed > 0 && unpaid) || dueDate !== '');
 
   const next = () => run(async () => {
     if (company.trim() !== (info.companyName ?? '') || gst.trim().toUpperCase() !== (info.companyGst ?? '')) {
@@ -190,7 +190,7 @@ function Flow({ row, info, paid, refresh, onLeft, onClose }: { row: Booking; inf
             {taking && can('payment.record') ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Paid by"><SelectField value={method} onChange={(event) => setMethod(event.target.value)}>{PAYMENT_METHODS.map((item) => <option key={item}>{item}</option>)}</SelectField></Field>
-                <Field label="Reference number" required={method !== 'Cash'} hint={method === 'Cash' ? 'Not needed for cash' : 'The number on the slip or in the app'}><TextField maxLength={100} value={reference} onChange={(event) => setReference(event.target.value)} /></Field>
+                <Field label="Reference number" hint="Optional"><TextField maxLength={100} value={reference} onChange={(event) => setReference(event.target.value)} /></Field>
               </div>
             ) : null}
             {taking && !can('payment.record') ? <StepNotice tone="warning" text="The bill must be paid first. Ask someone who may take payments." /> : null}

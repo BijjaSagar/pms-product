@@ -1,17 +1,10 @@
 import { showTime } from '../shared/utils/date';
 /** The POS's types and sums. */
 
-export const TAX_CATEGORIES = [
-  { id: 'gst5', label: 'GST 5%', rate: 5 },
-  { id: 'gst18', label: 'GST 18%', rate: 18 },
-  { id: 'none', label: 'No tax', rate: 0 },
-] as const;
+/** The tax rates most items have, in percent. An item may have any other. */
+export const USUAL_RATES = [5, 18, 0];
 
-export type TaxId = (typeof TAX_CATEGORIES)[number]['id'];
-
-export const taxIdOf = (rate: number): TaxId => TAX_CATEGORIES.find((category) => category.rate === rate)?.id ?? 'none';
-
-export const taxOf = (id: TaxId) => TAX_CATEGORIES.find((category) => category.id === id)!;
+export const taxLabel = (rate: number): string => (rate ? `GST ${rate}%` : 'No tax');
 
 /** The most a cashier may take off without a manager. */
 export const DISCOUNT_LIMIT = 10;
@@ -30,7 +23,7 @@ export interface MenuItem extends Named {
   code: number;
   category: string;
   price: number;
-  tax: TaxId;
+  taxRate: number;
   stationId: string;
   available: boolean;
 }
@@ -40,7 +33,7 @@ export interface OrderLine {
   itemId: string;
   name: string;
   price: number;
-  tax: TaxId;
+  taxRate: number;
   stationId: string;
   qty: number;
   /** How many of them the kitchen already has. */
@@ -115,7 +108,7 @@ export interface SaleItem {
   name: string;
   qty: number;
   price: number;
-  tax: TaxId;
+  taxRate: number;
 }
 
 export interface Sale {
@@ -163,7 +156,7 @@ export interface Bill {
   discount: number;
   tax: number;
   total: number;
-  taxes: { id: TaxId; label: string; taxable: number; tax: number }[];
+  taxes: { rate: number; label: string; taxable: number; tax: number }[];
 }
 
 const paise = (value: number) => Math.round(value * 100);
@@ -172,17 +165,19 @@ const paise = (value: number) => Math.round(value * 100);
  * Menu prices are before tax. The server's rule, so the screen shows what will be charged: the discount comes off each
  * line first and tax is rounded half up per line on what is left.
  */
-export function billOf(lines: { price: number; qty: number; tax: TaxId }[], discountPercent = 0): Bill {
+export function billOf(lines: { price: number; qty: number; taxRate: number }[], discountPercent = 0): Bill {
   const rows = lines.map((line) => {
     const gross = paise(line.price) * line.qty;
     const discount = Math.round((gross * discountPercent) / 100);
     const taxable = gross - discount;
-    return { id: line.tax, gross, discount, taxable, tax: Math.round((taxable * taxOf(line.tax).rate) / 100) };
+    // The rate is made whole first: 1.15 is not exact as a decimal.
+    return { rate: line.taxRate, gross, discount, taxable, tax: Math.round((taxable * Math.round(line.taxRate * 100)) / 10_000) };
   });
   const add = (list: typeof rows, key: 'gross' | 'discount' | 'taxable' | 'tax') => list.reduce((sum, row) => sum + row[key], 0);
-  const taxes = TAX_CATEGORIES.map((category) => {
-    const own = rows.filter((row) => row.id === category.id);
-    return { id: category.id, label: category.label, taxable: add(own, 'taxable') / 100, tax: add(own, 'tax') / 100 };
+  const rates = [...new Set(rows.map((row) => row.rate))].sort((a, b) => a - b);
+  const taxes = rates.map((rate) => {
+    const own = rows.filter((row) => row.rate === rate);
+    return { rate, label: taxLabel(rate), taxable: add(own, 'taxable') / 100, tax: add(own, 'tax') / 100 };
   }).filter((row) => row.taxable > 0);
   const [subtotal, discount, tax] = [add(rows, 'gross'), add(rows, 'discount'), add(rows, 'tax')];
   return { subtotal: subtotal / 100, discount: discount / 100, tax: tax / 100, total: (subtotal - discount + tax) / 100, taxes };
@@ -205,7 +200,7 @@ export const lineFor = (item: MenuItem, qty: number, sent = 0): OrderLine => ({
   itemId: item.id,
   name: item.name,
   price: item.price,
-  tax: item.tax,
+  taxRate: item.taxRate,
   stationId: item.stationId,
   qty,
   sent,

@@ -1,4 +1,4 @@
-import type { PosApproval, PosDay, PosGuestRow } from '../shared/services/posApi';
+import type { PosApproval, PosGuestRow } from '../shared/services/posApi';
 import { createContext, useContext } from 'react';
 import type {
   Approval,
@@ -15,7 +15,7 @@ import type {
 import type { CashKind, PosSetupList } from '../shared/services/posApi';
 
 /** A dish as the Menu screen saves it; no id for a new one. */
-export type ItemDraft = Pick<MenuItem, 'name' | 'category' | 'price' | 'tax' | 'stationId'> & { id?: string };
+export type ItemDraft = Pick<MenuItem, 'name' | 'category' | 'price' | 'taxRate' | 'stationId'> & { id?: string };
 
 /** What Setup and Menu show. */
 export interface PosLists {
@@ -40,8 +40,6 @@ export interface PosStore extends PosLists {
   /** Who can approve with a PIN, and whether the signed-in person has set theirs. */
   approvers: { id: string; name: string }[];
   hasPin: boolean;
-  /** Today's close; null for those who may not close it. */
-  day: PosDay | null;
   /** False until the set-up, menu and orders have arrived from the server. */
   loaded: boolean;
   /** Set-up and menu changes are saved on the server; each resolves to false, having said why, when refused. */
@@ -85,8 +83,9 @@ export interface PosStore extends PosLists {
   moveCash: (shiftId: string, kind: CashKind, amount: number, reason: string) => Promise<boolean>;
   closeShift: (shiftId: string, counted: number) => Promise<boolean>;
   handover: (shiftId: string, amount: number) => Promise<boolean>;
-  closeDay: () => Promise<boolean>;
-  reopenDay: (reason: string) => Promise<boolean>;
+  /** The day as YYYY-MM-DD. */
+  closeDay: (date: string) => Promise<boolean>;
+  reopenDay: (date: string, reason: string) => Promise<boolean>;
 }
 
 export const PosContext = createContext<PosStore | null>(null);

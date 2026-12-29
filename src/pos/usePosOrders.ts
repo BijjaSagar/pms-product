@@ -3,7 +3,6 @@ import { posApi, type PosApproval, type PosBillRow, type PosOrderDraft, type Pos
 import { toast } from '../shared/utils/toast';
 import {
   newId,
-  taxIdOf,
   type KitchenTicket,
   type OrderType,
   type PosTable,
@@ -53,7 +52,7 @@ const fromRow = (row: PosOrderRow): Running => ({
     itemId: line.itemId,
     name: line.name,
     price: Number(line.price),
-    tax: taxIdOf(line.taxRate),
+    taxRate: line.taxRate,
     stationId: line.stationId,
     qty: line.qty,
     sent: line.sent ? line.qty : 0,
@@ -226,7 +225,7 @@ export function usePosOrders(propertyId: string, can: { read: boolean; take: boo
       discountReason: theirs.discountReason,
       lines: mine.lines.map((line) => {
         const stored = theirs.lines.find((other) => other.key === line.key);
-        return stored ? { ...line, price: stored.price, tax: stored.tax, stationId: stored.stationId } : line;
+        return stored ? { ...line, price: stored.price, taxRate: stored.taxRate, stationId: stored.stationId } : line;
       }),
     });
   };

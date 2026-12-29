@@ -81,7 +81,7 @@ export function RoomRequirementsSection({
                 <div className="flex items-center gap-2">
                   {room.rate > 0 || overridePrice
                     ? <span className="tnum text-body font-semibold text-ink">{formatINR(room.rate)} <span className="font-normal text-ink-secondary">a night</span></span>
-                    : <span className="text-label font-medium text-warning-text">No price set for these dates</span>}
+                    : <span className="text-label font-medium text-warning-text">No price set for these dates and this meal plan</span>}
                   {!locked && requirements.length > 1 && (
                     <Button variant="bare" onClick={() => onRemoveRoom(room.id)} className="pms-icon-quiet !h-6 !w-6 hover:!bg-danger-bg hover:!text-danger-text" title={`Remove room ${room.roomIndex}`} aria-label={`Remove room ${room.roomIndex}`}>
                       <Lucide.Trash2 size={16} />

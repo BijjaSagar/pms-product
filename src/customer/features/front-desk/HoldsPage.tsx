@@ -25,7 +25,6 @@ const BY_ITSELF = [
   'A hold ends at its time, and the room can be sold again. A hold with money on it stays until someone decides.',
   'A quote ends on its last day. It never keeps a room.',
   'When a room comes free, the waitlist shows it here, the longest waiting guest first.',
-  'A booking without a guarantee is let go on the evening of the arrival day.',
 ];
 
 export function HoldsPage({ go }: { go: (target: NavTarget) => void }) {
@@ -48,8 +47,8 @@ export function HoldsPage({ go }: { go: (target: NavTarget) => void }) {
         state: row.releaseAt
           ? <><p className="font-medium text-ink">{when(row.releaseAt)}</p><p className={`text-label ${over ? 'font-medium text-danger-text' : 'text-ink-secondary'}`}>{Number(row.paid) > 0 ? 'Kept, money was paid' : timeLeft(row.releaseAt, now)}</p></>
           : <Badge tone="warning">No end time yet</Badge>,
-        needs: due > 0 ? `${rupees(due)} advance` : 'A guarantee',
-        actions: <>{edit ? <><Button variant="secondary" onClick={() => setAsking({ row, what: 'confirm' })}>{due > 0 ? 'Take advance' : 'Confirm'}</Button><Button variant="secondary" onClick={() => setAsking({ row, what: 'time', latest: row.latestEnd })}>{row.releaseAt ? 'Give more time' : 'Set an end time'}</Button></> : null}{release(row, 'Release')}</>,
+        needs: due > 0 ? `${rupees(due)} due` : 'Nothing due',
+        actions: <>{edit ? <><Button variant="secondary" onClick={() => setAsking({ row, what: 'confirm' })}>Confirm</Button><Button variant="secondary" onClick={() => setAsking({ row, what: 'time', latest: row.latestEnd })}>{row.releaseAt ? 'Give more time' : 'Set an end time'}</Button></> : null}{release(row, 'Release')}</>,
       };
     })
     : tab === 'waitlist'
@@ -65,7 +64,7 @@ export function HoldsPage({ go }: { go: (target: NavTarget) => void }) {
         needs: `${rupees(row.totalAmount)} in all`,
         actions: <>{edit ? <Button variant="secondary" disabled={!row.roomFree} onClick={() => setAsking({ row, what: 'confirm' })}>Make booking</Button> : null}{release(row, 'Drop')}</>,
       }));
-  const heads = { holds: ['Hold ends', 'To confirm it needs'], waitlist: ['Rooms', 'Asked'], quotes: ['Good until', 'Price'] }[tab];
+  const heads = { holds: ['Hold ends', 'Advance'], waitlist: ['Rooms', 'Asked'], quotes: ['Good until', 'Price'] }[tab];
   const guest = (row: Booking) => (
     <>
       <Button variant="bare" className="block cursor-pointer text-left text-body font-medium text-ink hover:underline" onClick={() => go({ view: 'new-reservation', focusId: row.id, mode: 'view' })}>{row.guestName}</Button>

@@ -1,14 +1,18 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import * as Lucide from 'lucide-react';
 import { Field } from '../shared/components/ui/controls';
 import { Badge, Card, CardTitle } from '../shared/components/ui/display';
 import { Button, TextField } from '../shared/components/ui/primitives';
+import { useAuth } from '../shared/features/auth/AuthContext';
+import { useKept } from '../shared/navigation/address';
+import { posApi } from '../shared/services/posApi';
 import { formatCurrency } from '../shared/utils/currency';
+import { showDateTime, todayIso } from '../shared/utils/date';
 import { toast } from '../shared/utils/toast';
 import { usePos } from './posContext';
-import { clock } from './posData';
 import { PosPage } from './PosPage';
-import { OpsEmpty } from '../shared/components/ui/ops';
+import { useOnDay } from './useOnDay';
+import { EmptyNote, OpsEmpty } from '../shared/components/ui/ops';
 
 /** The PIN a manager types at someone else's screen. */
 function PinCard() {
@@ -43,7 +47,13 @@ function PinCard() {
 }
 
 export function PosApprovalsPage() {
-  const { approvals, decide, day, closeDay, reopenDay } = usePos();
+  const { me } = useAuth();
+  const { approvals, decide, closeDay, reopenDay } = usePos();
+  const propertyId = me?.activePropertyId ?? '';
+  /** Empty for today, so a screen left open moves on at midnight. */
+  const [date, setDate] = useKept('day', '');
+  const read = useCallback((on: string) => posApi.day.view(propertyId, on), [propertyId]);
+  const day = useOnDay(date, approvals, read);
   const [reason, setReason] = useState('');
   const waiting = approvals.filter((entry) => entry.status === 'waiting');
   const decided = approvals.filter((entry) => entry.status !== 'waiting');
@@ -104,8 +114,24 @@ export function PosApprovalsPage() {
           <PinCard />
         </div>
         <Card>
-          <CardTitle title="Close the day" />
-          {day?.closed ? null : (
+          <CardTitle
+            title="Close the day"
+            action={
+              <TextField
+                type="date"
+                aria-label="Day to close"
+                className="!w-40"
+                value={date || todayIso()}
+                max={todayIso()}
+                onChange={(e) => {
+                  setDate(e.target.value === todayIso() ? '' : e.target.value);
+                  setReason('');
+                }}
+              />
+            }
+          />
+          {!day && <EmptyNote>Loading…</EmptyNote>}
+          {!day || day.closed ? null : (
             <ul className="mb-2 flex flex-col gap-2 border-b border-hairline pb-2 text-label">
               {checks.map((check) => (
                 <li key={check.label} className="flex items-center gap-2 text-ink">
@@ -125,26 +151,26 @@ export function PosApprovalsPage() {
                   </p>
                 ))}
                 <p className="flex justify-between text-title font-semibold text-ink">
-                  <span>Sales today, after refunds</span>
+                  <span>{date ? 'Sales that day, after refunds' : 'Sales today, after refunds'}</span>
                   <span className="tnum">{formatCurrency(Number(day.totals.sales))}</span>
                 </p>
               </div>
               {day.closed ? (
                 <div className="mt-2 flex flex-col gap-2">
                   <p role="status" className="text-label font-semibold text-success-text">
-                    Day closed at {clock(day.closed.at)} by {day.closed.by}. No new orders or shifts until it is re-opened.
+                    Day closed on {showDateTime(day.closed.at)} by {day.closed.by}.{date ? '' : ' No new orders or shifts until it is re-opened.'}
                   </p>
                   <div className="flex flex-wrap items-end gap-2">
                     <Field label="Why re-open">
                       <TextField value={reason} maxLength={100} onChange={(e) => setReason(e.target.value)} />
                     </Field>
-                    <Button variant="secondary" disabled={!reason.trim()} onClick={() => void reopenDay(reason.trim()).then((done) => done && setReason(''))}>
+                    <Button variant="secondary" disabled={!reason.trim()} onClick={() => void reopenDay(day.date, reason.trim()).then((done) => done && setReason(''))}>
                       Re-open the day
                     </Button>
                   </div>
                 </div>
               ) : (
-                <Button variant="primary" className="mt-2 w-full" disabled={checks.some((check) => !check.done)} onClick={() => void closeDay()}>
+                <Button variant="primary" className="mt-2 w-full" disabled={checks.some((check) => !check.done)} onClick={() => void closeDay(day.date)}>
                   Close the day
                 </Button>
               )}
