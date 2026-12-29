@@ -7,9 +7,11 @@ import { Button, IconButton, SelectField, TextField } from '../shared/components
 import { formatCurrency } from '../shared/utils/currency';
 import { toast } from '../shared/utils/toast';
 import { usePos } from './posContext';
-import { TAX_CATEGORIES, taxOf, type MenuItem, type TaxId } from './posData';
+import { USUAL_RATES, taxLabel, type MenuItem } from './posData';
 import { PosPage } from './PosPage';
 import { EmptyNote } from '../shared/components/ui/ops';
+
+const OTHER = 'other';
 
 function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => void }) {
   const { categories, stations, saveItem } = usePos();
@@ -17,13 +19,14 @@ function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => v
   const [name, setName] = useState(item?.name ?? '');
   const [category, setCategory] = useState(item?.category ?? categories[0]?.name ?? '');
   const [price, setPrice] = useState(item ? String(item.price) : '');
-  const [tax, setTax] = useState<TaxId>(item?.tax ?? 'gst5');
+  const [rate, setRate] = useState(String(item?.taxRate ?? USUAL_RATES[0]));
+  const [otherRate, setOtherRate] = useState(!!item && !USUAL_RATES.includes(item.taxRate));
   const [stationId, setStationId] = useState(item?.stationId ?? stations[0]?.id ?? '');
-  const valid = name.trim() && category && Number(price) > 0 && stationId;
+  const valid = name.trim() && category && Number(price) > 0 && stationId && /^\d+(\.\d{1,2})?$/.test(rate) && Number(rate) <= 100;
 
   const save = async () => {
     setSaving(true);
-    const done = await saveItem({ id: item?.id, name: name.trim(), category, price: Number(price), tax, stationId });
+    const done = await saveItem({ id: item?.id, name: name.trim(), category, price: Number(price), taxRate: Number(rate), stationId });
     setSaving(false);
     if (!done) return;
     toast(item ? 'Item updated' : 'Item added', { detail: name.trim(), tone: 'success' });
@@ -65,14 +68,27 @@ function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => v
           <TextField type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
         </Field>
         <Field label="Tax category">
-          <SelectField value={tax} onChange={(e) => setTax(e.target.value as TaxId)}>
-            {TAX_CATEGORIES.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.label}
+          <SelectField
+            value={otherRate ? OTHER : rate}
+            onChange={(e) => {
+              const other = e.target.value === OTHER;
+              setOtherRate(other);
+              setRate(other ? '' : e.target.value);
+            }}
+          >
+            {USUAL_RATES.map((entry) => (
+              <option key={entry} value={entry}>
+                {taxLabel(entry)}
               </option>
             ))}
+            <option value={OTHER}>Other rate</option>
           </SelectField>
         </Field>
+        {otherRate && (
+          <Field label="GST %" required>
+            <TextField type="number" min={0} max={100} step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} />
+          </Field>
+        )}
         <Field label="Station">
           <SelectField value={stationId} onChange={(e) => setStationId(e.target.value)}>
             {stations.map((entry) => (
@@ -115,7 +131,7 @@ export function PosMenu() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-ink">{item.name}</span>
                       <span className="text-ink-secondary">
-                        {taxOf(item.tax).label} · {stations.find((station) => station.id === item.stationId)?.name ?? 'No station'}
+                        {taxLabel(item.taxRate)} · {stations.find((station) => station.id === item.stationId)?.name ?? 'No station'}
                       </span>
                     </span>
                     <span className="tnum text-ink">{formatCurrency(item.price)}</span>

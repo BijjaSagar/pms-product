@@ -3,7 +3,7 @@ import { useAuth } from '../shared/features/auth/AuthContext';
 import { posApi } from '../shared/services/posApi';
 import { toast } from '../shared/utils/toast';
 import { PosContext, type PosLists, type PosStore } from './posContext';
-import { TAX_CATEGORIES, billOf, titleOf, taxOf, type PosTable } from './posData';
+import { billOf, titleOf, type PosTable } from './posData';
 import { saleOf, usePosBilling } from './usePosBilling';
 import { blankOrder, usePosOrders, type Running } from './usePosOrders';
 
@@ -20,7 +20,7 @@ export function PosProvider({ children }: { children: ReactNode }) {
   const running = usePosOrders(propertyId, { read: can('pos.read'), take: can('pos.manage'), kitchen: can('kitchen.read') });
   const [lists, setLists] = useState<PosLists>(NOTHING);
   const [loaded, setLoaded] = useState(false);
-  const billing = usePosBilling(propertyId, can('pos.read'), can('pos.approve'));
+  const billing = usePosBilling(propertyId, can('pos.read'));
   const latest = useRef(0);
   const failing = useRef(false);
   /** Tables whose payment is being taken, so a second press does nothing. */
@@ -39,10 +39,9 @@ export function PosProvider({ children }: { children: ReactNode }) {
         printers: catalog.printers,
         tables: catalog.tables.map((table) => ({ ...table, lines: [], billAsked: false, discount: 0 })),
         categories: catalog.categories,
-        menu: catalog.items.map(({ price, taxRate, ...item }) => ({
+        menu: catalog.items.map(({ price, ...item }) => ({
           ...item,
           price: Number(price),
-          tax: TAX_CATEGORIES.find((category) => category.rate === taxRate)?.id ?? 'none',
         })),
       });
       setLoaded(true);
@@ -135,7 +134,6 @@ export function PosProvider({ children }: { children: ReactNode }) {
     approvals: billing.approvals,
     approvers: billing.approvers,
     hasPin: billing.hasPin,
-    day: billing.day,
     openShifts: billing.openShifts,
     closedShifts: billing.closedShifts,
     loaded: loaded && running.loaded,
@@ -143,10 +141,7 @@ export function PosProvider({ children }: { children: ReactNode }) {
     renameSetup: (list, id, name) => change(() => posApi.setup.rename(propertyId, list, id, name)),
     updateTable: (id, body) => change(() => posApi.setup.updateTable(propertyId, id, body)),
     removeSetup: (list, id) => change(() => posApi.setup.remove(propertyId, list, id)),
-    saveItem: ({ id, tax, ...item }) => {
-      const body = { ...item, taxRate: taxOf(tax).rate };
-      return change(() => (id ? posApi.items.update(propertyId, id, body) : posApi.items.create(propertyId, body)));
-    },
+    saveItem: ({ id, ...body }) => change(() => (id ? posApi.items.update(propertyId, id, body) : posApi.items.create(propertyId, body))),
     setAvailable: (itemId, available) => change(() => posApi.items.setAvailable(propertyId, itemId, available)),
     roomsInHouse: () => posApi.rooms(propertyId),
     startOrder: (orderType, outletId, stay) => {

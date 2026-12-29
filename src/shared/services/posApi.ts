@@ -222,6 +222,8 @@ export interface PosDay {
   totals: { bills: number; refunds: number; sales: string; cash: string; card: string; upi: string; room: string };
 }
 
+const on = (date?: string) => (date ? `?${new URLSearchParams({ date })}` : '');
+
 export const posApi = {
   approvals: {
     view: (propertyId: string) => request<PosApprovalsView>(`${base(propertyId)}/approvals`),
@@ -230,12 +232,13 @@ export const posApi = {
     decide: (propertyId: string, id: string, approve: boolean) => request<void>(`${base(propertyId)}/approvals/${id}`, { approve }),
   },
   day: {
-    view: (propertyId: string) => request<PosDay>(`${base(propertyId)}/day`),
-    close: (propertyId: string) => request<PosDay>(`${base(propertyId)}/day/close`, {}),
-    reopen: (propertyId: string, reason: string) => request<PosDay>(`${base(propertyId)}/day/reopen`, { reason }),
+    /** A day is YYYY-MM-DD; today when left out, here and for the bills. */
+    view: (propertyId: string, date?: string) => request<PosDay>(`${base(propertyId)}/day${on(date)}`),
+    close: (propertyId: string, date: string) => request<PosDay>(`${base(propertyId)}/day/close`, { date }),
+    reopen: (propertyId: string, date: string, reason: string) => request<PosDay>(`${base(propertyId)}/day/reopen`, { date, reason }),
   },
   bills: {
-    today: (propertyId: string) => request<PosBillRow[]>(`${base(propertyId)}/bills`),
+    list: (propertyId: string, date?: string) => request<PosBillRow[]>(`${base(propertyId)}/bills${on(date)}`),
     inHouse: (propertyId: string) => request<PosGuestRow[]>(`${base(propertyId)}/in-house`),
     refund: (propertyId: string, billId: string, body: { reason: string; approval?: PosApproval }) =>
       request<PosBillRow>(`${base(propertyId)}/bills/${billId}/refund`, body),
